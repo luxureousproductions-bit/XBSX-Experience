@@ -34,10 +34,11 @@ id: tab
         { label: "Refresh",         icon: "arrow_clockwise", value: "" },
         { label: "RA settings",     icon: "settings",        value: "" }
     ]
-    // The six newest awards (awardsList is newest first).
+    // The ten newest awards, two rows of five (awardsList is newest first).
+    // The console lets you pick these; that menu comes later.
     readonly property var latest: {
         var src = cheevosData.awardsList || [], out = [];
-        for (var i = 0; i < src.length && out.length < 6; i++) {
+        for (var i = 0; i < src.length && out.length < 10; i++) {
             var a = src[i];
             if (a.AwardType !== "Mastery/Completion" && a.AwardType !== "Game Beaten") continue;
             out.push({ icon: a.ImageIcon || "", mythic: a.AwardType === "Mastery/Completion", src: i });
@@ -92,10 +93,6 @@ id: tab
         case 4: settingsScreen(); break;
         }
     }
-    function sinceText(d) {
-        var ms = Date.parse((d || "").replace(" ", "T"));
-        return isNaN(ms) ? "" : Qt.formatDate(new Date(ms), "MMM yyyy");
-    }
 
     // ── The page: your accent, bright to dark ────────────────────────────
     LinearGradient {
@@ -120,7 +117,7 @@ id: tab
     // ── You ──────────────────────────────────────────────────────────────
     Column {
     id: you
-        x: parent.width * 0.073; y: parent.height * 0.27
+        x: parent.width * 0.073; y: parent.height * 0.22
         width: parent.width * 0.4
         spacing: vpx(2)
         Row {
@@ -157,8 +154,7 @@ id: tab
                 model: [
                     [cheevosData.userRank > 0 ? "#" + cheevosData.raFmt(cheevosData.userRank) : "—", "Rank"],
                     [cheevosData.followingTotal >= 0 ? cheevosData.raFmt(cheevosData.followingTotal) : "—", "Following"],
-                    [cheevosData.followersTotal >= 0 ? cheevosData.raFmt(cheevosData.followersTotal) : "—", "Followers"],
-                    [tab.sinceText(cheevosData.memberSince) || "—", "Member since"]
+                    [cheevosData.followersTotal >= 0 ? cheevosData.raFmt(cheevosData.followersTotal) : "—", "Followers"]
                 ]
                 delegate: Column {
                     Text { text: modelData[0]; color: "white"; font.family: bodyFont.name; font.pixelSize: fpx(28) }
@@ -167,17 +163,19 @@ id: tab
             }
         }
         Item { width: 1; height: vpx(18) }
-        // Latest awards
+        // Latest awards: two rows of five
         Rectangle {
         id: strip
             readonly property bool hot: !tab.inButtons && tab.activeFocus
-            width: stripRow.width + vpx(32); height: vpx(92)
+            width: vpx(64) * 5 + vpx(14) * 4 + vpx(32)
+            height: tab.latest.length > 0 ? stripGrid.height + vpx(28) : vpx(92)
             radius: vpx(6)
             color: Qt.rgba(1, 1, 1, 0.08)
             RAFocus { on: strip.hot; radius: vpx(6) }
-            Row {
-            id: stripRow
-                anchors.centerIn: parent
+            Grid {
+            id: stripGrid
+                x: vpx(16); y: tab.latest.length > 0 ? vpx(14) : (strip.height - height) / 2
+                columns: 5
                 spacing: vpx(14)
                 Repeater {
                     model: tab.latest
@@ -208,17 +206,11 @@ id: tab
                 }
                 Text {
                     visible: tab.latest.length === 0
-                    anchors.verticalCenter: parent.verticalCenter
                     text: cheevosData.awardsLoaded ? "No awards yet" : "Loading your awards…"
                     color: "#e0e0e0"; font.family: bodyFont.name; font.pixelSize: fpx(15)
                 }
             }
             TapHandler { onTapped: { tab.inButtons = false; tab.forceActiveFocus(); tab.openPanel(0); } }
-        }
-        Text {
-            topPadding: vpx(6)
-            text: "Latest awards"
-            color: "#d8d8d8"; font.family: bodyFont.name; font.pixelSize: fpx(13)
         }
     }
 

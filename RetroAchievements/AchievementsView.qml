@@ -124,6 +124,7 @@ id: root
         tabs: raTabs.slice(0, tabCount)
         current: raTab >= tabCount ? 0 : raTab           // Awards sits under Welcome
         mode: tabName === "Welcome" ? "compact" : (tabName === "Social" ? "band" : "stats")
+        collapsed: tabName === "Gaming" && gamingTab.compactHeader
         onTabClicked: selectTab(index)
     }
 
@@ -179,6 +180,7 @@ id: root
         bandHeight: achievementsHeader.height
         visible: cheevosData.raUserName !== "" && tabName === "Social"
         focus: visible
+        onHelpStateChanged: root.updateHelp()
     }
 
     // ── Gaming tab: every game you've played (RAGamingTab.qml) ───────────
@@ -267,10 +269,14 @@ id: root
     // The Gaming tab's Leaderboards view and its top-100 pop-up bring their
     // own prompts; everything else uses the page's four.
     function updateHelp() {
-        var st = gamingTab.visible ? gamingTab.helpState
-               : welcomeTab.visible ? welcomeTab.helpState : "";
+        // By tabName, not the tabs' visible: this runs from onTabNameChanged,
+        // before those bindings have caught up (it read the old tab).
+        var st = tabName === "Gaming" ? gamingTab.helpState
+               : tabName === "Welcome" ? welcomeTab.helpState
+               : tabName === "Social" ? socialTab.helpState : "";
         localHelpModel.clear();
         if (st === "keyboard") return;                  // the keyboard shows its own
+        if (st === "player") { localHelpModel.append({ name: "Close", button: "cancel" }); return; }
         if (st === "board") {
             localHelpModel.append({ name: "Top",   button: "prevPage" });
             localHelpModel.append({ name: "You",   button: "nextPage" });
@@ -282,7 +288,7 @@ id: root
             localHelpModel.append({ name: "Close", button: "cancel" });
             return;
         }
-        localHelpModel.append({ name: st === "boards" ? "View" : "Select", button: "accept" });
+        localHelpModel.append({ name: st === "boards" ? "View" : st === "people" ? "Profile" : "Select", button: "accept" });
         localHelpModel.append({ name: "Refresh", button: "filters" });
         localHelpModel.append({ name: "Back",    button: "cancel" });
     }
@@ -300,8 +306,9 @@ id: root
     // Clickable prompts: each does what its button does.
     function helpAction(button) {
         if (onProgress) return progressLoader.item ? progressLoader.item.helpAction(button) : false;
-        if (gamingTab.visible && gamingTab.helpAction(button)) return true;
-        if (welcomeTab.visible && welcomeTab.helpAction(button)) return true;
+        if (tabName === "Gaming" && gamingTab.helpAction(button)) return true;
+        if (tabName === "Welcome" && welcomeTab.helpAction(button)) return true;
+        if (tabName === "Social" && socialTab.helpAction(button)) return true;
         if (button === "accept") return false;
         else if (button === "cancel") back();
         else if (button === "filters") { playAccept(); initialized = false; cheevosData.refreshAll(); }

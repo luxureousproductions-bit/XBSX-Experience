@@ -169,6 +169,12 @@ id: tab
     property bool searching: false
     function openSearch() { searching = true; playAccept(); }
     function closeSearch() { searching = false; tab.forceActiveFocus(); }
+    // The page's header folds up (RAHeader.collapsed) while you search, while a
+    // search narrows the list, or once you've scrolled past the first game
+    // (or leaderboard); it unfolds again at the top.
+    readonly property bool compactHeader: searching || query !== ""
+        || (railIndex === 0 && zone === 2 && list.currentIndex > 0)
+        || (railIndex === 1 && (lbLevel === 1 ? lbBoardIndex > 0 : lbGameIndex > 0))
     // From Welcome's "Search games": straight into the search bar.
     function startSearch() {
         railIndex = 0; railFocus = false; zone = 1; toolIndex = 3;

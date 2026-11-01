@@ -576,6 +576,37 @@ id: root
             }, function() {});
     }
 
+    // ── A player's card (Social: A on someone) ───────────────────────────
+    // One GetUserSummary: points, rank, motto, what they're doing, and their
+    // last three games with how far they've got. playerState: 0 none,
+    // 1 loading, 2 loaded, 3 failed. A newer request drops an older one.
+    property var player: ({})
+    property int playerState: 0
+    property string playerFor: ""
+    function loadPlayer(user) {
+        playerFor = user; playerState = 1; player = ({});
+        raRequest("GetUserSummary", "u=" + encodeURIComponent(user) + "&g=3&a=0",
+            function(r) {
+                if (playerFor !== user) return;
+                var aw = r.Awarded || {}, rp = r.RecentlyPlayed || [], recent = [];
+                for (var i = 0; i < rp.length && i < 3; i++) {
+                    var g = rp[i], a = aw[g.GameID] || aw[String(g.GameID)] || {};
+                    recent.push({ title: g.Title || "", icon: g.ImageIcon || "", console: g.ConsoleName || "",
+                                  lastPlayed: g.LastPlayed || "",
+                                  got: parseInt(a.NumAchievedHardcore || a.NumAchieved) || 0,
+                                  total: parseInt(a.NumPossibleAchievements || g.AchievementsTotal) || 0 });
+                }
+                player = { user: r.User || user, pic: r.UserPic || ("/UserPic/" + user + ".png"),
+                           motto: (r.Motto || "").trim(), presence: (r.RichPresenceMsg || "").trim(),
+                           status: r.Status || "", memberSince: r.MemberSince || "",
+                           points: parseInt(r.TotalPoints) || 0, softcore: parseInt(r.TotalSoftcorePoints) || 0,
+                           retro: parseInt(r.TotalTruePoints) || 0, rank: parseInt(r.Rank) || 0,
+                           totalRanked: parseInt(r.TotalRanked) || 0, recent: recent };
+                playerState = 2;
+            },
+            function() { if (playerFor === user) playerState = 3; });
+    }
+
     function loadRecentGames() {
         statusText = "Loading...";
         raRecentGames.clear();

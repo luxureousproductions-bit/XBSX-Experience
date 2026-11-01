@@ -157,6 +157,20 @@ class H(BaseHTTPRequestHandler):
         elif name == "GetUserSummary":
             body = {"User": user, "TotalPoints": 24615, "TotalSoftcorePoints": 1320, "TotalTruePoints": 61203,
                     "Rank": 4812, "MemberSince": "2019-03-02 10:00:00", "UserPic": "/UserPic/Tester.png"}
+            # Someone else (Social's player card): numbers of their own.
+            who = q.get("u", "")
+            if who and who.lower() != q.get("z", "").lower():
+                rr = random.Random(who); picks = rr.sample(GAMES, 3)
+                body = {"User": who, "TotalPoints": rr.randint(2000, 60000), "TotalSoftcorePoints": rr.randint(0, 3000),
+                        "TotalTruePoints": rr.randint(5000, 150000), "Rank": rr.randint(50, 30000), "TotalRanked": 90000,
+                        "MemberSince": f"20{rr.randint(12, 24)}-0{rr.randint(1, 9)}-1{rr.randint(0, 9)} 10:00:00",
+                        "UserPic": f"/UserPic/{who}.png", "Motto": rr.choice(["Hardcore or nothing.", "", "One more run.", "Collecting every badge."]),
+                        "RichPresenceMsg": rr.choice(["Exploring the Lost Woods", "In the menus", ""]), "Status": rr.choice(["Online", "Offline"]),
+                        "RecentlyPlayed": [{"GameID": g["GameID"], "Title": g["Title"], "ConsoleName": g["ConsoleName"],
+                                            "ImageIcon": g["ImageIcon"], "LastPlayed": "2026-10-29 20:00:00",
+                                            "AchievementsTotal": g["MaxPossible"]} for g in picks],
+                        "Awarded": {str(g["GameID"]): {"NumPossibleAchievements": g["MaxPossible"],
+                                                       "NumAchievedHardcore": rr.randint(0, g["MaxPossible"])} for g in picks}}
         elif name == "GetUserRankAndScore":
             body = {"Score": 24615, "SoftcoreScore": 1320, "Rank": 4812, "TotalRanked": 90000}
         elif name == "GetUserRecentlyPlayedGames":

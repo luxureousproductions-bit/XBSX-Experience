@@ -9,6 +9,9 @@
 // (CheevosData.loadSocial). Points are hardcore points, as RA ranks them.
 // Icons: Fluent UI System Icons (assets/images/fluent, MIT).
 //
+// A on someone opens their card (RAPlayerCard): points, rank, motto, what
+// they're doing and their recent games.
+//
 // Keys: Left from the list reaches the rail, where Up / Down switch lists
 // straight away, Right goes back.
 
@@ -47,6 +50,18 @@ id: tab
     function mixc(a, b, t) { return Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, 1); }
 
     onRailIndexChanged: list.currentIndex = 0
+    // For the page's prompts (AchievementsView): "player" while a card is
+    // open, "people" on the list (A: Profile).
+    readonly property string helpState: playerCard.visible ? "player" : (!railFocus ? "people" : "")
+    function openPlayer() {
+        if (list.currentIndex < 0 || list.currentIndex >= rows.length) return;
+        playerCard.open(rows[list.currentIndex].user);
+    }
+    function helpAction(b) {
+        if (playerCard.visible) { if (b === "cancel" || b === "accept") playerCard.close(); return true; }
+        if (b === "accept" && !railFocus) { openPlayer(); return true; }
+        return false;
+    }
     onActiveFocusChanged: if (activeFocus) list.forceActiveFocus()
 
     // ── On the band: three figures ───────────────────────────────────────
@@ -207,14 +222,19 @@ id: tab
                     color: theme.text; opacity: 0.6; font.family: bodyFont.name; font.pixelSize: fpx(12)
                 }
             }
-            TapHandler { onTapped: { tab.railFocus = false; list.currentIndex = index; tab.forceActiveFocus(); } }
+            TapHandler {
+                onTapped: {
+                    tab.railFocus = false; tab.forceActiveFocus();
+                    if (list.currentIndex === index) tab.openPlayer(); else list.currentIndex = index;
+                }
+            }
         }
     }
     WheelNav {
         anchors.fill: list
         view: list
         columns: 1
-        active: tab.visible && !searchOpen
+        active: tab.visible && !playerCard.visible && !searchOpen
         onStepped: function(quiet) { if (!quiet) playNav(); }
     }
 
@@ -234,7 +254,14 @@ id: tab
     Keys.onPressed: {
         if (api.keys.isAccept(event) && !event.isAutoRepeat) {
             event.accepted = true;
-            if (railFocus && rows.length > 0) { railFocus = false; playNav(); }
+            if (railFocus) { if (rows.length > 0) { railFocus = false; playNav(); } }
+            else openPlayer();
         }
+    }
+
+    // A player's card, over the tab.
+    RAPlayerCard {
+    id: playerCard
+        onClosed: { playerCard.focus = false; tab.forceActiveFocus(); }
     }
 }

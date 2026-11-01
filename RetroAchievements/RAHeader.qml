@@ -25,8 +25,15 @@ id: header
     // "compact": just the tabs over the page (Welcome draws its own page)
     property string mode: "stats"
     signal tabClicked(int index)
+    // Gaming folds the band up to the slim strip while you search or scroll
+    // its list, as on the console, and unfolds it back at the top. fold
+    // animates 0 (full) to 1 (slim); the stats fade out as it goes.
+    property bool collapsed: false
+    property real fold: collapsed ? 1 : 0
+    Behavior on fold { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
 
-    height: mode === "compact" ? vpx(80) : vpx(269)
+    height: mode === "compact" ? vpx(80) : vpx(269) - (vpx(269) - vpx(80)) * fold
+    clip: fold > 0
 
     // ── Colours ──────────────────────────────────────────────────────────
     readonly property color cAccent: theme.accent
@@ -102,7 +109,8 @@ id: header
     // ── Stats ── (only in "stats" mode)
     Item {
         anchors.fill: parent
-        visible: header.mode === "stats"
+        visible: header.mode === "stats" && opacity > 0
+        opacity: Math.max(0, 1 - header.fold * 1.6)
 
         // ── Stats ────────────────────────────────────────────────────────────
         // 1. Points, with the next 5,000-point milestone and your rank.

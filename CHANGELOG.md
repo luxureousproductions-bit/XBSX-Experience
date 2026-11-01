@@ -4,9 +4,17 @@ All notable changes to XboxOSv2, newest first. Dates are when each update was fi
 
 ---
 
-## Unreleased — seriesSX branch (build 94)
+## Unreleased — seriesSX branch (build 95)
 
 The Xbox Series dashboard redesign, page by page, branched from refresh build 63.
+
+- **Welcome:** your latest awards are two rows of five (the ten newest); the "Latest awards" label and the "Member since" figure are gone.
+- **Gaming: the header folds up**, sliding from the full band with your stats to the slim tab strip, while you search, while a search narrows the list, and once you scroll past the first game (or leaderboard); back at the top it slides down again. This is what the console does as you move down its list.
+- **Social: A on a player opens their card**: avatar (with a dot when they're online), what they're doing, their motto, points, softcore points, RetroPoints, site rank and when they joined, and their three most recent games with progress. One request per card. Tapping the selected row opens it too; A or B closes. The A prompt on Social's lists says "Profile".
+- Fixed: the page's prompts could show the tab you just left (Gaming showed Social's "Profile"). Root cause: the prompts are rebuilt the moment the tab changes, before each tab's "shown" state has caught up, so they read the old tab. They now go by the tab's name.
+- Test harness: the fake RA server gives other players summaries of their own (points, rank, motto, recent games).
+
+## build 94
 
 - **RetroAchievements is one page.** A game's achievements are now its **Progress** tab, which takes Gaming's place while a game is open (Welcome / Social / Progress), as on the console. Opened from Gaming, Welcome's awards or the Awards page, or straight from a game's details page (its trophy button), with the other tabs there as usual. LB / RB move between the tabs; **B leaves RA from any tab** (back to Home, or to the game's details page). Welcome's Recently played and Search games close the game and bring Gaming back.
 - Opened from a game's details page, Progress first finds the game on RA ("Checking RetroAchievements…"); when nothing matches it says so, and A lets you pick its RA game from that console's list (the same picker as Change match).
