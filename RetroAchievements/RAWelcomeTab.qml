@@ -162,7 +162,17 @@ id: tab
                 }
             }
         }
-        Item { width: 1; height: vpx(18) }
+        // A linked account, where the console shows its Twitch icon. For looks for
+        // now: it isn't focusable and does nothing.
+        Item { width: 1; height: vpx(14) }
+        Image {
+            width: vpx(28); height: width
+            source: "../assets/images/twitch.png"
+            sourceSize: Qt.size(hrpx(56), hrpx(56))
+            smooth: true; mipmap: true
+            opacity: 0.95
+        }
+        Item { width: 1; height: vpx(14) }
         // Latest awards: two rows of five
         Rectangle {
         id: strip

@@ -2017,6 +2017,7 @@ id: root
             // Prompts, right-aligned like the Xbox's own; each is clickable.
             Row {
             id: footer
+                visible: settings.HideButtonHelp === "No"     // "Hide button help"
                 anchors { right: parent.right; rightMargin: vpx(26); bottom: parent.bottom; bottomMargin: vpx(18) }
                 spacing: vpx(20)
                 Repeater {

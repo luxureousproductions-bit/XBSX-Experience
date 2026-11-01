@@ -227,7 +227,8 @@ id: root
     // every screen, and these used to start there too and overlap it.
     Row {
         z: 5   // above the bottom fade
-        visible: !root.onProgress           // Progress shows its own
+        // Progress shows its own; "Hide button help" hides these too.
+        visible: !root.onProgress && settings.HideButtonHelp === "No"
         anchors {
             right: parent.right; rightMargin: globalMargin
             bottom: parent.bottom; bottomMargin: vpx(10)

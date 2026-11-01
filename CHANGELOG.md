@@ -4,9 +4,14 @@ All notable changes to XboxOSv2, newest first. Dates are when each update was fi
 
 ---
 
-## Unreleased — seriesSX branch (build 96)
+## Unreleased — seriesSX branch (build 97)
 
 The Xbox Series dashboard redesign, page by page, branched from refresh build 63.
+
+- **Welcome:** a Twitch icon under your stats, where the console shows its linked accounts (for looks for now; it isn't focusable). Your image, cut out to white on transparent (assets/images/twitch.png).
+- **Fixed: "Hide button help" didn't hide the RA page's prompts**, nor the Progress page's, the library search results' or the Library side panel's. Root cause: those draw their own prompt rows instead of using the shared bar, and none checked the setting. They do now. (The manual's zoom control, a settings card's action and the settings panel's Back are part of their controls and stay.)
+
+## build 96
 
 - **Rarity tiers are back**: Ultra Rare (under 5%), Very Rare (under 15%), Rare (under 30%), Uncommon (under 55%) and Common, each in its colour, on every achievement card and in the achievement pop-up, with the diamond on Very and Ultra Rare. Root cause: build 78's redesign followed the console's Progress page, which only marks "rare" (under 10%), and replaced the old five-tier label with that. The Filters pop-up's Rare now means any rare tier (under 30%), Common the rest.
 - **Gaming Filters: a Sets column with "Has subsets".** It finds the games you've played that RA has a subset for (and the subsets you've played themselves) by reading the RA game list of each console you've played, the first time you pick it (one request per console; lists are kept a day).

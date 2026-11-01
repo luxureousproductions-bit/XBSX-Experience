@@ -732,6 +732,7 @@ id: root
     // ── Local help bar ───────────────────────────────────────────────────
     Row {
         z: 110       // above the Filters pop-up's dim, so its prompts show
+        visible: settings.HideButtonHelp === "No"    // "Hide button help"
         anchors { right: parent.right; rightMargin: globalMargin; bottom: parent.bottom; bottomMargin: vpx(10) }
         spacing: vpx(16)
         Repeater {

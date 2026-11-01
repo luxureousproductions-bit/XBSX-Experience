@@ -461,8 +461,9 @@ id: searchOverlay
     }
 
     // Results-page help prompts. The keyboard draws its own while typing.
+    // "Hide button help" hides them.
     Row {
-        visible: searchOverlay.showingResults
+        visible: searchOverlay.showingResults && settings.HideButtonHelp === "No"
         anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: vpx(12) }
         spacing: vpx(20)
         Repeater {
