@@ -1778,9 +1778,11 @@ id: root
 
     // ── RetroAchievements: one page (AchievementsView) ─────────────────────
     // Tabs Welcome / Social / Gaming; while a game is open (raGameOpen) its
-    // Progress tab (RAProgressTab) takes Gaming's place. B leaves RA from any
-    // tab. raOverviewTab is the tab it shows (0 Welcome, 1 Social, 2 Gaming
-    // or Progress, 3 Awards).
+    // Progress tab (RAProgressTab) takes Gaming's place. B on Progress goes
+    // back to Gaming (raCloseProgress), or to the game's details page when
+    // that's where it was opened from; B on any other tab leaves RA.
+    // raOverviewTab is the tab it shows (0 Welcome, 1 Social, 2 Gaming or
+    // Progress, 3 Awards).
     property int raOverviewTab: 0
     property bool raGameOpen: false
     // The game a details page opened RA for: Progress finds it on RA first.
@@ -1804,6 +1806,14 @@ id: root
     function raOpenProgress() {
         raDetailsGame = null;
         raGameOpen = true;
+        raOverviewTab = 2;
+    }
+    // B on Progress (opened on the RA page): the game closes and Gaming is
+    // back in its place, where you left it.
+    function raCloseProgress() {
+        playBack();
+        raGameOpen = false;
+        raDetailsGame = null;
         raOverviewTab = 2;
     }
 

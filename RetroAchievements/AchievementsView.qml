@@ -5,7 +5,9 @@
 // the console: opened from Gaming, Welcome's awards or Awards (theme
 // raOpenProgress), or straight from a game's details page (raEntryScreen).
 // Your awards (RAAwardsTab) are a page under Welcome, from its Awards
-// button; B there goes back to Welcome. Anywhere else B leaves RA.
+// button; B there goes back to Welcome. B on Progress goes back to Gaming
+// (or to the game's details page, when it was opened from there). Anywhere
+// else B leaves RA.
 // From Home it opens on Welcome. Search lives on the Gaming tab.
 
 import QtQuick 2.15
@@ -319,6 +321,7 @@ id: root
 
     // B: from Awards back to Welcome, else out of RA.
     function back() {
+        if (onProgress && progressLoader.item) { progressLoader.item.goBack(); return; }
         if (tabName === "Awards") { selectTab(tabIndex("Welcome")); playBack(); }
         else previousScreen();
     }

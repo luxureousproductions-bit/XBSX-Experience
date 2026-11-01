@@ -20,8 +20,9 @@
 //         it, points with a diamond when it's Very or Ultra Rare.
 //
 // Keys: Up/Down move; Up from the first card reaches the toolbar (sort
-// drop-down, its direction, Filter). X refreshes. LB / RB and B are left to
-// the RA page: tabs, and B leaves RA.
+// drop-down, its direction, Filter). X refreshes. LB / RB are left to the RA
+// page (tabs). B goes back to Gaming, or to the game's details page when it
+// was opened from there.
 
 import QtQuick 2.15
 import QtGraphicalEffects 1.15
@@ -851,10 +852,13 @@ id: root
         else if (zone === 1 && toolIndex < 2) { toolIndex++; playNav(); }
     }
 
-    // B / mouse back. Opened from Game details (the RA button): straight back
-    // to the details page. Opened from the RA overview: back to the overview,
-    // and a second B leaves RA.
-    function goBack() { previousScreen(); }      // B leaves RA, from any tab
+    // B / mouse back. Opened from a game's details page (its trophy button):
+    // straight back there. Opened on the RA page: back to Gaming, which takes
+    // this tab's place again.
+    function goBack() {
+        if (raDetailsGame) previousScreen();
+        else raCloseProgress();
+    }
 
     function refresh() {
         playAccept();

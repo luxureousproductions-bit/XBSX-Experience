@@ -4,9 +4,13 @@ All notable changes to XboxOSv2, newest first. Dates are when each update was fi
 
 ---
 
-## Unreleased — seriesSX branch (build 97)
+## Unreleased — seriesSX branch (build 98)
 
 The Xbox Series dashboard redesign, page by page, branched from refresh build 63.
+
+- **B on Progress goes back to Gaming**: the game closes and Gaming takes its place again, where you left it in the list (a second B leaves RA). The exception: opened from a game's details page (its trophy button), B goes straight back to the details page. B on Welcome, Social and Gaming still leaves RA; on Awards it goes back to Welcome. The mouse's back button does the same.
+
+## build 97
 
 - **Welcome:** a Twitch icon under your stats, where the console shows its linked accounts (for looks for now; it isn't focusable). Your image, cut out to white on transparent (assets/images/twitch.png).
 - **Fixed: "Hide button help" didn't hide the RA page's prompts**, nor the Progress page's, the library search results' or the Library side panel's. Root cause: those draw their own prompt rows instead of using the shared bar, and none checked the setting. They do now. (The manual's zoom control, a settings card's action and the settings panel's Back are part of their controls and stay.)
