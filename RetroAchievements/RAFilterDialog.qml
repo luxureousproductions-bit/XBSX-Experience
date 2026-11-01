@@ -5,7 +5,8 @@
 //   Set:    All / Base set / Subsets / Unofficial     (the console's
 //           Original / Add-on column: RA subsets are its add-ons; All is
 //           the base set plus subsets, unofficial ones only show on their own)
-//   Status: All / Locked / Unlocked / Rare / Common   (rare: under 10%)
+//   Status: All / Locked / Unlocked / Rare / Common   (rare: under 30%,
+//           any rare tier: CheevosData.rarityTier)
 //   Type:   All / Progression / Win condition / Missable
 //
 // Other pages give it their own columns (gamePage: false, open(picks)) and

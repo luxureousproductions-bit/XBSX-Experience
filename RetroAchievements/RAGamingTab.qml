@@ -40,10 +40,22 @@ id: tab
         { title: "Status", keys: ["all", "progress", "mythic", "beaten", "unbeaten"],
           names: ["All", "In progress", "Mythic", "Beaten", "Not beaten"] },
         { title: "Mode", keys: ["all", "hardcore", "softcore"],
-          names: ["All", "Hardcore", "Softcore only"] }
+          names: ["All", "Hardcore", "Softcore only"] },
+        { title: "Sets", keys: ["all", "subsets"],
+          names: ["All", "Has subsets"] }
     ]
-    property var filters: ["all", "all"]
-    readonly property bool filtered: filters[0] !== "all" || filters[1] !== "all"
+    property var filters: ["all", "all", "all"]
+    readonly property bool filtered: filters[0] !== "all" || filters[1] !== "all" || filters[2] !== "all"
+    // Subsets: needs every console's RA list (CheevosData.scanSubsets), so
+    // it's read the first time the filter is picked.
+    onFiltersChanged: {
+        if (filters[2] === "subsets" && cheevosData.subsetScan === 0) {
+            var seen = {}, ids = [], m = cheevosData.raLibrary;
+            for (var i = 0; i < m.count; i++) { var c = m.get(i).ConsoleID; if (c > 0 && !seen[c]) { seen[c] = true; ids.push(c); } }
+            cheevosData.scanSubsets(ids);
+        }
+        rebuild();
+    }
     property string query: ""
     property var games: []
 
@@ -53,9 +65,9 @@ id: tab
     // says which.
     function isMythic(g) { return g.Award === "mastered" || g.Award === "completed"; }
     function applyChip(i) {
-        if (i === 0)      { setSort(1); filters = ["progress", "all"]; }   // highest % that isn't done yet
-        else if (i === 1) { setSort(0); filters = ["all", "all"]; }
-        else              { setSort(0); filters = ["mythic", "all"]; }
+        if (i === 0)      { setSort(1); filters = ["progress", "all", "all"]; }   // highest % that isn't done yet
+        else if (i === 1) { setSort(0); filters = ["all", "all", "all"]; }
+        else              { setSort(0); filters = ["mythic", "all", "all"]; }
         zone = 2;
     }
     function setSort(i) { sortIndex = i; descending = sortNames[i] !== "Title"; }
@@ -70,6 +82,14 @@ id: tab
         }
         if (filters[1] === "hardcore" && !(g.NumAwardedHardcore > 0)) return false;
         if (filters[1] === "softcore" && g.NumAwardedHardcore > 0) return false;
+        if (filters[2] === "subsets") {
+            // A subset you've played is its own entry; a base game counts
+            // when its console's list has a subset for it.
+            if (cheevosData.subsetBaseKey(g.Title) === "") {
+                var b = cheevosData.subsetBases[g.ConsoleID];
+                if (!b || !b[cheevosData.titleKey(g.Title)]) return false;
+            }
+        }
         return q === "" || cheevosData.titleKey(g.Title).indexOf(q) >= 0;
     }
     function rebuild() {
@@ -141,11 +161,11 @@ id: tab
     }
     onSortIndexChanged:  rebuild()
     onDescendingChanged: rebuild()
-    onFiltersChanged:    rebuild()
     onQueryChanged:      rebuild()
     Connections {
         target: cheevosData
         onLibraryLoadedChanged: if (cheevosData.libraryLoaded) tab.rebuild()
+        onSubsetBasesChanged: if (tab.filters[2] === "subsets") tab.rebuild()
     }
     Component.onCompleted: if (cheevosData.libraryLoaded) rebuild()
 
@@ -418,6 +438,7 @@ id: tab
                 anchors { top: parent.top; topMargin: vpx(30); horizontalCenter: parent.horizontalCenter }
                 visible: tab.games.length === 0
                 text: cheevosData.libraryLoading ? "Loading your games…"
+                    : (tab.filters[2] === "subsets" && cheevosData.subsetScan === 1) ? "Checking RetroAchievements for subsets…"
                     : (cheevosData.libraryLoaded ? "No games here" : (cheevosData.statusText || "No games yet"))
                 color: theme.text; opacity: 0.55
                 font.family: bodyFont.name; font.pixelSize: fpx(18)

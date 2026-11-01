@@ -4,9 +4,15 @@ All notable changes to XboxOSv2, newest first. Dates are when each update was fi
 
 ---
 
-## Unreleased — seriesSX branch (build 95)
+## Unreleased — seriesSX branch (build 96)
 
 The Xbox Series dashboard redesign, page by page, branched from refresh build 63.
+
+- **Rarity tiers are back**: Ultra Rare (under 5%), Very Rare (under 15%), Rare (under 30%), Uncommon (under 55%) and Common, each in its colour, on every achievement card and in the achievement pop-up, with the diamond on Very and Ultra Rare. Root cause: build 78's redesign followed the console's Progress page, which only marks "rare" (under 10%), and replaced the old five-tier label with that. The Filters pop-up's Rare now means any rare tier (under 30%), Common the rest.
+- **Gaming Filters: a Sets column with "Has subsets".** It finds the games you've played that RA has a subset for (and the subsets you've played themselves) by reading the RA game list of each console you've played, the first time you pick it (one request per console; lists are kept a day).
+- The log now notes how many subsets each console's RA list has ("[RA] list 5: 812 games, 3 subsets"), to check whether RA still lists subsets as games of their own.
+
+## build 95
 
 - **Welcome:** your latest awards are two rows of five (the ten newest); the "Latest awards" label and the "Member since" figure are gone.
 - **Gaming: the header folds up**, sliding from the full band with your stats to the slim tab strip, while you search, while a search narrows the list, and once you scroll past the first game (or leaderboard); back at the top it slides down again. This is what the console does as you move down its list.

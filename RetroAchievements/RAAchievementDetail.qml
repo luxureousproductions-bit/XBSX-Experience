@@ -2,8 +2,8 @@
 // A on an achievement: the console's achievement pop-up. Over a blurred,
 // dimmed copy of the game's art:
 //   left    the badge, big
-//   middle  the game, the achievement (points, a diamond when rare), its
-//           description, locked / unlocked and when, how many players have
+//   middle  the game, the achievement (points, a diamond when Very or
+//           Ultra Rare), its rarity tier, its description, locked / unlocked and when, how many players have
 //           it, its type, then Launch game (Find in your library when it
 //           isn't matched) and Change match
 //   right   the game's tracker: points and achievements rings, the Mythic
@@ -30,7 +30,8 @@ id: pop
     readonly property int index: host ? host.currentIndex : 0
     readonly property var ach: (index >= 0 && index < list.length) ? list[index] : null
     readonly property bool earned: ach !== null && ach.DateEarned > 0
-    readonly property bool rare: ach !== null && ach.Rarity > 0 && ach.Rarity < 10
+    readonly property var tier: cheevosData.rarityTier(ach ? ach.Rarity : 0)
+    readonly property bool rare: tier.rank >= 3          // Very / Ultra Rare: the diamond
     property bool inList: false                // focus: false = buttons, true = the list
     property int button: 0                     // 0 Launch / Find, 1 Change match
     readonly property bool canChange: host !== null && (host.localGame !== null || host.raFromDetailsGame !== null)
@@ -180,7 +181,13 @@ id: pop
             }
             Text {
                 topPadding: vpx(4)
-                text: pop.ach && pop.ach.Rarity > 0 ? pop.ach.Rarity + "% of players unlocked this" + (pop.rare ? "  ·  rare" : "") : ""
+                visible: pop.tier.rank > 0
+                text: pop.tier.name
+                color: pop.tier.color
+                font.family: titleFont.name; font.pixelSize: fpx(16)
+            }
+            Text {
+                text: pop.ach && pop.ach.Rarity > 0 ? pop.ach.Rarity + "% of players unlocked this" : ""
                 color: theme.text; opacity: 0.75; font.family: bodyFont.name; font.pixelSize: fpx(15)
             }
             Row {

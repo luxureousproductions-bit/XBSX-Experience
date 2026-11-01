@@ -15,8 +15,9 @@
 //         Achievements / Overall progress and Launch game.
 //   Body: rail (Achievements, Stats), Sort and Filter, and every achievement
 //         as a card: the badge at full card height, name, description, how
-//         many players have it, when you unlocked it, points with a diamond
-//         when it's rare (<10%).
+//         many players have it and its rarity tier (Ultra Rare, Very Rare,
+//         Rare, Uncommon, Common: CheevosData.rarityTier), when you unlocked
+//         it, points with a diamond when it's Very or Ultra Rare.
 //
 // Keys: Up/Down move; Up from the first card reaches the toolbar (sort
 // drop-down, its direction, Filter). X refreshes. LB / RB and B are left to
@@ -533,7 +534,8 @@ id: root
         id: card
             readonly property var ach: modelData
             readonly property bool earned: ach.DateEarned > 0
-            readonly property bool rare: ach.Rarity > 0 && ach.Rarity < 10
+            readonly property var tier: cheevosData.rarityTier(ach.Rarity)
+            readonly property bool rare: tier.rank >= 3          // Very / Ultra Rare: the diamond
             readonly property bool selected: index === root.currentIndex && root.zone === 2 && !root.railFocus && root.activeFocus
             readonly property string badge: ach.BadgeName !== ""
                 ? "https://media.retroachievements.org/Badge/" + ach.BadgeName + (earned ? "" : "_lock") + ".png" : ""
@@ -577,10 +579,19 @@ id: root
                     text: ach.Description
                     color: theme.text; opacity: 0.85; font.family: bodyFont.name; font.pixelSize: fpx(14)
                 }
-                Text {
+                Row {
                     topPadding: vpx(4)
-                    text: ach.Rarity > 0 ? ach.Rarity + "% of players unlocked this" + (card.rare ? "  ·  rare" : "") : ""
-                    color: theme.text; opacity: 0.55; font.family: bodyFont.name; font.pixelSize: fpx(13)
+                    spacing: vpx(6)
+                    Text {
+                        visible: card.tier.rank > 0
+                        text: card.tier.name
+                        color: card.tier.color
+                        font.family: titleFont.name; font.pixelSize: fpx(13)
+                    }
+                    Text {
+                        text: ach.Rarity > 0 ? (card.tier.rank > 0 ? "\u00B7  " : "") + ach.Rarity + "% of players unlocked this" : ""
+                        color: theme.text; opacity: 0.55; font.family: bodyFont.name; font.pixelSize: fpx(13)
+                    }
                 }
                 Text {
                     text: (card.earned ? "Unlocked " + root.fmtDate(ach.DateEarned) + (ach.Hardcore ? "  ·  hardcore" : "  ·  softcore")

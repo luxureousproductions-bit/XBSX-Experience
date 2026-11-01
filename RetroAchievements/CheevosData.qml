@@ -254,8 +254,9 @@ id: root
             var a = raGameCheevos.get(i);
             if (filterMode === "earned" && !(a.DateEarned > 0)) continue;
             if (filterMode === "locked" &&  (a.DateEarned > 0)) continue;
-            if (filterMode === "rare"   && !(a.Rarity > 0 && a.Rarity < 10)) continue;
-            if (filterMode === "common" &&  (a.Rarity > 0 && a.Rarity < 10)) continue;
+            // Rare: any of the rare tiers (under 30%, rarityTier); Common: the rest.
+            if (filterMode === "rare"   && !(a.Rarity > 0 && a.Rarity < 30)) continue;
+            if (filterMode === "common" &&  (a.Rarity > 0 && a.Rarity < 30)) continue;
             if (typeFilter !== "all" && a.Type !== typeFilter) continue;
             var set = a.Set || "";
             if (set === "Unofficial") { if (setFilter !== "unofficial") continue; }
@@ -574,6 +575,46 @@ id: root
                                retro: parseInt(arr[i]["3"] || arr[i].totalRatioPoints) || 0 });
                 topTenList = out;
             }, function() {});
+    }
+
+    // ── Which of your games have subsets (Gaming's Sets filter) ──────────
+    // RA lists a subset as its own game, "Base Title [Subset - Name]", in
+    // the console's game list. scanSubsets reads the list of every console
+    // you've played (one request each, kept a day; withList) and records the
+    // base titles that have one: subsetBases[consoleID][titleKey] = true.
+    property var subsetBases: ({})
+    property int subsetScan: 0          // 0 not asked, 1 scanning, 2 done
+    function subsetBaseKey(title) {
+        var m = /^(.*?)\s*\[Subset\s*-\s*[^\]]+\]\s*$/i.exec(title || "");
+        return m ? titleKey(m[1]) : "";
+    }
+    function scanSubsets(consoleIDs) {
+        if (subsetScan !== 0) return;
+        var left = consoleIDs.length, found = {};
+        subsetScan = left > 0 ? 1 : 2;
+        consoleIDs.forEach(function(cid) {
+            withList(cid, function(list) {
+                for (var i = 0; i < list.length; i++) {
+                    var b = subsetBaseKey(list[i].Title);
+                    if (b !== "") { if (!found[cid]) found[cid] = {}; found[cid][b] = true; }
+                }
+                if (--left === 0) { subsetBases = found; subsetScan = 2; }
+            });
+        });
+    }
+
+    // ── Rarity tiers (the share of players who have an achievement) ──────
+    // Ultra Rare under 5%, Very Rare under 15%, Rare under 30%, Uncommon
+    // under 55%, else Common; each with a colour (a darker shade on Light so
+    // it reads on white). name is "" when RA has no figure yet.
+    function rarityTier(pct) {
+        var light = whiteBackground;
+        if (!(pct > 0))  return { name: "",           color: "",                                 rank: 0 };
+        if (pct < 5)     return { name: "Ultra Rare", color: light ? "#a87b00" : "#ffd54a",       rank: 4 };
+        if (pct < 15)    return { name: "Very Rare",  color: light ? "#9c27b0" : "#e27bf7",       rank: 3 };
+        if (pct < 30)    return { name: "Rare",       color: light ? "#0277bd" : "#4fc3f7",       rank: 2 };
+        if (pct < 55)    return { name: "Uncommon",   color: light ? "#2e7d32" : "#81c784",       rank: 1 };
+        return                  { name: "Common",     color: "",                                 rank: 0 };
     }
 
     // ── A player's card (Social: A on someone) ───────────────────────────
@@ -1159,6 +1200,12 @@ id: root
         }
         _lists[consoleID]  = compact;
         _counts[consoleID] = counts;
+        // How many "[Subset - …]" entries RA sent: if this stays 0 on every
+        // console, RA no longer lists subsets as games of their own (its 2025
+        // multiset change) and the Subsets filters have nothing to go on.
+        var subs = 0;
+        for (var k = 0; k < compact.length; k++) if (/\[Subset\s*-/i.test(compact[k].Title)) subs++;
+        console.log("[RA] list " + consoleID + ": " + compact.length + " games, " + subs + " subsets");
         return compact;
     }
 
