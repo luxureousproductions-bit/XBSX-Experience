@@ -4,9 +4,14 @@ All notable changes to XboxOSv2, newest first. Dates are when each update was fi
 
 ---
 
-## Unreleased — seriesSX branch (build 99)
+## Unreleased — seriesSX branch (build 100)
 
 The Xbox Series dashboard redesign, page by page, branched from refresh build 63.
+
+- **Sort menus sit higher**: centred on the sort box, as on the console (on Gaming it reaches up over the quick buttons).
+- **Fixed: no glow on the sort menu's focus frame.** Root cause: the frame's glow reaches past its row, and the rows drawn after it painted over it. The focused row is now drawn above its neighbours, so the glow shows, and it follows Settings › Tiles › Frame glow like every other frame.
+
+## build 99
 
 - **Gaming's sort menu matches the console's**: Last played, Name, Completion percentage, **Total points** (in Gamerscore's place), Achievements unlocked, in that order. The menu opens over the sort box, opens on the sort in use, and has no accent line beside it (also on the Progress page's sort menu).
 - Total points sorts by the hardcore points you have in each game (softcore breaks ties). RA's game list has no points, so the first time you pick it they're read from your recently played list, 50 games a request (CheevosData.loadGamePoints), then kept for the visit.

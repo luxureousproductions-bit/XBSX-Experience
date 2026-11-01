@@ -405,7 +405,9 @@ id: tab
         RASortMenu {
         id: sortMenu
             visible: tab.sortMenuOpen
-            x: sortBox.x; y: toolRow.y          // opens over the sort box, as on the console
+            // Centred on the sort box, as on the console (it reaches up over
+            // the quick buttons).
+            x: sortBox.x; y: Math.max(0, toolRow.y + toolRow.height / 2 - height / 2)
             width: sortBox.width
             names: tab.sortNames
             current: tab.sortIndex

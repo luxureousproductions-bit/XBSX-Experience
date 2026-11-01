@@ -30,6 +30,9 @@ id: menu
             model: menu.names
             delegate: Item {
                 width: col.width; height: vpx(42)
+                // The focused row sits above its neighbours: its frame's glow
+                // reaches past the row, and the rows drawn after it covered it.
+                z: index === menu.index ? 1 : 0
                 RAFocus { on: index === menu.index && menu.hasFocus }
                 Text {
                     anchors { left: parent.left; leftMargin: vpx(16); verticalCenter: parent.verticalCenter }

@@ -491,7 +491,8 @@ id: root
         }
         RASortMenu {
             visible: root.sortMenuOpen
-            x: sortBox.x; y: 0                  // opens over the sort box, as on the console
+            // Centred on the sort box, as on the console.
+            x: sortBox.x; y: sortBox.height / 2 - height / 2
             width: sortBox.width
             names: root.sortNames
             current: root.sortIndex
