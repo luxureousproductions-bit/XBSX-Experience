@@ -4,9 +4,14 @@ All notable changes to XboxOSv2, newest first. Dates are when each update was fi
 
 ---
 
-## Unreleased — seriesSX branch (build 100)
+## Unreleased — seriesSX branch (build 101)
 
 The Xbox Series dashboard redesign, page by page, branched from refresh build 63.
+
+- **Gaming search: the keyboard sits near the bottom**, as on the console, with the search bar and the first results above it (the header folds up while you search).
+- **Suggestions above the keys**, as on the console: as you type, the matching titles from your list (as many as fit, in the list's order) appear in the strip above the keyboard. Up from the top row of keys moves into the strip, Left / Right choose, A fills the search with that title, Down goes back to the keys; a tap picks too. The console moves this with the right stick, but Pegasus doesn't pass the right stick to themes, so it's the d-pad here. Any screen using the shared keyboard can offer suggestions the same way (VirtualKeyboard.suggestions).
+
+## build 100
 
 - **Sort menus sit higher**: centred on the sort box, as on the console (on Gaming it reaches up over the quick buttons).
 - **Fixed: no glow on the sort menu's focus frame.** Root cause: the frame's glow reaches past its row, and the rows drawn after it painted over it. The focused row is now drawn above its neighbours, so the glow shows, and it follows Settings › Tiles › Frame glow like every other frame.

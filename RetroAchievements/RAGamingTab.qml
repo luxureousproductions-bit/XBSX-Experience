@@ -201,6 +201,15 @@ id: tab
     readonly property bool compactHeader: searching || query !== ""
         || (railIndex === 0 && zone === 2 && list.currentIndex > 0)
         || (railIndex === 1 && (lbLevel === 1 ? lbBoardIndex > 0 : lbGameIndex > 0))
+    // The keyboard's suggestions while searching: the first four matching
+    // titles (what fits the strip), in the list's order.
+    readonly property var suggestions: {
+        if (!searching || query === "") return [];
+        var out = [];
+        for (var i = 0; i < games.length && out.length < 4; i++)
+            if (out.indexOf(games[i].Title) < 0 && games[i].Title !== query) out.push(games[i].Title);
+        return out;
+    }
     // From Welcome's "Search games": straight into the search bar.
     function startSearch() {
         railIndex = 0; railFocus = false; zone = 1; toolIndex = 3;
@@ -760,13 +769,17 @@ id: tab
         active: tab.searching
         focus: tab.searching
         z: 30
-        // Under the toolbar, so the search bar stays in view above it.
-        anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: content.y + vpx(127) }
+        // Near the bottom, as on the console; the header folds up while
+        // searching, so the search bar and the first results stay above it.
+        anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: vpx(14) }
         onLoaded: item.forceActiveFocus()
         sourceComponent: Component {
             VirtualKeyboard {
                 text: tab.query
                 showTextField: false
+                // The strip above the keys: the first four matching titles.
+                suggestions: tab.suggestions
+                onSuggestionPicked: tab.query = word
                 onTextEdited: tab.query = newText
                 onAccepted: tab.closeSearch()
                 onCancelled: tab.closeSearch()

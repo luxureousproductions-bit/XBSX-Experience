@@ -28,6 +28,12 @@
 //
 // Controls: A type · X delete · Y space · Menu accept · B close ·
 //           LB/RB move the caret · LT change page.
+//
+// Suggestions (optional): a host that sets `suggestions` gets the console's
+// strip of words above the keys. Up from the top row of keys moves into it,
+// Left/Right pick, A emits suggestionPicked(word), Down goes back to the
+// keys; a tap picks too. (The console moves it with the right stick, which
+// Pegasus doesn't pass to themes.)
 // Focus: give this item focus; it handles all navigation internally.
 
 import QtQuick 2.15
@@ -37,6 +43,14 @@ id: root
 
     // ── Host interface ────────────────────────────────────────────────────
     property string title: ""
+    property var suggestions: []
+    property bool inSuggest: false
+    property int suggestIndex: 0
+    signal suggestionPicked(string word)
+    onSuggestionsChanged: {
+        if (!suggestions || suggestions.length === 0) inSuggest = false;
+        suggestIndex = Math.min(suggestIndex, Math.max(0, (suggestions || []).length - 1));
+    }
     property string text: ""
     property bool masked: false
     property bool allowClipboard: false
@@ -147,12 +161,21 @@ id: root
     }
 
     // Highlight tests, one per region of the layout.
-    function selCentre(r, c) { return row === r && col === c; }
-    function selSpace()      { return row === 4 && col >= 0 && col <= 9; }
+    function selCentre(r, c) { return !inSuggest && row === r && col === c; }
+    function selSpace()      { return !inSuggest && row === 4 && col >= 0 && col <= 9; }
     function selSide(left, slot) {
-        return col === (left ? -1 : 10) && sideSlot(row) === slot;
+        return !inSuggest && col === (left ? -1 : 10) && sideSlot(row) === slot;
     }
-    function selClip(c) { return row === clipRow && col === c; }
+    function selClip(c) { return !inSuggest && row === clipRow && col === c; }
+    readonly property bool hasSuggestions: !!suggestions && suggestions.length > 0
+
+    function pickSuggestion(i) {
+        if (!hasSuggestions || i < 0 || i >= suggestions.length) return;
+        playAccept();
+        inSuggest = false;
+        suggestionPicked(suggestions[i]);
+        caret = suggestions[i].length;        // the host sets the text: caret to its end
+    }
 
     // ── Editing ───────────────────────────────────────────────────────────
     // Both of these compute the caret's ABSOLUTE target before emitting, then
@@ -322,6 +345,39 @@ id: root
                     anchors.verticalCenter: parent.verticalCenter
                     x: vpx(12) + Math.min(fieldBox.width - vpx(24), caretMetrics.width)
                     visible: root.text !== ""
+                }
+            }
+        }
+
+        // ── Suggestions: the black strip above the keys ──────────────────
+        Item {
+            visible: root.hasSuggestions
+            width: root.panelW; height: vpx(40)
+            clip: true                              // as many as fit; the rest are cut off
+            Row {
+                anchors { left: parent.left; leftMargin: vpx(8); verticalCenter: parent.verticalCenter }
+                spacing: vpx(6)
+                Repeater {
+                    model: root.suggestions
+                    delegate: Rectangle {
+                        readonly property bool hot: root.inSuggest && index === root.suggestIndex
+                        width: Math.min(sgText.implicitWidth, vpx(190)) + vpx(24); height: vpx(36)
+                        radius: vpx(4)
+                        color: hot ? root.keyFillSel : "transparent"
+                        border.color: theme.accent
+                        border.width: hot ? vpx(3) : 0
+                        Text {
+                        id: sgText
+                            anchors.centerIn: parent
+                            width: Math.min(implicitWidth, vpx(190))
+                            elide: Text.ElideRight
+                            text: modelData
+                            color: "white"
+                            font.family: subtitleFont.name
+                            font.pixelSize: fpx(18)
+                        }
+                        TapHandler { onTapped: root.pickSuggestion(index) }
+                    }
                 }
             }
         }
@@ -725,18 +781,22 @@ id: root
     // movement between regions is remapped rather than using raw indices.
     Keys.onUpPressed: {
         event.accepted = true;
+        if (inSuggest) return;
         playNav();
         if (col === -1 || col === 10) {
             var s = sideSlot(row);
             if (s > 0) row = slotRow(s - 1);
+            else if (hasSuggestions) inSuggest = true;
             return;
         }
         if (row === clipRow) { row = 4; return; }
         if (row > 0) row--;
+        else if (hasSuggestions) inSuggest = true;       // top row: up into the suggestions
     }
     Keys.onDownPressed: {
         event.accepted = true;
         playNav();
+        if (inSuggest) { inSuggest = false; return; }
         if (col === -1 || col === 10) {
             var s = sideSlot(row);
             if (s < 2) row = slotRow(s + 1);
@@ -750,6 +810,7 @@ id: root
     Keys.onLeftPressed: {
         event.accepted = true;
         playNav();
+        if (inSuggest) { if (suggestIndex > 0) suggestIndex--; return; }
         if (col === -1) return;
         if (row === clipRow) { if (col > 0) col--; return; }
         if (col === 10) { col = 9; return; }
@@ -760,6 +821,7 @@ id: root
     Keys.onRightPressed: {
         event.accepted = true;
         playNav();
+        if (inSuggest) { if (suggestIndex < suggestions.length - 1) suggestIndex++; return; }
         if (col === 10) return;
         if (row === clipRow) { if (col < 1) col++; return; }
         if (col === -1) { col = 0; return; }
@@ -790,6 +852,7 @@ id: root
         }
         if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
             event.accepted = true;
+            if (inSuggest) { pickSuggestion(suggestIndex); return; }   // Enter on a suggestion picks it
             playAccept();
             accepted();
             return;
@@ -821,6 +884,7 @@ id: root
 
         if (api.keys.isAccept(event)) {                  // A — press the key
             event.accepted = true;
+            if (inSuggest) { pickSuggestion(suggestIndex); return; }
             press(keyAt(row, col));
             return;
         }
