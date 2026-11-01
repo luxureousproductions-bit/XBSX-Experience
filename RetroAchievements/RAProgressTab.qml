@@ -40,7 +40,7 @@ id: root
     readonly property var det: cheevosData.currentGameDetails
     onDisplayListChanged: {
         if (currentIndex >= displayList.length) currentIndex = Math.max(0, displayList.length - 1);
-        updateHelp();      // "Details" appears once there's something to open
+        updateHelp();      // "Select" appears once there's something to open
     }
 
     // ── Colours ──────────────────────────────────────────────────────────
@@ -758,28 +758,26 @@ id: root
             }
         }
     }
-    // A shows only where it does something: Launch on the button, Change on
-    // Sort, Filters on Filter, Select on the rail. In the Filters pop-up:
-    // Select / Apply and Close.
+    // A is always "Select" (shown only where it does something); X is
+    // Refresh, as on the rest of the RA page. The achievement pop-up shows no
+    // LB / RB prompts (they still step through the achievements).
     ListModel { id: localHelpModel }
     function updateHelp() {
         localHelpModel.clear();
         if (matchPicker.visible) {
-            localHelpModel.append({ name: matchPicker.onSearch ? "Search" : "Select", button: "accept" });
+            localHelpModel.append({ name: "Select", button: "accept" });
             localHelpModel.append({ name: "Search", button: "filters" });
             localHelpModel.append({ name: "Close",  button: "cancel" });
             return;
         }
         if (lookup !== "") {
-            if (lookup === "notfound") localHelpModel.append({ name: "Match", button: "accept" });
+            if (lookup === "notfound") localHelpModel.append({ name: "Select", button: "accept" });
             localHelpModel.append({ name: "Back", button: "cancel" });
             return;
         }
         if (detail.visible) {
-            localHelpModel.append({ name: detail.inList ? "Buttons" : "Select", button: "accept" });
-            localHelpModel.append({ name: "Previous", button: "prevPage" });
-            localHelpModel.append({ name: "Next",     button: "nextPage" });
-            localHelpModel.append({ name: "Close",    button: "cancel" });
+            localHelpModel.append({ name: "Select", button: "accept" });
+            localHelpModel.append({ name: "Close",  button: "cancel" });
             return;
         }
         if (sortMenuOpen) {
@@ -788,14 +786,12 @@ id: root
             return;
         }
         if (filtersOpen) {
-            localHelpModel.append({ name: filterDlg.col === filterDlg.applyCol ? "Apply" : "Select", button: "accept" });
+            localHelpModel.append({ name: "Select", button: "accept" });
             localHelpModel.append({ name: "Close", button: "cancel" });
             return;
         }
-        var a = railFocus ? "Select"
-              : zone === 1 ? (toolIndex === 1 ? "Reverse" : toolIndex === 2 ? "Filters" : "Select")
-              : (zone === 2 && displayList.length > 0) ? "Details" : "";
-        if (a !== "") localHelpModel.append({ name: a, button: "accept" });
+        if (railFocus || zone === 1 || (zone === 2 && displayList.length > 0))
+            localHelpModel.append({ name: "Select", button: "accept" });
         localHelpModel.append({ name: "Refresh", button: "details" });
         localHelpModel.append({ name: "Back",    button: "cancel" });
     }
@@ -868,6 +864,9 @@ id: root
     }
 
     Keys.onPressed: {
+        // Select (the App Drawer) isn't ours: let it reach the theme, which
+        // opens the drawer over this pop-up.
+        if (appDrawerKeys.indexOf(event.key) !== -1) return;
         // Finding the game: A matches it by hand once it's not found; B (below,
         // left to the page) leaves; nothing else.
         if (lookup !== "" && api.keys.isAccept(event)) {

@@ -207,6 +207,9 @@ id: picker
     Keys.onLeftPressed: event.accepted = true
     Keys.onRightPressed: event.accepted = true
     Keys.onPressed: {
+        // Select (the App Drawer) isn't ours: let it reach the theme, which
+        // opens the drawer over this pop-up.
+        if (appDrawerKeys.indexOf(event.key) !== -1) return;
         if (event.isAutoRepeat) { event.accepted = true; return; }
         if (api.keys.isCancel(event)) close();
         else if (api.keys.isAccept(event)) pick();

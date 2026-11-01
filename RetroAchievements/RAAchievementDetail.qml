@@ -213,7 +213,7 @@ id: pop
                         RAIcon {
                             size: vpx(22); anchors.verticalCenter: parent.verticalCenter
                             source: index === 1 ? "../assets/images/fluent/link.svg"
-                                  : (host && host.localGame ? "../assets/images/fluent/games.svg" : "../assets/images/fluent/search.svg")
+                                  : (host && host.localGame ? "../assets/images/icon_games.svg" : "../assets/images/fluent/search.svg")   // the App Drawer's Games icon
                         }
                         Text {
                             text: index === 1 ? "Change match" : (host && host.localGame ? "Launch game" : "Find in your library")
@@ -356,7 +356,7 @@ id: pop
                 id: listPts
                     anchors { right: parent.right; rightMargin: vpx(8); top: parent.top; topMargin: vpx(11) }
                     spacing: vpx(5)
-                    RAIcon { visible: modelData.Rarity > 0 && modelData.Rarity < 10; size: vpx(14); source: "../assets/images/fluent/diamond.svg"; anchors.verticalCenter: parent.verticalCenter }
+                    RAIcon { visible: cheevosData.rarityTier(modelData.Rarity).rank >= 3; size: vpx(14); source: "../assets/images/fluent/diamond.svg"; anchors.verticalCenter: parent.verticalCenter }
                     PointsGlyph { size: vpx(14); fill: whiteBackground ? "#303030" : "#e6e6e6"; textColor: pop.panelColor; anchors.verticalCenter: parent.verticalCenter }
                     Text { text: modelData.Points; color: theme.text; font.family: bodyFont.name; font.pixelSize: fpx(15) }
                 }
@@ -384,6 +384,9 @@ id: pop
     Keys.onLeftPressed:  { event.accepted = true; if (inList) { inList = false; playNav(); } }
     Keys.onRightPressed: { event.accepted = true; if (!inList) { inList = true; playNav(); } }
     Keys.onPressed: {
+        // Select (the App Drawer) isn't ours: let it reach the theme, which
+        // opens the drawer over this pop-up.
+        if (appDrawerKeys.indexOf(event.key) !== -1) return;
         if (event.isAutoRepeat && !api.keys.isPrevPage(event) && !api.keys.isNextPage(event)) { event.accepted = true; return; }
         if (api.keys.isCancel(event)) close();
         else if (api.keys.isAccept(event)) press();

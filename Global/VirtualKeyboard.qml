@@ -37,6 +37,7 @@
 // Focus: give this item focus; it handles all navigation internally.
 
 import QtQuick 2.15
+import "../utils.js" as Utils
 
 FocusScope {
 id: root
@@ -247,8 +248,8 @@ id: root
     readonly property color keyFillSel: "#6E6E6E"   // focused key
     readonly property color keyFillCmd: "#3F3F3F"   // command keys around the letters
     readonly property color badgeGrey: Qt.rgba(1, 1, 1, 0.55)
-    readonly property color badgeBlue: "#3D9BD5"
-    readonly property color badgeAmber: "#E8A317"
+    // X and Y are drawn with the help prompts' own button images
+    // (Utils.processButtonArt), so they follow the controller layout setting.
 
     // ── Drawn glyphs ──────────────────────────────────────────────────────
     // The chevrons, arrows, space mark and button badges are SVG assets in
@@ -572,22 +573,13 @@ id: root
                             smooth: true
                         }
                         // Y face-button badge
-                        Rectangle {
+                        Image {
                             anchors.verticalCenter: parent.verticalCenter
                             visible: !root.submitOnY
-                            width: vpx(19); height: vpx(19)
-                            radius: width / 2
-                            color: "transparent"
-                            border.color: root.badgeAmber
-                            border.width: vpx(1.5)
-                            Text {
-                                anchors.centerIn: parent
-                                text: "Y"
-                                color: root.badgeAmber
-                                font.family: subtitleFont.name
-                                font.pixelSize: fpx(11)
-                                font.bold: true
-                            }
+                            width: vpx(22); height: vpx(22)
+                            source: "../assets/images/controller/" + Utils.processButtonArt("filters") + ".png"
+                            sourceSize { width: hrpx(44); height: hrpx(44) }
+                            smooth: true
                         }
                     }
                     MouseArea {
@@ -622,21 +614,12 @@ id: root
                             fillMode: Image.PreserveAspectFit
                             smooth: true
                         }
-                        Rectangle {
+                        Image {
                             anchors.verticalCenter: parent.verticalCenter
-                            width: vpx(19); height: vpx(19)
-                            radius: width / 2
-                            color: "transparent"
-                            border.color: root.badgeBlue
-                            border.width: vpx(1.5)
-                            Text {
-                                anchors.centerIn: parent
-                                text: "X"
-                                color: root.badgeBlue
-                                font.family: subtitleFont.name
-                                font.pixelSize: fpx(11)
-                                font.bold: true
-                            }
+                            width: vpx(22); height: vpx(22)
+                            source: "../assets/images/controller/" + Utils.processButtonArt("details") + ".png"
+                            sourceSize { width: hrpx(44); height: hrpx(44) }
+                            smooth: true
                         }
                     }
                     MouseArea {
@@ -702,22 +685,13 @@ id: root
                         // The reference puts a Menu badge here, but Pegasus has
                         // no Menu binding — so a badge is only drawn when Y is
                         // actually mapped to submit.
-                        Rectangle {
+                        Image {
                             anchors.horizontalCenter: parent.horizontalCenter
                             visible: root.submitOnY
-                            width: vpx(19); height: vpx(19)
-                            radius: width / 2
-                            color: "transparent"
-                            border.color: root.badgeAmber
-                            border.width: vpx(1.5)
-                            Text {
-                                anchors.centerIn: parent
-                                text: "Y"
-                                color: root.badgeAmber
-                                font.family: subtitleFont.name
-                                font.pixelSize: fpx(11)
-                                font.bold: true
-                            }
+                            width: vpx(22); height: vpx(22)
+                            source: "../assets/images/controller/" + Utils.processButtonArt("filters") + ".png"
+                            sourceSize { width: hrpx(44); height: hrpx(44) }
+                            smooth: true
                         }
 
                         // Start — three bars in a circle, with rounded bar ends

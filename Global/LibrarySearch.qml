@@ -183,7 +183,28 @@ id: searchOverlay
         results = games;
         resultList.currentIndex = 0;
     }
-    onQueryChanged: { showingResults = false; noMatch = false; }
+    onQueryChanged: { showingResults = false; noMatch = false; suggestTimer.restart(); }
+
+    // The keyboard's suggestion strip: the first four distinct titles that
+    // match what's typed (those starting with it first), worked out 150 ms
+    // after the last key so fast typing doesn't scan the library each press.
+    property var suggestions: []
+    Timer { id: suggestTimer; interval: 150; onTriggered: searchOverlay.updateSuggestions() }
+    function updateSuggestions() {
+        var raw = query.toLowerCase().trim();
+        if (raw === "") { suggestions = []; return; }
+        var q = cheevosData.normalizeTitle(raw);
+        if (q === "") q = raw;
+        var starts = [], contains = [], seen = {};
+        for (var i = 0; i < searchIndex.length && starts.length < 4; i++) {
+            var at = searchIndex[i].norm.indexOf(q), t = searchIndex[i].game.title;
+            if (at < 0 || seen[t]) continue;
+            seen[t] = true;
+            if (at === 0) starts.push(t);
+            else if (contains.length < 4) contains.push(t);
+        }
+        suggestions = starts.concat(contains).slice(0, 4);
+    }
 
     // Chosen game -> host. Close first (host takes focus back), then hand
     // over the game: same order the inline RA version used.
@@ -456,6 +477,9 @@ id: searchOverlay
 
         // textEdited carries the new string — the overlay owns `query`.
         onTextEdited:  searchOverlay.query = newText
+        // Picking a suggestion searches for that title straight away.
+        suggestions: searchOverlay.suggestions
+        onSuggestionPicked: { searchOverlay.query = word; searchOverlay.commitSearch(); }
         onAccepted:    searchOverlay.commitSearch()
         onCancelled:   searchOverlay.closeSearch()
     }

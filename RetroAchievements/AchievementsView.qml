@@ -265,7 +265,7 @@ id: root
     ListModel {
     id: localHelpModel
         ListElement { name: "Select";  button: "accept"  }
-        ListElement { name: "Refresh"; button: "filters" }
+        ListElement { name: "Refresh"; button: "details" }
         ListElement { name: "Back";    button: "cancel"  }
     }
 
@@ -286,13 +286,14 @@ id: root
             localHelpModel.append({ name: "Close", button: "cancel" });
             return;
         }
+        // A is always "Select"; X is always Refresh, as on the Progress tab.
         if (st === "filters" || st === "filtersApply" || st === "menu" || st === "awards") {
-            localHelpModel.append({ name: st === "filtersApply" ? "Apply" : (st === "awards" ? "View game" : "Select"), button: "accept" });
+            localHelpModel.append({ name: "Select", button: "accept" });
             localHelpModel.append({ name: "Close", button: "cancel" });
             return;
         }
-        localHelpModel.append({ name: st === "boards" ? "View" : st === "people" ? "Profile" : "Select", button: "accept" });
-        localHelpModel.append({ name: "Refresh", button: "filters" });
+        localHelpModel.append({ name: "Select",  button: "accept" });
+        localHelpModel.append({ name: "Refresh", button: "details" });
         localHelpModel.append({ name: "Back",    button: "cancel" });
     }
 
@@ -314,7 +315,7 @@ id: root
         if (tabName === "Social" && socialTab.helpAction(button)) return true;
         if (button === "accept") return false;
         else if (button === "cancel") back();
-        else if (button === "filters") { playAccept(); initialized = false; cheevosData.refreshAll(); }
+        else if (button === "details") { playAccept(); initialized = false; cheevosData.refreshAll(); }
         else return false;
         return true;
     }
@@ -333,8 +334,8 @@ id: root
         // LB / RB — tabs, as on the Xbox
         if (api.keys.isPrevPage(event) && !event.isAutoRepeat) { event.accepted = true; stepTab(-1); return; }
         if (api.keys.isNextPage(event) && !event.isAutoRepeat) { event.accepted = true; stepTab(1);  return; }
-        // Y — refresh (Progress refreshes its game with X instead)
-        if (api.keys.isFilters(event) && !event.isAutoRepeat && !onProgress) {
+        // X — refresh (on Progress, the tab refreshes its game with X itself)
+        if (api.keys.isDetails(event) && !event.isAutoRepeat && !onProgress) {
             event.accepted = true;
             playAccept();
             initialized = false;

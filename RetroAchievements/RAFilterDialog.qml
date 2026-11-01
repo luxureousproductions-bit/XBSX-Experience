@@ -217,6 +217,9 @@ id: dlg
         if (col < applyCol - 1) { col++; lastCol = col; row = Math.min(row, rows(col) - 1); playNav(); }
     }
     Keys.onPressed: {
+        // Select (the App Drawer) isn't ours: let it reach the theme, which
+        // opens the drawer over this pop-up.
+        if (appDrawerKeys.indexOf(event.key) !== -1) return;
         if (event.isAutoRepeat) { event.accepted = true; return; }
         if (api.keys.isCancel(event)) close(false);
         else if (api.keys.isAccept(event)) accept();

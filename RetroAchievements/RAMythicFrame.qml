@@ -1,14 +1,17 @@
 // XboxOSv2 – RAMythicFrame.qml
-// Game art in the frame a mastered game gets (RA's 100% in hardcore), after
-// the Xbox Series "Mythic" frame: a light accent rim with a soft glow, a dark
-// inner line and a star seal on the bottom edge. Original shapes in your
-// accent colour, not Xbox's artwork. Without `mastered` it's the plain art.
+// Game art in the frame a Mythic game gets (100%), after the Xbox Series
+// "Mythic" frame: a bright accent rim with a soft glow and a dark inner line,
+// a seal on the bottom edge (a four-point star with laurel sprigs running out
+// along the edge) and a sparkle in each bottom corner. Original shapes in your
+// accent colour (raEmblems.js: mythicSeal, sparkle), not Xbox's artwork.
+// Without `mastered` it's the plain art.
 //
-// Cost: flat rectangles plus one tinted SVG; the glow is two translucent
+// Cost: flat rectangles plus three SVG images, each rendered once at its
+// size (identical frames share them); the glow is two translucent
 // rectangles, not a blur.
 
 import QtQuick 2.15
-import QtGraphicalEffects 1.15
+import "raEmblems.js" as Emb
 
 Item {
 id: frame
@@ -30,11 +33,15 @@ id: frame
         anchors.fill: parent; anchors.margins: -vpx(6)
         radius: vpx(8); color: frame.light(0.35); opacity: 0.35
     }
-    // Rim, then a thin dark line inside it.
+    // Rim, brighter at the top, then a thin dark line inside it.
     Rectangle {
         visible: frame.mastered
-        anchors.fill: parent; anchors.margins: -vpx(4)
-        radius: vpx(7); color: frame.light(0.55)
+        anchors.fill: parent; anchors.margins: -vpx(5)
+        radius: vpx(8)
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: frame.light(0.7) }
+            GradientStop { position: 1.0; color: frame.light(0.35) }
+        }
     }
     Rectangle {
         anchors.fill: parent; anchors.margins: frame.mastered ? -vpx(1.5) : 0
@@ -49,15 +56,36 @@ id: frame
         asynchronous: true
         sourceSize { width: hrpx(128); height: hrpx(128) }
     }
-    // Seal on the bottom edge.
+    // A dark wash along the bottom so the seal reads over any art.
+    Rectangle {
+        visible: frame.mastered
+        anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+        height: parent.height * 0.3
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, 0) }
+            GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.45) }
+        }
+    }
+    // Seal on the bottom edge: the star sits on the edge, the sprigs run
+    // along it to the corners.
     Image {
         visible: frame.mastered
-        anchors { horizontalCenter: parent.horizontalCenter; verticalCenter: parent.bottom }
-        width: parent.width * 0.26; height: width
-        source: "../assets/images/ra/ra_star.svg"
-        sourceSize: Qt.size(hrpx(48), hrpx(48))
+        anchors { horizontalCenter: parent.horizontalCenter; verticalCenter: parent.bottom; verticalCenterOffset: -parent.height * 0.04 }
+        width: parent.width + vpx(6); height: width * 0.4
+        source: frame.mastered ? Emb.dataUrl(Emb.mythicSeal(theme.accent, "mf")) : ""
+        sourceSize: Qt.size(Math.ceil(width * 1.5), Math.ceil(height * 1.5))
         smooth: true
-        layer.enabled: frame.mastered
-        layer.effect: ColorOverlay { color: frame.light(0.75) }
+    }
+    // Sparkles in the bottom corners.
+    Repeater {
+        model: frame.mastered ? 2 : 0
+        delegate: Image {
+            width: frame.width * 0.13; height: width
+            x: index === 0 ? frame.width * 0.05 : frame.width * 0.95 - width
+            y: frame.height * 0.72
+            source: Emb.dataUrl(Emb.sparkle(theme.accent))
+            sourceSize: Qt.size(Math.ceil(width * 1.5), Math.ceil(height * 1.5))
+            smooth: true
+        }
     }
 }

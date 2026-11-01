@@ -51,7 +51,7 @@ id: tab
 
     onRailIndexChanged: list.currentIndex = 0
     // For the page's prompts (AchievementsView): "player" while a card is
-    // open, "people" on the list (A: Profile).
+    // open, "people" on the list (A opens a card).
     readonly property string helpState: playerCard.visible ? "player" : (!railFocus ? "people" : "")
     function openPlayer() {
         if (list.currentIndex < 0 || list.currentIndex >= rows.length) return;

@@ -200,6 +200,9 @@ id: card
     Keys.onLeftPressed:  event.accepted = true
     Keys.onRightPressed: event.accepted = true
     Keys.onPressed: {
+        // Select (the App Drawer) isn't ours: let it reach the theme, which
+        // opens the drawer over this pop-up.
+        if (appDrawerKeys.indexOf(event.key) !== -1) return;
         event.accepted = true;
         if (event.isAutoRepeat) return;
         if (api.keys.isCancel(event) || api.keys.isAccept(event)) close();

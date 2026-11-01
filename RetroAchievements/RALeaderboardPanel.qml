@@ -184,6 +184,9 @@ id: panel
     Keys.onLeftPressed:  event.accepted = true
     Keys.onRightPressed: event.accepted = true
     Keys.onPressed: {
+        // Select (the App Drawer) isn't ours: let it reach the theme, which
+        // opens the drawer over this pop-up.
+        if (appDrawerKeys.indexOf(event.key) !== -1) return;
         if (api.keys.isCancel(event) && !event.isAutoRepeat) close();
         else if (api.keys.isPrevPage(event) && !event.isAutoRepeat) { list.currentIndex = 0; playNav(); }
         else if (api.keys.isNextPage(event) && !event.isAutoRepeat) { if (myRow >= 0) { list.currentIndex = myRow; playNav(); } }

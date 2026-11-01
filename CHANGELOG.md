@@ -4,9 +4,18 @@ All notable changes to XboxOSv2, newest first. Dates are when each update was fi
 
 ---
 
-## Unreleased — seriesSX branch (build 101)
+## Unreleased — seriesSX branch (build 102)
 
 The Xbox Series dashboard redesign, page by page, branched from refresh build 63.
+
+- **On-screen keyboards: X and Y use the help prompts' button images** (delete and space), so they match the prompts and follow your controller layout, on every keyboard in the theme.
+- **Home search: the keyboard shows suggestions too**: the first four titles in your library matching what you've typed (those starting with it first), worked out a moment after you stop typing. Picking one searches for it straight away.
+- **One set of prompts across the RA page**: X is Refresh on every tab (it was Y on Welcome, Social and Gaming, X on Progress), and A always reads "Select" (no more Reverse, Filters, Details, View, Profile, Apply, Match or Buttons). The achievement pop-up no longer shows LB / RB prompts (they still step through the achievements).
+- **Fixed: Select didn't open the App Drawer over the achievement pop-up** (nor over Filters, the top 100, a player card or the match picker). Root cause: those pop-ups mark every key as handled, so Select never reached the theme, which opens the drawer only for keys nobody took. They now let Select through.
+- The achievement pop-up's **Launch game** uses the controller icon (the App Drawer's Games icon), and its achievement list marks the diamond by the rarity tiers like the cards (Very and Ultra Rare).
+- **Gaming: Mythic games wear a Mythic frame**, after the console's: a brighter rim, a four-point star on the bottom edge with laurel sprigs running out to the corners, and a sparkle in each bottom corner, all in your accent (original shapes, raEmblems.js mythicSeal / sparkle). Removed the old star image it replaces (assets/images/ra/ra_star.svg).
+
+## build 101
 
 - **Gaming search: the keyboard sits near the bottom**, as on the console, with the search bar and the first results above it (the header folds up while you search).
 - **Suggestions above the keys**, as on the console: as you type, the matching titles from your list (as many as fit, in the list's order) appear in the strip above the keyboard. Up from the top row of keys moves into the strip, Left / Right choose, A fills the search with that title, Down goes back to the keys; a tap picks too. The console moves this with the right stick, but Pegasus doesn't pass the right stick to themes, so it's the d-pad here. Any screen using the shared keyboard can offer suggestions the same way (VirtualKeyboard.suggestions).
