@@ -30,7 +30,10 @@ FocusScope {
 id: tab
 
     // ── Sort / Filter state ──────────────────────────────────────────────
-    readonly property var sortNames:   ["Last played", "Completion", "Title", "Achievements unlocked"]
+    // The console's names and order, with RA's Total points where it has
+    // Gamerscore (points per game load the first time it's picked:
+    // CheevosData.loadGamePoints).
+    readonly property var sortNames:   ["Last played", "Name", "Completion percentage", "Total points", "Achievements unlocked"]
     property int sortIndex:   0
     // Descending: newest / highest / Z-A / most first. Each sort starts in
     // its natural direction (Title A-Z, the rest descending).
@@ -65,12 +68,12 @@ id: tab
     // says which.
     function isMythic(g) { return g.Award === "mastered" || g.Award === "completed"; }
     function applyChip(i) {
-        if (i === 0)      { setSort(1); filters = ["progress", "all", "all"]; }   // highest % that isn't done yet
+        if (i === 0)      { setSort(2); filters = ["progress", "all", "all"]; }   // highest % that isn't done yet
         else if (i === 1) { setSort(0); filters = ["all", "all", "all"]; }
         else              { setSort(0); filters = ["mythic", "all", "all"]; }
         zone = 2;
     }
-    function setSort(i) { sortIndex = i; descending = sortNames[i] !== "Title"; }
+    function setSort(i) { sortIndex = i; descending = i !== 1; }          // Name starts A-Z
 
     function isBeaten(g) { return g.Award === "beaten-hardcore" || g.Award === "beaten-softcore" || isMythic(g); }
     function keep(g, q) {
@@ -98,9 +101,11 @@ id: tab
         // Written descending; ascending is the same comparison turned round.
         var d = descending ? 1 : -1, cmp;
         switch (sortIndex) {
-        case 1:  cmp = function(a, b) { return b.Progress - a.Progress || b.NumAwarded - a.NumAwarded; }; break;
-        case 2:  cmp = function(a, b) { return String(b.Title).localeCompare(String(a.Title)); }; break;
-        case 3:  cmp = function(a, b) { return b.NumAwarded - a.NumAwarded; }; break;
+        case 1:  cmp = function(a, b) { return String(b.Title).localeCompare(String(a.Title)); }; break;
+        case 2:  cmp = function(a, b) { return b.Progress - a.Progress || b.NumAwarded - a.NumAwarded; }; break;
+        case 3:  var gp = cheevosData.gamePoints, gs = cheevosData.gamePointsSoft;
+                 cmp = function(a, b) { return (gp[b.GameID] || 0) - (gp[a.GameID] || 0) || (gs[b.GameID] || 0) - (gs[a.GameID] || 0); }; break;
+        case 4:  cmp = function(a, b) { return b.NumAwarded - a.NumAwarded; }; break;
         default: cmp = function(a, b) { return String(b.LastUnlock).localeCompare(String(a.LastUnlock)); };
         }
         out.sort(function(a, b) { return d * cmp(a, b); });
@@ -159,13 +164,14 @@ id: tab
         }
         return false;
     }
-    onSortIndexChanged:  rebuild()
+    onSortIndexChanged: { if (sortIndex === 3) cheevosData.loadGamePoints(); rebuild(); }
     onDescendingChanged: rebuild()
     onQueryChanged:      rebuild()
     Connections {
         target: cheevosData
         onLibraryLoadedChanged: if (cheevosData.libraryLoaded) tab.rebuild()
         onSubsetBasesChanged: if (tab.filters[2] === "subsets") tab.rebuild()
+        onGamePointsChanged: if (tab.sortIndex === 3) tab.rebuild()
     }
     Component.onCompleted: if (cheevosData.libraryLoaded) rebuild()
 
@@ -399,7 +405,7 @@ id: tab
         RASortMenu {
         id: sortMenu
             visible: tab.sortMenuOpen
-            x: sortBox.x; y: toolRow.y + toolRow.height + vpx(4)
+            x: sortBox.x; y: toolRow.y          // opens over the sort box, as on the console
             width: sortBox.width
             names: tab.sortNames
             current: tab.sortIndex

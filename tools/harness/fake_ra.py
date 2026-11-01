@@ -174,10 +174,13 @@ class H(BaseHTTPRequestHandler):
         elif name == "GetUserRankAndScore":
             body = {"Score": 24615, "SoftcoreScore": 1320, "Rank": 4812, "TotalRanked": 90000}
         elif name == "GetUserRecentlyPlayedGames":
+            c = min(int(q.get("c", 10)), 50); o = int(q.get("o", 0))
             body = [{"GameID": g["GameID"], "ConsoleName": g["ConsoleName"], "Title": g["Title"],
                      "ImageIcon": g["ImageIcon"], "LastPlayed": "2026-10-28 18:00:00",
                      "NumPossibleAchievements": g["MaxPossible"], "PossibleScore": g["MaxPossible"] * 10,
-                     "NumAchieved": g["NumAwarded"], "ScoreAchieved": g["NumAwarded"] * 10} for g in GAMES[:20]]
+                     "NumAchieved": g["NumAwarded"], "ScoreAchieved": g["NumAwarded"] * 10,
+                     "NumAchievedHardcore": g["NumAwardedHardcore"], "ScoreAchievedHardcore": g["NumAwardedHardcore"] * (7 + g["GameID"] % 9)}
+                    for g in GAMES[o:o + c]]
         elif name == "GetUserCompletionProgress":
             c = min(int(q.get("c", 100)), 500); o = int(q.get("o", 0))
             body = {"Count": len(GAMES[o:o + c]), "Total": len(GAMES), "Results": GAMES[o:o + c]}

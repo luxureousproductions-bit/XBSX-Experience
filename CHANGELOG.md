@@ -4,9 +4,14 @@ All notable changes to XboxOSv2, newest first. Dates are when each update was fi
 
 ---
 
-## Unreleased — seriesSX branch (build 98)
+## Unreleased — seriesSX branch (build 99)
 
 The Xbox Series dashboard redesign, page by page, branched from refresh build 63.
+
+- **Gaming's sort menu matches the console's**: Last played, Name, Completion percentage, **Total points** (in Gamerscore's place), Achievements unlocked, in that order. The menu opens over the sort box, opens on the sort in use, and has no accent line beside it (also on the Progress page's sort menu).
+- Total points sorts by the hardcore points you have in each game (softcore breaks ties). RA's game list has no points, so the first time you pick it they're read from your recently played list, 50 games a request (CheevosData.loadGamePoints), then kept for the visit.
+
+## build 98
 
 - **B on Progress goes back to Gaming**: the game closes and Gaming takes its place again, where you left it in the list (a second B leaves RA). The exception: opened from a game's details page (its trophy button), B goes straight back to the details page. B on Welcome, Social and Gaming still leaves RA; on Awards it goes back to Welcome. The mouse's back button does the same.
 

@@ -577,6 +577,35 @@ id: root
             }, function() {});
     }
 
+    // ── Points per game (Gaming's "Total points" sort) ───────────────────
+    // RA's game list has no points, its recently-played list does: read it
+    // 50 games a page (GetUserRecentlyPlayedGames, c/o) the first time the
+    // sort is picked. gamePoints[GameID] = hardcore points (what "Total
+    // points" counts), gamePointsSoft[GameID] = softcore points (tie-break).
+    property var gamePoints: ({})
+    property var gamePointsSoft: ({})
+    property int gamePointsState: 0      // 0 not asked, 1 loading, 2 loaded
+    function loadGamePoints() {
+        if (gamePointsState !== 0) return;
+        gamePointsState = 1;
+        var hard = {}, soft = {};
+        function page(offset) {
+            raRequest("GetUserRecentlyPlayedGames", "u=" + encodeURIComponent(raUserName) + "&c=50&o=" + offset,
+                function(r) {
+                    var rows = Array.isArray(r) ? r : [];
+                    for (var i = 0; i < rows.length; i++) {
+                        var id = parseInt(rows[i].GameID) || 0;
+                        hard[id] = parseInt(rows[i].ScoreAchievedHardcore) || 0;
+                        soft[id] = parseInt(rows[i].ScoreAchieved) || 0;
+                    }
+                    if (rows.length === 50) { page(offset + 50); return; }
+                    gamePointsSoft = soft; gamePoints = hard; gamePointsState = 2;
+                },
+                function() { gamePointsSoft = soft; gamePoints = hard; gamePointsState = 2; });
+        }
+        page(0);
+    }
+
     // ── Which of your games have subsets (Gaming's Sets filter) ──────────
     // RA lists a subset as its own game, "Base Title [Subset - Name]", in
     // the console's game list. scanSubsets reads the list of every console

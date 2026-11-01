@@ -1,7 +1,7 @@
 // XboxOSv2 – RASortMenu.qml
-// The sort drop-down under a sort box (Gaming tab, a game's Progress page):
-// the orders as rows, the current one marked with an accent bar, the
-// highlighted one with the focus frame. The host moves `index` with its own
+// The sort drop-down over a sort box (Gaming tab, a game's Progress page),
+// as on the console: the orders as rows, the highlighted one with the focus
+// frame; it opens on the sort in use. The host moves `index` with its own
 // keys and calls picked on A; a tap picks directly.
 
 import QtQuick 2.15
@@ -31,11 +31,6 @@ id: menu
             delegate: Item {
                 width: col.width; height: vpx(42)
                 RAFocus { on: index === menu.index && menu.hasFocus }
-                Rectangle {
-                    visible: index === menu.current
-                    anchors { left: parent.left; verticalCenter: parent.verticalCenter }
-                    width: vpx(4); height: vpx(20); radius: vpx(2); color: theme.accent
-                }
                 Text {
                     anchors { left: parent.left; leftMargin: vpx(16); verticalCenter: parent.verticalCenter }
                     text: modelData
