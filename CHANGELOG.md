@@ -4,9 +4,13 @@ All notable changes to XboxOSv2, newest first. Dates are when each update was fi
 
 ---
 
-## Unreleased — seriesSX branch (build 113)
+## Unreleased — seriesSX branch (build 114)
 
 The Xbox Series dashboard redesign, page by page, branched from refresh build 63.
+
+- **Gaming tiles back to full size, a little wider:** the card's full height and 1.12x as wide (build 113's 3:4 shape was too small). Box art is cropped from the top, where its title is; RA's icons stay centred. RoundedArt can now crop from any height (`cropY`, 0.5 = centre as before), with no change for the tiles that don't ask.
+
+## build 113
 
 - **Gaming shows your box art:** when a game is in your library, its card shows your box art (front, else poster) in a box-art shape (3:4, the card's full height); otherwise RA's icon in the same shape.
 - **Mythic tiles are rounded all round:** a Mythic game's art is now a tile of its own, rounded at every corner (it looked cut off on the right), with the picture inset inside the border and rounded too. Other games keep the art flush with the card, rounded on the left.

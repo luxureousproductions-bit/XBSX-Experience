@@ -33,11 +33,15 @@ id: fx
     // false = the texture fills this item exactly (PreserveAspectFit callers
     //         size this item to the painted area)
     property bool crop: false
+    // Where a crop keeps the picture, top to bottom: 0.5 the middle (the
+    // default), 0 the top (box art: its title is at the top).
+    property real cropY: 0.5
 
     // Uniforms
     property size itemSize: Qt.size(Math.max(1, width), Math.max(1, height))
     property real r: radius
     property real ins: inset
+    property real anchorY: cropY
     // Fraction of the texture visible on each axis.
     property size frac: {
         if (!crop || !source) return Qt.size(1, 1);
@@ -63,10 +67,12 @@ id: fx
         uniform highp float r;
         uniform highp float ins;
         uniform highp vec2 frac;
+        uniform highp float anchorY;
         varying highp vec2 qt_TexCoord0;
 
         void main() {
             highp vec2 uv = vec2(0.5) + (qt_TexCoord0 - vec2(0.5)) * frac;
+            uv.y = anchorY * (1.0 - frac.y) + qt_TexCoord0.y * frac.y;
             lowp vec4 c = texture2D(source, uv);
 
             // Distance to the frame's rounded edge, in pixels.

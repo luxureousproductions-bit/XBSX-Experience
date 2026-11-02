@@ -480,15 +480,17 @@ id: tab
                 }
                 RAFocus { on: card.selected }
                 // The game's art: your box art when the game is in your
-                // library (RA's icon otherwise), the card's full height in a
-                // box-art shape, flush with the card's left edge and rounded
-                // with it (Xbox).
+                // library (RA's icon otherwise), the card's full height and a
+                // little wider than square, flush with the card's left edge
+                // and rounded with it (Xbox). Box art is cropped from the top,
+                // where its title is.
                 readonly property var local: cheevosData.findLocalGame(g.Title, g.ConsoleName, g.GameID)
                 readonly property string boxArt: local ? (local.assets.boxFront || local.assets.poster || "") : ""
                 RAMythicFrame {
                 id: artBox
-                    height: parent.height; width: Math.round(height * 0.75)
+                    height: parent.height; width: Math.round(height * 1.12)
                     radius: vpx(4)
+                    cropY: card.boxArt !== "" ? 0 : 0.5
                     mastered: card.mastered
                     source: card.boxArt !== "" ? card.boxArt
                           : (g.ImageIcon ? "https://media.retroachievements.org" + g.ImageIcon : "")

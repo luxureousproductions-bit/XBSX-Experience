@@ -28,6 +28,9 @@ id: frame
     // so its left corners follow the card's and its right corners are square
     // where it meets the rest of the panel, as one piece (Xbox).
     property real   radius: vpx(4)
+    // Where the crop keeps the picture vertically (RoundedArt cropY):
+    // 0 = the top, for box art, whose title is at the top.
+    property real   cropY: 0.5
     // Mythic: a tile of its own, rounded at every corner, the picture inset
     // inside the border and rounded too (as Xbox's Mythic art is).
     readonly property real mythicRadius: vpx(6)
@@ -56,7 +59,7 @@ id: frame
         // right). Mythic: rounded all round, inside the border.
         RoundedArt {
             width: parent.width + (frame.mastered ? 0 : vpx(8)); height: parent.height
-            source: art; crop: true
+            source: art; crop: true; cropY: frame.cropY
             radius: frame.mastered ? vpx(3) : frame.radius
             visible: art.status === Image.Ready
         }
