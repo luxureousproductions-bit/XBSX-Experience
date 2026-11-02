@@ -4,9 +4,16 @@ All notable changes to XboxOSv2, newest first. Dates are when each update was fi
 
 ---
 
-## Unreleased — seriesSX branch (build 102)
+## Unreleased — seriesSX branch (build 103)
 
 The Xbox Series dashboard redesign, page by page, branched from refresh build 63.
+
+- **Progress hero:** Points, Achievements and Overall progress sit lower, centred on the Mythic card; the card is a near-solid grey with no glow of its own; long game titles wrap onto a second line.
+- **The Mythic card is selectable** (Up from the toolbar, or from the top row of Stats): it wears the focus frame (with glow, per Settings › Tiles › Frame glow) only then, and A opens your **Mythic collection**: you, the Mythic star, how many, and the art of every game you've taken to 100%, newest first, laid out by count: up to 25 as big tiles five to a row; up to about 80 the five newest big and the rest small beneath; more, all small, as many as fit. Art is your box art when the game is in your library, else RA's icon. A or B closes it.
+- **Welcome:** the left column is spread out like the console's. **Friends** (people you follow who follow you back: RA has no friends as such, and this is its nearest thing) replaces Rank, which stays in the header. The award strip shows **RA's badges first**, its site awards (Achievement Unlocks / Points Yield, Patreon Supporter, Certified Legend) and event awards, then your newest game awards; a site award without an image shows a ribbon, and the awards panel describes the Yield awards in words ("Earned 20,000 points").
+- Test harness: the fake RA server gives two site awards (one without an image).
+
+## build 102
 
 - **On-screen keyboards: X and Y use the help prompts' button images** (delete and space), so they match the prompts and follow your controller layout, on every keyboard in the theme.
 - **Home search: the keyboard shows suggestions too**: the first four titles in your library matching what you've typed (those starting with it first), worked out a moment after you stop typing. Picking one searches for it straight away.

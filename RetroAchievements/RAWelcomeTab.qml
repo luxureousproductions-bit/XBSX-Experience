@@ -34,16 +34,28 @@ id: tab
         { label: "Refresh",         icon: "arrow_clockwise", value: "" },
         { label: "RA settings",     icon: "settings",        value: "" }
     ]
-    // The ten newest awards, two rows of five (awardsList is newest first).
-    // The console lets you pick these; that menu comes later.
+    // Ten awards, two rows of five, like the console's badges: RA's own
+    // badges first (site awards: Achievement Unlocks / Points Yield, Patreon
+    // Supporter, Certified Legend; and event awards), then your newest game
+    // awards (awardsList is newest first). The console lets you pick these;
+    // that menu comes later.
+    function isGameAward(a) { return a.AwardType === "Mastery/Completion" || a.AwardType === "Game Beaten"; }
     readonly property var latest: {
-        var src = cheevosData.awardsList || [], out = [];
-        for (var i = 0; i < src.length && out.length < 10; i++) {
-            var a = src[i];
-            if (a.AwardType !== "Mastery/Completion" && a.AwardType !== "Game Beaten") continue;
-            out.push({ icon: a.ImageIcon || "", mythic: a.AwardType === "Mastery/Completion", src: i });
-        }
+        var src = cheevosData.awardsList || [], out = [], pass, i;
+        for (pass = 0; pass < 2; pass++)
+            for (i = 0; i < src.length && out.length < 10; i++) {
+                var a = src[i];
+                if (isGameAward(a) === (pass === 0)) continue;     // badges first, games second
+                out.push({ icon: a.ImageIcon || "", mythic: a.AwardType === "Mastery/Completion", src: i });
+            }
         return out;
+    }
+    // Friends: RA has none as such, only follows; a mutual follow is the
+    // nearest thing.
+    readonly property int friendsCount: {
+        var l = cheevosData.followingList || [], c = 0;
+        for (var i = 0; i < l.length; i++) if (l[i].mutual) c++;
+        return c;
     }
 
     readonly property color cAccent: theme.accent
@@ -62,9 +74,11 @@ id: tab
     }
     function closePanel() { panelOpen = false; playBack(); }
     function kindText(a) {
-        var hard = parseInt(a.AwardDataExtra) === 1;
+        var hard = parseInt(a.AwardDataExtra) === 1, n = parseInt(a.AwardData) || 0;
         if (a.AwardType === "Mastery/Completion") return hard ? "Mastered" : "Completed";
         if (a.AwardType === "Game Beaten") return hard ? "Beaten" : "Beaten \u00B7 softcore";
+        if (a.AwardType === "Achievement Unlocks Yield" && n > 0) return "Unlocked " + cheevosData.raFmt(n) + " achievements";
+        if (a.AwardType === "Achievement Points Yield" && n > 0) return "Earned " + cheevosData.raFmt(n) + " points";
         return a.AwardType || "Award";
     }
     function dateText(d) {
@@ -117,7 +131,7 @@ id: tab
     // ── You ──────────────────────────────────────────────────────────────
     Column {
     id: you
-        x: parent.width * 0.073; y: parent.height * 0.22
+        x: parent.width * 0.073; y: parent.height * 0.21
         width: parent.width * 0.4
         spacing: vpx(2)
         Row {
@@ -147,12 +161,12 @@ id: tab
             visible: text !== ""
             color: "#dcdcdc"; font.family: bodyFont.name; font.pixelSize: fpx(15); font.italic: true
         }
-        Item { width: 1; height: vpx(16) }
+        Item { width: 1; height: vpx(22) }
         Row {
-            spacing: vpx(36)
+            spacing: vpx(40)
             Repeater {
                 model: [
-                    [cheevosData.userRank > 0 ? "#" + cheevosData.raFmt(cheevosData.userRank) : "—", "Rank"],
+                    [cheevosData.followingTotal >= 0 ? cheevosData.raFmt(tab.friendsCount) : "—", "Friends"],
                     [cheevosData.followingTotal >= 0 ? cheevosData.raFmt(cheevosData.followingTotal) : "—", "Following"],
                     [cheevosData.followersTotal >= 0 ? cheevosData.raFmt(cheevosData.followersTotal) : "—", "Followers"]
                 ]
@@ -164,7 +178,7 @@ id: tab
         }
         // A linked account, where the console shows its Twitch icon. For looks for
         // now: it isn't focusable and does nothing.
-        Item { width: 1; height: vpx(14) }
+        Item { width: 1; height: vpx(18) }
         Image {
             width: vpx(28); height: width
             source: "../assets/images/twitch.png"
@@ -172,12 +186,12 @@ id: tab
             smooth: true; mipmap: true
             opacity: 0.95
         }
-        Item { width: 1; height: vpx(14) }
+        Item { width: 1; height: vpx(16) }
         // Latest awards: two rows of five
         Rectangle {
         id: strip
             readonly property bool hot: !tab.inButtons && tab.activeFocus
-            width: vpx(64) * 5 + vpx(14) * 4 + vpx(32)
+            width: vpx(56) * 5 + vpx(14) * 4 + vpx(32)
             height: tab.latest.length > 0 ? stripGrid.height + vpx(28) : vpx(92)
             radius: vpx(6)
             color: Qt.rgba(1, 1, 1, 0.08)
@@ -190,7 +204,7 @@ id: tab
                 Repeater {
                     model: tab.latest
                     delegate: Item {
-                        width: vpx(64); height: width
+                        width: vpx(56); height: width
                         TapHandler { onTapped: { tab.inButtons = false; tab.forceActiveFocus(); tab.openPanel(modelData.src); } }
                         Image {
                             anchors.fill: parent
@@ -198,6 +212,14 @@ id: tab
                             sourceSize: Qt.size(hrpx(96), hrpx(96))
                             fillMode: Image.PreserveAspectCrop
                             asynchronous: true; smooth: true
+                        }
+                        // A site award without an image of its own: a ribbon.
+                        Image {
+                            visible: !modelData.icon
+                            anchors.centerIn: parent
+                            width: parent.width * 0.6; height: width
+                            source: "../assets/images/fluent/ribbon.svg"
+                            sourceSize: Qt.size(hrpx(76), hrpx(76))
                         }
                         Rectangle {
                             visible: modelData.mythic
@@ -360,7 +382,7 @@ id: tab
                 Column {
                     anchors { left: awardIcon.right; leftMargin: vpx(16); right: parent.right; rightMargin: vpx(12); verticalCenter: parent.verticalCenter }
                     spacing: vpx(2)
-                    Text { width: parent.width; elide: Text.ElideRight; text: modelData.Title || ""; color: theme.text; font.family: titleFont.name; font.pixelSize: fpx(17) }
+                    Text { width: parent.width; elide: Text.ElideRight; text: modelData.Title || tab.kindText(modelData); color: theme.text; font.family: titleFont.name; font.pixelSize: fpx(17) }
                     Text {
                         width: parent.width; elide: Text.ElideRight
                         text: tab.kindText(modelData) + (tab.dateText(modelData.AwardedAt) !== "" ? " \u00B7 " + tab.dateText(modelData.AwardedAt) : "")

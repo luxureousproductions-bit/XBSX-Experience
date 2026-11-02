@@ -100,6 +100,12 @@ def awards():
                     "AwardDataExtra": 1 if k in ("mastered", "beaten-hardcore") else 0, "DisplayOrder": 0,
                     "Title": g["Title"], "ConsoleID": g["ConsoleID"], "ConsoleName": g["ConsoleName"],
                     "Flags": None, "ImageIcon": g["ImageIcon"]})
+    # Two site awards (RA's badges): one with an image, one without.
+    vis.insert(0, {"AwardedAt": "2025-06-01T12:00:00+00:00", "AwardType": "Achievement Points Yield", "AwardData": 20000,
+                   "AwardDataExtra": 0, "DisplayOrder": 0, "Title": None, "ConsoleID": None, "ConsoleName": None, "Flags": None, "ImageIcon": None})
+    vis.insert(0, {"AwardedAt": "2024-01-15T12:00:00+00:00", "AwardType": "Patreon Supporter", "AwardData": 0,
+                   "AwardDataExtra": 0, "DisplayOrder": 0, "Title": None, "ConsoleID": None, "ConsoleName": None, "Flags": None,
+                   "ImageIcon": "/Images/patreon.png"})
     c = lambda k: sum(1 for g in GAMES if g["HighestAwardKind"] == k)
     return {"TotalAwardsCount": len(vis) + 3, "HiddenAwardsCount": 0, "MasteryAwardsCount": c("mastered"),
             "CompletionAwardsCount": c("completed"), "BeatenHardcoreAwardsCount": c("beaten-hardcore"),

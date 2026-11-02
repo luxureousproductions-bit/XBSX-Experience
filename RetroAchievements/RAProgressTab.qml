@@ -126,7 +126,7 @@ id: root
     // the rail, where Up/Down switch between Achievements and Stats.
     property int zone: 2
     onZoneChanged: updateHelp()
-    readonly property bool popupOpen: filterDlg.visible || matchPicker.visible || detail.visible || sortMenuOpen
+    readonly property bool popupOpen: filterDlg.visible || matchPicker.visible || detail.visible || sortMenuOpen || collection.visible
     // The game of yours this page was opened for: from its Game details, or
     // picked in RA Search (both go through the RA lookup with currentGame).
     readonly property var raFromDetailsGame: raDetailsGame      // the game this was opened for, from its details page
@@ -272,8 +272,11 @@ id: root
         }
         Column {
             anchors { left: gameArt.right; leftMargin: vpx(14); right: pageTabBar.left; rightMargin: vpx(30); verticalCenter: gameArt.verticalCenter }
+            // Long titles wrap onto a second line (then end in …).
             Text {
-                width: parent.width; elide: Text.ElideRight
+                width: parent.width
+                wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
+                lineHeight: 0.92
                 text: det.Title || (cheevosData.statusText || "Loading…")
                 color: "white"; font.family: titleFont.name; font.pixelSize: fpx(19)
             }
@@ -292,17 +295,25 @@ id: root
         StatusCluster { anchors.fill: parent; z: 50; dark: false }
 
         // Mythic Achievement card, as on the console: the locked wreath and
-        // progress until the game is 100%, then the Mythic star and when.
+        // progress until the game is 100%, then the Mythic star and when. A
+        // near-solid grey box; it's focusable (zone 0: Up from the toolbar)
+        // and only then wears the focus frame and its glow. A opens your
+        // Mythic collection (RAMythicCollection).
         Item {
         id: mythicCard
+            readonly property bool hot: root.zone === 0 && !root.railFocus && root.activeFocus && !root.popupOpen
             x: vpx(67); y: vpx(124)
             width: vpx(467); height: vpx(113)
-            Rectangle { anchors.fill: parent; anchors.margins: -vpx(8); radius: vpx(12); color: root.light(root.cAccent, 0.35); opacity: root.mythic ? 0.12 : 0.05 }
-            Rectangle { anchors.fill: parent; anchors.margins: -vpx(4); radius: vpx(9);  color: root.light(root.cAccent, 0.35); opacity: root.mythic ? 0.25 : 0.1 }
             Rectangle {
                 anchors.fill: parent; radius: vpx(6)
-                color: Qt.rgba(0, 0, 0, 0.42)
-                border.width: vpx(2); border.color: root.mythic ? root.light(root.cAccent, 0.3) : Qt.rgba(1, 1, 1, 0.22)
+                color: Qt.rgba(0.2, 0.2, 0.2, 0.9)
+            }
+            RAFocus { on: mythicCard.hot; radius: vpx(6) }
+            TapHandler {
+                onTapped: {
+                    root.railFocus = false; root.forceActiveFocus();
+                    if (root.zone === 0) root.openCollection(); else { root.zone = 0; playNav(); }
+                }
             }
             Image {
             id: mythicIcon
@@ -354,9 +365,10 @@ id: root
         }
 
         // Points / Achievements / Overall progress
+        // Centred on the Mythic card's height, as on the console.
         Row {
         id: heroStats
-            x: mythicCard.x + mythicCard.width + vpx(60); y: mythicCard.y
+            x: mythicCard.x + mythicCard.width + vpx(60); y: mythicCard.y + (mythicCard.height - height) / 2
             spacing: vpx(56)
             Column {
                 Text { text: "Points"; color: "white"; font.family: titleFont.name; font.pixelSize: fpx(15) }
@@ -770,6 +782,7 @@ id: root
             localHelpModel.append({ name: "Close",  button: "cancel" });
             return;
         }
+        if (collection.visible) { localHelpModel.append({ name: "Close", button: "cancel" }); return; }
         if (lookup !== "") {
             if (lookup === "notfound") localHelpModel.append({ name: "Select", button: "accept" });
             localHelpModel.append({ name: "Back", button: "cancel" });
@@ -790,7 +803,7 @@ id: root
             localHelpModel.append({ name: "Close", button: "cancel" });
             return;
         }
-        if (railFocus || zone === 1 || (zone === 2 && displayList.length > 0))
+        if (railFocus || zone === 0 || zone === 1 || (zone === 2 && displayList.length > 0))
             localHelpModel.append({ name: "Select", button: "accept" });
         localHelpModel.append({ name: "Refresh", button: "details" });
         localHelpModel.append({ name: "Back",    button: "cancel" });
@@ -805,22 +818,29 @@ id: root
         if (lookup !== "") return;
         if (sortMenuOpen) { if (sortMenuIndex > 0) { sortMenuIndex--; playNav(); } return; }
         if (railFocus) { if (railIndex > 0) { railIndex--; playNav(); } return; }
+        if (zone === 0) return;
         if (!isList) {
             if (zone === 3) {
                 if (viewIndex - viewCols >= 0) { viewIndex -= viewCols; playNav(); }
+                else { zone = 0; playNav(); }            // top row of Stats: up to the Mythic card
             }
             return;
         }
         if (zone === 2) {
             if (currentIndex > 0) { currentIndex--; playNav(); }
             else { zone = 1; playNav(); }
-        }
+        } else if (zone === 1) { zone = 0; playNav(); }   // toolbar: up to the Mythic card
     }
     Keys.onDownPressed: {
         event.accepted = true;
         if (lookup !== "") return;
         if (sortMenuOpen) { if (sortMenuIndex < sortNames.length - 1) { sortMenuIndex++; playNav(); } return; }
         if (railFocus) { if (railIndex < railNames.length - 1) { railIndex++; playNav(); } return; }
+        if (zone === 0) {                                 // Mythic card: down into the page
+            if (isList) { zone = 1; playNav(); }
+            else if (viewCount > 0) { zone = 3; viewIndex = 0; playNav(); }
+            return;
+        }
         if (!isList) {
             if (zone === 3) {
                 if (viewIndex + viewCols < viewCount) { viewIndex += viewCols; playNav(); }
@@ -887,6 +907,7 @@ id: root
         if (api.keys.isAccept(event) && !event.isAutoRepeat) {
             event.accepted = true;
             if (railFocus) { if (isList || viewCount > 0) { enterView(); playNav(); } }
+            else if (zone === 0) openCollection();
             else if (zone === 1) pressTool();
             else if (zone === 2) openDetail();
         }
@@ -958,6 +979,7 @@ id: root
     }
     // Clickable prompts: each does what its button does.
     function helpAction(button) {
+        if (collection.visible) { if (button === "cancel" || button === "accept") collection.close(); return true; }
         if (sortMenuOpen) {
             if (button === "accept") pickSort();
             else if (button === "cancel") { sortMenuOpen = false; playBack(); }
@@ -985,6 +1007,7 @@ id: root
         else if (button === "details") refresh();
         else if (button === "accept") {
             if (railFocus) enterView();
+            else if (zone === 0) openCollection();
             else if (zone === 1) pressTool();
             else if (zone === 2) openDetail();
         }
@@ -999,6 +1022,18 @@ id: root
         onClosed: { detail.focus = false; root.forceActiveFocus(); root.updateHelp(); }
         onInListChanged: root.updateHelp()
     }
+    // A on the Mythic card: your Mythic collection (the game list loads first
+    // when it isn't yet: opened from a details page it may not have).
+    function openCollection() {
+        if (!cheevosData.libraryLoaded) cheevosData.loadLibrary();
+        collection.open();
+        updateHelp();
+    }
+    RAMythicCollection {
+    id: collection
+        onClosed: { collection.focus = false; root.forceActiveFocus(); root.updateHelp(); }
+    }
+
     function openDetail() {
         if (displayList.length === 0) return;
         detail.open();
