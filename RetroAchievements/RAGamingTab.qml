@@ -479,14 +479,19 @@ id: tab
                     }
                 }
                 RAFocus { on: card.selected }
-                // The game's art: the card's full height, flush with its left
-                // edge and rounded with it, as one piece (Xbox).
+                // The game's art: your box art when the game is in your
+                // library (RA's icon otherwise), the card's full height in a
+                // box-art shape, flush with the card's left edge and rounded
+                // with it (Xbox).
+                readonly property var local: cheevosData.findLocalGame(g.Title, g.ConsoleName, g.GameID)
+                readonly property string boxArt: local ? (local.assets.boxFront || local.assets.poster || "") : ""
                 RAMythicFrame {
                 id: artBox
-                    width: parent.height; height: parent.height
+                    height: parent.height; width: Math.round(height * 0.75)
                     radius: vpx(4)
                     mastered: card.mastered
-                    source: g.ImageIcon ? "https://media.retroachievements.org" + g.ImageIcon : ""
+                    source: card.boxArt !== "" ? card.boxArt
+                          : (g.ImageIcon ? "https://media.retroachievements.org" + g.ImageIcon : "")
                 }
                 Column {
                     anchors { left: artBox.right; leftMargin: vpx(22); right: parent.right; rightMargin: vpx(22); verticalCenter: parent.verticalCenter }

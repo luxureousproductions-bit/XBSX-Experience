@@ -219,67 +219,85 @@ function mythicLocked(a, k) {
 }
 
 // ── Mythic frame for game art ────────────────────────────────────────────
-// Everything Xbox draws on a Mythic game's art, as one overlay in 200 x 200
-// units over the picture (transparent in the middle): the art deepening into
-// your accent at the bottom; a bright border with a fine light line inside
-// it, rounded on the left and square on the right (`r`: the left corner
-// radius in units) so it is one with the card; stepped light bars up both
-// lower sides; laurel branches running out either side of the bottom centre;
-// the faceted Mythic star (the header's, with its back star) over them; and
-// a glowing sparkle in each bottom corner. Original shapes, not Xbox's art.
-function mythicFrameArt(a, k, r) {
-    k = k || "mf"; r = r === undefined ? 6 : r;
+// Everything Xbox draws on a Mythic game's art, as one overlay over the
+// picture (transparent in the middle), 200 units wide and H tall (H = 200 x
+// the picture's height / width, so box art and square icons both fit):
+//   - the art deepening into your accent at the bottom, with a few specks
+//   - a bright border with fine light and dark lines either side, rounded at
+//     every corner (`r` units), and small brackets inside the top corners
+//   - stepped light bars up both lower sides, each capped with a diamond
+//   - laurel branches out either side of the bottom centre
+//   - the header's faceted Mythic star with its back star, short rays, a
+//     glow behind and sparkles round it
+//   - a glowing sparkle in each bottom corner
+// Original shapes, not Xbox's artwork.
+function mythicFrameArt(a, k, r, H) {
+    k = k || "mf"; r = r === undefined ? 10 : r; H = H || 200;
     var d = [], b = "", i, side;
-    // The accent band rising from the bottom.
-    d.push(lin(k + "band", [[0, D(a, .35), 0], [.45, D(a, .3), .25], [.8, D(a, .2), .7], [1, D(a, .1), .9]], 0, 0, 0, 1));
-    d.push(lin(k + "rim", [[0, L(a, .65)], [.35, L(a, .3)], [.75, a], [1, L(a, .45)]], 0, 0, 0, 1));
+    d.push(lin(k + "band", [[0, D(a, .35), 0], [.4, D(a, .3), .3], [.75, D(a, .2), .72], [1, D(a, .1), .92]], 0, 0, 0, 1));
+    d.push(lin(k + "rim", [[0, L(a, .7)], [.25, L(a, .35)], [.7, a], [1, L(a, .5)]], 0, 0, 0, 1));
     d.push(lin(k + "bar", [[0, L(a, .35), 0], [.3, L(a, .3), .85], [1, L(a, .55), 1]], 0, 0, 0, 1));
     d.push(lin(k + "lf", [[0, L(a, .92)], [1, L(a, .5)]], 0, 0, 0, 1));
-    d.push(rad(k + "glow", [[0, L(a, .75), .85], [.45, L(a, .55), .35], [1, L(a, .4), 0]], 100, 168, 46));
+    d.push(rad(k + "glow", [[0, L(a, .75), .85], [.45, L(a, .55), .35], [1, L(a, .4), 0]], 100, H - 34, 50));
     d.push(rad(k + "sp", [[0, "#ffffff", 1], [.3, L(a, .8), .8], [1, L(a, .5), 0]], 0, 0, 10));
-    b += '<rect x="0" y="108" width="200" height="92" fill="url(#' + k + 'band)"/>';
-    // The border: a band 6 units wide, rounded on the left only.
-    function shape(o) {   // outline inset by o
-        var rr = Math.max(0, r - o);
-        return "M" + n(rr + o) + "," + n(o) + " L" + n(200 - o) + "," + n(o) + " L" + n(200 - o) + "," + n(200 - o)
-             + " L" + n(rr + o) + "," + n(200 - o) + " Q" + n(o) + "," + n(200 - o) + " " + n(o) + "," + n(200 - o - rr)
-             + " L" + n(o) + "," + n(rr + o) + " Q" + n(o) + "," + n(o) + " " + n(rr + o) + "," + n(o) + "Z";
+    // The accent band, from just above halfway down.
+    b += '<rect x="0" y="' + n(H * .5) + '" width="200" height="' + n(H * .5) + '" fill="url(#' + k + 'band)"/>';
+    // Specks of light in the band.
+    var specks = [[40, .80, 1.1], [62, .70, .8], [150, .74, 1], [168, .84, .7], [86, .62, .7], [122, .66, .9], [30, .66, .6]];
+    for (i = 0; i < specks.length; i++)
+        b += '<circle cx="' + specks[i][0] + '" cy="' + n(H * specks[i][1]) + '" r="' + specks[i][2] + '" fill="' + L(a, .92) + '" fill-opacity=".8"/>';
+    // The border, rounded at every corner, inset by o.
+    function shape(o) {
+        var rr = Math.max(0, r - o), x0 = o, y0 = o, x1 = 200 - o, y1 = H - o;
+        return "M" + n(x0 + rr) + "," + n(y0) + " L" + n(x1 - rr) + "," + n(y0) + " Q" + n(x1) + "," + n(y0) + " " + n(x1) + "," + n(y0 + rr)
+             + " L" + n(x1) + "," + n(y1 - rr) + " Q" + n(x1) + "," + n(y1) + " " + n(x1 - rr) + "," + n(y1)
+             + " L" + n(x0 + rr) + "," + n(y1) + " Q" + n(x0) + "," + n(y1) + " " + n(x0) + "," + n(y1 - rr)
+             + " L" + n(x0) + "," + n(y0 + rr) + " Q" + n(x0) + "," + n(y0) + " " + n(x0 + rr) + "," + n(y0) + "Z";
     }
-    b += '<path d="' + shape(3) + '" fill="none" stroke="url(#' + k + 'rim)" stroke-width="6"/>';
+    b += '<path d="' + shape(3.5) + '" fill="none" stroke="url(#' + k + 'rim)" stroke-width="7"/>';
     b += '<path d="' + shape(0.6) + '" fill="none" stroke="' + D(a, .35) + '" stroke-width="1.2"/>';
-    b += '<path d="' + shape(6.6) + '" fill="none" stroke="' + L(a, .9) + '" stroke-width="1.1" stroke-opacity=".9"/>';
-    b += '<path d="' + shape(7.8) + '" fill="none" stroke="' + D(a, .4) + '" stroke-width="1" stroke-opacity=".7"/>';
-    // Stepped bars up the lower sides: three per side, each with a foot.
+    b += '<path d="' + shape(2) + '" fill="none" stroke="' + L(a, .85) + '" stroke-width=".7" stroke-opacity=".7"/>';
+    b += '<path d="' + shape(7.6) + '" fill="none" stroke="' + L(a, .9) + '" stroke-width="1.1" stroke-opacity=".9"/>';
+    b += '<path d="' + shape(8.8) + '" fill="none" stroke="' + D(a, .4) + '" stroke-width="1" stroke-opacity=".7"/>';
+    // Brackets inside the top corners.
     for (side = 0; side < 2; side++) {
-        var bars = [[12, 116], [17.5, 132], [23, 148]];
+        var bx = side ? 200 - 14 : 14, dx = side ? -16 : 16;
+        b += '<path d="M' + n(bx) + ',' + n(14 + 16) + ' L' + n(bx) + ',14 L' + n(bx + dx) + ',14" fill="none" stroke="' + L(a, .85) + '" stroke-width="1.6" stroke-opacity=".85"/>';
+        b += '<rect x="' + n(bx - 1.6) + '" y="12.4" width="3.2" height="3.2" fill="#ffffff" transform="rotate(45 ' + n(bx) + ' 14)"/>';
+    }
+    // Stepped bars up the lower sides, capped with diamonds, on a shared foot.
+    for (side = 0; side < 2; side++) {
+        var bars = [[14, H - 92], [19.5, H - 76], [25, H - 60]], footY = H - 17;
         for (i = 0; i < bars.length; i++) {
-            var x = side ? 200 - bars[i][0] : bars[i][0], top = bars[i][1], foot = side ? x - 5 : x + 5;
-            // The bar: accent body with a lit inner edge.
-            b += '<rect x="' + n(x - 2) + '" y="' + top + '" width="4" height="' + n(184 - top) + '" fill="url(#' + k + 'bar)"/>';
-            b += '<rect x="' + n(side ? x - 2 : x + 1.2) + '" y="' + n(top + 2) + '" width=".9" height="' + n(182 - top) + '" fill="' + L(a, .9) + '" fill-opacity=".8"/>';
-            b += '<rect x="' + n(Math.min(x, foot) - 1.3) + '" y="182.7" width="' + n(Math.abs(foot - x) + 2.6) + '" height="2.6" fill="' + L(a, .8) + '"/>';
-            b += '<rect x="' + n(x - 2.4) + '" y="' + top + '" width="4.8" height="1.6" fill="' + L(a, .9) + '"/>';
+            var x = side ? 200 - bars[i][0] : bars[i][0], top = bars[i][1];
+            b += '<rect x="' + n(x - 2) + '" y="' + n(top) + '" width="4" height="' + n(footY - top) + '" fill="url(#' + k + 'bar)"/>';
+            b += '<rect x="' + n(side ? x - 2 : x + 1.1) + '" y="' + n(top + 2) + '" width=".9" height="' + n(footY - top - 2) + '" fill="' + L(a, .92) + '" fill-opacity=".8"/>';
+            b += '<rect x="' + n(x - 2.2) + '" y="' + n(top - 2.2) + '" width="4.4" height="4.4" fill="' + L(a, .95) + '" transform="rotate(45 ' + n(x) + ' ' + n(top) + ')"/>';
         }
+        var fx0 = side ? 200 - 30 : 10;
+        b += '<rect x="' + n(fx0) + '" y="' + n(footY) + '" width="20" height="2.4" fill="' + L(a, .8) + '"/>';
     }
     // Glow behind the star.
-    b += '<circle cx="100" cy="168" r="46" fill="url(#' + k + 'glow)"/>';
+    b += '<circle cx="100" cy="' + n(H - 34) + '" r="50" fill="url(#' + k + 'glow)"/>';
     // Laurel branches from beside the star out along the bottom.
     for (side = -1; side <= 1; side += 2) {
-        var x0 = 100 + side * 14, x1 = 100 + side * 72, y0 = 176, y1 = 172;
-        b += '<path d="M' + n(x0) + ',' + y0 + ' Q' + n(100 + side * 44) + ',' + n(y0 + 3) + ' ' + n(x1) + ',' + y1 + '" fill="none" stroke="' + L(a, .8) + '" stroke-width="2"/>';
+        var x0 = 100 + side * 14, x1 = 100 + side * 70, y0 = H - 23, y1 = H - 28;
+        b += '<path d="M' + n(x0) + ',' + n(y0) + ' Q' + n(100 + side * 44) + ',' + n(y0 + 3) + ' ' + n(x1) + ',' + n(y1) + '" fill="none" stroke="' + L(a, .8) + '" stroke-width="2"/>';
         for (i = 0; i < 8; i++) {
             var t = (i + .5) / 8.4, lx = x0 + (x1 - x0) * t;
             var ly = (1 - t) * (1 - t) * y0 + 2 * (1 - t) * t * (y0 + 3) + t * t * y1;
-            var dir = side > 0 ? -12 : 192, len = 15 - i * .8, wid = 4.6 - i * .25;
-            b += '<path d="' + leaf([lx, ly], dir, len, wid, -1 * side) + '" fill="url(#' + k + 'lf)" stroke="' + D(a, .3) + '" stroke-width=".5"/>';
+            var len = 15 - i * .8, wid = 4.6 - i * .25;
+            b += '<path d="' + leaf([lx, ly], side > 0 ? -12 : 192, len, wid, -1 * side) + '" fill="url(#' + k + 'lf)" stroke="' + D(a, .3) + '" stroke-width=".5"/>';
             b += '<path d="' + leaf([lx, ly], side > 0 ? 12 : 168, len * .9, wid * .9, side) + '" fill="url(#' + k + 'lf)" stroke="' + D(a, .3) + '" stroke-width=".5"/>';
         }
+        // A berry at the tip.
+        b += '<circle cx="' + n(x1 + side * 3) + '" cy="' + n(y1 - 1) + '" r="2" fill="' + L(a, .9) + '"/>';
     }
-    // The star: the header's faceted star with its back star, a dark halo
-    // under it so it reads over any art.
-    var st = mythicParts(a, k + "s", false, false);
+    // The star: the header's faceted star with its back star, short rays and
+    // sparkles, a dark halo under it so it reads over any art.
+    var st = mythicParts(a, k + "s", false, true);
     d.push(st.defs);
-    b += '<g transform="translate(100,164) scale(.56)">'
+    b += '<g transform="translate(100,' + n(H - 36) + ') scale(.56)">'
        + '<polygon points="' + pts(star(66, 27, -90)) + '" fill="' + D(a, .5) + '" opacity=".55"/>'
        + st.body + '</g>';
     // Sparkles in the bottom corners.
@@ -288,8 +306,8 @@ function mythicFrameArt(a, k, r) {
              + '<circle r="11" fill="url(#' + k + 'sp)"/>'
              + '<path d="M0,-10 Q1.4,-1.4 10,0 Q1.4,1.4 0,10 Q-1.4,1.4 -10,0 Q-1.4,-1.4 0,-10Z" fill="#ffffff"/></g>';
     }
-    b += spark(19, 178, 9) + spark(181, 178, 9);
-    return svg("0 0 200 200", d.join(""), b);
+    b += spark(20, H - 22, 9) + spark(180, H - 22, 9);
+    return svg("0 0 200 " + n(H), d.join(""), b);
 }
 function sparkle(a) {
     return svg("-10 -10 20 20", "", '<path d="M0,-10 Q1.4,-1.4 10,0 Q1.4,1.4 0,10 Q-1.4,1.4 -10,0 Q-1.4,-1.4 0,-10Z" fill="' + L(a, .8) + '"/>');

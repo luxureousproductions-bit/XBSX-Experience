@@ -4,9 +4,15 @@ All notable changes to XboxOSv2, newest first. Dates are when each update was fi
 
 ---
 
-## Unreleased — seriesSX branch (build 112)
+## Unreleased — seriesSX branch (build 113)
 
 The Xbox Series dashboard redesign, page by page, branched from refresh build 63.
+
+- **Gaming shows your box art:** when a game is in your library, its card shows your box art (front, else poster) in a box-art shape (3:4, the card's full height); otherwise RA's icon in the same shape.
+- **Mythic tiles are rounded all round:** a Mythic game's art is now a tile of its own, rounded at every corner (it looked cut off on the right), with the picture inset inside the border and rounded too. Other games keep the art flush with the card, rounded on the left.
+- **More detail in the Mythic frame:** fine light and dark lines either side of the border, brackets with diamond studs inside the top corners, diamond caps on the side bars and a shared foot under them, specks of light in the accent band, a berry at each laurel tip, and the star's short rays and sparkles. The frame now fits any shape (box art or square icons).
+
+## build 112
 
 - **The Mythic frame, as detailed as Xbox's** (Gaming, on every 100% game: mastered or completed). One overlay over the art, in your accent: the art deepens into the accent at the bottom; a bright border with a fine light line inside it (rounded on the left, square on the right, so it's one with the card); stepped light bars up both lower sides; laurel branches running out either side of the bottom centre; the header's faceted Mythic star, with its back star and a glow, over them; and a glowing sparkle in each bottom corner. Drawn as one SVG (raEmblems.js `mythicFrameArt`), rendered once at the card's size and shared by every Mythic card. Original shapes, not Xbox's artwork.
 
