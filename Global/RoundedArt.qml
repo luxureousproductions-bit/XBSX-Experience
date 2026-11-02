@@ -95,7 +95,7 @@ id: fx
                 } else {
                     // Beside it: the column just inside its rim, averaged
                     // over a short stretch of height (9 taps), so a drawn
-                    // frame's tick marks melt into smooth colour instead of
+                    // frame's tick marks melt into smooth color instead of
                     // streaking; a little darker toward the outer edge.
                     highp float ex = (u < 0.0) ? halfTexel : 1.0 - halfTexel;
                     lowp vec4 acc = vec4(0.0);

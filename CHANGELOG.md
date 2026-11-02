@@ -4,9 +4,13 @@ All notable changes to XboxOSv2, newest first. Dates are when each update was fi
 
 ---
 
-## Unreleased — seriesSX branch (build 119)
+## Unreleased — seriesSX branch (build 120)
 
 The Xbox Series dashboard redesign, page by page, branched from refresh build 63.
+
+- **Spelling.** One RoundedArt shader comment said "colour"; now "color", like the rest of the theme.
+
+## build 119
 
 - **Progress badges: smoother widescreen sides.** The stretched sides of each badge are now a soft 9-tap vertical average of the edge column, darkening up to 35% toward the outer edge, so busy badges no longer streak into hard stripes and the badge itself reads as the subject. Same single pass in RoundedArt.
 - **Progress header blur without the hitch.** The header art used to animate its blur radius as it folded, re-blurring every frame (a 49 ms frame in the harness). It is now blurred once, on the first fold, into a cached copy that cross-fades in and out with the fold. Folding holds 60 fps (worst frame 11 ms in the harness).
