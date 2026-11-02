@@ -778,6 +778,11 @@ id: root
             masked:      true
             note:        "Web API key from retroachievements.org/settings"
         }
+        ListElement {
+            settingName: "RA game art"
+            label:       "Game art on the Gaming page"
+            setting:     "Box art,Fanart + logo"
+        }
     }
 
     property var raPage: {

@@ -4,9 +4,14 @@ All notable changes to XboxOSv2, newest first. Dates are when each update was fi
 
 ---
 
-## Unreleased — seriesSX branch (build 115)
+## Unreleased — seriesSX branch (build 116)
 
 The Xbox Series dashboard redesign, page by page, branched from refresh build 63.
+
+- **Gaming page art: Box art or Fanart + logo** (Settings › Retro Achievements › Game art on the Gaming page). Fanart + logo shows your fanart (else screenshot), centred, with the game's logo top centre over a soft dark wash so it reads on bright art; a game with no fanart falls back to box art, one not in your library to RA's icon. Box art stays the default. Mythic tiles keep their frame either way.
+- Test harness: the fake RA server's newest games are now nine library games (one mastered), so library art shows on several cards; test logos are generated for them.
+
+## build 115
 
 - **RetroAchievements uses the match Pegasus X saves (Pegasus X build 2202+).** Pegasus X now matches far more games (PS2 especially: by name when RA doesn't list a disc's hash, II/2, &/and, alternative titles) and keeps picks made by hand; the result is on each game (game.extra "ra-id", "ra-match", ...).
   - **Read first:** a game's RA page reads its "ra-id" before anything else. An ID opens that RA game straight away, with no search and no picker; "0" shows "Not on RetroAchievements" (and that you marked it so, when you did) with no picker, and says to change it in Pegasus X's Library. Only a game Pegasus X hasn't checked yet falls back to the theme's own name search (the not-found screen then says "Not checked by Pegasus X yet"). Before, the theme's own saved pairs came first and Pegasus X's ID second.

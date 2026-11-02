@@ -42,8 +42,8 @@ for i in range(620):
         "MostRecentAwardedDate": f"2026-10-{day:02d}T12:00:00+00:00",
         "HighestAwardKind": kind, "HighestAwardDate": (f"2026-09-{day:02d}T12:00:00+00:00" if kind else None)})
 
-# FAKE_RA_LIB=<harness testenv/lib>: the newest two games take titles from
-# the fake library (one mastered, one in progress), so "in your library"
+# FAKE_RA_LIB=<harness testenv/lib>: the newest games take titles from the
+# fake library (one mastered, the rest in progress), so "in your library"
 # paths (Launch game, box art, fanart, Pegasus stats) can be checked.
 import os
 _lib = os.environ.get("FAKE_RA_LIB")
@@ -53,10 +53,14 @@ if _lib:
         if "metadata.pegasus.txt" in files:
             for line in open(os.path.join(root, "metadata.pegasus.txt"), encoding="utf-8"):
                 if line.startswith("game: "): _t.append(line[6:].strip())
-                if len(_t) >= 2: break
-        if len(_t) >= 2: break
+                if len(_t) >= 9: break
+        if len(_t) >= 9: break
     # The mastered one is spelled the RA way, "~Hack~ SkyRally 87" for "Sky
     # Rally 87", so the title matching (tag, spaces) gets checked too.
+    # More library games at the top of the list (in progress), so art from
+    # your library (box art, fanart, logos) shows on several cards.
+    for g, t in zip(GAMES[1:8], _t[2:9]):
+        g["Title"] = t
     for g, t, done in zip((GAMES[0], GAMES[28]), _t, (True, False)):
         g["Title"] = ("~Hack~ " + t.replace(" ", "", 1)) if done else t
         if done: g.update(NumAwarded=g["MaxPossible"], NumAwardedHardcore=g["MaxPossible"], HighestAwardKind="mastered",

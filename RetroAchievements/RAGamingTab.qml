@@ -69,6 +69,8 @@ id: tab
     // Mythic, as on the Xbox, is 100% of a game's achievements: RA's
     // Mastered (hardcore) or Completed (softcore). The card label still
     // says which.
+    // Settings › Retro Achievements › Game art on the Gaming page.
+    readonly property bool fanartArt: { var e = settingsEpoch; return settingsStore.get("RA game art", "Box art") === "Fanart + logo"; }
     function isMythic(g) { return g.Award === "mastered" || g.Award === "completed"; }
     function applyChip(i) {
         if (i === 0)      { setSort(2); filters = ["progress", "all", "all"]; }   // highest % that isn't done yet
@@ -486,14 +488,20 @@ id: tab
                 // where its title is.
                 readonly property var local: cheevosData.findLocalGame(g.Title, g.ConsoleName, g.GameID)
                 readonly property string boxArt: local ? (local.assets.boxFront || local.assets.poster || "") : ""
+                // Settings › Retro Achievements › Game art: Fanart + logo uses
+                // your fanart (else screenshot) with the logo top centre; box
+                // art when a game has no fanart, RA's icon when not yours.
+                readonly property string fanart: tab.fanartArt && local ? (local.assets.background || local.assets.screenshot || "") : ""
                 RAMythicFrame {
                 id: artBox
                     height: parent.height; width: Math.round(height * 1.12)
                     radius: vpx(4)
-                    cropY: card.boxArt !== "" ? 0 : 0.5
+                    cropY: card.fanart === "" && card.boxArt !== "" ? 0 : 0.5
                     mastered: card.mastered
-                    source: card.boxArt !== "" ? card.boxArt
+                    source: card.fanart !== "" ? card.fanart
+                          : card.boxArt !== "" ? card.boxArt
                           : (g.ImageIcon ? "https://media.retroachievements.org" + g.ImageIcon : "")
+                    logo: card.fanart !== "" ? (card.local.assets.logo || "") : ""
                 }
                 Column {
                     anchors { left: artBox.right; leftMargin: vpx(22); right: parent.right; rightMargin: vpx(22); verticalCenter: parent.verticalCenter }

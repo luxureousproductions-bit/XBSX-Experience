@@ -31,6 +31,8 @@ id: frame
     // Where the crop keeps the picture vertically (RoundedArt cropY):
     // 0 = the top, for box art, whose title is at the top.
     property real   cropY: 0.5
+    // A logo over the art, top centre (Fanart + logo); "" for none.
+    property string logo: ""
     // Mythic: a tile of its own, rounded at every corner, the picture inset
     // inside the border and rounded too (as Xbox's Mythic art is).
     readonly property real mythicRadius: vpx(6)
@@ -53,7 +55,7 @@ id: frame
             visible: false                    // decoder for RoundedArt
             smooth: true
             asynchronous: true
-            sourceSize { width: hrpx(160); height: hrpx(214) }
+            sourceSize { width: hrpx(300); height: hrpx(214) }   // fits portrait box art and wide fanart
         }
         // Plain: rounded on the left only (reaches past the clip on the
         // right). Mythic: rounded all round, inside the border.
@@ -62,6 +64,30 @@ id: frame
             source: art; crop: true; cropY: frame.cropY
             radius: frame.mastered ? vpx(3) : frame.radius
             visible: art.status === Image.Ready
+        }
+    }
+    // The game's logo, top centre over the art, with a soft dark wash behind
+    // so it reads over bright fanart.
+    Item {
+        visible: frame.logo !== "" && logoImg.status === Image.Ready
+        anchors.fill: parent; anchors.margins: frame.inset
+        Rectangle {
+            anchors { left: parent.left; right: parent.right; top: parent.top }
+            height: parent.height * 0.5
+            radius: frame.mastered ? vpx(3) : 0
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, 0.45) }
+                GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0) }
+            }
+        }
+        Image {
+        id: logoImg
+            anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: parent.height * (frame.mastered ? 0.1 : 0.07) }
+            width: parent.width * 0.8; height: parent.height * 0.36
+            source: frame.logo
+            fillMode: Image.PreserveAspectFit
+            asynchronous: true; smooth: true; mipmap: true
+            sourceSize { width: hrpx(240); height: hrpx(120) }
         }
     }
     // Mythic: Xbox's whole treatment as one overlay over the art
