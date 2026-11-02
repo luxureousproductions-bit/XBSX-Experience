@@ -10,7 +10,6 @@ Rectangle {
 id: menu
 
     property var names: []
-    property int current: 0         // the sort in use
     property int index: 0           // the highlighted row
     property bool hasFocus: true
     signal picked(int i)

@@ -4,9 +4,15 @@ All notable changes to XboxOSv2, newest first. Dates are when each update was fi
 
 ---
 
-## Unreleased — seriesSX branch (build 118)
+## Unreleased — seriesSX branch (build 119)
 
 The Xbox Series dashboard redesign, page by page, branched from refresh build 63.
+
+- **Progress badges: smoother widescreen sides.** The stretched sides of each badge are now a soft 9-tap vertical average of the edge column, darkening up to 35% toward the outer edge, so busy badges no longer streak into hard stripes and the badge itself reads as the subject. Same single pass in RoundedArt.
+- **Progress header blur without the hitch.** The header art used to animate its blur radius as it folded, re-blurring every frame (a 49 ms frame in the harness). It is now blurred once, on the first fold, into a cached copy that cross-fades in and out with the fold. Folding holds 60 fps (worst frame 11 ms in the harness).
+- **Cleanup.** Removed AchievementsView's unused `lastPlayedText()` and RASortMenu's unused `current` property (and the two places that set it).
+
+## build 118
 
 - **Progress art: the badge itself, widescreen.** Each achievement card's picture is the RA badge, "widescreen patch" style: whole and crisp at the card's full height in the middle of a 16:9 panel, with the columns just inside its edges stretched outward to fill the sides (sampled 2.5 px in, so a thin rim isn't what fills them). Nothing is warped or blurred. Flush left and rounded with the card; locked ones are RA's grey badge with a lock. Replaces build 117's game pictures with the badge inset. Drawn by RoundedArt's new `stretchEdges` mode in the same single pass, no extra cost.
 

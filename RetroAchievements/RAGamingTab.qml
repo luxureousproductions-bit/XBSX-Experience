@@ -417,7 +417,6 @@ id: tab
             x: sortBox.x; y: Math.max(0, toolRow.y + toolRow.height / 2 - height / 2)
             width: sortBox.width
             names: tab.sortNames
-            current: tab.sortIndex
             index: tab.sortMenuIndex
             hasFocus: tab.activeFocus
             onPicked: { tab.sortMenuIndex = i; tab.pickSort(); }

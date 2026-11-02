@@ -22,22 +22,6 @@ id: root
 
     property bool initialized: false
 
-    // ── Relative time helpers ─────────────────────────────────────────────
-    function lastPlayedText(lastPlayed) {
-        var ms = Date.parse(lastPlayed);
-        if (isNaN(ms)) return "";
-        var s = Math.floor((Date.now() - ms) / 1000);
-        if (s < 120)  return "Just now";
-        var m = Math.floor(s / 60);
-        if (m < 60)   return m + " min ago";
-        var h = Math.floor(m / 60);
-        if (h < 24)   return h === 1 ? "1 hr ago" : h + " hrs ago";
-        var d = Math.floor(h / 24);
-        if (d === 1)  return "Yesterday";
-        if (d < 365)  return d + " days ago";
-        return Qt.formatDate(new Date(ms), "MMM d, yyyy");
-    }
-
     // ── Lifecycle ────────────────────────────────────────────────────────
     onActiveFocusChanged: {
         if (activeFocus) {

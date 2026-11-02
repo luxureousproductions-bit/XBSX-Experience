@@ -51,9 +51,10 @@ id: root
     // Search button, the header folds up and the keyboard comes up below.
     property bool searching: false
     readonly property bool folded: searching || (isList && zone === 2 && currentIndex >= 2)
-    // The header art's blur while folded (0 = none: no blur pass at all).
-    property real heroBlur: folded ? 48 : 0
-    Behavior on heroBlur { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+    // The header art's blurred copy: built the first time the header folds
+    // and kept (blurred once per picture, not per frame of the fold).
+    property bool heroBlurWanted: false
+    onFoldedChanged: if (folded) heroBlurWanted = true
     function openSearch() { searching = true; zone = 1; toolIndex = 3; playAccept(); updateHelp(); }
     function closeSearch() { searching = false; currentIndex = 0; root.forceActiveFocus(); updateHelp(); }
     // The keyboard's suggestions: the first four matching names.
@@ -299,19 +300,51 @@ id: root
         // where the accent band and fade sit under and over it). A 100% game (Mythic)
         // sits on the accent band instead and fades into it at the bottom.
         Rectangle { anchors.fill: parent; color: root.mythic ? root.band : "#141414" }
+        // The art keeps its full height while the header folds (the
+        // header's clip does the folding), so it's never re-laid out per frame.
         Image {
-            anchors.fill: parent
+        id: heroImg
+            anchors { left: parent.left; right: parent.right; top: parent.top }
+            height: vpx(270)
             source: root.localArt !== "" ? root.localArt
                   : (det.ImageIngame ? "https://media.retroachievements.org" + det.ImageIngame : "")
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
             smooth: true
             sourceSize: Qt.size(hrpx(640), hrpx(360))
-            opacity: status === Image.Ready ? (root.mythic ? 0.6 : 0.5) : 0
-            Behavior on opacity { NumberAnimation { duration: 200 } }
-            // Blurred while the header is folded; no layer at all otherwise.
-            layer.enabled: root.heroBlur > 0.5
-            layer.effect: FastBlur { radius: root.heroBlur; transparentBorder: false }
+            readonly property real shown: status === Image.Ready ? (root.mythic ? 0.6 : 0.5) : 0
+            opacity: blurCopy.active && root.folded ? 0 : shown      // folded: the blurred copy instead
+            Behavior on opacity { NumberAnimation { duration: 220 } }
+        }
+        // Folded: a blurred copy cross-fades with it. Blurred once from a
+        // hidden copy of the picture (a fixed radius, cached), then only its
+        // opacity animates.
+        Loader {
+        id: blurCopy
+            active: root.heroBlurWanted && heroImg.status === Image.Ready
+            anchors.fill: heroImg
+            opacity: root.folded ? heroImg.shown : 0
+            visible: opacity > 0.01
+            Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+            sourceComponent: Component {
+                Item {
+                    Image {
+                    id: blurSrc
+                        anchors.fill: parent
+                        source: heroImg.source
+                        fillMode: Image.PreserveAspectCrop
+                        sourceSize: heroImg.sourceSize
+                        visible: false
+                    }
+                    FastBlur {
+                        anchors.fill: parent
+                        source: blurSrc
+                        radius: 48
+                        cached: true
+                        transparentBorder: false
+                    }
+                }
+            }
         }
         Rectangle {
             anchors.fill: parent
@@ -617,7 +650,6 @@ id: root
             x: sortBox.x; y: sortBox.height / 2 - height / 2
             width: sortBox.width
             names: root.sortNames
-            current: root.sortIndex
             index: root.sortMenuIndex
             hasFocus: root.activeFocus
             onPicked: { root.sortMenuIndex = i; root.pickSort(); }

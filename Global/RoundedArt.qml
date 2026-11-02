@@ -89,10 +89,28 @@ id: fx
                 // clamp to the edge column.
                 highp float s = itemSize.y / itemSize.x;
                 highp float u = (qt_TexCoord0.x - (1.0 - s) * 0.5) / s;
-                // Inside the square: the badge itself; beside it: the column
-                // just inside its rim, stretched outward.
-                uv.x = (u < 0.0) ? halfTexel : (u > 1.0) ? 1.0 - halfTexel : u;
                 uv.y = qt_TexCoord0.y;
+                if (u >= 0.0 && u <= 1.0) {
+                    uv.x = u;                       // the badge itself
+                } else {
+                    // Beside it: the column just inside its rim, averaged
+                    // over a short stretch of height (9 taps), so a drawn
+                    // frame's tick marks melt into smooth colour instead of
+                    // streaking; a little darker toward the outer edge.
+                    highp float ex = (u < 0.0) ? halfTexel : 1.0 - halfTexel;
+                    lowp vec4 acc = vec4(0.0);
+                    for (int i = -4; i <= 4; i++)
+                        acc += texture2D(source, vec2(ex, clamp(uv.y + float(i) * 0.022, 0.0, 1.0)));
+                    highp float far = (u < 0.0) ? -u : u - 1.0;       // 0 at the badge, ~0.4 at the panel's edge
+                    lowp vec4 side = acc / 9.0 * (1.0 - 0.35 * clamp(far / 0.4, 0.0, 1.0));
+                    side.a = 1.0;
+                    highp vec2 frameS = itemSize + vec2(2.0 * ins);
+                    highp vec2 pS = qt_TexCoord0 * itemSize + vec2(ins);
+                    highp vec2 qS = abs(pS - frameS * 0.5) - (frameS * 0.5 - vec2(r));
+                    highp float dS = length(max(qS, vec2(0.0))) - r;
+                    gl_FragColor = side * ((1.0 - smoothstep(-0.5, 0.5, dS)) * qt_Opacity);
+                    return;
+                }
             }
             lowp vec4 c = texture2D(source, uv);
 
