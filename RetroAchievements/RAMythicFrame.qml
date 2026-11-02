@@ -66,26 +66,34 @@ id: frame
             visible: art.status === Image.Ready
         }
     }
-    // The game's logo, top centre over the art, with a soft dark wash behind
-    // so it reads over bright fanart.
+    // The game's logo in a corner of the art, over a soft dark wash so it
+    // reads on bright fanart: bottom left; top left on a Mythic tile, whose
+    // bottom is the star and laurels. (One fixed spot: finding the calmest
+    // corner of each picture would mean reading its pixels.)
     Item {
+    id: logoBox
         visible: frame.logo !== "" && logoImg.status === Image.Ready
         anchors.fill: parent; anchors.margins: frame.inset
+        readonly property bool atTop: frame.mastered
         Rectangle {
-            anchors { left: parent.left; right: parent.right; top: parent.top }
-            height: parent.height * 0.5
+            anchors { left: parent.left; right: parent.right }
+            y: logoBox.atTop ? 0 : parent.height - height
+            height: parent.height * 0.55
             radius: frame.mastered ? vpx(3) : 0
             gradient: Gradient {
-                GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, 0.45) }
-                GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0) }
+                GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, logoBox.atTop ? 0.5 : 0) }
+                GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, logoBox.atTop ? 0 : 0.55) }
             }
         }
         Image {
         id: logoImg
-            anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: parent.height * (frame.mastered ? 0.1 : 0.07) }
-            width: parent.width * 0.8; height: parent.height * 0.36
+            x: parent.width * 0.07
+            y: logoBox.atTop ? parent.height * 0.1 : parent.height - height - parent.height * 0.07
+            width: parent.width * 0.62; height: parent.height * 0.3
             source: frame.logo
             fillMode: Image.PreserveAspectFit
+            horizontalAlignment: Image.AlignLeft
+            verticalAlignment: logoBox.atTop ? Image.AlignTop : Image.AlignBottom
             asynchronous: true; smooth: true; mipmap: true
             sourceSize { width: hrpx(240); height: hrpx(120) }
         }

@@ -70,7 +70,7 @@ id: tab
     // Mastered (hardcore) or Completed (softcore). The card label still
     // says which.
     // Settings › Retro Achievements › Game art on the Gaming page.
-    readonly property bool fanartArt: { var e = settingsEpoch; return settingsStore.get("RA game art", "Box art") === "Fanart + logo"; }
+    readonly property bool fanartArt: { var e = settingsEpoch; return settingsStore.get("RA game art") === "Fanart + logo"; }   // default: Fanart + logo (theme.qml)
     function isMythic(g) { return g.Award === "mastered" || g.Award === "completed"; }
     function applyChip(i) {
         if (i === 0)      { setSort(2); filters = ["progress", "all", "all"]; }   // highest % that isn't done yet

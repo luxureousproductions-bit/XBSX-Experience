@@ -464,6 +464,7 @@ id: root
         "All games menu video audio":                "Yes",
         "Allow video thumbnails":                    previewDefault,
         "Bottom fade":                               "Strong",
+        "RA game art":                               "Fanart + logo",
         "Box Art":                                   "3D",
         "Collection 1":                              "Recommended",
         "Collection 1 - Ratio":                      "0.66",

@@ -50,6 +50,10 @@ id: root
     // Search, as on the console's Progress page: the bar slides out of the
     // Search button, the header folds up and the keyboard comes up below.
     property bool searching: false
+    readonly property bool folded: searching || (isList && zone === 2 && currentIndex >= 2)
+    // The header art's blur while folded (0 = none: no blur pass at all).
+    property real heroBlur: folded ? 48 : 0
+    Behavior on heroBlur { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
     function openSearch() { searching = true; zone = 1; toolIndex = 3; playAccept(); updateHelp(); }
     function closeSearch() { searching = false; currentIndex = 0; root.forceActiveFocus(); updateHelp(); }
     // The keyboard's suggestions: the first four matching names.
@@ -217,6 +221,25 @@ id: root
     // and the Pegasus stats. Looked up once per game, when its details load
     // (currentGame when it's the same title, else the library by title).
     property var localGame: null
+    // The game's own pictures, for the achievement cards' wide art: your
+    // fanart and screenshots (and title screen, banner) when it's in your
+    // library, then RA's in-game and title shots; each card takes the next.
+    readonly property var artPool: {
+        var out = [], seen = {};
+        function add(u) { u = u ? String(u) : ""; if (u !== "" && !seen[u]) { seen[u] = true; out.push(u); } }
+        var lg = localGame;
+        if (lg) {
+            add(lg.assets.background);
+            var sl = lg.assets.screenshotList || [];
+            for (var i = 0; i < sl.length && i < 8; i++) add(sl[i]);
+            add(lg.assets.screenshot);
+            add(lg.assets.titlescreen);
+            add(lg.assets.banner);
+        }
+        if (det.ImageIngame) add("https://media.retroachievements.org" + det.ImageIngame);
+        if (det.ImageTitle) add("https://media.retroachievements.org" + det.ImageTitle);
+        return out;
+    }
     property string localFor: ""
     // A different game starts without a search (a refresh keeps it).
     property var searchFor: undefined
@@ -284,8 +307,10 @@ id: root
     id: hero
         anchors { top: parent.top; left: parent.left; right: parent.right }
         // Folds to the title strip while searching, so the bar and the first
-        // results stay above the keyboard (as on the console).
-        height: root.searching ? vpx(96) : vpx(270)
+        // results stay above the keyboard, and once you scroll past the
+        // first couple of achievements (as Gaming's header does); its art
+        // blurs as it folds.
+        height: root.folded ? vpx(96) : vpx(270)
         Behavior on height { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
         clip: true
 
@@ -303,6 +328,9 @@ id: root
             sourceSize: Qt.size(hrpx(640), hrpx(360))
             opacity: status === Image.Ready ? (root.mythic ? 0.6 : 0.5) : 0
             Behavior on opacity { NumberAnimation { duration: 200 } }
+            // Blurred while the header is folded; no layer at all otherwise.
+            layer.enabled: root.heroBlur > 0.5
+            layer.effect: FastBlur { radius: root.heroBlur; transparentBorder: false }
         }
         Rectangle {
             anchors.fill: parent
@@ -659,19 +687,25 @@ id: root
             Rectangle { anchors.fill: parent; radius: vpx(4); color: root.cardColor }
             RAFocus { on: card.selected }
 
-            // The badge: the card's full height, flush with its left edge
-            // and rounded with it, as one piece (Xbox). Locked ones are RA's
-            // grey version, with a lock.
+            // The picture, wide as on the console: RA has no wide art for
+            // achievements (badges are small squares), so it's the game's own
+            // pictures (artPool), a different one card by card, with the
+            // achievement's badge set into the corner. The card's full
+            // height, flush left and rounded with the card. A game with no
+            // pictures of its own gets the badge alone, square. Locked
+            // achievements: the picture dimmed, RA's grey badge, a lock.
+            readonly property string wide: root.artPool.length > 0 ? root.artPool[index % root.artPool.length] : ""
             Item {
             id: wideArt
-                width: parent.height; height: parent.height
+                width: card.wide !== "" ? Math.round(parent.height * 16 / 9) : parent.height
+                height: parent.height
                 clip: true                        // cuts away the right-hand corners below
                 Image {
                 id: artSrc
-                    source: card.badge
+                    source: card.wide !== "" ? card.wide : card.badge
                     visible: false                // decoder for RoundedArt
                     asynchronous: true; smooth: true
-                    sourceSize: Qt.size(hrpx(64), hrpx(64))
+                    sourceSize: card.wide !== "" ? Qt.size(hrpx(320), hrpx(180)) : Qt.size(hrpx(64), hrpx(64))
                 }
                 // Reaches past the clip on the right, so only the left
                 // corners round.
@@ -680,6 +714,28 @@ id: root
                     source: artSrc; crop: true
                     radius: vpx(4)
                     visible: artSrc.status === Image.Ready
+                }
+                // Locked: the picture dimmed.
+                Rectangle {
+                    visible: card.wide !== "" && !card.earned
+                    anchors.fill: parent
+                    color: Qt.rgba(0, 0, 0, 0.5)
+                }
+                // The badge, set into the bottom-left corner of the picture.
+                Rectangle {
+                    visible: card.wide !== ""
+                    x: vpx(10); anchors { bottom: parent.bottom; bottomMargin: vpx(10) }
+                    width: Math.round(parent.height * 0.44); height: width
+                    radius: vpx(4)
+                    color: Qt.rgba(0, 0, 0, 0.55)
+                    border.width: Math.max(1, vpx(1)); border.color: Qt.rgba(1, 1, 1, 0.35)
+                    Image {
+                        anchors.fill: parent; anchors.margins: vpx(3)
+                        source: card.wide !== "" ? card.badge : ""
+                        fillMode: Image.PreserveAspectFit
+                        asynchronous: true; smooth: true
+                        sourceSize: Qt.size(hrpx(64), hrpx(64))
+                    }
                 }
                 Image {
                     visible: !card.earned

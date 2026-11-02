@@ -4,9 +4,15 @@ All notable changes to XboxOSv2, newest first. Dates are when each update was fi
 
 ---
 
-## Unreleased — seriesSX branch (build 116)
+## Unreleased — seriesSX branch (build 117)
 
 The Xbox Series dashboard redesign, page by page, branched from refresh build 63.
+
+- **Gaming: Fanart + logo is the default now**, and the logo sits in the bottom-left corner (top-left on a Mythic tile, whose bottom is the star and laurels), over a soft dark wash. One fixed spot for every game: choosing the calmest corner of each picture would mean reading its pixels per card. Box art is still in Settings › Retro Achievements.
+- **Progress header folds like Gaming's:** while searching and once you scroll past the first couple of achievements; it unfolds at the top. The header's art blurs as it folds (no blur pass while it's open).
+- **Progress art, wide as on the console:** RA has no wide art for achievements (badges are small squares), so each card shows the game's own pictures, 16:9, the card's full height, flush left and rounded with the card: your fanart and screenshots (and title screen, banner) when the game's in your library, then RA's in-game and title shots, a different one card by card. The achievement's badge is set into the bottom-left corner. Locked ones: the picture dimmed, RA's grey badge and a lock. No blurred background.
+
+## build 116
 
 - **Gaming page art: Box art or Fanart + logo** (Settings › Retro Achievements › Game art on the Gaming page). Fanart + logo shows your fanart (else screenshot), centred, with the game's logo top centre over a soft dark wash so it reads on bright art; a game with no fanart falls back to box art, one not in your library to RA's icon. Box art stays the default. Mythic tiles keep their frame either way.
 - Test harness: the fake RA server's newest games are now nine library games (one mastered), so library art shows on several cards; test logos are generated for them.
