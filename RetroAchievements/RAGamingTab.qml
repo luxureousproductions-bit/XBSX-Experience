@@ -29,6 +29,9 @@ import "../Global"
 FocusScope {
 id: tab
 
+    // Up at the very top: the page moves focus up onto the tab row.
+    signal exitUp()
+
     // ── Sort / Filter state ──────────────────────────────────────────────
     // The console's names and order, with RA's Total points where it has
     // Gamerscore (points per game load the first time it's picked:
@@ -811,12 +814,13 @@ id: tab
     Keys.onUpPressed: {
         event.accepted = true;
         if (sortMenuOpen) { if (sortMenuIndex > 0) { sortMenuIndex--; playNav(); } }
-        else if (railFocus) { if (railIndex > 0) { railIndex--; playNav(); } }
-        else if (railIndex === 1) lbStep(-1);
+        else if (railFocus) { if (railIndex > 0) { railIndex--; playNav(); } else exitUp(); }
+        else if (railIndex === 1) { if ((lbLevel === 0 ? lbGameIndex : lbBoardIndex) > 0) lbStep(-1); else exitUp(); }
         else if (zone === 2) {
             if (list.currentIndex > 0) list.currentIndex--;
             else { zone = 1; playNav(); }
         } else if (zone === 1) { zone = 0; playNav(); }
+        else exitUp();                          // the quick buttons
     }
     Keys.onDownPressed: {
         event.accepted = true;

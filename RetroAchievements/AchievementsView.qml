@@ -41,6 +41,7 @@ id: root
     // ── Lifecycle ────────────────────────────────────────────────────────
     onActiveFocusChanged: {
         if (activeFocus) {
+            if (!tabKeys.activeFocus) tabsFocused = false;
             currentHelpbarModel = null;
             cheevosData.reload();
             if (!initialized && cheevosData.raUserName !== "") {
@@ -101,6 +102,30 @@ id: root
         if (i < 0 || i >= tabCount) return;
         selectTab(i);
     }
+    // ── The tab row as a place you can be (as on the console) ────────────
+    // Up from the very top of a tab (its exitUp) moves focus onto the tab
+    // row: the selected tab becomes the lit pill (RATabBar.focused) and
+    // Left / Right switch tabs as you go; Down or A goes back into the tab,
+    // where you were; B leaves as anywhere else.
+    property bool tabsFocused: false
+    function focusTabs() { tabsFocused = true; playNav(); }
+    function leaveTabs() {
+        if (onProgress && progressLoader.item) progressLoader.item.keepState = true;
+        tabsFocused = false;
+        playNav();
+    }
+    Item {
+    id: tabKeys
+        focus: root.tabsFocused
+        Keys.onLeftPressed:  { event.accepted = true; root.stepTab(-1); }
+        Keys.onRightPressed: { event.accepted = true; root.stepTab(1); }
+        Keys.onUpPressed:    event.accepted = true
+        Keys.onDownPressed:  { event.accepted = true; root.leaveTabs(); }
+        Keys.onPressed: {
+            if (api.keys.isAccept(event) && !event.isAutoRepeat) { event.accepted = true; root.leaveTabs(); }
+        }
+    }
+
     // Welcome's buttons: a tab, Awards, or Gaming's search.
     // Gaming isn't a tab while a game is open: asking for it closes the game.
     function goTab(name) {
@@ -114,7 +139,8 @@ id: root
     id: welcomeTab
         anchors.fill: parent
         visible: cheevosData.raUserName !== "" && tabName === "Welcome"
-        focus: visible
+        focus: visible && !root.tabsFocused
+        onExitUp: root.focusTabs()
         onGoTab: root.goTab(name)
         onHelpStateChanged: root.updateHelp()
     }
@@ -127,6 +153,7 @@ id: root
         current: raTab >= tabCount ? 0 : raTab           // Awards sits under Welcome
         mode: tabName === "Welcome" ? "compact" : (tabName === "Social" ? "band" : "stats")
         collapsed: tabName === "Gaming" && gamingTab.compactHeader
+        tabsFocused: root.tabsFocused
         onTabClicked: selectTab(index)
     }
 
@@ -181,7 +208,8 @@ id: root
         anchors.fill: parent
         bandHeight: achievementsHeader.height
         visible: cheevosData.raUserName !== "" && tabName === "Social"
-        focus: visible
+        focus: visible && !root.tabsFocused
+        onExitUp: root.focusTabs()
         onHelpStateChanged: root.updateHelp()
     }
 
@@ -190,7 +218,8 @@ id: root
     id: gamingTab
         anchors { top: achievementsHeader.bottom; left: parent.left; right: parent.right; bottom: parent.bottom }
         visible: cheevosData.raUserName !== "" && tabName === "Gaming"
-        focus: visible
+        focus: visible && !root.tabsFocused
+        onExitUp: root.focusTabs()
         onHelpStateChanged: root.updateHelp()
     }
 
@@ -199,7 +228,8 @@ id: root
     id: awardsTab
         anchors { top: achievementsHeader.bottom; left: parent.left; right: parent.right; bottom: parent.bottom }
         visible: cheevosData.raUserName !== "" && tabName === "Awards"
-        focus: visible
+        focus: visible && !root.tabsFocused
+        onExitUp: root.focusTabs()
     }
 
     // ── Progress tab: one game (RAProgressTab.qml) ───────────────────────
@@ -210,13 +240,15 @@ id: root
         anchors.fill: parent
         active: raGameOpen && cheevosData.raUserName !== ""
         visible: root.onProgress
-        focus: visible
+        focus: visible && !root.tabsFocused
         sourceComponent: Component {
             RAProgressTab {
                 focus: true
                 pageTabs: root.raTabs.slice(0, root.tabCount)
                 pageTab: root.raTab
+                tabsFocused: root.tabsFocused
                 onTabClicked: root.selectTab(index)
+                onExitUp: root.focusTabs()
             }
         }
     }

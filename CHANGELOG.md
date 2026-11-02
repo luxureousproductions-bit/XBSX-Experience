@@ -4,9 +4,13 @@ All notable changes to XboxOSv2, newest first. Dates are when each update was fi
 
 ---
 
-## Unreleased — seriesSX branch (build 103)
+## Unreleased — seriesSX branch (build 104)
 
 The Xbox Series dashboard redesign, page by page, branched from refresh build 63.
+
+- **The tab row is a place you can be**, as on the console: Up from the very top of any tab (Welcome's awards or first button, the top of Social's or Awards' lists and rails, Gaming's quick buttons or rail, Progress's Mythic card or rail) moves focus onto the tabs, and the selected tab becomes the lit pill with a soft glow. Left / Right switch tabs as you go, Down or A goes back into the tab where you were, B leaves as anywhere else. Back in a tab, the selected tab shows the accent line again.
+
+## build 103
 
 - **Progress hero:** Points, Achievements and Overall progress sit lower, centred on the Mythic card; the card is a near-solid grey with no glow of its own; long game titles wrap onto a second line.
 - **The Mythic card is selectable** (Up from the toolbar, or from the top row of Stats): it wears the focus frame (with glow, per Settings › Tiles › Frame glow) only then, and A opens your **Mythic collection**: you, the Mythic star, how many, and the art of every game you've taken to 100%, newest first, laid out by count: up to 25 as big tiles five to a row; up to about 80 the five newest big and the rest small beneath; more, all small, as many as fit. Art is your box art when the game is in your library, else RA's icon. A or B closes it.

@@ -21,6 +21,9 @@ import "../Global"
 FocusScope {
 id: tab
 
+    // Up at the very top: the page moves focus up onto the tab row.
+    signal exitUp()
+
     property real bandHeight: vpx(269)         // the header band above the rail
     readonly property var railNames: ["Following", "Followers", "Top 10 worldwide"]
     property int railIndex: 0
@@ -241,8 +244,10 @@ id: tab
     // ── Keys ─────────────────────────────────────────────────────────────
     Keys.onUpPressed: {
         event.accepted = true;
-        if (railFocus) { if (railIndex > 0) { railIndex--; playNav(); } }
+        if (railFocus) { if (railIndex > 0) { railIndex--; playNav(); } else exitUp(); }
+        else if (playerCard.visible) return;
         else if (list.currentIndex > 0) list.currentIndex--;
+        else exitUp();
     }
     Keys.onDownPressed: {
         event.accepted = true;

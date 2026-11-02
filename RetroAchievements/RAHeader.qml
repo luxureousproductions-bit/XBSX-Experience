@@ -29,6 +29,7 @@ id: header
     // its list, as on the console, and unfolds it back at the top. fold
     // animates 0 (full) to 1 (slim); the stats fade out as it goes.
     property bool collapsed: false
+    property bool tabsFocused: false            // the tab row has focus: the pill
     property real fold: collapsed ? 1 : 0
     Behavior on fold { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
 
@@ -100,6 +101,7 @@ id: header
         anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: vpx(22) }
         tabs: header.tabs
         current: header.current
+        focused: header.tabsFocused
         onTabClicked: header.tabClicked(index)
     }
 

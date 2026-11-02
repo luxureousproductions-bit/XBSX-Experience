@@ -96,7 +96,13 @@ id: root
     // hidden here); a tap goes through tabClicked to the page.
     property var pageTabs: []
     property int pageTab: 0
+    property bool tabsFocused: false            // the page's tab row has focus: the pill
     signal tabClicked(int index)
+    // Up at the very top: the page moves focus up onto the tab row.
+    signal exitUp()
+    // Coming back down from the tab row: keep where you were (the page
+    // otherwise resets to the list's top when it regains focus).
+    property bool keepState: false
 
     // ── Finding the game (opened from its details page) ──────────────────
     // lookup: "" (showing a game), "checking", or "notfound".
@@ -192,6 +198,7 @@ id: root
     }
 
     onActiveFocusChanged: {
+        if (activeFocus && keepState) { keepState = false; return; }
         if (activeFocus) {
             currentHelpbarModel = null;
             currentIndex = 0;
@@ -290,6 +297,7 @@ id: root
             anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: vpx(22) }
             tabs: root.pageTabs
             current: root.pageTab
+            focused: root.tabsFocused
             onTabClicked: root.tabClicked(index)
         }
         StatusCluster { anchors.fill: parent; z: 50; dark: false }
@@ -713,6 +721,7 @@ id: root
             anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: vpx(22) }
             tabs: root.pageTabs
             current: root.pageTab
+            focused: root.tabsFocused
             onTabClicked: root.tabClicked(index)
             // White labels: on Light they sit on a dark strip.
             Rectangle { z: -1; anchors.fill: parent; anchors.margins: -vpx(12); radius: vpx(6); color: "#202020"; visible: whiteBackground }
@@ -815,10 +824,10 @@ id: root
     // ── Keys ─────────────────────────────────────────────────────────────
     Keys.onUpPressed: {
         event.accepted = true;
-        if (lookup !== "") return;
+        if (lookup !== "") { exitUp(); return; }
         if (sortMenuOpen) { if (sortMenuIndex > 0) { sortMenuIndex--; playNav(); } return; }
-        if (railFocus) { if (railIndex > 0) { railIndex--; playNav(); } return; }
-        if (zone === 0) return;
+        if (railFocus) { if (railIndex > 0) { railIndex--; playNav(); } else exitUp(); return; }
+        if (zone === 0) { exitUp(); return; }
         if (!isList) {
             if (zone === 3) {
                 if (viewIndex - viewCols >= 0) { viewIndex -= viewCols; playNav(); }

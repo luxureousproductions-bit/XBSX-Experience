@@ -24,6 +24,8 @@ FocusScope {
 id: tab
 
     signal goTab(string name)
+    // Up at the very top: the page moves focus up onto the tab row.
+    signal exitUp()
 
     property bool inButtons: false
     property int button: 0
@@ -401,6 +403,7 @@ id: tab
         event.accepted = true;
         if (panelOpen) { if (panelIndex > 0) { panelIndex--; playNav(); } }
         else if (inButtons && button > 0) { button--; playNav(); }
+        else exitUp();                          // the strip, or the first button
     }
     Keys.onDownPressed: {
         event.accepted = true;

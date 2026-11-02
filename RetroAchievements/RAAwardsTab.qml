@@ -21,6 +21,9 @@ import "raEmblems.js" as Emb
 FocusScope {
 id: tab
 
+    // Up at the very top: the page moves focus up onto the tab row.
+    signal exitUp()
+
     // Mythic = 100% of a game, RA's Mastered (hardcore) or Completed
     // (softcore), as on the Xbox; each tile still says which.
     readonly property var railNames: ["All awards", "Mythic", "Beaten", "Events & site"]
@@ -277,8 +280,9 @@ id: tab
     // Arrows are always accepted here, so the Recent list underneath never moves.
     Keys.onUpPressed: {
         event.accepted = true;
-        if (railFocus) { if (railIndex > 0) { railIndex--; playNav(); } }
+        if (railFocus) { if (railIndex > 0) { railIndex--; playNav(); } else exitUp(); }
         else if (grid.currentIndex >= grid.cols) grid.currentIndex -= grid.cols;
+        else exitUp();
     }
     Keys.onDownPressed: {
         event.accepted = true;
