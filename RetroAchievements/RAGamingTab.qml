@@ -441,7 +441,7 @@ id: tab
             // The focused card sits in the top slot while scrolling, so the
             // card above is always fully out of view (no sliver in the padding).
             preferredHighlightBegin: vpx(14)
-            preferredHighlightEnd: vpx(14) + vpx(124)
+            preferredHighlightEnd: vpx(14) + vpx(150)
             highlightRangeMode: ListView.StrictlyEnforceRange
             property bool navReady: false
             Component.onCompleted: navReady = true
@@ -463,7 +463,7 @@ id: tab
                 readonly property bool mastered: tab.isMythic(g)     // the Mythic look
                 readonly property bool selected: ListView.isCurrentItem && tab.zone === 2 && tab.activeFocus && !tab.railFocus && !tab.popupOpen
                 readonly property int pct: g.MaxPossible > 0 ? Math.floor(g.NumAwarded * 100 / g.MaxPossible) : 0
-                width: list.width - vpx(28); height: vpx(124)
+                width: list.width - vpx(28); height: vpx(150)
 
                 Rectangle {
                     anchors.fill: parent
@@ -479,10 +479,12 @@ id: tab
                     }
                 }
                 RAFocus { on: card.selected }
+                // The game's art: the card's full height, flush with its left
+                // edge and rounded with it, as one piece (Xbox).
                 RAMythicFrame {
                 id: artBox
-                    x: vpx(5); anchors.verticalCenter: parent.verticalCenter
-                    width: vpx(114); height: width
+                    width: parent.height; height: parent.height
+                    radius: vpx(4)
                     mastered: card.mastered
                     source: g.ImageIcon ? "https://media.retroachievements.org" + g.ImageIcon : ""
                 }

@@ -4,9 +4,14 @@ All notable changes to XboxOSv2, newest first. Dates are when each update was fi
 
 ---
 
-## Unreleased — seriesSX branch (build 110)
+## Unreleased — seriesSX branch (build 111)
 
 The Xbox Series dashboard redesign, page by page, branched from refresh build 63.
+
+- **Bigger game and achievement pictures, one with the card (Gaming and Progress).** The picture is now the card's full height (cards grew from 124 to 150), flush with the card's left edge, its left corners rounded with the card's and its right corners square where it meets the panel, as on the console. No blurred background (build 110's wide panel is gone). Rounded in the picture's own draw (RoundedArt), no extra layer.
+- **Mythic frame fits the new art:** the rim is drawn inside the picture now, so nothing hangs off the card, and it's square on the right like the picture; the star and sparkles sit inside it as before. The outer glow is gone (the mastered card's accent warmth carries it).
+
+## build 110
 
 - **RA search bar stops at the sort-direction button.** On Gaming it was a fixed 440 px wide, so on narrower screens it slid over the ascending / descending button; it now grows only as far as the space after that button (and the game count it covers is hidden while you search).
 - **Search glows like a focused tile:** the open search field has your accent ring with a soft accent glow around it, on with Settings › Frame glow (RASearchBar.qml, shared by Gaming and Progress).

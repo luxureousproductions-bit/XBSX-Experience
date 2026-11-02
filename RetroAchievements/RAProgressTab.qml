@@ -604,7 +604,7 @@ id: root
         cacheBuffer: vpx(300)
         highlightMoveDuration: 120
         preferredHighlightBegin: vpx(14)
-        preferredHighlightEnd: vpx(14) + vpx(125)
+        preferredHighlightEnd: vpx(14) + vpx(150)
         highlightRangeMode: ListView.StrictlyEnforceRange
 
         Text {
@@ -628,19 +628,17 @@ id: root
             readonly property bool selected: index === root.currentIndex && root.zone === 2 && !root.railFocus && root.activeFocus
             readonly property string badge: ach.BadgeName !== ""
                 ? "https://media.retroachievements.org/Badge/" + ach.BadgeName + (earned ? "" : "_lock") + ".png" : ""
-            width: list.width - vpx(28); height: vpx(125)
+            width: list.width - vpx(28); height: vpx(150)
 
             Rectangle { anchors.fill: parent; radius: vpx(4); color: root.cardColor }
             RAFocus { on: card.selected }
 
-            // The picture, as on the console: a wide panel the card's full
-            // height, flush left, its left corners rounded like the card's.
-            // RA badges are small squares, so the panel is the badge blown up
-            // (soft, dimmed) with the badge itself, crisp, full height in the
-            // middle. Locked ones are RA's grey version, with a lock.
+            // The badge: the card's full height, flush with its left edge
+            // and rounded with it, as one piece (Xbox). Locked ones are RA's
+            // grey version, with a lock.
             Item {
             id: wideArt
-                width: Math.round(parent.height * 1.6); height: parent.height
+                width: parent.height; height: parent.height
                 clip: true                        // cuts away the right-hand corners below
                 Image {
                 id: artSrc
@@ -649,21 +647,13 @@ id: root
                     asynchronous: true; smooth: true
                     sourceSize: Qt.size(hrpx(64), hrpx(64))
                 }
+                // Reaches past the clip on the right, so only the left
+                // corners round.
                 RoundedArt {
-                    // Wider than the panel by its radius: the right corners
-                    // fall outside the clip, so only the left ones round.
                     width: parent.width + vpx(8); height: parent.height
                     source: artSrc; crop: true
                     radius: vpx(4)
-                    opacity: 0.45
-                }
-                Image {
-                    anchors.centerIn: parent
-                    height: parent.height; width: height
-                    source: card.badge
-                    fillMode: Image.PreserveAspectFit
-                    asynchronous: true; smooth: true
-                    sourceSize: Qt.size(hrpx(64), hrpx(64))
+                    visible: artSrc.status === Image.Ready
                 }
                 Image {
                     visible: !card.earned
