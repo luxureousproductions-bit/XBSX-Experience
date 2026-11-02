@@ -4,9 +4,13 @@ All notable changes to XboxOSv2, newest first. Dates are when each update was fi
 
 ---
 
-## Unreleased — seriesSX branch (build 111)
+## Unreleased — seriesSX branch (build 112)
 
 The Xbox Series dashboard redesign, page by page, branched from refresh build 63.
+
+- **The Mythic frame, as detailed as Xbox's** (Gaming, on every 100% game: mastered or completed). One overlay over the art, in your accent: the art deepens into the accent at the bottom; a bright border with a fine light line inside it (rounded on the left, square on the right, so it's one with the card); stepped light bars up both lower sides; laurel branches running out either side of the bottom centre; the header's faceted Mythic star, with its back star and a glow, over them; and a glowing sparkle in each bottom corner. Drawn as one SVG (raEmblems.js `mythicFrameArt`), rendered once at the card's size and shared by every Mythic card. Original shapes, not Xbox's artwork.
+
+## build 111
 
 - **Bigger game and achievement pictures, one with the card (Gaming and Progress).** The picture is now the card's full height (cards grew from 124 to 150), flush with the card's left edge, its left corners rounded with the card's and its right corners square where it meets the panel, as on the console. No blurred background (build 110's wide panel is gone). Rounded in the picture's own draw (RoundedArt), no extra layer.
 - **Mythic frame fits the new art:** the rim is drawn inside the picture now, so nothing hangs off the card, and it's square on the right like the picture; the star and sparkles sit inside it as before. The outer glow is gone (the mastered card's accent warmth carries it).

@@ -135,14 +135,20 @@ function armHalves(k, tag, R, w, rot, lit, shade, defsOut) {
     return b;
 }
 function mythic(a, k) {
-    k = k || "y";
+    var p = mythicParts(a, k || "y", true, true);
+    return svg("-72 -72 144 144", p.defs, p.body);
+}
+// The star's drawing in its own units (tips at 62), as defs + body, so a
+// bigger picture (mythicFrameArt) can place it. aura / rays optional.
+function mythicParts(a, k, withAura, withRays) {
     var d = [];
     d.push(rad(k + "aura", [[0, L(a, .6), .6], [.4, L(a, .45), .22], [1, L(a, .3), 0]], 0, 0, 70));
     d.push(lin(k + "ray", [[0, L(a, .8), 0], [.5, L(a, .85), .45], [1, L(a, .8), 0]], 0, 0, 0, 1));
     d.push(rad(k + "gem", [[0, "#ffffff"], [.45, L(a, .9)], [1, L(a, .55)]], -3, -4, 16));
-    var b = '<circle r="70" fill="url(#' + k + 'aura)"/>';
-    for (var r = -90 + 22.5; r < 270; r += 45)
-        b += '<polygon points="' + pt(pol(16, r - 2.5)) + ' ' + pt(pol(68, r)) + ' ' + pt(pol(16, r + 2.5)) + '" fill="url(#' + k + 'ray)"/>';
+    var b = withAura ? '<circle r="70" fill="url(#' + k + 'aura)"/>' : "";
+    if (withRays)
+        for (var r = -90 + 22.5; r < 270; r += 45)
+            b += '<polygon points="' + pt(pol(16, r - 2.5)) + ' ' + pt(pol(68, r)) + ' ' + pt(pol(16, r + 2.5)) + '" fill="url(#' + k + 'ray)"/>';
     // Back star at 45°, darker; long and thick enough to read beside the front arms.
     b += armHalves(k, "b", 55, 22, -45, [L(a, .5), L(a, .12)], [D(a, .08), D(a, .45)], d);
     b += '<polygon points="' + pts(star(55, 22, -45)) + '" fill="none" stroke="' + D(a, .55) + '" stroke-width="1" stroke-opacity=".85"/>';
@@ -166,8 +172,8 @@ function mythic(a, k) {
     function spark(x, y, s, o) {
         return '<polygon points="' + [[x, y - s], [x + s * .22, y - s * .22], [x + s, y], [x + s * .22, y + s * .22], [x, y + s], [x - s * .22, y + s * .22], [x - s, y], [x - s * .22, y - s * .22]].map(pt).join(" ") + '" fill="#ffffff" fill-opacity="' + o + '"/>';
     }
-    b += spark(40, -44, 5, .95) + spark(-46, 34, 3.5, .8) + spark(50, 38, 2.6, .7) + spark(-36, -50, 2.4, .6);
-    return svg("-72 -72 144 144", d.join(""), b);
+    if (withRays) b += spark(40, -44, 5, .95) + spark(-46, 34, 3.5, .8) + spark(50, 38, 2.6, .7) + spark(-36, -50, 2.4, .6);
+    return { defs: d.join(""), body: b };
 }
 
 // ── Locked Mythic ────────────────────────────────────────────────────────
@@ -212,17 +218,78 @@ function mythicLocked(a, k) {
     return svg("-72 -72 144 144", d.join(""), b);
 }
 
-// ── Mythic star for game art ─────────────────────────────────────────────
-// The header's Mythic star (mythic: lit / shaded arms, bevelled inset star,
-// back star at 45°, cut diamond, sparkles) without the long rays, in a
-// tighter glow, to sit inside a Mythic game's frame at the bottom.
-function mythicMini(a, k) {
-    k = k || "mm";
-    var full = mythic(a, k);
-    // Same drawing; drop the rays and shrink the aura to fit the tighter box.
-    full = full.replace(/<polygon points="[^"]*" fill="url\(#[a-z]+ray\)"\/>/g, "");
-    full = full.replace('<circle r="70"', '<circle r="66"');
-    return full.replace('viewBox="-72 -72 144 144"', 'viewBox="-68 -68 136 136"');
+// ── Mythic frame for game art ────────────────────────────────────────────
+// Everything Xbox draws on a Mythic game's art, as one overlay in 200 x 200
+// units over the picture (transparent in the middle): the art deepening into
+// your accent at the bottom; a bright border with a fine light line inside
+// it, rounded on the left and square on the right (`r`: the left corner
+// radius in units) so it is one with the card; stepped light bars up both
+// lower sides; laurel branches running out either side of the bottom centre;
+// the faceted Mythic star (the header's, with its back star) over them; and
+// a glowing sparkle in each bottom corner. Original shapes, not Xbox's art.
+function mythicFrameArt(a, k, r) {
+    k = k || "mf"; r = r === undefined ? 6 : r;
+    var d = [], b = "", i, side;
+    // The accent band rising from the bottom.
+    d.push(lin(k + "band", [[0, D(a, .35), 0], [.45, D(a, .3), .25], [.8, D(a, .2), .7], [1, D(a, .1), .9]], 0, 0, 0, 1));
+    d.push(lin(k + "rim", [[0, L(a, .65)], [.35, L(a, .3)], [.75, a], [1, L(a, .45)]], 0, 0, 0, 1));
+    d.push(lin(k + "bar", [[0, L(a, .35), 0], [.3, L(a, .3), .85], [1, L(a, .55), 1]], 0, 0, 0, 1));
+    d.push(lin(k + "lf", [[0, L(a, .92)], [1, L(a, .5)]], 0, 0, 0, 1));
+    d.push(rad(k + "glow", [[0, L(a, .75), .85], [.45, L(a, .55), .35], [1, L(a, .4), 0]], 100, 168, 46));
+    d.push(rad(k + "sp", [[0, "#ffffff", 1], [.3, L(a, .8), .8], [1, L(a, .5), 0]], 0, 0, 10));
+    b += '<rect x="0" y="108" width="200" height="92" fill="url(#' + k + 'band)"/>';
+    // The border: a band 6 units wide, rounded on the left only.
+    function shape(o) {   // outline inset by o
+        var rr = Math.max(0, r - o);
+        return "M" + n(rr + o) + "," + n(o) + " L" + n(200 - o) + "," + n(o) + " L" + n(200 - o) + "," + n(200 - o)
+             + " L" + n(rr + o) + "," + n(200 - o) + " Q" + n(o) + "," + n(200 - o) + " " + n(o) + "," + n(200 - o - rr)
+             + " L" + n(o) + "," + n(rr + o) + " Q" + n(o) + "," + n(o) + " " + n(rr + o) + "," + n(o) + "Z";
+    }
+    b += '<path d="' + shape(3) + '" fill="none" stroke="url(#' + k + 'rim)" stroke-width="6"/>';
+    b += '<path d="' + shape(0.6) + '" fill="none" stroke="' + D(a, .35) + '" stroke-width="1.2"/>';
+    b += '<path d="' + shape(6.6) + '" fill="none" stroke="' + L(a, .9) + '" stroke-width="1.1" stroke-opacity=".9"/>';
+    b += '<path d="' + shape(7.8) + '" fill="none" stroke="' + D(a, .4) + '" stroke-width="1" stroke-opacity=".7"/>';
+    // Stepped bars up the lower sides: three per side, each with a foot.
+    for (side = 0; side < 2; side++) {
+        var bars = [[12, 116], [17.5, 132], [23, 148]];
+        for (i = 0; i < bars.length; i++) {
+            var x = side ? 200 - bars[i][0] : bars[i][0], top = bars[i][1], foot = side ? x - 5 : x + 5;
+            // The bar: accent body with a lit inner edge.
+            b += '<rect x="' + n(x - 2) + '" y="' + top + '" width="4" height="' + n(184 - top) + '" fill="url(#' + k + 'bar)"/>';
+            b += '<rect x="' + n(side ? x - 2 : x + 1.2) + '" y="' + n(top + 2) + '" width=".9" height="' + n(182 - top) + '" fill="' + L(a, .9) + '" fill-opacity=".8"/>';
+            b += '<rect x="' + n(Math.min(x, foot) - 1.3) + '" y="182.7" width="' + n(Math.abs(foot - x) + 2.6) + '" height="2.6" fill="' + L(a, .8) + '"/>';
+            b += '<rect x="' + n(x - 2.4) + '" y="' + top + '" width="4.8" height="1.6" fill="' + L(a, .9) + '"/>';
+        }
+    }
+    // Glow behind the star.
+    b += '<circle cx="100" cy="168" r="46" fill="url(#' + k + 'glow)"/>';
+    // Laurel branches from beside the star out along the bottom.
+    for (side = -1; side <= 1; side += 2) {
+        var x0 = 100 + side * 14, x1 = 100 + side * 72, y0 = 176, y1 = 172;
+        b += '<path d="M' + n(x0) + ',' + y0 + ' Q' + n(100 + side * 44) + ',' + n(y0 + 3) + ' ' + n(x1) + ',' + y1 + '" fill="none" stroke="' + L(a, .8) + '" stroke-width="2"/>';
+        for (i = 0; i < 8; i++) {
+            var t = (i + .5) / 8.4, lx = x0 + (x1 - x0) * t;
+            var ly = (1 - t) * (1 - t) * y0 + 2 * (1 - t) * t * (y0 + 3) + t * t * y1;
+            var dir = side > 0 ? -12 : 192, len = 15 - i * .8, wid = 4.6 - i * .25;
+            b += '<path d="' + leaf([lx, ly], dir, len, wid, -1 * side) + '" fill="url(#' + k + 'lf)" stroke="' + D(a, .3) + '" stroke-width=".5"/>';
+            b += '<path d="' + leaf([lx, ly], side > 0 ? 12 : 168, len * .9, wid * .9, side) + '" fill="url(#' + k + 'lf)" stroke="' + D(a, .3) + '" stroke-width=".5"/>';
+        }
+    }
+    // The star: the header's faceted star with its back star, a dark halo
+    // under it so it reads over any art.
+    var st = mythicParts(a, k + "s", false, false);
+    d.push(st.defs);
+    b += '<g transform="translate(100,164) scale(.56)">'
+       + '<polygon points="' + pts(star(66, 27, -90)) + '" fill="' + D(a, .5) + '" opacity=".55"/>'
+       + st.body + '</g>';
+    // Sparkles in the bottom corners.
+    function spark(x, y, s) {   // a glow and a four-point star, s units across
+        return '<g transform="translate(' + n(x) + ',' + n(y) + ') scale(' + n(s / 10) + ')">'
+             + '<circle r="11" fill="url(#' + k + 'sp)"/>'
+             + '<path d="M0,-10 Q1.4,-1.4 10,0 Q1.4,1.4 0,10 Q-1.4,1.4 -10,0 Q-1.4,-1.4 0,-10Z" fill="#ffffff"/></g>';
+    }
+    b += spark(19, 178, 9) + spark(181, 178, 9);
+    return svg("0 0 200 200", d.join(""), b);
 }
 function sparkle(a) {
     return svg("-10 -10 20 20", "", '<path d="M0,-10 Q1.4,-1.4 10,0 Q1.4,1.4 0,10 Q-1.4,1.4 -10,0 Q-1.4,-1.4 0,-10Z" fill="' + L(a, .8) + '"/>');
