@@ -223,10 +223,11 @@ id: picker
     }
 
     // ── Look ─────────────────────────────────────────────────────────────
-    readonly property color ink: "white"
-    readonly property color dim: "#a9a9a9"
-    readonly property color cardC: "#2b2b2b"
-    readonly property color rowC: "#363636"
+    // Light on the Light background, like every menu (theme menuPal).
+    readonly property color ink: menuPal.ink
+    readonly property color dim: menuPal.dim
+    readonly property color cardC: menuPal.card
+    readonly property color rowC: menuPal.light ? "#EBEBEB" : "#363636"
     function hot(r) { return picker.activeFocus && row === r; }
 
     Rectangle {
@@ -242,8 +243,8 @@ id: picker
         anchors.fill: parent
         anchors.margins: -vpx(4)
         visible: on
-        Rectangle { anchors.fill: parent; anchors.margins: -vpx(3); radius: parent.r + vpx(3); color: "transparent"; border.width: vpx(3); border.color: Qt.rgba(1, 1, 1, 0.25) }
-        Rectangle { anchors.fill: parent; radius: parent.r; color: "transparent"; border.width: vpx(3); border.color: "white" }
+        Rectangle { anchors.fill: parent; anchors.margins: -vpx(3); radius: parent.r + vpx(3); color: "transparent"; border.width: vpx(3); border.color: menuPal.light ? Qt.rgba(0, 0, 0, 0.2) : Qt.rgba(1, 1, 1, 0.25) }
+        Rectangle { anchors.fill: parent; radius: parent.r; color: "transparent"; border.width: vpx(3); border.color: picker.ink }
     }
 
     Rectangle {
@@ -252,8 +253,8 @@ id: picker
         width: Math.min(parent.width - vpx(80), vpx(1080))
         height: Math.min(parent.height - vpx(60), body.height + vpx(110))
         radius: vpx(10)
-        color: "#242424"
-        border.width: vpx(1); border.color: Qt.rgba(1, 1, 1, 0.14)
+        color: menuPal.surface
+        border.width: vpx(1); border.color: menuPal.edge
         MouseArea { anchors.fill: parent }
 
         Text {
@@ -333,7 +334,7 @@ id: picker
                                     radius: vpx(5)
                                     color: swRow.r === 1 ? picker.swatch(picker.hueStep * 10, picker.richStep, index)
                                                    : picker.swatch(picker.hueStep * 10, index, picker.shadeStep)
-                                    Rectangle { visible: parent.sel; anchors.fill: parent; anchors.margins: -vpx(3); radius: vpx(7); color: "transparent"; border.width: vpx(2); border.color: Qt.rgba(1, 1, 1, 0.7) }
+                                    Rectangle { visible: parent.sel; anchors.fill: parent; anchors.margins: -vpx(3); radius: vpx(7); color: "transparent"; border.width: vpx(2); border.color: Qt.rgba(picker.ink.r, picker.ink.g, picker.ink.b, 0.7) }
                                     Ring { on: parent.sel && picker.hot(swRow.r) }
                                     MouseArea {
                                         anchors.fill: parent
@@ -361,7 +362,7 @@ id: picker
                         id: ic
                             x: vpx(12); anchors.verticalCenter: parent.verticalCenter
                             width: vpx(26); height: width; radius: width / 2
-                            color: "#444444"; clip: true
+                            color: menuPal.plate; clip: true
                             border.width: index === 2 ? vpx(1) : 0; border.color: "#888888"
                             Image {
                                 visible: index < 2; anchors.fill: parent
@@ -369,7 +370,7 @@ id: picker
                                 sourceSize: Qt.size(hrpx(52), hrpx(52))
                                 fillMode: Image.PreserveAspectCrop; asynchronous: true
                             }
-                            Text { visible: index === 2; anchors.centerIn: parent; text: "#"; color: "white"; font.family: titleFont.name; font.pixelSize: spx(15) }
+                            Text { visible: index === 2; anchors.centerIn: parent; text: "#"; color: picker.ink; font.family: titleFont.name; font.pixelSize: spx(15) }
                         }
                         Text {
                             anchors { left: ic.right; leftMargin: vpx(12); verticalCenter: parent.verticalCenter }
@@ -405,7 +406,7 @@ id: picker
                             model: picker.chips
                             delegate: Rectangle {
                                 width: vpx(44); height: vpx(44); radius: vpx(5); color: modelData
-                                Rectangle { visible: picker.hex === modelData; anchors.fill: parent; anchors.margins: -vpx(3); radius: vpx(7); color: "transparent"; border.width: vpx(2); border.color: Qt.rgba(1, 1, 1, 0.7) }
+                                Rectangle { visible: picker.hex === modelData; anchors.fill: parent; anchors.margins: -vpx(3); radius: vpx(7); color: "transparent"; border.width: vpx(2); border.color: Qt.rgba(picker.ink.r, picker.ink.g, picker.ink.b, 0.7) }
                                 Ring { on: picker.hot(6) && picker.chip === index }
                                 MouseArea { anchors.fill: parent; onClicked: { picker.row = 6; picker.chip = index; picker.press(); } }
                             }
@@ -419,7 +420,7 @@ id: picker
             id: preview
                 anchors.right: parent.right
                 width: vpx(330); height: pvCol.height
-                radius: vpx(8); color: "#1a1a1a"; clip: true
+                radius: vpx(8); color: menuPal.panel; clip: true
                 Column {
                 id: pvCol
                     width: parent.width
@@ -448,7 +449,7 @@ id: picker
                         Repeater {
                             model: 4
                             delegate: Rectangle {
-                                width: vpx(60); height: vpx(78); radius: vpx(4); color: "#333333"
+                                width: vpx(60); height: vpx(78); radius: vpx(4); color: menuPal.light ? "#D8D8D8" : "#333333"
                                 Rectangle {
                                     visible: index === 1
                                     anchors.fill: parent; anchors.margins: -vpx(5); radius: vpx(7)
@@ -497,7 +498,7 @@ id: picker
                     Ring { on: picker.hot(7) && picker.btn === index }
                     Text {
                         anchors.centerIn: parent; text: modelData
-                        color: index === 0 && picker.lightPick ? "#111111" : "white"
+                        color: index === 0 ? (picker.lightPick ? "#111111" : "white") : picker.ink
                         font.family: subtitleFont.name; font.pixelSize: spx(16)
                     }
                     MouseArea { anchors.fill: parent; onClicked: { picker.row = 7; picker.btn = index; picker.press(); } }

@@ -115,7 +115,7 @@ id: discPicker
         Rectangle {
             width: parent.width
             height: titleText.height
-            color: "#444"
+            color: menuPal.bar
 
             Text {
             id: titleText
@@ -123,7 +123,7 @@ id: discPicker
                 text: discPicker.game
                     ? "“" + discPicker.game.title + "” has multiple discs, which one would you like to play?"
                     : ""
-                color: "#eee"
+                color: menuPal.ink
                 font.pixelSize: discPicker.titleTextSize
                 horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter
@@ -136,7 +136,7 @@ id: discPicker
         Rectangle {
             width: parent.width
             height: Math.min(discList.fullHeight, discPicker.height * 0.5)
-            color: "#333"
+            color: menuPal.panel
 
             ListView {
             id: discList
@@ -158,12 +158,12 @@ id: discPicker
 
                     width: dialogBox.width
                     height: discList.itemHeight
-                    color: highlighted ? "#585858" : "transparent"
+                    color: highlighted ? menuPal.surfaceSel : "transparent"
 
                     Text {
                         anchors.centerIn: parent
                         text: modelData.label
-                        color: "#eee"
+                        color: menuPal.ink
                         font.pixelSize: discPicker.textSize
                     }
                     Text {
@@ -171,7 +171,7 @@ id: discPicker
                         anchors.rightMargin: discPicker.textSize
                         anchors.verticalCenter: parent.verticalCenter
                         text: index === discPicker.lastIndex ? "last played" : ""
-                        color: "#aaa"
+                        color: menuPal.dim
                         font.pixelSize: discPicker.textSize * 0.85
                     }
 

@@ -1648,6 +1648,22 @@ id: root
     property bool showcaseWhiteBackground: whiteBackground
                                            && settings.ShowcaseBackgroundArt === "No"
                                            && settings.CustomBackground === "No"
+    // Menus, panels and pop-ups (App Drawer, Y panels, filters, keyboards,
+    // dialogs) follow the background as on Xbox: charcoal on Dark, near-white
+    // on Light. One palette so they all match.
+    //   panel / bar     the body, and the darker (lighter) strip on top
+    //   card / cardSel  a row or tile, and the highlighted one
+    //   surface / surfaceSel  a pop-out over a panel, and its highlighted row
+    //   divider, edge   rules, and the hairline round a pop-out
+    //   ink / dim       text and icons, and secondary text
+    //   tint            a faint hover / focus wash
+    readonly property var menuPal: whiteBackground
+        ? ({ light: true,  panel: "#F2F2F2", bar: "#E5E5E5", card: "#FFFFFF", cardSel: "#FFFFFF",
+             surface: "#FAFAFA", surfaceSel: "#E2E2E2", divider: "#D5D5D5", edge: Qt.rgba(0, 0, 0, 0.12),
+             ink: "#1A1A1A", dim: "#5C5C5C", tint: Qt.rgba(0, 0, 0, 0.06), plate: "#DCDCDC" })
+        : ({ light: false, panel: "#1F1F1F", bar: "#191919", card: "#2B2B2B", cardSel: "#343434",
+             surface: "#272727", surfaceSel: "#3A3A3A", divider: "#2A2A2A", edge: Qt.rgba(1, 1, 1, 0.08),
+             ink: "#FFFFFF", dim: "#A9A9A9", tint: Qt.rgba(1, 1, 1, 0.08), plate: "#303030" })
     // Help-bar prompt color. theme.text goes dark for the Light background,
     // but the bar does not always sit on theme.main: Settings draws its own
     // hard-coded dark chrome, and Showcase is covered by fanart / a custom

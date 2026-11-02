@@ -85,7 +85,15 @@ id: root
     // Backing panel behind the keyboard. Hosts can override or switch it off
     // with panelOpacity: 0.
     property real  panelPad:     vpx(18)
-    property color panelColor:   "#0D0D0D"
+    // Light on the Light background, as Xbox's keyboard is (theme menuPal).
+    property color panelColor:   menuPal.light ? "#E8E8E8" : "#0D0D0D"
+    readonly property color ink: menuPal.ink
+    // The glyphs are white SVGs; Light uses their dark twins (*_dark.svg).
+    // Listed so tools/assetcheck.py sees the twins are used.
+    readonly property var darkIcons: ["kb_badge_lt_dark", "kb_chev_left_dark", "kb_badge_lb_dark", "kb_shift_dark",
+        "kb_badge_l3_dark", "kb_space_dark", "kb_backspace_dark", "kb_chev_right_dark", "kb_badge_rb_dark",
+        "kb_enter_dark", "kb_badge_start_dark"]
+    function kbIcon(n) { return "../assets/images/" + n + (menuPal.light ? "_dark" : "") + ".svg"; }
     property real  panelOpacity: 0.94
 
     // Include the backing panel's padding, so a host that sizes or anchors to
@@ -244,10 +252,10 @@ id: root
     // focused key, and a mid-grey for the surrounding command keys (shift,
     // space, backspace, enter). Solid rather than translucent so the color
     // stays constant whatever screen the keyboard is opened over.
-    readonly property color keyFill:    "#2B2B2B"   // letter/number keys
-    readonly property color keyFillSel: "#6E6E6E"   // focused key
-    readonly property color keyFillCmd: "#3F3F3F"   // command keys around the letters
-    readonly property color badgeGrey: Qt.rgba(1, 1, 1, 0.55)
+    readonly property color keyFill:    menuPal.light ? "#FFFFFF" : "#2B2B2B"   // letter/number keys
+    readonly property color keyFillSel: menuPal.light ? "#BDBDBD" : "#6E6E6E"   // focused key
+    readonly property color keyFillCmd: menuPal.light ? "#DCDCDC" : "#3F3F3F"   // command keys around the letters
+    readonly property color badgeGrey: menuPal.light ? Qt.rgba(0, 0, 0, 0.55) : Qt.rgba(1, 1, 1, 0.55)
     // X and Y are drawn with the help prompts' own button images
     // (Utils.processButtonArt), so they follow the controller layout setting.
 
@@ -274,7 +282,7 @@ id: root
         opacity: root.panelOpacity
         visible: root.panelOpacity > 0
         border.width: vpx(1)
-        border.color: Qt.rgba(1, 1, 1, 0.08)
+        border.color: menuPal.edge
     }
 
     Column {
@@ -294,7 +302,7 @@ id: root
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: root.title
                 visible: root.title !== ""
-                color: "white"
+                color: root.ink
                 font.family: titleFont.name
                 font.pixelSize: fpx(22)
                 font.bold: true
@@ -307,7 +315,7 @@ id: root
                 height: vpx(46)
                 visible: root.showTextField
                 radius: vpx(4)
-                color: "#1C1C1C"
+                color: menuPal.light ? "#FFFFFF" : "#1C1C1C"
                 border.width: vpx(2)
                 border.color: theme.accent
 
@@ -317,7 +325,7 @@ id: root
                 Text {
                     anchors { left: parent.left; leftMargin: vpx(12); verticalCenter: parent.verticalCenter }
                     text: root.text === "" ? "Type to search..." : fieldBox.shown
-                    color: root.text === "" ? Qt.rgba(1, 1, 1, 0.4) : "white"
+                    color: root.text === "" ? menuPal.dim : root.ink
                     font.family: subtitleFont.name
                     font.pixelSize: fpx(20)
                 }
@@ -373,7 +381,7 @@ id: root
                             width: Math.min(implicitWidth, vpx(190))
                             elide: Text.ElideRight
                             text: modelData
-                            color: "white"
+                            color: root.ink
                             font.family: subtitleFont.name
                             font.pixelSize: fpx(18)
                         }
@@ -405,7 +413,7 @@ id: root
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             text: root.pageLabel
-                            color: "white"
+                            color: root.ink
                             font.family: subtitleFont.name
                             font.pixelSize: fpx(17)
                             font.bold: true
@@ -417,7 +425,7 @@ id: root
                             width: vpx(23); height: vpx(25)
                             Image {
                                 anchors.fill: parent
-                                source: "../assets/images/kb_badge_lt.svg"
+                                source: root.kbIcon("kb_badge_lt")
                                 sourceSize { width: Math.round(parent.width * 2); height: Math.round(parent.height * 2) }
                                 fillMode: Image.PreserveAspectFit
                                 smooth: true
@@ -447,7 +455,7 @@ id: root
                         Image {
                             anchors.horizontalCenter: parent.horizontalCenter
                             width: vpx(18); height: vpx(32)
-                            source: "../assets/images/kb_chev_left.svg"
+                            source: root.kbIcon("kb_chev_left")
                             sourceSize { width: Math.round(vpx(18) * 2); height: Math.round(vpx(32) * 2) }
                             fillMode: Image.PreserveAspectFit
                             smooth: true
@@ -457,7 +465,7 @@ id: root
                             width: vpx(31); height: vpx(22)
                             Image {
                                 anchors.fill: parent
-                                source: "../assets/images/kb_badge_lb.svg"
+                                source: root.kbIcon("kb_badge_lb")
                                 sourceSize { width: Math.round(parent.width * 2); height: Math.round(parent.height * 2) }
                                 fillMode: Image.PreserveAspectFit
                                 smooth: true
@@ -475,7 +483,7 @@ id: root
                     width: root.sideW; height: (root.keyH * 2) + root.keyGap
                     radius: vpx(6)
                     color: root.selSide(true, 2) ? root.keyFillSel
-                           : (root.shifted ? "#5A5A5A" : root.keyFillCmd)
+                           : (root.shifted ? (menuPal.light ? "#A8A8A8" : "#5A5A5A") : root.keyFillCmd)
                     border.color: theme.accent
                     border.width: root.selSide(true, 2) ? vpx(3) : 0
                     Column {
@@ -487,7 +495,7 @@ id: root
                         Image {
                             anchors.horizontalCenter: parent.horizontalCenter
                             width: vpx(24); height: vpx(30)
-                            source: "../assets/images/kb_shift.svg"
+                            source: root.kbIcon("kb_shift")
                             sourceSize { width: Math.round(vpx(24) * 2); height: Math.round(vpx(30) * 2) }
                             fillMode: Image.PreserveAspectFit
                             smooth: true
@@ -501,7 +509,7 @@ id: root
                         Image {
                             anchors.horizontalCenter: parent.horizontalCenter
                             width: vpx(22); height: vpx(24)
-                            source: "../assets/images/kb_badge_l3.svg"
+                            source: root.kbIcon("kb_badge_l3")
                             sourceSize { width: Math.round(vpx(22) * 2); height: Math.round(vpx(24) * 2) }
                             fillMode: Image.PreserveAspectFit
                             smooth: true
@@ -535,7 +543,7 @@ id: root
                                 Text {
                                     anchors.centerIn: parent
                                     text: (root.shifted && rowIndex > 0) ? key.toUpperCase() : key
-                                    color: "white"
+                                    color: root.ink
                                     font.family: subtitleFont.name
                                     font.pixelSize: fpx(20)
                                 }
@@ -567,7 +575,7 @@ id: root
                         Image {
                             anchors.verticalCenter: parent.verticalCenter
                             width: vpx(32); height: vpx(9)
-                            source: "../assets/images/kb_space.svg"
+                            source: root.kbIcon("kb_space")
                             sourceSize { width: Math.round(vpx(32) * 2); height: Math.round(vpx(9) * 2) }
                             fillMode: Image.PreserveAspectFit
                             smooth: true
@@ -609,7 +617,7 @@ id: root
                         Image {
                             anchors.verticalCenter: parent.verticalCenter
                             width: vpx(26); height: vpx(20)
-                            source: "../assets/images/kb_backspace.svg"
+                            source: root.kbIcon("kb_backspace")
                             sourceSize { width: Math.round(vpx(26) * 2); height: Math.round(vpx(20) * 2) }
                             fillMode: Image.PreserveAspectFit
                             smooth: true
@@ -641,7 +649,7 @@ id: root
                         Image {
                             anchors.horizontalCenter: parent.horizontalCenter
                             width: vpx(18); height: vpx(32)
-                            source: "../assets/images/kb_chev_right.svg"
+                            source: root.kbIcon("kb_chev_right")
                             sourceSize { width: Math.round(vpx(18) * 2); height: Math.round(vpx(32) * 2) }
                             fillMode: Image.PreserveAspectFit
                             smooth: true
@@ -651,7 +659,7 @@ id: root
                             width: vpx(31); height: vpx(22)
                             Image {
                                 anchors.fill: parent
-                                source: "../assets/images/kb_badge_rb.svg"
+                                source: root.kbIcon("kb_badge_rb")
                                 sourceSize { width: Math.round(parent.width * 2); height: Math.round(parent.height * 2) }
                                 fillMode: Image.PreserveAspectFit
                                 smooth: true
@@ -677,7 +685,7 @@ id: root
                         Image {
                             anchors.horizontalCenter: parent.horizontalCenter
                             width: vpx(32); height: vpx(26)
-                            source: "../assets/images/kb_enter.svg"
+                            source: root.kbIcon("kb_enter")
                             sourceSize { width: Math.round(vpx(32) * 2); height: Math.round(vpx(26) * 2) }
                             fillMode: Image.PreserveAspectFit
                             smooth: true
@@ -699,7 +707,7 @@ id: root
                         Image {
                             anchors.horizontalCenter: parent.horizontalCenter
                             width: vpx(20); height: vpx(20)
-                            source: "../assets/images/kb_badge_start.svg"
+                            source: root.kbIcon("kb_badge_start")
                             sourceSize { width: Math.round(vpx(20) * 2); height: Math.round(vpx(20) * 2) }
                             fillMode: Image.PreserveAspectFit
                             smooth: true
@@ -733,7 +741,7 @@ id: root
                     Text {
                         anchors.centerIn: parent
                         text: modelData.t
-                        color: "white"
+                        color: root.ink
                         font.family: subtitleFont.name
                         font.pixelSize: fpx(15)
                         font.bold: true

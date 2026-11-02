@@ -1000,7 +1000,7 @@ id: root
         Text {
             text: "Home"
             anchors { top: gv_homebutton.bottom; topMargin: vpx(8); horizontalCenter: gv_homebutton.horizontalCenter }
-            color: whiteBackground ? "black" : "white"; style: Text.Outline; styleColor: Qt.rgba(0,0,0,0.7)
+            color: whiteBackground ? "black" : "white"; style: whiteBackground ? Text.Normal : Text.Outline; styleColor: Qt.rgba(0,0,0,0.7)
             font.family: titleFont.name; font.pixelSize: fpx(11); font.bold: true
             opacity: gv_homebutton.focus ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: 120 } }
@@ -1008,7 +1008,7 @@ id: root
         Text {
             text: "Discover"
             anchors { top: gv_discoverbutton.bottom; topMargin: vpx(8); horizontalCenter: gv_discoverbutton.horizontalCenter }
-            color: whiteBackground ? "black" : "white"; style: Text.Outline; styleColor: Qt.rgba(0,0,0,0.7)
+            color: whiteBackground ? "black" : "white"; style: whiteBackground ? Text.Normal : Text.Outline; styleColor: Qt.rgba(0,0,0,0.7)
             font.family: titleFont.name; font.pixelSize: fpx(11); font.bold: true
             opacity: gv_discoverbutton.focus ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: 120 } }
@@ -1016,7 +1016,7 @@ id: root
         Text {
             text: "Settings"
             anchors { top: gv_settingsbutton.bottom; topMargin: vpx(8); horizontalCenter: gv_settingsbutton.horizontalCenter }
-            color: whiteBackground ? "black" : "white"; style: Text.Outline; styleColor: Qt.rgba(0,0,0,0.7)
+            color: whiteBackground ? "black" : "white"; style: whiteBackground ? Text.Normal : Text.Outline; styleColor: Qt.rgba(0,0,0,0.7)
             font.family: titleFont.name; font.pixelSize: fpx(11); font.bold: true
             opacity: gv_settingsbutton.focus ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: 120 } }

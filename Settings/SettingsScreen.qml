@@ -1755,7 +1755,7 @@ id: root
                 Rectangle {
                     anchors.fill: parent
                     visible: selected && !railFocused
-                    color: "#2e2e2e"
+                    color: menuPal.cardSel
                     Rectangle {
                         anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
                         width: vpx(5)
@@ -1766,7 +1766,7 @@ id: root
                     anchors { left: parent.left; leftMargin: vpx(72); verticalCenter: parent.verticalCenter }   // 108 px at 1080p
                     text: modelData.pageName
                     // Dark text on a light accent (lime, yellow), white otherwise.
-                    color: railFocused ? (accentIsLight ? "#111111" : "white") : selected ? "white" : (settingsBgLight ? "#1a1a1a" : "#d2d2d2")
+                    color: railFocused ? (accentIsLight ? "#111111" : "white") : selected ? menuPal.ink : (settingsBgLight ? "#1a1a1a" : "#d2d2d2")
                     width: parent.width - vpx(72) - vpx(8)
                     elide: Text.ElideRight
                     font.family: subtitleFont.name
@@ -1821,7 +1821,7 @@ id: root
     Rectangle {
         anchors { left: pagelist.right; top: parent.top; bottom: parent.bottom }
         width: Math.max(1, vpx(1.5))
-        color: "#2f2f2f"
+        color: menuPal.divider
     }
     readonly property color accentColor: theme.accent   // a color, so .r/.g/.b exist (theme.accent is a string)
     readonly property bool accentIsLight: (0.299 * accentColor.r + 0.587 * accentColor.g + 0.114 * accentColor.b) > 0.62
@@ -2073,8 +2073,8 @@ id: root
                     visible: isPanel
                     anchors.fill: parent
                     radius: vpx(4)
-                    color: "#1b1b1b"
-                    border.width: Math.max(1, vpx(1)); border.color: "#2c2c2c"
+                    color: menuPal.card
+                    border.width: Math.max(1, vpx(1)); border.color: menuPal.edge
                     Column {
                     id: diagCol
                         anchors { left: parent.left; right: parent.right; top: parent.top; margins: vpx(13); leftMargin: vpx(16) }
@@ -2083,8 +2083,8 @@ id: root
                             model: isPanel ? root.diagLines() : []
                             delegate: Row {
                                 spacing: vpx(12)
-                                Text { width: spx(118); text: modelData[0]; color: "#8e8e8e"; font { family: subtitleFont.name; pixelSize: spx(15) } }
-                                Text { text: modelData[1]; color: "white"; font { family: subtitleFont.name; pixelSize: spx(15) } }
+                                Text { width: spx(118); text: modelData[0]; color: menuPal.dim; font { family: subtitleFont.name; pixelSize: spx(15) } }
+                                Text { text: modelData[1]; color: menuPal.ink; font { family: subtitleFont.name; pixelSize: spx(15) } }
                             }
                         }
                     }
@@ -2106,7 +2106,7 @@ id: root
                     anchors { left: parent.left; right: parent.right; top: parent.top }
                     height: itemheight
                     radius: vpx(4)
-                    color: selected ? "#2e2e2e" : "#232323"
+                    color: selected ? menuPal.cardSel : menuPal.card   // white cards on Light, as on Xbox
                     opacity: rowDisabled ? 0.38 : 1
                 }
                 // Focus: the same Xbox frame the tiles use.
@@ -2123,7 +2123,7 @@ id: root
 
                     visible: !isDecor && (!isTextInput)
                     text: displayLabel
-                    color: "white"
+                    color: menuPal.ink
                     font.family: subtitleFont.name
                     font.pixelSize: spx(17)
                     verticalAlignment: Text.AlignVCenter
@@ -2148,7 +2148,7 @@ id: root
                     textFormat: Text.StyledText
                     text: isTip ? "<font color='#8a8a8a'>\u203A</font>"
                                 : "<font color='#8a8a8a'>\u2039</font>&nbsp;&nbsp;<b>" + shown + "</b>&nbsp;&nbsp;<font color='#8a8a8a'>\u203A</font>"
-                    color: "white"
+                    color: menuPal.ink
                     font.family: subtitleFont.name
                     font.pixelSize: spx(16)
                     verticalAlignment: Text.AlignVCenter
@@ -2166,7 +2166,7 @@ id: root
 
                     visible: !isDecor && (isTextInput)
                     text: displayLabel
-                    color: "white"
+                    color: menuPal.ink
                     font.family: subtitleFont.name
                     font.pixelSize: spx(17)
                     verticalAlignment: Text.AlignVCenter
@@ -2192,7 +2192,7 @@ id: root
                     height: vpx(34)
                     color: "transparent"
                     border.width: vpx(1)
-                    border.color: settingRow.selected ? "#6a6a6a" : "#3a3a3a"
+                    border.color: settingRow.selected ? (menuPal.light ? "#9a9a9a" : "#6a6a6a") : (menuPal.light ? "#c8c8c8" : "#3a3a3a")
                     radius: vpx(4)
 
                     Text {
@@ -2206,7 +2206,7 @@ id: root
                               : ((typeof masked !== 'undefined' && masked)
                                  ? Array(storedVal.length + 1).join("\u25CF")
                                  : storedVal)
-                        color: storedVal === "" ? "#8a8a8a" : "white"
+                        color: storedVal === "" ? "#8a8a8a" : menuPal.ink
                         font.family: subtitleFont.name
                         font.pixelSize: spx(16)
                         verticalAlignment: Text.AlignVCenter
@@ -2547,9 +2547,9 @@ id: root
             width: Math.min(parent.width * 0.6, vpx(600))
             height: infoCol.height + vpx(44)
             radius: vpx(10)
-            color: "#242424"
+            color: menuPal.surface
             border.width: vpx(1)
-            border.color: Qt.rgba(1, 1, 1, 0.14)
+            border.color: menuPal.edge
 
             Column {
             id: infoCol
@@ -2592,7 +2592,7 @@ id: root
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: "Back"
-                        color: Qt.rgba(1, 1, 1, 0.55)
+                        color: menuPal.dim
                         font.family: subtitleFont.name
                         font.pixelSize: vpx(12)
                     }

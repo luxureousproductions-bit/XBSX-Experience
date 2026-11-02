@@ -188,27 +188,15 @@ id: root
         mipmap: false
         visible: false
     }
-    // Subtle persistent glow for favorited tiles (not selected — the focus
-    // frame covers that case).
-    // On demand: the effect (a shader plus its own offscreen texture) exists
-    // only while it could be seen. It used to be instantiated on EVERY tile —
-    // two effects per tile doing nothing on every screen full of tiles.
+    // Favorites wear the Sovereign frame (FavoriteFrame): its glow and rim
+    // behind the art here, its rails and crest over it further down. Built
+    // only for favorites.
+    readonly property bool favFrame: gameData && gameData.favorite && !is3d && settings.FavoritedTileAccent !== "No"
     Loader {
-        active: gameData && gameData.favorite && !selected
-        anchors.fill: tileHaloSrc
+        active: root.favFrame
+        anchors.fill: artBounds
         z: -1
-        sourceComponent: Component {
-        ColorOverlay {
-            id: favGlow
-            anchors.fill: parent   // the Loader, which already fills tileHaloSrc
-            source: tileHaloSrc
-            color: theme.accent
-            z: -1
-            opacity: (gameData && gameData.favorite && !selected && !is3d && settings.FavoritedTileAccent !== "No") ? 0.35 : 0
-            visible: opacity > 0
-            Behavior on opacity { enabled: !reduceMotion; NumberAnimation { duration: animMs(180); easing.type: Easing.OutCubic } }
-        }
-        }
+        sourceComponent: Component { FavoriteFrame { part: "back"; radius: root.artRadius } }
     }
 
     // Tracks the art as actually drawn. cellHeight is derived from ONE sample
@@ -470,16 +458,11 @@ id: root
     }
     readonly property bool titleShown: titleMode === "Never" ? false : (selected || titleMode === "Always")
 
-    // Thin persistent accent border for favorited tiles — always visible
-    // (not just on focus), so favorites stand out while scrolling past.
-    Rectangle {
-        id: favBorder
+    // The favorite frame's front: inner line, side rails, crest.
+    Loader {
+        active: root.favFrame
         anchors.fill: artBounds
-        color: "transparent"
-        radius: root.artRadius                   // follows the art's rounded corners
-        border.width: vpx(2)
-        border.color: theme.accent
-        visible: gameData && gameData.favorite && !is3d && settings.FavoritedTileAccent !== "No"
+        sourceComponent: Component { FavoriteFrame { part: "front"; radius: root.artRadius } }
     }
 
     Loader {
@@ -560,7 +543,7 @@ id: root
         font.pixelSize: fpx(18)
         font.family: subtitleFont.name
         font.bold: true
-        style: Text.Outline; styleColor: theme.main
+        style: Text.Outline; styleColor: Qt.rgba(0, 0, 0, 0.6)   // dark always: theme.main (light on Light) washed the white text out
         visible: screenshot.status === Image.Null || screenshot.status === Image.Error
         anchors.centerIn: parent
         elide: Text.ElideRight

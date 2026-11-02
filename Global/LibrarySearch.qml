@@ -229,14 +229,14 @@ id: searchOverlay
     }
     Rectangle {
         anchors.fill: parent
-        color: Qt.rgba(0, 0, 0, 0.92)
+        color: menuPal.light ? Qt.rgba(0.95, 0.95, 0.95, 0.97) : Qt.rgba(0, 0, 0, 0.92)   // light on Light, as Xbox search is
     }
 
     Text {
         id: searchTitle
         anchors { top: parent.top; topMargin: vpx(28); horizontalCenter: parent.horizontalCenter }
         text: searchOverlay.title
-        color: "white"
+        color: menuPal.ink
         font.family: titleFont.name
         font.pixelSize: fpx(26)
         font.bold: true
@@ -248,13 +248,13 @@ id: searchOverlay
         anchors { top: searchTitle.bottom; topMargin: vpx(14); horizontalCenter: parent.horizontalCenter }
         width: parent.width * 0.6
         height: vpx(44)
-        color: Qt.rgba(1, 1, 1, 0.10)
+        color: menuPal.tint
         border.width: vpx(2)
         border.color: theme.accent
         Text {
             anchors { left: parent.left; leftMargin: vpx(10); verticalCenter: parent.verticalCenter }
             text: searchOverlay.query === "" ? "Type to search..." : searchOverlay.query
-            color: searchOverlay.query === "" ? Qt.rgba(1, 1, 1, 0.4) : "white"
+            color: searchOverlay.query === "" ? menuPal.dim : menuPal.ink
             font.family: subtitleFont.name
             font.pixelSize: fpx(20)
         }
@@ -331,7 +331,7 @@ id: searchOverlay
             width: resultList.width
             height: searchOverlay.showingResults ? vpx(76) : vpx(58)
             // Current row is painted by the sliding highlight underneath.
-            color: ListView.isCurrentItem ? "transparent" : Qt.rgba(1, 1, 1, 0.04)
+            color: ListView.isCurrentItem ? "transparent" : menuPal.tint
 
             // Box art thumbnail — falls back through the same asset order
             // the tiles use, so a game without boxFront still shows art.
@@ -378,7 +378,7 @@ id: searchOverlay
                 Text {
                     width: parent.width
                     text: modelData ? modelData.title : ""
-                    color: "white"
+                    color: menuPal.ink
                     font.family: subtitleFont.name
                     font.pixelSize: fpx(19)
                     elide: Text.ElideRight
@@ -436,7 +436,7 @@ id: searchOverlay
         text: searchOverlay.totalMatches
               + (searchOverlay.totalMatches === 1 ? " game" : " games")
               + (searchOverlay.totalMatches > searchOverlay.results.length ? " (showing 80)" : "")
-        color: Qt.rgba(1, 1, 1, 0.6)
+        color: menuPal.dim
         font.family: subtitleFont.name
         font.pixelSize: fpx(17)
     }
@@ -447,7 +447,7 @@ id: searchOverlay
         // results page only opens for >0 hits); say so above the keyboard.
         visible: searchOverlay.noMatch && !searchOverlay.showingResults
         text: "No games found"
-        color: Qt.rgba(1, 1, 1, 0.5)
+        color: menuPal.dim
         font.family: subtitleFont.name
         font.pixelSize: fpx(19)
     }
@@ -507,7 +507,7 @@ id: searchOverlay
                     text: modelData.n
                     font.family: subtitleFont.name
                     font.pixelSize: fpx(18)
-                    color: "white"
+                    color: menuPal.ink
                     height: vpx(30)
                     verticalAlignment: Text.AlignVCenter
                 }

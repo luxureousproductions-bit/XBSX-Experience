@@ -217,7 +217,7 @@ id: root
         font.family: subtitleFont.name
         font.pixelSize: fpx(28)
         font.bold: true
-        style: Text.Outline
+        style: whiteBackground ? Text.Normal : Text.Outline   // an outline smudges black text
         styleColor: "#80000000"
         elide: Text.ElideRight
     }

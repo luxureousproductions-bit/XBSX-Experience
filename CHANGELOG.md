@@ -4,9 +4,15 @@ All notable changes to XboxOSv2, newest first. Dates are when each update was fi
 
 ---
 
-## Unreleased — seriesSX branch (build 106)
+## Unreleased — seriesSX branch (build 107)
 
 The Xbox Series dashboard redesign, page by page, branched from refresh build 63.
+
+- **Favorites wear a new frame ("Sovereign")**, on Home rows and the library grid: a lit accent rim (brightest at the top) with a thin dark line inside, light rails up both sides, and a crest on the top edge (a metal-edged shield with a cut gem, swept wings either side), with a soft glow when Settings › Frame glow is on. It replaces the 2px accent border and the accent glow. All in your accent color; on Light the rails are a deeper accent so they don't vanish. Settings › Favorite tile accent still turns it off. Built only for favorite tiles (flat shapes and one SVG, no blur).
+- **Light means light menus, as on Xbox.** With Background color › Light, the App Drawer, the All Games / system Y panel, the filters panel, the on-screen keyboard (with dark glyphs), library search, the disc picker, the Settings page's cards and info panel, and the color picker are near-white with dark text. One shared palette (theme.qml `menuPal`) so they all match; Dark is unchanged.
+- **Black text no longer looks smudged on Light.** Root cause: effects meant for white text stayed on when the text turned black. The nav labels (Home, Discover, RetroAchievements…) drew a 70% black outline round the letters, and row titles ("More games by…") a heavy black drop shadow; on black text both turned into a blur. Both now apply only to light text. Library tiles' fallback titles keep a dark outline in Light too (it was the light background color, which washed the white text out).
+
+## build 106
 
 - **Custom color is picked, not typed.** Settings › Appearance › Custom color opens a picker:
   - **Color:** Left / Right slides round the colors (hold to sweep).

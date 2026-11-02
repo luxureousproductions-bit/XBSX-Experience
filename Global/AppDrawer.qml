@@ -61,18 +61,21 @@ id: root
     // Set to 1.0 if any icon crops too hard — it will then sit centred on the
     // plate below instead.
     property real iconZoom: 1.45
-    property color iconPlate: "#303030"
+    property color iconPlate: menuPal.plate
 
     // ── Palette ───────────────────────────────────────────────────────────
     // Sampled off the reference screenshot rather than eyeballed. The strip
     // behind the top nav is genuinely darker than the panel body — that
     // contrast is a lot of what makes the guide read the way it does.
-    property color colPanel:    "#1F1F1F"   // panel body
-    property color colTabBar:   "#191919"   // bar behind the tab strip
-    property color colRowSel:   "#343434"   // highlighted row fill
-    property color colDivider:  "#2A2A2A"   // rules between sections
-    property color colMenu:     "#272727"   // quick menu surface
-    property color colMenuSel:  "#3A3A3A"   // highlighted quick menu row
+    // Light on the Light background, as Xbox's guide is (theme menuPal).
+    property color colPanel:    menuPal.panel        // panel body
+    property color colTabBar:   menuPal.bar          // bar behind the tab strip
+    property color colRowSel:   menuPal.cardSel      // highlighted row fill
+    property color colDivider:  menuPal.divider      // rules between sections
+    property color colMenu:     menuPal.surface      // quick menu surface
+    property color colMenuSel:  menuPal.surfaceSel   // highlighted quick menu row
+    readonly property bool  lightMenu: menuPal.light
+    readonly property color ink: menuPal.ink         // text and glyphs
 
     // ── Zones ─────────────────────────────────────────────────────────────
     // The panel is three stacked navigable regions. Focus moves between them
@@ -476,7 +479,7 @@ id: root
                         anchors.margins: vpx(3)
                         visible: parent.focused
                         radius: vpx(6)
-                        color: Qt.rgba(1, 1, 1, 0.08)
+                        color: menuPal.tint
                     }
 
                     Image {
@@ -493,6 +496,9 @@ id: root
                         sourceSize { width: Math.round(width * 2); height: Math.round(width * 2) }
                         fillMode: Image.PreserveAspectFit
                         smooth: true
+                        // White glyphs: dark on the Light background.
+                        layer.enabled: root.lightMenu
+                        layer.effect: ColorOverlay { color: root.ink }
                         opacity: parent.active ? 1.0 : 0.5
                     }
 
@@ -510,7 +516,7 @@ id: root
                             radius: width / 2
                             color: "transparent"
                             border.width: vpx(2)
-                            border.color: "white"
+                            border.color: root.ink
                         }
                         Rectangle {
                             anchors.fill: parent
@@ -518,7 +524,7 @@ id: root
                             radius: vpx(4)
                             color: "transparent"
                             border.width: vpx(2)
-                            border.color: "white"
+                            border.color: root.ink
                         }
                         Grid {
                             anchors.centerIn: parent
@@ -530,7 +536,7 @@ id: root
                                 Rectangle {
                                     width: vpx(9); height: vpx(9)
                                     radius: vpx(2)
-                                    color: "white"
+                                    color: root.ink
                                 }
                             }
                         }
@@ -542,14 +548,14 @@ id: root
                             rotation: 45
                             color: "transparent"
                             border.width: vpx(2)
-                            border.color: "white"
+                            border.color: root.ink
                         }
                         Rectangle {
                             anchors.centerIn: parent
                             visible: modelData.shape === "bar"
                             width: vpx(20); height: vpx(6)
                             radius: vpx(3)
-                            color: "white"
+                            color: root.ink
                         }
                         // Triangle stand-in built from a rotated square, since
                         // Rectangle can't do triangles and Canvas doesn't render
@@ -560,7 +566,7 @@ id: root
                             width: vpx(14); height: vpx(14)
                             radius: vpx(2)
                             rotation: 45
-                            color: "white"
+                            color: root.ink
                         }
                     }
                     MouseArea {
@@ -627,13 +633,16 @@ id: root
                                 sourceSize { width: Math.round(width * 2); height: Math.round(width * 2) }
                                 fillMode: Image.PreserveAspectFit
                                 smooth: true
+                                // White glyphs: dark on the Light background.
+                                layer.enabled: root.lightMenu
+                                layer.effect: ColorOverlay { color: root.ink }
                             }
                         }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             width: parent.width - root.iconSize - root.iconGap
                             text: modelData.label
-                            color: "white"
+                            color: root.ink
                             font.family: subtitleFont.name
                             font.pixelSize: fpx(17)
                             elide: Text.ElideRight
@@ -686,7 +695,7 @@ id: root
                       + "uncomment what you have, and restart Pegasus."
                     : "No collections are set to appear here.\nSettings > Systems, "
                       + "then set a collection's App Drawer option to Include."
-            color: Qt.rgba(1, 1, 1, 0.5)
+            color: menuPal.dim
             font.family: subtitleFont.name
             font.pixelSize: fpx(15)
             wrapMode: Text.WordWrap
@@ -884,7 +893,7 @@ ListView {
                                 Text {
                                     anchors.centerIn: parent
                                     text: modelData.initial
-                                    color: "white"
+                                    color: root.ink
                                     font.family: titleFont.name
                                     font.pixelSize: fpx(19)
                                     font.bold: true
@@ -896,7 +905,7 @@ ListView {
                             width: parent.width - root.iconSize - vpx(12) - vpx(16)
                             anchors.verticalCenter: parent.verticalCenter
                             text: modelData.title
-                            color: "white"
+                            color: root.ink
                             font.family: subtitleFont.name
                             font.pixelSize: fpx(16)
                             elide: Text.ElideRight
@@ -992,6 +1001,9 @@ ListView {
                         sourceSize { width: Math.round(width * 2); height: Math.round(width * 2) }
                         fillMode: Image.PreserveAspectFit
                         smooth: true
+                        // White glyphs: dark on the Light background.
+                        layer.enabled: root.lightMenu
+                        layer.effect: ColorOverlay { color: root.ink }
                         // Outline at rest; the filled twin below shows on focus
                         // (both stay loaded, so the swap never blanks a frame).
                         visible: !(parent.current && modelData.iconFill !== undefined)
@@ -1005,6 +1017,9 @@ ListView {
                         sourceSize { width: Math.round(width * 2); height: Math.round(width * 2) }
                         fillMode: Image.PreserveAspectFit
                         smooth: true
+                        // White glyphs: dark on the Light background.
+                        layer.enabled: root.lightMenu
+                        layer.effect: ColorOverlay { color: root.ink }
                         visible: parent.current && modelData.iconFill !== undefined
                     }
 
@@ -1076,6 +1091,9 @@ ListView {
                 sourceSize { width: Math.round(width * 2); height: Math.round(width * 2) }
                 fillMode: Image.PreserveAspectFit
                 smooth: true
+                // White glyphs: dark on the Light background.
+                layer.enabled: root.lightMenu
+                layer.effect: ColorOverlay { color: root.ink }
             }
             Text {
                 anchors.verticalCenter: parent.verticalCenter
@@ -1083,7 +1101,7 @@ ListView {
                     var t = root.tabs[root.tabIndex];
                     return (t && t.label ? t.label : "") + "  (" + root.filteredApps.length + ")";
                 }
-                color: "white"
+                color: root.ink
                 font.family: subtitleFont.name
                 font.pixelSize: fpx(17)
                 elide: Text.ElideRight
@@ -1102,11 +1120,14 @@ ListView {
                 sourceSize { width: Math.round(vpx(24) * 2); height: Math.round(vpx(24) * 2) }
                 fillMode: Image.PreserveAspectFit
                 smooth: true
+                // White glyphs: dark on the Light background.
+                layer.enabled: root.lightMenu
+                layer.effect: ColorOverlay { color: root.ink }
             }
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: "More options"
-                color: Qt.rgba(1, 1, 1, 0.85)
+                color: root.ink; opacity: 0.85
                 font.family: subtitleFont.name
                 font.pixelSize: fpx(17)
                 elide: Text.ElideRight
@@ -1315,7 +1336,7 @@ ListView {
         radius: vpx(6)
         color: root.colMenu
         border.width: Math.max(1, vpx(1))
-        border.color: Qt.rgba(1, 1, 1, 0.08)
+        border.color: menuPal.edge
         visible: opacity > 0.001
         opacity: root.quickOpen ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }
@@ -1349,7 +1370,7 @@ ListView {
                         anchors.verticalCenter: parent.verticalCenter
                         width: Math.min(implicitWidth, hdrRow.width - hdrCat.width - vpx(10))
                         text: root.quickApp ? root.quickApp.title : ""
-                        color: "white"
+                        color: root.ink
                         font.family: titleFont.name
                         font.pixelSize: fpx(19)
                         font.bold: true
@@ -1412,6 +1433,9 @@ ListView {
                                 sourceSize { width: Math.round(width * 2); height: Math.round(width * 2) }
                                 fillMode: Image.PreserveAspectFit
                                 smooth: true
+                                // White glyphs: dark on the Light background.
+                                layer.enabled: root.lightMenu
+                                layer.effect: ColorOverlay { color: root.ink }
                                 opacity: 0.9
                             }
                         }
@@ -1419,7 +1443,7 @@ ListView {
                             anchors.verticalCenter: parent.verticalCenter
                             width: parent.width - vpx(22) - vpx(14)
                             text: modelData.label
-                            color: "white"
+                            color: root.ink
                             font.family: subtitleFont.name
                             font.pixelSize: fpx(16)
                             elide: Text.ElideRight
@@ -1466,7 +1490,7 @@ ListView {
         radius: vpx(6)
         color: root.colMenu
         border.width: Math.max(1, vpx(1))
-        border.color: Qt.rgba(1, 1, 1, 0.08)
+        border.color: menuPal.edge
         visible: opacity > 0.001
         opacity: root.hideOpen ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }
@@ -1518,7 +1542,7 @@ ListView {
                         anchors { left: parent.left; leftMargin: vpx(22)
                                   verticalCenter: parent.verticalCenter }
                         text: modelData.label
-                        color: "white"
+                        color: root.ink
                         font.family: subtitleFont.name
                         font.pixelSize: fpx(16)
                     }

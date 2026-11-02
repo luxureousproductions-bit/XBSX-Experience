@@ -313,7 +313,7 @@ id: grid
                     visible: c.kind === "label" || c.kind === "value" || c.kind === "item"
                     anchors.fill: parent
                     radius: vpx(4)
-                    color: c.dim ? "#1a1a1a" : card.editing ? "#3a3a3a" : card.focused ? "#2e2e2e" : "#232323"
+                    color: c.dim ? (menuPal.light ? "#e9e9e9" : "#1a1a1a") : card.editing ? menuPal.surfaceSel : card.focused ? menuPal.cardSel : menuPal.card
                     opacity: card.dis ? 0.38 : 1
                 }
                 // Focus: the same Xbox frame the tiles use.
@@ -333,8 +333,8 @@ id: grid
                     anchors.horizontalCenter: c.dim ? parent.horizontalCenter : undefined
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: vpx(2)
-                    Text { text: c.text || ""; color: c.dim ? "#5c5c5c" : "white"; font { family: subtitleFont.name; pixelSize: spx(17) } }
-                    Text { visible: !!c.sub; text: c.sub || ""; color: "#9a9a9a"; font { family: subtitleFont.name; pixelSize: spx(12) } }
+                    Text { text: c.text || ""; color: c.dim ? (menuPal.light ? "#9a9a9a" : "#5c5c5c") : menuPal.ink; font { family: subtitleFont.name; pixelSize: spx(17) } }
+                    Text { visible: !!c.sub; text: c.sub || ""; color: menuPal.dim; font { family: subtitleFont.name; pixelSize: spx(12) } }
                 }
                 // Item action prompt (e.g. "X  Back to Systems")
                 Row {
@@ -348,7 +348,7 @@ id: grid
                         sourceSize { width: 36; height: 36 }
                         asynchronous: true
                     }
-                    Text { anchors.verticalCenter: parent.verticalCenter; text: c.action || ""; color: "#cfcfcf"; font { family: subtitleFont.name; pixelSize: spx(14) } }
+                    Text { anchors.verticalCenter: parent.verticalCenter; text: c.action || ""; color: menuPal.ink; font { family: subtitleFont.name; pixelSize: spx(14) } }
                 }
 
                 // Value card: optional name left, value right (or centred)
@@ -356,7 +356,7 @@ id: grid
                     visible: c.kind === "value" && !!c.label
                     anchors { left: parent.left; leftMargin: vpx(16); verticalCenter: parent.verticalCenter }
                     text: c.label || ""
-                    color: "white"; opacity: card.dis ? 0.38 : 1
+                    color: menuPal.ink; opacity: card.dis ? 0.38 : 1
                     font { family: subtitleFont.name; pixelSize: spx(17) }
                 }
                 Row {
@@ -372,7 +372,7 @@ id: grid
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: { var e = grid.rev; var ee = settingsEpoch; return c.kind === "value" ? grid.display(c) : ""; }
-                        color: "white"
+                        color: menuPal.ink
                         font { family: subtitleFont.name; pixelSize: spx(16); bold: true }
                     }
                     Text { id: rightArrow; text: "›"; color: card.editing ? grid.accent : "#8a8a8a"; font { family: subtitleFont.name; pixelSize: spx(17); bold: card.editing } anchors.verticalCenter: parent.verticalCenter }

@@ -1075,7 +1075,7 @@ id: root
                     font.pixelSize: fpx(17); font.family: subtitleFont.name; color: theme.text
                 }
             }
-            Rectangle { width: vpx(2); height: vpx(26); color: Qt.rgba(1,1,1,0.18); Layout.alignment: Qt.AlignVCenter }
+            Rectangle { width: vpx(2); height: vpx(26); color: theme.text; opacity: 0.18; Layout.alignment: Qt.AlignVCenter }
             Item {
                 Layout.preferredWidth: vpx(236); Layout.fillHeight: true
                 Text { id: agLastLabel
@@ -1088,7 +1088,7 @@ id: root
                     font.pixelSize: fpx(17); font.family: subtitleFont.name; color: theme.text
                 }
             }
-            Rectangle { width: vpx(2); height: vpx(26); color: Qt.rgba(1,1,1,0.18); Layout.alignment: Qt.AlignVCenter }
+            Rectangle { width: vpx(2); height: vpx(26); color: theme.text; opacity: 0.18; Layout.alignment: Qt.AlignVCenter }
             Item {
                 Layout.preferredWidth: vpx(126); Layout.fillHeight: true
                 Text { id: agRatingLabel
@@ -1239,7 +1239,7 @@ id: root
         Text {
             text: "Home"
             anchors { top: homebutton.bottom; topMargin: vpx(8); horizontalCenter: homebutton.horizontalCenter }
-            color: whiteBackground ? "black" : "white"; style: Text.Outline; styleColor: Qt.rgba(0,0,0,0.7)
+            color: whiteBackground ? "black" : "white"; style: whiteBackground ? Text.Normal : Text.Outline; styleColor: Qt.rgba(0,0,0,0.7)
             font.family: subtitleFont.name; font.pixelSize: fpx(11); font.bold: true
             opacity: homebutton.focus ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: 120 } }
@@ -1247,7 +1247,7 @@ id: root
         Text {
             text: "Discover"
             anchors { top: discoverbutton.bottom; topMargin: vpx(8); horizontalCenter: discoverbutton.horizontalCenter }
-            color: whiteBackground ? "black" : "white"; style: Text.Outline; styleColor: Qt.rgba(0,0,0,0.7)
+            color: whiteBackground ? "black" : "white"; style: whiteBackground ? Text.Normal : Text.Outline; styleColor: Qt.rgba(0,0,0,0.7)
             font.family: subtitleFont.name; font.pixelSize: fpx(11); font.bold: true
             opacity: discoverbutton.focus ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: 120 } }
@@ -1255,7 +1255,7 @@ id: root
         Text {
             text: "RetroAchievements"
             anchors { top: achievementsbutton.bottom; topMargin: vpx(8); horizontalCenter: achievementsbutton.horizontalCenter }
-            color: whiteBackground ? "black" : "white"; style: Text.Outline; styleColor: Qt.rgba(0,0,0,0.7)
+            color: whiteBackground ? "black" : "white"; style: whiteBackground ? Text.Normal : Text.Outline; styleColor: Qt.rgba(0,0,0,0.7)
             font.family: subtitleFont.name; font.pixelSize: fpx(11); font.bold: true
             opacity: achievementsbutton.focus ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: 120 } }
@@ -1263,7 +1263,7 @@ id: root
         Text {
             text: "Settings"
             anchors { top: settingsbutton.bottom; topMargin: vpx(8); horizontalCenter: settingsbutton.horizontalCenter }
-            color: whiteBackground ? "black" : "white"; style: Text.Outline; styleColor: Qt.rgba(0,0,0,0.7)
+            color: whiteBackground ? "black" : "white"; style: whiteBackground ? Text.Normal : Text.Outline; styleColor: Qt.rgba(0,0,0,0.7)
             font.family: subtitleFont.name; font.pixelSize: fpx(11); font.bold: true
             opacity: settingsbutton.focus ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: 120 } }
@@ -1877,8 +1877,8 @@ id: root
             width: vpx(460)
             height: Math.min(parent.height - vpx(96), headBlock.height + rowCol.height + vpx(108))
             radius: vpx(6)
-            color: "#1f1f1f"
-            border.width: Math.max(1, vpx(1)); border.color: "#3a3a3a"
+            color: menuPal.panel
+            border.width: Math.max(1, vpx(1)); border.color: menuPal.edge
             // The wheel steps the panel's rows.
             MouseArea { anchors.fill: parent; onWheel: { wheel.accepted = true; listStep(wheel.angleDelta.y > 0 ? -1 : 1); } }
 
@@ -1889,7 +1889,7 @@ id: root
                 Row {
                     spacing: vpx(12)
                     Text {
-                        text: scopedColl ? scopedColl.name : "All Games"; color: "white"
+                        text: scopedColl ? scopedColl.name : "All Games"; color: menuPal.ink
                         font.family: titleFont.name; font.pixelSize: vpx(26); font.bold: true
                     }
                     // A system: does it follow Systems or have its own?
@@ -1898,12 +1898,12 @@ id: root
                         anchors.verticalCenter: parent.verticalCenter
                         readonly property bool own: { var e = listEpoch; return scoped && sysOwn(); }
                         width: tagText.width + vpx(14); height: vpx(19); radius: vpx(3)
-                        color: own ? accentA(0.16) : "#2c2c2c"
+                        color: own ? accentA(0.16) : menuPal.card
                         Text {
                         id: tagText
                             anchors.centerIn: parent
                             text: parent.own ? "OWN SETTINGS" : "FOLLOWS SYSTEMS"
-                            color: parent.own ? theme.accent : "#a8a8a8"
+                            color: parent.own ? theme.accent : menuPal.dim
                             font { family: subtitleFont.name; pixelSize: vpx(10.5); bold: true; letterSpacing: vpx(1) }
                         }
                     }
@@ -1914,7 +1914,7 @@ id: root
                             return scoped ? (sysOwn() ? "These change " + (scopedColl ? scopedColl.name : "this system") + " only."
                                                       : "Showing what Systems uses. Change any row to give " + (scopedColl ? scopedColl.name : "this system") + " its own settings.")
                                           : "These change All Games only. Systems keep their own."; }
-                    color: "#a9a9a9"; font.family: subtitleFont.name; font.pixelSize: vpx(13.5)
+                    color: menuPal.dim; font.family: subtitleFont.name; font.pixelSize: vpx(13.5)
                     wrapMode: Text.WordWrap
                 }
             }
@@ -1970,24 +1970,24 @@ id: root
                             width: parent.width
                             height: isOwn ? vpx(52) : vpx(43)
                             radius: vpx(4)
-                            color: cur ? "#2e2e2e" : "#262626"
+                            color: cur ? menuPal.cardSel : menuPal.card
                             opacity: dis ? 0.38 : 1
                             Column {
                                 anchors { left: parent.left; leftMargin: vpx(15); verticalCenter: parent.verticalCenter }
                                 spacing: vpx(1)
-                                Text { text: r.label; color: "white"; font.family: subtitleFont.name; font.pixelSize: vpx(16) }
-                                Text { visible: isOwn; text: "Follow Systems / Its own"; color: "#8e8e8e"; font.family: subtitleFont.name; font.pixelSize: vpx(11.5) }
+                                Text { text: r.label; color: menuPal.ink; font.family: subtitleFont.name; font.pixelSize: vpx(16) }
+                                Text { visible: isOwn; text: "Follow Systems / Its own"; color: menuPal.dim; font.family: subtitleFont.name; font.pixelSize: vpx(11.5) }
                             }
                             Row {
                                 anchors { right: parent.right; rightMargin: vpx(13); verticalCenter: parent.verticalCenter }
                                 spacing: vpx(9)
-                                Text { text: "‹"; color: "#8a8a8a"; font.family: subtitleFont.name; font.pixelSize: vpx(16); anchors.verticalCenter: parent.verticalCenter }
+                                Text { text: "‹"; color: menuPal.dim; font.family: subtitleFont.name; font.pixelSize: vpx(16); anchors.verticalCenter: parent.verticalCenter }
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: { var e = listEpoch; var v = listValue(index); return v === "Yes" ? "On" : v === "No" ? "Off" : v; }
-                                    color: "white"; font.family: subtitleFont.name; font.pixelSize: vpx(15); font.bold: true
+                                    color: menuPal.ink; font.family: subtitleFont.name; font.pixelSize: vpx(15); font.bold: true
                                 }
-                                Text { text: "›"; color: "#8a8a8a"; font.family: subtitleFont.name; font.pixelSize: vpx(16); anchors.verticalCenter: parent.verticalCenter }
+                                Text { text: "›"; color: menuPal.dim; font.family: subtitleFont.name; font.pixelSize: vpx(16); anchors.verticalCenter: parent.verticalCenter }
                             }
                         }
                         Loader {
@@ -2038,7 +2038,7 @@ id: root
                             sourceSize { width: 40; height: 40 }
                             asynchronous: true
                         }
-                        Text { anchors.verticalCenter: parent.verticalCenter; text: modelData.t; color: "#d6d6d6"; font.family: subtitleFont.name; font.pixelSize: vpx(14.5) }
+                        Text { anchors.verticalCenter: parent.verticalCenter; text: modelData.t; color: menuPal.ink; font.family: subtitleFont.name; font.pixelSize: vpx(14.5) }
                     }
                 }
             }
@@ -2104,13 +2104,13 @@ id: root
             width: vpx(500)
             height: titleTxt.height + fieldCol.height + vpx(60)
             radius: vpx(10)
-            color: Qt.rgba(0.10, 0.10, 0.10, 0.98)
+            color: menuPal.surface
             border.color: theme.accent; border.width: 2
 
             Text {
             id: titleTxt
                 text: "Filters"
-                color: "white"
+                color: menuPal.ink
                 font.family: titleFont.name; font.pixelSize: fpx(24); font.bold: true
                 anchors { top: parent.top; topMargin: vpx(18); left: parent.left; leftMargin: vpx(24) }
             }
@@ -2125,19 +2125,19 @@ id: root
                     visible: !genrePickerOpen && !systemPickerOpen
                     width: parent.width; height: vpx(52); radius: vpx(6)
                     property bool onRow: filterRow === 0 || searchActive
-                    color: onRow ? Qt.rgba(1,1,1,0.12) : "transparent"
+                    color: onRow ? menuPal.tint : "transparent"
 
                     Text {
                         anchors { left: parent.left; leftMargin: vpx(16); verticalCenter: parent.verticalCenter }
                         text: "\uD83D\uDD0D"; font.pixelSize: fpx(15); width: vpx(22)
-                        color: "white"; opacity: parent.onRow ? 1 : 0.6
+                        color: menuPal.ink; opacity: parent.onRow ? 1 : 0.6
                     }
                     Text {
                         anchors { left: parent.left; leftMargin: vpx(46); right: parent.right; rightMargin: vpx(16); verticalCenter: parent.verticalCenter }
                         text: searchActive
                               ? (nameFilter === "" ? "Type a name\u2026" : nameFilter)
                               : (nameFilter === "" ? "Name: (no filter)" : "Name: " + nameFilter)
-                        color: "white"
+                        color: menuPal.ink
                         opacity: parent.onRow ? 1 : 0.85
                         elide: Text.ElideRight
                         font.family: subtitleFont.name; font.pixelSize: fpx(20); font.bold: parent.onRow
@@ -2150,19 +2150,19 @@ id: root
                     visible: !searchActive && !genrePickerOpen && !systemPickerOpen
                     width: parent.width; height: vpx(52); radius: vpx(6)
                     property bool onRow: filterRow === 1
-                    color: onRow ? Qt.rgba(1,1,1,0.12) : "transparent"
+                    color: onRow ? menuPal.tint : "transparent"
 
                     Text {
                         anchors { left: parent.left; leftMargin: vpx(16); verticalCenter: parent.verticalCenter }
                         text: "\u2630"; font.pixelSize: fpx(15); width: vpx(22)
-                        color: "white"; opacity: parent.onRow ? 1 : 0.6
+                        color: menuPal.ink; opacity: parent.onRow ? 1 : 0.6
                     }
                     Text {
                         anchors { left: parent.left; leftMargin: vpx(46); right: arrow.left; rightMargin: vpx(8); verticalCenter: parent.verticalCenter }
                         text: genreSelected.length === 0 ? "Genre: All"
                              : genreSelected.length === 1 ? "Genre: " + genreSelected[0]
                              : "Genre: " + genreSelected.length + " selected"
-                        color: "white"
+                        color: menuPal.ink
                         opacity: parent.onRow ? 1 : 0.85
                         elide: Text.ElideRight
                         font.family: subtitleFont.name; font.pixelSize: fpx(20); font.bold: parent.onRow
@@ -2170,7 +2170,7 @@ id: root
                     Text {
                         id: arrow
                         anchors { right: parent.right; rightMargin: vpx(16); verticalCenter: parent.verticalCenter }
-                        text: "\u25B8"; color: "white"
+                        text: "\u25B8"; color: menuPal.ink
                         opacity: parent.onRow ? 1 : 0.6; font.pixelSize: fpx(18)
                     }
                     MouseArea { anchors.fill: parent; onClicked: { filterRow = 1; openGenrePicker(); } }
@@ -2190,16 +2190,16 @@ id: root
                         property bool onRow: index === genrePickerIndex
                         property bool isSel: modelData === "All" ? genreSelected.length === 0
                                                                  : genreSelected.indexOf(modelData) >= 0
-                        color: onRow ? Qt.rgba(1,1,1,0.12) : "transparent"
+                        color: onRow ? menuPal.tint : "transparent"
                         Text {
                             anchors { left: parent.left; leftMargin: vpx(16); verticalCenter: parent.verticalCenter }
                             text: isSel ? "\u2713" : "  "
-                            color: "white"; font.pixelSize: fpx(15); font.bold: true; width: vpx(22)
+                            color: menuPal.ink; font.pixelSize: fpx(15); font.bold: true; width: vpx(22)
                         }
                         Text {
                             anchors { left: parent.left; leftMargin: vpx(46); right: parent.right; rightMargin: vpx(16); verticalCenter: parent.verticalCenter }
                             text: modelData
-                            color: "white"
+                            color: menuPal.ink
                             opacity: onRow ? 1 : 0.85
                             elide: Text.ElideRight
                             font.family: subtitleFont.name; font.pixelSize: fpx(19); font.bold: onRow || isSel
@@ -2213,17 +2213,17 @@ id: root
                     visible: !searchActive && !genrePickerOpen && !systemPickerOpen
                     width: parent.width; height: vpx(52); radius: vpx(6)
                     property bool onRow: filterRow === 2
-                    color: onRow ? Qt.rgba(1,1,1,0.12) : "transparent"
+                    color: onRow ? menuPal.tint : "transparent"
 
                     Text {
                         anchors { left: parent.left; leftMargin: vpx(16); verticalCenter: parent.verticalCenter }
                         text: "\u25A4"; font.pixelSize: fpx(15); width: vpx(22)
-                        color: "white"; opacity: parent.onRow ? 1 : 0.6
+                        color: menuPal.ink; opacity: parent.onRow ? 1 : 0.6
                     }
                     Text {
                         anchors { left: parent.left; leftMargin: vpx(46); right: sysArrow.left; rightMargin: vpx(8); verticalCenter: parent.verticalCenter }
                         text: systemIndex < 0 ? "System: ALL" : "System: " + systemFilter
-                        color: "white"
+                        color: menuPal.ink
                         opacity: parent.onRow ? 1 : 0.85
                         elide: Text.ElideRight
                         font.family: subtitleFont.name; font.pixelSize: fpx(20); font.bold: parent.onRow
@@ -2231,7 +2231,7 @@ id: root
                     Text {
                         id: sysArrow
                         anchors { right: parent.right; rightMargin: vpx(16); verticalCenter: parent.verticalCenter }
-                        text: "\u25B8"; color: "white"
+                        text: "\u25B8"; color: menuPal.ink
                         opacity: parent.onRow ? 1 : 0.6; font.pixelSize: fpx(18)
                     }
                     MouseArea { anchors.fill: parent; onClicked: { filterRow = 2; openSystemPicker(); } }
@@ -2250,16 +2250,16 @@ id: root
                         width: ListView.view.width; height: vpx(42); radius: vpx(4)
                         property bool onRow: index === systemPickerIndex
                         property bool isSel: modelData.index === systemIndex
-                        color: onRow ? Qt.rgba(1,1,1,0.12) : "transparent"
+                        color: onRow ? menuPal.tint : "transparent"
                         Text {
                             anchors { left: parent.left; leftMargin: vpx(16); verticalCenter: parent.verticalCenter }
                             text: isSel ? "\u2713" : "  "
-                            color: "white"; font.pixelSize: fpx(15); font.bold: true; width: vpx(22)
+                            color: menuPal.ink; font.pixelSize: fpx(15); font.bold: true; width: vpx(22)
                         }
                         Text {
                             anchors { left: parent.left; leftMargin: vpx(46); right: parent.right; rightMargin: vpx(16); verticalCenter: parent.verticalCenter }
                             text: modelData.name
-                            color: "white"
+                            color: menuPal.ink
                             opacity: onRow ? 1 : 0.85
                             elide: Text.ElideRight
                             font.family: subtitleFont.name; font.pixelSize: fpx(19); font.bold: onRow || isSel
@@ -2280,18 +2280,18 @@ id: root
                             width: parent.width; height: vpx(48); radius: vpx(6)
                             property bool active: sortField === modelData.key
                             property bool onRow:  filterRow === index + 3
-                            color: onRow ? Qt.rgba(1,1,1,0.12) : "transparent"
+                            color: onRow ? menuPal.tint : "transparent"
 
                             Text {
                                 anchors { left: parent.left; leftMargin: vpx(16); verticalCenter: parent.verticalCenter }
                                 text: active ? (sortDir === Qt.AscendingOrder ? "\u25B2" : "\u25BC") : "  "
-                                color: "white"; font.pixelSize: fpx(16); font.bold: true
+                                color: menuPal.ink; font.pixelSize: fpx(16); font.bold: true
                                 width: vpx(22)
                             }
                             Text {
                                 anchors { left: parent.left; leftMargin: vpx(46); verticalCenter: parent.verticalCenter }
                                 text: modelData.label
-                                color: "white"
+                                color: menuPal.ink
                                 opacity: active ? 1 : 0.85
                                 font.family: subtitleFont.name; font.pixelSize: fpx(20); font.bold: active
                             }
@@ -2310,17 +2310,17 @@ id: root
                     Rectangle {
                         width: parent.width; height: vpx(48); radius: vpx(6)
                         property bool onRow: filterRow === sortFields.length + 3
-                        color: onRow ? Qt.rgba(1,1,1,0.12) : "transparent"
+                        color: onRow ? menuPal.tint : "transparent"
                         Text {
                             anchors { left: parent.left; leftMargin: vpx(16); verticalCenter: parent.verticalCenter }
                             text: favsOnly ? "\u2713" : "  "
-                            color: "white"; font.pixelSize: fpx(16); font.bold: true
+                            color: menuPal.ink; font.pixelSize: fpx(16); font.bold: true
                             width: vpx(22)
                         }
                         Text {
                             anchors { left: parent.left; leftMargin: vpx(46); verticalCenter: parent.verticalCenter }
                             text: "Favorites only"
-                            color: "white"
+                            color: menuPal.ink
                             opacity: favsOnly ? 1 : 0.85
                             font.family: subtitleFont.name; font.pixelSize: fpx(20); font.bold: favsOnly
                         }
@@ -2354,7 +2354,7 @@ id: root
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             text: modelData.t
-                            color: "white"; opacity: 0.55
+                            color: menuPal.ink; opacity: 0.55
                             font.family: subtitleFont.name; font.pixelSize: fpx(15)
                         }
                     }

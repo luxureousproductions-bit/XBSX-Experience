@@ -98,8 +98,10 @@ id: root
         opacity: root.focus ? 1 : 0.2
         anchors { left: parent.left; leftMargin: vpx(10) }
 
-        // Shadow so the title stays legible over bright fanart
-        layer.enabled: true
+        // Shadow so the title stays legible over bright fanart. Only behind
+        // light text: under black text (Light background) it smudged it.
+        readonly property bool darkInk: ownScreen === "gameviewscreen" ? whiteBackground : showcaseWhiteBackground
+        layer.enabled: !darkInk
         layer.effect: DropShadow {
             cached: true   // static: blur once, not every frame
             transparentBorder: true
