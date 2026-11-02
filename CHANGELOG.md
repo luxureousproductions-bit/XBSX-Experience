@@ -4,9 +4,17 @@ All notable changes to XboxOSv2, newest first. Dates are when each update was fi
 
 ---
 
-## Unreleased — seriesSX branch (build 109)
+## Unreleased — seriesSX branch (build 110)
 
 The Xbox Series dashboard redesign, page by page, branched from refresh build 63.
+
+- **RA search bar stops at the sort-direction button.** On Gaming it was a fixed 440 px wide, so on narrower screens it slid over the ascending / descending button; it now grows only as far as the space after that button (and the game count it covers is hidden while you search).
+- **Search glows like a focused tile:** the open search field has your accent ring with a soft accent glow around it, on with Settings › Frame glow (RASearchBar.qml, shared by Gaming and Progress).
+- **Search on Progress:** a Search button after Filter (Right from Filter reaches it). The bar slides out, the header folds up to the title strip, and the keyboard comes up with the first matching achievement names as suggestions; the list narrows to names and descriptions that match. A or B puts the keyboard away and keeps the search (the count line shows it, and the Search button keeps a dot); opening another game starts without one.
+- **Achievement art, as on the console:** each card's picture is now a wide panel the card's full height, flush left with its left corners rounded: the badge blown up and dimmed across the panel, and the badge itself, crisp, full height in the middle.
+- **Mythic frame star:** the seal with laurel sprigs on the bottom edge is replaced by the detailed Mythic star from the header (faceted lit / shaded arms, bevelled inset star, back star, cut diamond, sparkles), smaller and inside the frame at the bottom.
+
+## build 109
 
 - **Fix: after closing All Games, the stick and A could do nothing on Home** (touch, Y, X, B, Start and Select still worked). Root cause: Home re-picks its rows when it gets focus back (Recommended, the hero), and a rebuilt row destroys the tile that held focus. Focus then stopped at Home's own root, which handles Y, X, B and LB/RB itself, but not the stick or A, which belong to the rows and tiles. Two guards now: once the screen transition has finished (not during it), Home checks that the nav bar or the current row really has focus and puts it back on the grid if not; and if a stick / A press ever reaches Home's root unhandled with nothing focused, that press puts focus back on the current row, so the next one works. Each recovery logs `[home] focus re-seated on row N` in lastrun.log.
 

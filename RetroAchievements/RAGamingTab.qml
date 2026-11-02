@@ -342,6 +342,7 @@ id: tab
                 TapHandler { onTapped: { tab.zone = 1; tab.toolIndex = 1; tab.forceActiveFocus(); tab.descending = !tab.descending; playToggle(); } }
             }
             Text {
+                visible: !tab.searching            // the search bar takes its place
                 anchors { left: dirBtn.right; leftMargin: vpx(16); verticalCenter: parent.verticalCenter }
                 text: tab.games.length + (tab.games.length === 1 ? " game" : " games")
                       + (tab.query !== "" ? "  \u00B7  \u201C" + tab.query + "\u201D" : "")
@@ -391,25 +392,17 @@ id: tab
                 }
                 TapHandler { onTapped: { tab.zone = 1; tab.toolIndex = 3; tab.forceActiveFocus(); tab.openSearch(); } }
             }
-            // The search bar slides out of the Search button, over Filter.
-            Rectangle {
+            // The search bar slides out of the Search button, over Filter,
+            // and stops short of the sort-direction button.
+            RASearchBar {
             id: searchBar
                 anchors { right: searchBtn.left; rightMargin: vpx(10); verticalCenter: parent.verticalCenter }
                 height: parent.height
-                width: tab.searching ? vpx(440) : 0
-                Behavior on width { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
-                visible: width > 0
-                clip: true
-                radius: vpx(3)
-                color: "white"
-                border.width: vpx(3); border.color: theme.accent
-                Text {
-                    anchors { left: parent.left; leftMargin: vpx(18); right: parent.right; rightMargin: vpx(12); verticalCenter: parent.verticalCenter }
-                    elide: Text.ElideLeft
-                    text: tab.query !== "" ? tab.query : "Search games"
-                    color: tab.query !== "" ? "#111111" : "#6b6b6b"
-                    font.family: bodyFont.name; font.pixelSize: fpx(17)
-                }
+                z: 2
+                open: tab.searching
+                query: tab.query
+                placeholder: "Search games"
+                maxWidth: Math.min(vpx(560), searchBtn.x - vpx(10) - (dirBtn.x + dirBtn.width + vpx(16)))
             }
         }
 

@@ -212,32 +212,17 @@ function mythicLocked(a, k) {
     return svg("-72 -72 144 144", d.join(""), b);
 }
 
-// ── Mythic game frame: the seal on its bottom edge, and corner sparkles ──
-// A four-point star with a laurel sprig running out along the edge on each
-// side (Gaming's game art, RAMythicFrame.qml). Wide: 120 x 48 units.
-function mythicSeal(a, k) {
-    k = k || "f";
-    var d = [];
-    d.push(lin(k + "st", [[0, "#ffffff"], [.45, L(a, .75)], [1, L(a, .25)]], 0, 0, 1, 1));
-    d.push(lin(k + "lf", [[0, L(a, .9)], [1, L(a, .45)]], 0, 0, 0, 1));
-    d.push(rad(k + "gl", [[0, L(a, .7), .75], [.5, L(a, .5), .25], [1, L(a, .4), 0]], 0, 0, 24));
-    var b = '<circle cx="0" cy="0" r="24" fill="url(#' + k + 'gl)"/>', side, i;
-    for (side = -1; side <= 1; side += 2) {
-        // The stem: from beside the star out along the edge, curving up a little.
-        var x0 = side * 10, x1 = side * 58;
-        b += '<path d="M' + n(x0) + ',4 Q' + n(side * 34) + ',10 ' + n(x1) + ',-2" fill="none" stroke="' + L(a, .75) + '" stroke-width="2.2"/>';
-        for (i = 0; i < 7; i++) {
-            var t = (i + .6) / 7.4, x = x0 + (x1 - x0) * t;
-            var y = (1 - t) * (1 - t) * 4 + 2 * (1 - t) * t * 10 + t * t * -2;      // on the stem
-            var dir = side > 0 ? 0 : 180;                                         // outward along the edge
-            b += '<path d="' + leaf([x, y], dir - side * 8, 12, 3.8, (i % 2 ? 1 : -1) * side) + '" fill="url(#' + k + 'lf)" stroke="' + D(a, .3) + '" stroke-width=".5"/>';
-        }
-    }
-    // The star: a dark outline under it so it reads over light art.
-    b += '<polygon points="' + pts(star(25, 8.5, -90)) + '" fill="' + D(a, .45) + '" opacity=".6"/>';
-    b += '<polygon points="' + pts(star(23, 7.5, -90)) + '" fill="url(#' + k + 'st)"/>';
-    b += '<polygon points="' + pts(star(10, 4, -45)) + '" fill="#ffffff" opacity=".85"/>';
-    return svg("-60 -24 120 48", d.join(""), b);
+// ── Mythic star for game art ─────────────────────────────────────────────
+// The header's Mythic star (mythic: lit / shaded arms, bevelled inset star,
+// back star at 45°, cut diamond, sparkles) without the long rays, in a
+// tighter glow, to sit inside a Mythic game's frame at the bottom.
+function mythicMini(a, k) {
+    k = k || "mm";
+    var full = mythic(a, k);
+    // Same drawing; drop the rays and shrink the aura to fit the tighter box.
+    full = full.replace(/<polygon points="[^"]*" fill="url\(#[a-z]+ray\)"\/>/g, "");
+    full = full.replace('<circle r="70"', '<circle r="66"');
+    return full.replace('viewBox="-72 -72 144 144"', 'viewBox="-68 -68 136 136"');
 }
 function sparkle(a) {
     return svg("-10 -10 20 20", "", '<path d="M0,-10 Q1.4,-1.4 10,0 Q1.4,1.4 0,10 Q-1.4,1.4 -10,0 Q-1.4,-1.4 0,-10Z" fill="' + L(a, .8) + '"/>');

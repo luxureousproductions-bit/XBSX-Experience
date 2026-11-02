@@ -36,7 +36,32 @@ id: root
 
     // The list's own index: one value for keys, wheel and taps alike.
     property alias currentIndex: list.currentIndex
-    property var displayList: cheevosData.filteredCheevos
+    // The achievements shown: the sort / filter's list, narrowed by a search
+    // on names and descriptions.
+    property string query: ""
+    readonly property var displayList: {
+        var all = cheevosData.filteredCheevos, q = query.trim().toLowerCase();
+        if (q === "") return all;
+        return all.filter(function(a) {
+            return String(a.Title || "").toLowerCase().indexOf(q) >= 0
+                || String(a.Description || "").toLowerCase().indexOf(q) >= 0;
+        });
+    }
+    // Search, as on the console's Progress page: the bar slides out of the
+    // Search button, the header folds up and the keyboard comes up below.
+    property bool searching: false
+    function openSearch() { searching = true; zone = 1; toolIndex = 3; playAccept(); updateHelp(); }
+    function closeSearch() { searching = false; currentIndex = 0; root.forceActiveFocus(); updateHelp(); }
+    // The keyboard's suggestions: the first four matching names.
+    readonly property var suggestions: {
+        if (!searching || query === "") return [];
+        var out = [];
+        for (var i = 0; i < displayList.length && out.length < 4; i++) {
+            var t = displayList[i].Title;
+            if (out.indexOf(t) < 0 && t !== query) out.push(t);
+        }
+        return out;
+    }
     readonly property var det: cheevosData.currentGameDetails
     onDisplayListChanged: {
         if (currentIndex >= displayList.length) currentIndex = Math.max(0, displayList.length - 1);
@@ -88,6 +113,7 @@ id: root
     function pressTool() {
         if (toolIndex === 0) openSortMenu();
         else if (toolIndex === 1) { cheevosData.sortReverse = !cheevosData.sortReverse; currentIndex = 0; playToggle(); }
+        else if (toolIndex === 3) openSearch();
         else openFilters();
     }
     readonly property bool filtersOpen: filterDlg.visible
@@ -132,7 +158,7 @@ id: root
     // the rail, where Up/Down switch between Achievements and Stats.
     property int zone: 2
     onZoneChanged: updateHelp()
-    readonly property bool popupOpen: filterDlg.visible || matchPicker.visible || detail.visible || sortMenuOpen || collection.visible
+    readonly property bool popupOpen: filterDlg.visible || matchPicker.visible || detail.visible || sortMenuOpen || collection.visible || searching
     // The game of yours this page was opened for: from its Game details, or
     // picked in RA Search (both go through the RA lookup with currentGame).
     readonly property var raFromDetailsGame: raDetailsGame      // the game this was opened for, from its details page
@@ -166,7 +192,12 @@ id: root
     // (currentGame when it's the same title, else the library by title).
     property var localGame: null
     property string localFor: ""
-    onDetChanged: resolveLocal()
+    // A different game starts without a search (a refresh keeps it).
+    property var searchFor: undefined
+    onDetChanged: {
+        resolveLocal();
+        if (det && det.ID !== searchFor) { searchFor = det.ID; query = ""; }
+    }
     Component.onCompleted: { startLookup(); resolveLocal(); updateHelp(); }
     function resolveLocal(force) {
         var t = det.Title || "";
@@ -226,7 +257,10 @@ id: root
     Item {
     id: hero
         anchors { top: parent.top; left: parent.left; right: parent.right }
-        height: vpx(270)
+        // Folds to the title strip while searching, so the bar and the first
+        // results stay above the keyboard (as on the console).
+        height: root.searching ? vpx(96) : vpx(270)
+        Behavior on height { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
         clip: true
 
         // Near-black, with the hero image at 50% over it (60% on a Mythic game,
@@ -478,15 +512,18 @@ id: root
             TapHandler { onTapped: { root.zone = 1; root.toolIndex = 1; root.railFocus = false; root.forceActiveFocus(); root.pressTool(); } }
         }
         Text {
-            anchors { left: dirBtn.right; leftMargin: vpx(16); verticalCenter: parent.verticalCenter }
+            visible: !root.searching            // the search bar takes its place
+            anchors { left: dirBtn.right; leftMargin: vpx(16); right: filterApplied.left; rightMargin: vpx(12); verticalCenter: parent.verticalCenter }
+            elide: Text.ElideRight
             text: root.displayList.length + (root.displayList.length === 1 ? " achievement" : " achievements")
+                  + (root.query !== "" ? "  \u00B7  \u201C" + root.query + "\u201D" : "")
             color: theme.text; opacity: 0.6
             font.family: bodyFont.name; font.pixelSize: fpx(15)
         }
         Rectangle {
         id: filterBox
             readonly property bool hot: root.zone === 1 && root.toolIndex === 2 && !root.railFocus && root.activeFocus
-            anchors.right: parent.right
+            anchors { right: searchBtn.left; rightMargin: vpx(10) }
             width: filterRow.implicitWidth + vpx(30); height: parent.height
             color: root.cardColor; radius: vpx(4)
             RAFocus { on: filterBox.hot }
@@ -503,11 +540,41 @@ id: root
             TapHandler { onTapped: { root.zone = 1; root.toolIndex = 2; root.railFocus = false; root.forceActiveFocus(); root.openFilters(); } }
         }
         Text {
+        id: filterApplied
             visible: root.filtered
             anchors { right: filterBox.left; rightMargin: vpx(16); verticalCenter: parent.verticalCenter }
             text: "Filter applied"
             color: theme.text; opacity: 0.6
             font.family: bodyFont.name; font.pixelSize: fpx(16)
+        }
+        // Search, at the right end; its bar slides out to the left, stopping
+        // short of the sort-direction button.
+        Rectangle {
+        id: searchBtn
+            readonly property bool hot: root.zone === 1 && root.toolIndex === 3 && !root.railFocus && root.activeFocus && !root.searching
+            anchors.right: parent.right
+            width: parent.height; height: parent.height
+            color: root.searching ? theme.accent : root.cardColor
+            radius: vpx(4)
+            RAFocus { on: searchBtn.hot }
+            RAIcon { anchors.centerIn: parent; size: vpx(20); source: "../assets/images/fluent/search.svg" }
+            // A dot while a search narrows the list.
+            Rectangle {
+                visible: root.query !== "" && !root.searching
+                anchors { right: parent.right; top: parent.top; margins: vpx(6) }
+                width: vpx(8); height: width; radius: width / 2
+                color: theme.accent
+            }
+            TapHandler { onTapped: { root.zone = 1; root.toolIndex = 3; root.railFocus = false; root.forceActiveFocus(); root.openSearch(); } }
+        }
+        RASearchBar {
+            anchors { right: searchBtn.left; rightMargin: vpx(10); verticalCenter: parent.verticalCenter }
+            height: parent.height
+            z: 2
+            open: root.searching
+            query: root.query
+            placeholder: "Search achievements"
+            maxWidth: Math.min(vpx(560), searchBtn.x - vpx(10) - (dirBtn.x + dirBtn.width + vpx(16)))
         }
         RASortMenu {
             visible: root.sortMenuOpen
@@ -566,14 +633,33 @@ id: root
             Rectangle { anchors.fill: parent; radius: vpx(4); color: root.cardColor }
             RAFocus { on: card.selected }
 
-            // The badge, clear and as big as the card: RA badges are square,
-            // so it fills the card's height (a wide picture would need art RA
-            // doesn't have). Locked ones are RA's grey version, with a lock.
+            // The picture, as on the console: a wide panel the card's full
+            // height, flush left, its left corners rounded like the card's.
+            // RA badges are small squares, so the panel is the badge blown up
+            // (soft, dimmed) with the badge itself, crisp, full height in the
+            // middle. Locked ones are RA's grey version, with a lock.
             Item {
             id: wideArt
-                width: parent.height; height: parent.height
+                width: Math.round(parent.height * 1.6); height: parent.height
+                clip: true                        // cuts away the right-hand corners below
                 Image {
-                    anchors.fill: parent
+                id: artSrc
+                    source: card.badge
+                    visible: false                // decoder for RoundedArt
+                    asynchronous: true; smooth: true
+                    sourceSize: Qt.size(hrpx(64), hrpx(64))
+                }
+                RoundedArt {
+                    // Wider than the panel by its radius: the right corners
+                    // fall outside the clip, so only the left ones round.
+                    width: parent.width + vpx(8); height: parent.height
+                    source: artSrc; crop: true
+                    radius: vpx(4)
+                    opacity: 0.45
+                }
+                Image {
+                    anchors.centerIn: parent
+                    height: parent.height; width: height
                     source: card.badge
                     fillMode: Image.PreserveAspectFit
                     asynchronous: true; smooth: true
@@ -792,6 +878,11 @@ id: root
             return;
         }
         if (collection.visible) { localHelpModel.append({ name: "Close", button: "cancel" }); return; }
+        if (searching) {
+            localHelpModel.append({ name: "Done", button: "accept" });
+            localHelpModel.append({ name: "Back", button: "cancel" });
+            return;
+        }
         if (lookup !== "") {
             if (lookup === "notfound") localHelpModel.append({ name: "Select", button: "accept" });
             localHelpModel.append({ name: "Back", button: "cancel" });
@@ -875,7 +966,7 @@ id: root
         if (sortMenuOpen || lookup !== "") return;
         if (railFocus) { if (isList || viewCount > 0) { enterView(); playNav(); } return; }
         if (zone === 3) { if (viewCols > 1 && viewIndex % viewCols < viewCols - 1 && viewIndex < viewCount - 1) { viewIndex++; playNav(); } }
-        else if (zone === 1 && toolIndex < 2) { toolIndex++; playNav(); }
+        else if (zone === 1 && toolIndex < 3) { toolIndex++; playNav(); }
     }
 
     // B / mouse back. Opened from a game's details page (its trophy button):
@@ -1033,6 +1124,28 @@ id: root
     }
     // A on the Mythic card: your Mythic collection (the game list loads first
     // when it isn't yet: opened from a details page it may not have).
+    // Search: the on-screen keyboard near the bottom; the list narrows as
+    // you type. Accept or B puts it away and keeps the search.
+    Loader {
+    id: kbLoader
+        active: root.searching
+        focus: root.searching
+        z: 30
+        anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: vpx(14) }
+        onLoaded: item.forceActiveFocus()
+        sourceComponent: Component {
+            VirtualKeyboard {
+                text: root.query
+                showTextField: false
+                suggestions: root.suggestions
+                onSuggestionPicked: { root.query = word; root.currentIndex = 0; }
+                onTextEdited: { root.query = newText; root.currentIndex = 0; }
+                onAccepted: root.closeSearch()
+                onCancelled: root.closeSearch()
+            }
+        }
+    }
+
     function openCollection() {
         if (!cheevosData.libraryLoaded) cheevosData.loadLibrary();
         collection.open();

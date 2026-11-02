@@ -1,9 +1,9 @@
 // XboxOSv2 – RAMythicFrame.qml
 // Game art in the frame a Mythic game gets (100%), after the Xbox Series
 // "Mythic" frame: a bright accent rim with a soft glow and a dark inner line,
-// a seal on the bottom edge (a four-point star with laurel sprigs running out
-// along the edge) and a sparkle in each bottom corner. Original shapes in your
-// accent color (raEmblems.js: mythicSeal, sparkle), not Xbox's artwork.
+// the detailed Mythic star inside the frame at the bottom, and a sparkle in
+// each bottom corner. Original shapes in your
+// accent color (raEmblems.js: mythicMini, sparkle), not Xbox's artwork.
 // Without `mastered` it's the plain art.
 //
 // Cost: flat rectangles plus three SVG images, each rendered once at its
@@ -56,7 +56,7 @@ id: frame
         asynchronous: true
         sourceSize { width: hrpx(128); height: hrpx(128) }
     }
-    // A dark wash along the bottom so the seal reads over any art.
+    // A dark wash along the bottom so the star reads over any art.
     Rectangle {
         visible: frame.mastered
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
@@ -66,13 +66,13 @@ id: frame
             GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.45) }
         }
     }
-    // Seal on the bottom edge: the star sits on the edge, the sprigs run
-    // along it to the corners.
+    // The Mythic star, inside the frame at the bottom: the header's detailed
+    // star (raEmblems.js mythicMini), smaller, over the dark wash.
     Image {
         visible: frame.mastered
-        anchors { horizontalCenter: parent.horizontalCenter; verticalCenter: parent.bottom; verticalCenterOffset: -parent.height * 0.04 }
-        width: parent.width + vpx(6); height: width * 0.4
-        source: frame.mastered ? Emb.dataUrl(Emb.mythicSeal(theme.accent, "mf")) : ""
+        anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: parent.height * 0.03 }
+        width: parent.width * 0.34; height: width
+        source: frame.mastered ? Emb.dataUrl(Emb.mythicMini(theme.accent, "mf")) : ""
         sourceSize: Qt.size(Math.ceil(width * 1.5), Math.ceil(height * 1.5))
         smooth: true
     }
