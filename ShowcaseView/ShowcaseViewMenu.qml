@@ -2006,6 +2006,17 @@ id: root
     }
 
     Keys.onPressed: {
+        // Safety net: the stick / D-pad or A only reach here when nothing
+        // below took them. With the nav bar or a row focused that's just an
+        // edge (no tile further that way); otherwise focus was lost, so put
+        // it back on the grid. The press that finds it lost re-seats focus.
+        var moveOrA = event.key === Qt.Key_Up || event.key === Qt.Key_Down || event.key === Qt.Key_Left
+                      || event.key === Qt.Key_Right || api.keys.isAccept(event);
+        if (moveOrA && focusLost()) {
+            event.accepted = true;
+            reseatFocus();
+            return;
+        }
         // Settings
         if (api.keys.isFilters(event) && !event.isAutoRepeat) {
             event.accepted = true;
@@ -2067,8 +2078,48 @@ id: root
         }
     }
 
+    // ── Focus safety net ─────────────────────────────────────────────────
+    // Coming back to Home (from All Games, or anywhere), the item that held
+    // focus can be gone: Home re-picks its rows when it regains focus
+    // (Recommended, the hero), and a rebuilt row destroys the tile that had
+    // focus. Focus then stops at this screen's root, which handles Y, X, B
+    // and LB/RB itself, so those kept working while the stick and A, which
+    // the rows and tiles handle, landed nowhere (touch needs no focus, so it
+    // still worked).
+    // Two guards: a check once the screen transition has finished (a focus
+    // call made during it can land on an item that is about to change), and
+    // the key handler below, which re-seats focus if a stick / A press ever
+    // arrives here unhandled.
+    function headerFocused() {
+        return homebutton.activeFocus || discoverbutton.activeFocus || achievementsbutton.activeFocus
+            || searchbutton.activeFocus || settingsbutton.activeFocus;
+    }
+    // True when this screen has focus but neither the nav bar nor the
+    // current row does: the keys that move and select have nowhere to go.
+    function focusLost() {
+        return root.activeFocus && !headerFocused()
+            && !(mainList.activeFocus && mainList.currentItem && mainList.currentItem.activeFocus);
+    }
+    function reseatFocus() {
+        if (mainList.currentIndex < 0 || !mainList.currentItem)
+            mainList.currentIndex = mainList.savedRow > 0 ? mainList.savedRow : 1;
+        mainList.navJump = false;
+        mainList.forceActiveFocus();                              // the grid itself, not just the screen
+        if (mainList.currentItem) mainList.currentItem.forceActiveFocus();
+        console.log("[home] focus re-seated on row " + mainList.currentIndex);
+    }
+    Timer {
+    id: focusCheck
+        // After the screen fade (transitionTime) and the Qt.callLater row
+        // refreshes that run when focus returns.
+        interval: transitionTime + 150
+        onTriggered: if (root.focusLost()) root.reseatFocus()
+    }
+    onVisibleChanged: if (visible) focusCheck.restart()
+
     onActiveFocusChanged: {
         if (activeFocus) {
+            focusCheck.restart();
             currentHelpbarModel = gridviewHelpModel;
             listRecommended.maybeRefresh();   // re-pick Recommended only if the showcased count changed
             // Re-read live settings on every return to this screen. Coming back

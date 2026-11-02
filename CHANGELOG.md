@@ -4,9 +4,13 @@ All notable changes to XboxOSv2, newest first. Dates are when each update was fi
 
 ---
 
-## Unreleased — seriesSX branch (build 108)
+## Unreleased — seriesSX branch (build 109)
 
 The Xbox Series dashboard redesign, page by page, branched from refresh build 63.
+
+- **Fix: after closing All Games, the stick and A could do nothing on Home** (touch, Y, X, B, Start and Select still worked). Root cause: Home re-picks its rows when it gets focus back (Recommended, the hero), and a rebuilt row destroys the tile that held focus. Focus then stopped at Home's own root, which handles Y, X, B and LB/RB itself, but not the stick or A, which belong to the rows and tiles. Two guards now: once the screen transition has finished (not during it), Home checks that the nav bar or the current row really has focus and puts it back on the grid if not; and if a stick / A press ever reaches Home's root unhandled with nothing focused, that press puts focus back on the current row, so the next one works. Each recovery logs `[home] focus re-seated on row N` in lastrun.log.
+
+## build 108
 
 - **Favorite frame, simplified, and it no longer hides video previews.** Root cause: a tile's video preview plays *behind* the tile while its art fades out, and build 107's frame drew its rim and glow as filled shapes back there, covering the video. The frame is now outlines only, nothing inside the art: a lit accent border with a brighter glint along the top, a thin dark inner line, a soft glow ring (Frame glow), and two sparkles on the border, upper left and lower right. The crest and the side rails are gone.
 - **Settings rows change like Xbox's:** A on a row starts changing it (the arrows light up in your accent, the card deepens), Left / Right change the value, A or B finish. Outside that, Left / Right no longer change anything by accident; Left goes back to the page list. The prompts say Change, then Done / Back. The grid pages already worked this way.
