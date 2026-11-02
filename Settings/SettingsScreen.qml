@@ -1249,7 +1249,7 @@ id: root
         }
         if (name === "Grid background dimming") {
             return "Slightly darkens the area below the header in the "
-                 + "Library, Game Details and the Achievements pages, so "
+                 + "Library, Game Details, the Achievements pages and here in Settings, so "
                  + "tiles, text and lists stand out.\n\n"
                  + "OFF leaves it as is. Turn it up if things blend into the "
                  + "background.";
@@ -1257,7 +1257,7 @@ id: root
         if (name === "Bottom fade") {
             return "How strongly the last row fades out above the button "
                  + "prompts at the bottom of the Library, "
-                 + "Game Details and the Achievements pages.\n\n"
+                 + "Game Details, the Achievements pages and Settings.\n\n"
                  + "OFF removes the fade. STRONG is the full fade, so the "
                  + "prompts always sit on a clean background.";
         }
@@ -1367,6 +1367,11 @@ id: root
     function helpAction(button) {
         if (kbOpen) return true;                  // the keyboard has its own keys
         if (infoOpen) { if (button === "cancel" || button === "details") { playBack(); closeInfo(); } return true; }
+        // List rows: Change starts editing, Done / Back finish it.
+        if (settingsList.activeFocus && settingsList.currentItem && settingsList.currentItem.canChange) {
+            if (button === "accept") { settingsList.currentItem.pressAccept(); return true; }
+            if (button === "cancel" && settingsList.editing) { playBack(); settingsList.editing = false; return true; }
+        }
         if (button === "details" && settingsList.activeFocus) {
             var page = settingsArr[pagelist.currentIndex];
             var i = settingsList.currentIndex;
@@ -1383,6 +1388,7 @@ id: root
     function mouseBack() {
         if (infoOpen)  { infoOpen = false; focusContent(); return; }
         if (settingsGrid.editing) { playBack(); settingsGrid.editing = false; return; }   // finish editing first
+        if (settingsList.editing) { playBack(); settingsList.editing = false; return; }
         if (!pagelist.activeFocus) { pagelist.forceActiveFocus(); return; }   // rows -> page list
         previousScreen();
     }
@@ -1635,6 +1641,40 @@ id: root
         anchors.fill: parent
         color: settingsBg
         z: -10
+    }
+
+    // Background dimming and Bottom fade, as on the Library and RA pages:
+    // everything below the header sits on a dimmed surface (with a soft
+    // shadow under the header), and the bottom of the page fades into the
+    // background under the button prompts. Flat rectangles, no shaders.
+    Rectangle {
+        anchors { top: header.bottom; left: parent.left; right: parent.right; bottom: parent.bottom }
+        color: "#000000"; opacity: gridDimOpacity * surfaceShade; visible: opacity > 0
+        z: -9
+    }
+    Rectangle {
+        anchors { top: header.bottom; left: parent.left; right: parent.right }
+        height: vpx(14)
+        z: -9
+        visible: gridDimOpacity > 0
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, 0.35 * surfaceShade) }
+            GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.0) }
+        }
+    }
+    Rectangle {
+        anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+        height: helpMargin + vpx(120)
+        z: 6
+        opacity: gridFadeOpacity
+        visible: opacity > 0
+        gradient: Gradient {
+            GradientStop { position: 0.0;  color: Qt.rgba(settingsBg.r, settingsBg.g, settingsBg.b, 0.0)  }
+            GradientStop { position: 0.25; color: Qt.rgba(settingsBg.r, settingsBg.g, settingsBg.b, 0.12) }
+            GradientStop { position: 0.5;  color: Qt.rgba(settingsBg.r, settingsBg.g, settingsBg.b, 0.45) }
+            GradientStop { position: 0.75; color: Qt.rgba(settingsBg.r, settingsBg.g, settingsBg.b, 0.85) }
+            GradientStop { position: 1.0;  color: settingsBg }
+        }
     }
 
     Rectangle {
@@ -1953,6 +1993,15 @@ id: root
             id: settingRow
 
                 property bool selected: ListView.isCurrentItem && settingsList.focus
+                // A row whose value cycles: A starts changing it, Left/Right
+                // change it, A or B finish (as the grid pages and Xbox do).
+                readonly property bool canChange: !isDecor && !isTextInput && !isTip && !rowDisabled
+                                                  && settingName !== "Write diagnostics to log"
+                readonly property bool editing: selected && settingsList.editing
+                function pressAccept() {
+                    if (settingsList.editing) { settingsList.editing = false; playToggle(); }
+                    else { settingsList.editing = true; playAccept(); }
+                }
                 property variant settingList: setting.split(',')
                 // Fresh install: no Index key saved yet, so show whichever entry
                 // matches the theme's first-run default for this row. Previously
@@ -2106,7 +2155,7 @@ id: root
                     anchors { left: parent.left; right: parent.right; top: parent.top }
                     height: itemheight
                     radius: vpx(4)
-                    color: selected ? menuPal.cardSel : menuPal.card   // white cards on Light, as on Xbox
+                    color: settingRow.editing ? menuPal.surfaceSel : selected ? menuPal.cardSel : menuPal.card   // white cards on Light, as on Xbox
                     opacity: rowDisabled ? 0.38 : 1
                 }
                 // Focus: the same Xbox frame the tiles use.
@@ -2146,8 +2195,10 @@ id: root
                         return v === "Yes" ? "On" : v === "No" ? "Off" : v;
                     }
                     textFormat: Text.StyledText
+                    // Changing (A pressed): the arrows light up in the accent.
+                    readonly property string arrowC: settingRow.editing ? String(menuPal.light ? theme.accent : Qt.lighter(theme.accent, 1.7)) : "#8a8a8a"   // lifted on Dark so it reads
                     text: isTip ? "<font color='#8a8a8a'>\u203A</font>"
-                                : "<font color='#8a8a8a'>\u2039</font>&nbsp;&nbsp;<b>" + shown + "</b>&nbsp;&nbsp;<font color='#8a8a8a'>\u203A</font>"
+                                : "<font color='" + arrowC + "'>" + (settingRow.editing ? "<b>\u2039</b>" : "\u2039") + "</font>&nbsp;&nbsp;<b>" + shown + "</b>&nbsp;&nbsp;<font color='" + arrowC + "'>" + (settingRow.editing ? "<b>\u203A</b>" : "\u203A") + "</font>"
                     color: menuPal.ink
                     font.family: subtitleFont.name
                     font.pixelSize: spx(16)
@@ -2244,11 +2295,14 @@ id: root
                 }
 
                 // ── Input handling ────────────────────────────────────────
+                // Left / Right change the value only while editing (A first);
+                // otherwise Left goes back to the page list.
                 Keys.onRightPressed: {
-                    if (!isTextInput && !rowDisabled && !isTip) { playToggle(); nextSetting(); saveSetting(); }
+                    if (editing && canChange) { playToggle(); nextSetting(); saveSetting(); }
                 }
                 Keys.onLeftPressed: {
-                    if (!isTextInput && !rowDisabled && !isTip) { playToggle(); prevSetting(); saveSetting(); }
+                    if (editing && canChange) { playToggle(); prevSetting(); saveSetting(); }
+                    else if (!settingsList.editing) { playNav(); pagelist.focus = true; }
                 }
 
                 Keys.onPressed: {
@@ -2267,10 +2321,8 @@ id: root
                             // Capture current saved value before opening editor
                             playAccept();
                             root.openEditor(settingName, (typeof masked !== 'undefined' && masked));
-                        } else if (!rowDisabled) {
-                            playToggle();
-                            nextSetting();
-                            saveSetting();
+                        } else if (canChange) {
+                            pressAccept();
                         }
                     }
                     // More info
@@ -2281,11 +2333,12 @@ id: root
                         root.openInfo(displayLabel, root.infoText(settingName));
                         return;
                     }
-                    // Back
+                    // Back: finishes changing a value first, then leaves the list.
                     if (api.keys.isCancel(event) && !event.isAutoRepeat) {
                         event.accepted = true;
                         playBack();
-                        pagelist.focus = true;
+                        if (settingsList.editing) settingsList.editing = false;
+                        else pagelist.focus = true;
                     }
                 }
 
@@ -2324,7 +2377,12 @@ id: root
             }
         } 
 
-        onCurrentIndexChanged: root.rebuildHelpbar()
+        // A row being changed (A pressed on it); moving off it or leaving the
+        // list finishes.
+        property bool editing: false
+        onEditingChanged: root.rebuildHelpbar()
+        onActiveFocusChanged: if (!activeFocus) editing = false
+        onCurrentIndexChanged: { editing = false; root.rebuildHelpbar(); }
         onFocusChanged: root.rebuildHelpbar()
 
         // Wrap both ends, matching the page list on the left — dead-ending
@@ -2346,8 +2404,8 @@ id: root
             for (var i = 0; i < count; i++) if (!isHeaderAt(i)) return i;
             return 0;
         }
-        Keys.onUpPressed:   { playNav(); step(-1); }
-        Keys.onDownPressed: { playNav(); step(1);  }
+        Keys.onUpPressed:   { editing = false; playNav(); step(-1); }
+        Keys.onDownPressed: { editing = false; playNav(); step(1);  }
         // A page can open on a header (Home, Collections); move off it.
         onModelChanged: currentIndex = firstSelectable()
         Component.onCompleted: currentIndex = firstSelectable()
@@ -2483,7 +2541,11 @@ id: root
             var i = settingsList.currentIndex;
             if (page && page.listmodel && i >= 0 && i < page.listmodel.count) {
                 var row = page.listmodel.get(i);
-                if (row && hasInfo(row.settingName)) want = 1;
+                var rowInfo = row && hasInfo(row.settingName);
+                var cur = settingsList.currentItem;
+                var rowEdit = cur && cur.canChange;
+                if (settingsList.editing) want = 6;
+                else want = rowEdit ? (rowInfo ? 5 : 4) : (rowInfo ? 1 : 0);
             }
         }
         if (want === helpState) return;

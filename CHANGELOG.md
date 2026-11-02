@@ -4,9 +4,15 @@ All notable changes to XboxOSv2, newest first. Dates are when each update was fi
 
 ---
 
-## Unreleased — seriesSX branch (build 107)
+## Unreleased — seriesSX branch (build 108)
 
 The Xbox Series dashboard redesign, page by page, branched from refresh build 63.
+
+- **Favorite frame, simplified, and it no longer hides video previews.** Root cause: a tile's video preview plays *behind* the tile while its art fades out, and build 107's frame drew its rim and glow as filled shapes back there, covering the video. The frame is now outlines only, nothing inside the art: a lit accent border with a brighter glint along the top, a thin dark inner line, a soft glow ring (Frame glow), and two sparkles on the border, upper left and lower right. The crest and the side rails are gone.
+- **Settings rows change like Xbox's:** A on a row starts changing it (the arrows light up in your accent, the card deepens), Left / Right change the value, A or B finish. Outside that, Left / Right no longer change anything by accident; Left goes back to the page list. The prompts say Change, then Done / Back. The grid pages already worked this way.
+- **Settings follows Background dimming and Bottom fade:** the area below the header is dimmed (with the soft shadow under the header) and the bottom of the page fades into the background under the prompts, like the Library and RA pages. Both settings' descriptions say so.
+
+## build 107
 
 - **Favorites wear a new frame ("Sovereign")**, on Home rows and the library grid: a lit accent rim (brightest at the top) with a thin dark line inside, light rails up both sides, and a crest on the top edge (a metal-edged shield with a cut gem, swept wings either side), with a soft glow when Settings › Frame glow is on. It replaces the 2px accent border and the accent glow. All in your accent color; on Light the rails are a deeper accent so they don't vanish. Settings › Favorite tile accent still turns it off. Built only for favorite tiles (flat shapes and one SVG, no blur).
 - **Light means light menus, as on Xbox.** With Background color › Light, the App Drawer, the All Games / system Y panel, the filters panel, the on-screen keyboard (with dark glyphs), library search, the disc picker, the Settings page's cards and info panel, and the color picker are near-white with dark text. One shared palette (theme.qml `menuPal`) so they all match; Dark is unchanged.

@@ -216,16 +216,10 @@ id: root
         mipmap: false
         visible: false
     }
-    // Favorites wear the Sovereign frame (FavoriteFrame): its glow and rim
-    // behind the art here, its rails and crest over it further down. Built
+    // Favorites wear the favorite frame (FavoriteFrame, further down: outlines
+    // only, so a video preview playing behind the tile still shows). Built
     // only for favorites.
     readonly property bool favFrame: gameData && gameData.favorite && settings.FavoritedTileAccent !== "No"
-    Loader {
-        active: root.favFrame
-        anchors.fill: container
-        z: -1
-        sourceComponent: Component { FavoriteFrame { part: "back"; radius: root.artRadius } }
-    }
 
     Item 
     {
@@ -528,11 +522,11 @@ id: root
         
     }
 
-    // The favorite frame's front: inner line, side rails, crest.
+    // The favorite frame: lit border, glow ring, sparkles.
     Loader {
         active: root.favFrame
         anchors.fill: container
-        sourceComponent: Component { FavoriteFrame { part: "front"; radius: root.artRadius } }
+        sourceComponent: Component { FavoriteFrame { radius: root.artRadius } }
     }
 
     Loader {

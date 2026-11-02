@@ -188,16 +188,10 @@ id: root
         mipmap: false
         visible: false
     }
-    // Favorites wear the Sovereign frame (FavoriteFrame): its glow and rim
-    // behind the art here, its rails and crest over it further down. Built
+    // Favorites wear the favorite frame (FavoriteFrame, further down: outlines
+    // only, so a video preview playing behind the tile still shows). Built
     // only for favorites.
     readonly property bool favFrame: gameData && gameData.favorite && !is3d && settings.FavoritedTileAccent !== "No"
-    Loader {
-        active: root.favFrame
-        anchors.fill: artBounds
-        z: -1
-        sourceComponent: Component { FavoriteFrame { part: "back"; radius: root.artRadius } }
-    }
 
     // Tracks the art as actually drawn. cellHeight is derived from ONE sample
     // box (fakebox in GridViewMenu), so every cell is the same size while the
@@ -458,11 +452,11 @@ id: root
     }
     readonly property bool titleShown: titleMode === "Never" ? false : (selected || titleMode === "Always")
 
-    // The favorite frame's front: inner line, side rails, crest.
+    // The favorite frame: lit border, glow ring, sparkles.
     Loader {
         active: root.favFrame
         anchors.fill: artBounds
-        sourceComponent: Component { FavoriteFrame { part: "front"; radius: root.artRadius } }
+        sourceComponent: Component { FavoriteFrame { radius: root.artRadius } }
     }
 
     Loader {

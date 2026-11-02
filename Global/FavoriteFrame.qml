@@ -1,18 +1,15 @@
 // XboxOSv2 – FavoriteFrame.qml
-// The frame a favorited tile wears ("Sovereign"): a lit accent rim, brighter
-// at the top, with a thin dark line inside it; light rails along both sides;
-// a crest on the top edge (a shield with a gem, swept wings either side);
-// a soft glow behind, with Settings › Frame glow. All in your accent.
-// Original shapes, after Xbox's machined-metal finishes, not Xbox artwork.
+// The frame a favorited tile wears: a lit accent border (with a brighter
+// glint along the top edge), a thin dark line inside it, a soft glow ring
+// with Settings › Frame glow, and two sparkles on the border, one upper left
+// and one lower right. All in your accent color.
 //
-// Fill the art's bounds with it and set `radius` to the art's corners: one
-// with part "back" at z -1 (glow and rim, behind the art) and one "front"
-// (inner line, rails, crest). The crest sits half on the art, so a clipped
-// row doesn't cut it off.
+// Outlines only, by design: nothing is drawn inside the art's bounds. A
+// tile's video preview plays BEHIND the tile while the art fades out, so any
+// filled shape back there (the first version's rim and glow were) covered it.
 //
-// Cost: flat rectangles and one SVG image rendered once at its size (every
-// favorite of the same size shares it); the glow is two translucent
-// rectangles, not a blur.
+// Fill the art's bounds with it and set `radius` to the art's corners. Cost:
+// a few bordered rectangles and one small SVG, built only for favorites.
 
 import QtQuick 2.15
 
@@ -20,10 +17,6 @@ Item {
 id: frame
 
     property real radius: vpx(6)
-    // "back" goes behind the art (z -1), "front" over it: the tile makes one
-    // of each.
-    property string part: "front"
-    readonly property bool back: part === "back"
 
     readonly property color cAccent: theme.accent
     function mixc(a, b, t) { return Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, 1); }
@@ -33,82 +26,72 @@ id: frame
         function h2(v) { var n = Math.round(v * 255); return (n < 16 ? "0" : "") + n.toString(16); }
         return "#" + h2(c.r) + h2(c.g) + h2(c.b);
     }
-    readonly property color railC: whiteBackground ? dark(0.15) : Qt.rgba(1, 1, 1, 1)
-    readonly property real rimW: Math.max(vpx(2.5), width * 0.022)
+    readonly property real rimW: Math.max(vpx(2.5), width * 0.02)
 
-    // Behind the art (part "back", z -1 in the tile): the glow, then the
-    // rim as a filled shape the art covers, so it can be lit at the top.
+    // Glow: two soft rings outside the border (Frame glow).
     Rectangle {
-        visible: frame.back && tileHaloLive
-        anchors.fill: parent; anchors.margins: -frame.rimW * 2.6
-        radius: frame.radius + frame.rimW * 2.6; color: frame.light(0.35); opacity: 0.16
+        visible: tileHaloLive
+        anchors.fill: parent; anchors.margins: -frame.rimW * 3
+        radius: frame.radius + frame.rimW * 3
+        color: "transparent"; border.width: frame.rimW * 1.4; border.color: frame.light(0.35)
+        opacity: 0.16
     }
     Rectangle {
-        visible: frame.back && tileHaloLive
-        anchors.fill: parent; anchors.margins: -frame.rimW * 1.7
-        radius: frame.radius + frame.rimW * 1.7; color: frame.light(0.35); opacity: 0.3
+        visible: tileHaloLive
+        anchors.fill: parent; anchors.margins: -frame.rimW * 2
+        radius: frame.radius + frame.rimW * 2
+        color: "transparent"; border.width: frame.rimW * 1.2; border.color: frame.light(0.35)
+        opacity: 0.32
     }
+    // The border.
     Rectangle {
-        visible: frame.back
         anchors.fill: parent; anchors.margins: -frame.rimW
         radius: frame.radius + frame.rimW
+        color: "transparent"
+        border.width: frame.rimW
+        border.color: frame.light(0.4)
+    }
+    // A brighter glint along the top edge, fading out toward the corners.
+    Rectangle {
+        anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: -frame.rimW }
+        width: parent.width * 0.7; height: frame.rimW
+        radius: height / 2
         gradient: Gradient {
-            GradientStop { position: 0.0; color: frame.light(0.75) }
-            GradientStop { position: 0.3; color: frame.light(0.42) }
-            GradientStop { position: 1.0; color: frame.light(0.25) }
+            orientation: Gradient.Horizontal
+            GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0) }
+            GradientStop { position: 0.5; color: Qt.rgba(1, 1, 1, 0.85) }
+            GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0) }
         }
     }
-    // In front: the thin dark line between rim and art.
+    // The thin dark line between border and art.
     Rectangle {
-        visible: !frame.back
         anchors.fill: parent
         radius: frame.radius
         color: "transparent"
         border.width: Math.max(1, vpx(1))
         border.color: frame.dark(0.45)
     }
-    // Light rails up both sides.
+    // Sparkles on the border: upper left and lower right.
     Repeater {
-        model: frame.back ? 0 : 2
-        delegate: Rectangle {
-            x: index === 0 ? -frame.rimW : frame.width
-            y: frame.height * 0.2
-            width: frame.rimW; height: frame.height * 0.6
-            radius: width / 2
-            gradient: Gradient {
-                // White light on Dark; on Light white vanishes, so the rails
-                // are a deeper accent there.
-                GradientStop { position: 0.0; color: Qt.rgba(frame.railC.r, frame.railC.g, frame.railC.b, 0) }
-                GradientStop { position: 0.5; color: Qt.rgba(frame.railC.r, frame.railC.g, frame.railC.b, 0.9) }
-                GradientStop { position: 1.0; color: Qt.rgba(frame.railC.r, frame.railC.g, frame.railC.b, 0) }
-            }
+        model: 2
+        delegate: Image {
+            width: Math.max(vpx(16), frame.width * 0.11); height: width
+            x: (index === 0 ? -frame.rimW / 2 : frame.width + frame.rimW / 2) - width / 2
+            y: (index === 0 ? frame.height * 0.2 : frame.height * 0.82) - height / 2
+            source: frame.sparkleUrl
+            sourceSize: Qt.size(Math.ceil(width * 1.5), Math.ceil(height * 1.5))
+            smooth: true
         }
     }
-    // The crest: shield with a gem, swept wings, centred on the top edge.
-    Image {
-        visible: !frame.back
-        anchors { horizontalCenter: parent.horizontalCenter; verticalCenter: parent.top; verticalCenterOffset: height * 0.18 }
-        width: Math.min(parent.width * 0.62, vpx(110)); height: width * 0.4
-        sourceSize: Qt.size(Math.ceil(width * 1.5), Math.ceil(height * 1.5))
-        smooth: true
-        source: frame.crestUrl
-    }
-    readonly property string crestUrl: back ? "" : crestSvg()
-    function crestSvg() {
-        var lt = hex(light(0.75)), md = hex(light(0.35)), ac = hex(cAccent), dk = hex(dark(0.55)), gm = hex(light(0.9));
-        var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 40">'
-            + '<defs><linearGradient id="a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + lt + '"/><stop offset="1" stop-color="' + ac + '"/></linearGradient>'
-            + '<linearGradient id="m" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4f4f4"/><stop offset=".3" stop-color="#8d8d8d"/><stop offset=".55" stop-color="#e2e2e2"/><stop offset="1" stop-color="#6a6a6a"/></linearGradient>'
-            + '<radialGradient id="g" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="' + gm + '"/><stop offset="1" stop-color="' + md + '"/></radialGradient></defs>'
-            // Wings: two swept blades each side.
-            + '<path d="M35 15 L10 13 L18 19 L1 18 L29 26 Z" fill="url(#a)" stroke="' + dk + '" stroke-width="1"/>'
-            + '<path d="M65 15 L90 13 L82 19 L99 18 L71 26 Z" fill="url(#a)" stroke="' + dk + '" stroke-width="1"/>'
-            // Shield: metal outline, dark face, accent inner line.
-            + '<path d="M33 7 L50 1 L67 7 V24 L50 39 L33 24 Z" fill="#141414" stroke="url(#m)" stroke-width="2.4"/>'
-            + '<path d="M37 9.5 L50 5 L63 9.5 V22.5 L50 34.5 L37 22.5 Z" fill="none" stroke="' + md + '" stroke-width="1.1"/>'
-            // Gem: a cut diamond with a highlight facet.
-            + '<path d="M50 9 L58 19 L50 30 L42 19 Z" fill="url(#g)" stroke="' + dk + '" stroke-width=".8"/>'
-            + '<path d="M50 9 L58 19 L50 19 Z" fill="#ffffff" opacity=".35"/>'
+    // A four-point star with a soft halo, white at the heart.
+    readonly property string sparkleUrl: {
+        var halo = hex(light(0.5));
+        var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 -10 20 20">'
+            + '<defs><radialGradient id="h"><stop offset="0" stop-color="#ffffff"/>'
+            + '<stop offset=".35" stop-color="' + halo + '" stop-opacity=".75"/>'
+            + '<stop offset="1" stop-color="' + halo + '" stop-opacity="0"/></radialGradient></defs>'
+            + '<circle r="6" fill="url(#h)"/>'
+            + '<path d="M0,-10 Q1.2,-1.2 10,0 Q1.2,1.2 0,10 Q-1.2,1.2 -10,0 Q-1.2,-1.2 0,-10Z" fill="#ffffff"/>'
             + '</svg>';
         return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
     }
