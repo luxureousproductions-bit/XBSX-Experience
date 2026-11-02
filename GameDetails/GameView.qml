@@ -246,6 +246,14 @@ id: root
         target: cheevosData
         onListsEpochChanged: refreshRa()
     }
+    // Pegasus X saves a game's RA match on it (game.extra "ra-id"): a match
+    // picked in its Library shows here as soon as you're back, without a
+    // reload.
+    Connections {
+        target: game
+        ignoreUnknownSignals: true
+        onExtraChanged: { cheevosData.invalidateMatches(); }
+    }
 
     function localPath(url) {
         var p = url ? String(url) : "";

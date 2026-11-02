@@ -1047,12 +1047,15 @@ id: root
     // ── Your own matches ─────────────────────────────────────────────────
     // Exact pairs that beat title matching, in both directions, strongest
     // first:
-    //   1. a pair picked in the theme (Change match / Find in your library),
-    //      kept in the theme's settings as "RA Pairs" { local key: RA ID };
-    //   2. "x-ra-id: <RA game ID>" in the game's Pegasus metadata, which
-    //      Pegasus X writes from the ROM's hash (x-retroachievements and
-    //      x-raid work too). "x-ra-id: 0" means Pegasus X checked the ROM and
-    //      it isn't on RA: no RA button, and no guessing by title.
+    //   1. the match Pegasus X saves on the game (build 2202+): game.extra
+    //      "ra-id" (from the ROM's hash, the name, or picked by hand in its
+    //      Library; "0" = not on RA) with "ra-match" saying how. Older
+    //      metadata's x-retroachievements / x-raid count too. A pick made in
+    //      the theme is saved there as well on Pegasus X (raSetMatch), so
+    //      Pegasus X and the theme always agree.
+    //   2. a pair picked in the theme, kept in the theme's settings as
+    //      "RA Pairs" { local key: RA ID }: what stock Pegasus has (no
+    //      Pegasus X to save it in).
     property var raPairs: ({})
     property bool _pairsLoaded: false
     function _loadPairs() {
@@ -1070,40 +1073,84 @@ id: root
         var sn = (g.collections && g.collections.count > 0) ? (g.collections.get(0).shortName || "") : "";
         return sn + "|" + (g.title || "");
     }
-    // >0 the RA ID in the metadata, -1 checked and not on RA, 0 not there.
-    function metadataId(g) {
-        if (!g || !g.extra) return 0;
+    // One value of game.extra: Pegasus keeps each as a list of one string.
+    function extraValue(extra, key) {
+        if (!extra) return "";
+        var v = extra[key];
+        if (v === undefined || v === null) return "";
+        if (typeof v !== "string" && v.length !== undefined) v = v.length > 0 ? v[0] : "";
+        return String(v);
+    }
+    // From a game's extra: >0 the RA ID, -1 checked and not on RA, 0 not
+    // there (not checked yet). Takes the extra map, so a binding on
+    // game.extra re-reads it when Pegasus X saves a new match.
+    function metadataIdOf(extra) {
         var keys = ["ra-id", "retroachievements", "raid"];
         for (var i = 0; i < keys.length; i++) {
-            var v = g.extra[keys[i]];
-            if (v === undefined || v === null || v === "") continue;
-            if (typeof v !== "string" && v.length !== undefined) v = v[0];
+            var v = extraValue(extra, keys[i]);
+            if (v === "") continue;
             var id = parseInt(v);
             if (id > 0) return id;
             if (id === 0) return -1;
         }
         return 0;
     }
-    // >0 the RA game you (or Pegasus X) said this is, -1 not on RA, 0 not
-    // known (title matching decides).
+    function metadataId(g) { return (g && g.extra) ? metadataIdOf(g.extra) : 0; }
+    // How Pegasus X matched it: "hash", "title", "manual", "none-manual", "".
+    function matchHow(g) { return (g && g.extra) ? extraValue(g.extra, "ra-match") : ""; }
+    // >0 the RA game this is, -1 not on RA, 0 not known (title matching
+    // decides). Pegasus X's saved match comes first.
     function pairedId(g) {
         if (!g) return 0;
+        var m = metadataId(g);
+        if (m !== 0) return m;
         _loadPairs();
         var p = parseInt(raPairs[localKey(g)]) || 0;
-        if (p > 0) return p;
-        return metadataId(g);
+        return p > 0 ? p : 0;
     }
-    function setPair(g, raId) {
-        if (!g || !(raId > 0)) return;
-        _loadPairs();
-        var copy = {};
-        for (var k in raPairs) copy[k] = raPairs[k];
-        copy[localKey(g)] = raId;
-        raPairs = copy;
-        api.memory.set("RA Pairs", copy);
+
+    // Pegasus X (build 2202+): its RetroAchievements match can be saved from
+    // here. typeof first: stock Pegasus has no Internal at all.
+    readonly property bool pegasusXMatch: typeof Internal !== "undefined" && !!Internal.settings
+                                          && typeof Internal.settings.raSetMatch === "function"
+    // The collection Pegasus X saves the match under: the game's own (first).
+    function collectionNameOf(g) {
+        return (g && g.collections && g.collections.count > 0) ? (g.collections.get(0).name || "") : "";
+    }
+    // A pick made in the theme: the RA game `raId` (0: not on RA), with what
+    // the picker knew about it ({ title, achievements, points }). Saved in
+    // the theme's own pairs, and on Pegasus X in the game's metadata too,
+    // where it updates game.extra at once and every later scan keeps it.
+    function setPair(g, raId, info) {
+        if (!g || raId < 0) return;
+        if (raId > 0) {
+            _loadPairs();
+            var copy = {};
+            for (var k in raPairs) copy[k] = raPairs[k];
+            copy[localKey(g)] = raId;
+            raPairs = copy;
+            api.memory.set("RA Pairs", copy);
+        }
+        if (pegasusXMatch) {
+            var pick = { "id": raId };
+            if (raId > 0) {
+                pick["title"] = info && info.title ? String(info.title) : "";
+                pick["achievements"] = info && info.achievements ? parseInt(info.achievements) || 0 : 0;
+                pick["points"] = info && info.points ? parseInt(info.points) || 0 : 0;
+            }
+            var err = Internal.settings.raSetMatch(g, collectionNameOf(g), pick);
+            if (err) console.log("[RA] Pegasus X couldn't save the match for " + g.title + ": " + err);
+            else console.log("[RA] saved in Pegasus X: " + g.title + " -> " + raId);
+        }
+        invalidateMatches();
+    }
+    // A game's match changed (picked here, or in Pegasus X's Library): the
+    // index and cached lookups start over, and Game details re-asks for its
+    // RA button.
+    function invalidateMatches() {
         _localIndex = null;
         _hits = ({});
-        listsEpoch++;                       // Game details re-asks for its RA button
+        listsEpoch++;
     }
 
     // The library, indexed once on first use (one pass instead of one per
@@ -1120,8 +1167,8 @@ id: root
             var g = api.allGames.get(i);
             var k = titleKey(g.title);
             if (k !== "") (map[k] = map[k] || []).push(i);
-            var pid = anyPairs ? (parseInt(raPairs[localKey(g)]) || 0) : 0;
-            if (pid <= 0) pid = metadataId(g);
+            var pid = metadataId(g);                // Pegasus X's match first
+            if (pid === 0 && anyPairs) pid = parseInt(raPairs[localKey(g)]) || 0;
             if (pid > 0) (ids[pid] = ids[pid] || []).push(i);
             if (pid !== 0) paired[i] = pid;         // -1: not on RA, never title-matched
         }
@@ -1388,7 +1435,7 @@ id: root
         var paired = pairedId(game);
         if (paired > 0) { pendingGameID = paired; return; }
         if (paired < 0) {
-            lookupStatusMsg = "Not on RetroAchievements (its ROM was checked by Pegasus X)";
+            lookupStatusMsg = "Not on RetroAchievements";
             pendingGameID = 0;
             return;
         }

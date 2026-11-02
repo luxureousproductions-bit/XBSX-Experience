@@ -4,9 +4,17 @@ All notable changes to XboxOSv2, newest first. Dates are when each update was fi
 
 ---
 
-## Unreleased — seriesSX branch (build 114)
+## Unreleased — seriesSX branch (build 115)
 
 The Xbox Series dashboard redesign, page by page, branched from refresh build 63.
+
+- **RetroAchievements uses the match Pegasus X saves (Pegasus X build 2202+).** Pegasus X now matches far more games (PS2 especially: by name when RA doesn't list a disc's hash, II/2, &/and, alternative titles) and keeps picks made by hand; the result is on each game (game.extra "ra-id", "ra-match", ...).
+  - **Read first:** a game's RA page reads its "ra-id" before anything else. An ID opens that RA game straight away, with no search and no picker; "0" shows "Not on RetroAchievements" (and that you marked it so, when you did) with no picker, and says to change it in Pegasus X's Library. Only a game Pegasus X hasn't checked yet falls back to the theme's own name search (the not-found screen then says "Not checked by Pegasus X yet"). Before, the theme's own saved pairs came first and Pegasus X's ID second.
+  - **Picks are saved in Pegasus X:** a game picked with the theme's picker (Press A on the not-found screen, or Find in your library) is saved through Pegasus X (`Internal.settings.raSetMatch`, with the title, achievements and points), so it sticks, and every later Pegasus X scan keeps it. Guarded, so stock Pegasus still works and keeps the theme's own pairs as before.
+  - **Pegasus X's list in the picker:** on Pegasus X the picker shows Pegasus X's own list and ranking (`raLoadList` / `raListReady` / `raCandidates`), the same as its Library's picker; the theme's list if that fails.
+  - **Live:** the RA page and Game details' RA button follow game.extra, so a match picked in Pegasus X's Library shows as soon as you're back in the theme, no reload.
+
+## build 114
 
 - **Gaming tiles back to full size, a little wider:** the card's full height and 1.12x as wide (build 113's 3:4 shape was too small). Box art is cropped from the top, where its title is; RA's icons stay centred. RoundedArt can now crop from any height (`cropY`, 0.5 = centre as before), with no change for the tiles that don't ask.
 

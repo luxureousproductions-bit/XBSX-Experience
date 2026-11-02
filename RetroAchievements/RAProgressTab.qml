@@ -133,12 +133,38 @@ id: root
     // ── Finding the game (opened from its details page) ──────────────────
     // lookup: "" (showing a game), "checking", or "notfound".
     property string lookup: ""
+    // The game the last lookup was for: a match saved while it's showing
+    // (liveRaId) applies to that game only.
+    property var lookupFor: null
+    // Pegasus X's saved match comes first: an RA ID opens that game straight
+    // away, "0" says it isn't on RetroAchievements (no picker). Only when
+    // there's none (not checked yet) does the theme search by name.
     function startLookup() {
         var g = raDetailsGame;
+        lookupFor = g;
         if (!g) { lookup = ""; return; }
+        var m = cheevosData.metadataId(g);
+        if (m > 0) { lookup = ""; cheevosData.loadGameAchievements(m); return; }
+        if (m < 0) { lookup = "notonra"; return; }
         lookup = "checking";
         cheevosData.lookupGame(g.title, g.collections.count > 0 ? g.collections.get(0).shortName : "", g);
         lookupResult();                 // a cached match answers at once
+    }
+    // The match on the game's metadata, live: game.extra notifies when
+    // Pegasus X saves a match (picked in its Library, or a new scan), so it
+    // shows as soon as you come back here.
+    readonly property int liveRaId: raDetailsGame && raDetailsGame.extra ? cheevosData.metadataIdOf(raDetailsGame.extra) : 0
+    onLiveRaIdChanged: {
+        if (!raDetailsGame || raDetailsGame !== lookupFor) return;     // a new game: startLookup handles it
+        cheevosData.invalidateMatches();
+        if (liveRaId > 0) {
+            if (liveRaId !== cheevosData.currentGameID || lookup !== "") {
+                lookup = "";
+                cheevosData.loadGameAchievements(liveRaId);
+                currentIndex = 0;
+            }
+        } else if (liveRaId < 0) lookup = "notonra";
+        resolveLocal(true);
     }
     function lookupResult() {
         if (lookup !== "checking" || cheevosData.lookupInProgress) return;
@@ -814,8 +840,13 @@ id: root
             Text {
                 width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
                 text: root.lookup === "checking" ? "Checking RetroAchievements\u2026"
+                      : root.lookup === "notonra"
+                        ? "Not on RetroAchievements"
+                          + (cheevosData.matchHow(raDetailsGame) === "none-manual" ? "\nYou marked it that way in Pegasus X." : "")
+                          + "\nTo change it, pick its game in Pegasus X's Library (RetroAchievements)."
                       : (cheevosData.lookupStatusMsg !== "" ? cheevosData.lookupStatusMsg : "No RetroAchievements game matches this one.")
-                      + "\nPress A to pick its RetroAchievements game yourself."
+                        + (cheevosData.pegasusXMatch ? "\nNot checked by Pegasus X yet." : "")
+                        + "\nPress A to pick its RetroAchievements game yourself."
                 color: theme.text; opacity: 0.65
                 font.family: bodyFont.name; font.pixelSize: fpx(17)
                 SequentialAnimation on opacity {
@@ -1037,28 +1068,63 @@ id: root
         }
         matchPicker.setItems(mine.length > 0 ? mine : all);
     }
+    // What the picker knows about each RA game it lists (id -> { title,
+    // achievements, points }), saved with the pick.
+    property var pickerInfo: ({})
     function openRaPicker(g) {
-        pickerMode = "ra"; pickerGame = g;
-        var sn = (g.collections.count > 0) ? (g.collections.get(0).shortName || "").toLowerCase() : "";
-        var cid = cheevosData.consoleMappings[sn] || det.ConsoleID || 0;
+        pickerMode = "ra"; pickerGame = g; pickerInfo = ({});
         matchPicker.open("Match to RetroAchievements", "Which RetroAchievements game is " + g.title + "?", g.title);
         updateHelp();
+        // Pegasus X: its own list and ranking, the same as its Library's
+        // picker (raListReady fills it in, below).
+        if (cheevosData.pegasusXMatch && typeof Internal.settings.raLoadList === "function") {
+            Internal.settings.raLoadList(g, cheevosData.collectionNameOf(g));
+            return;
+        }
+        themeRaList(g);
+    }
+    // The theme's own list of the console's RA games.
+    function themeRaList(g) {
+        var sn = (g.collections.count > 0) ? (g.collections.get(0).shortName || "").toLowerCase() : "";
+        var cid = cheevosData.consoleMappings[sn] || det.ConsoleID || 0;
         if (!cid) { matchPicker.setItems([]); return; }
         cheevosData.withList(cid, function(list) {
             if (!matchPicker.visible || pickerMode !== "ra") return;
-            var out = [];
-            for (var i = 0; i < list.length; i++)
+            var out = [], info = {};
+            for (var i = 0; i < list.length; i++) {
                 out.push(cheevosData.pickItem(list[i].Title, list[i].NumAchievements + " achievements", list[i].ID));
+                info[list[i].ID] = { title: list[i].Title, achievements: list[i].NumAchievements, points: list[i].Points || 0 };
+            }
+            pickerInfo = info;
             matchPicker.setItems(out);
         });
+    }
+    Connections {
+        target: cheevosData.pegasusXMatch ? Internal.settings : null
+        ignoreUnknownSignals: true
+        onRaListReady: {
+            if (!matchPicker.visible || root.pickerMode !== "ra" || !root.pickerGame) return;
+            var g = root.pickerGame;
+            var list = error ? [] : Internal.settings.raCandidates(g, cheevosData.collectionNameOf(g), g.title);
+            if (!list || list.length === 0) { root.themeRaList(g); return; }   // fall back to the theme's list
+            var out = [], info = {};
+            for (var i = 0; i < list.length; i++) {
+                var c = list[i];
+                out.push(cheevosData.pickItem(c.title, c.achievements + " achievements", c.id));
+                info[c.id] = { title: c.title, achievements: c.achievements, points: c.points };
+            }
+            root.pickerInfo = info;
+            matchPicker.setItems(out);
+        }
     }
     function applyPick(value) {
         if (pickerMode === "library") {
             var g = api.allGames.get(value);
-            cheevosData.setPair(g, cheevosData.currentGameID);
+            cheevosData.setPair(g, cheevosData.currentGameID,
+                                { title: det.Title, achievements: det.NumAchievements, points: det.PossibleScore });
             resolveLocal(true);
         } else if (pickerMode === "ra" && pickerGame) {
-            cheevosData.setPair(pickerGame, value);
+            cheevosData.setPair(pickerGame, value, pickerInfo[value]);
             if (value !== cheevosData.currentGameID || lookup !== "") {
                 cheevosData.loadGameAchievements(value);
                 currentIndex = 0;
