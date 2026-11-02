@@ -4,9 +4,13 @@ All notable changes to XboxOSv2, newest first. Dates are when each update was fi
 
 ---
 
-## Unreleased — seriesSX branch (build 117)
+## Unreleased — seriesSX branch (build 118)
 
 The Xbox Series dashboard redesign, page by page, branched from refresh build 63.
+
+- **Progress art: the badge itself, widescreen.** Each achievement card's picture is the RA badge, "widescreen patch" style: whole and crisp at the card's full height in the middle of a 16:9 panel, with the columns just inside its edges stretched outward to fill the sides (sampled 2.5 px in, so a thin rim isn't what fills them). Nothing is warped or blurred. Flush left and rounded with the card; locked ones are RA's grey badge with a lock. Replaces build 117's game pictures with the badge inset. Drawn by RoundedArt's new `stretchEdges` mode in the same single pass, no extra cost.
+
+## build 117
 
 - **Gaming: Fanart + logo is the default now**, and the logo sits in the bottom-left corner (top-left on a Mythic tile, whose bottom is the star and laurels), over a soft dark wash. One fixed spot for every game: choosing the calmest corner of each picture would mean reading its pixels per card. Box art is still in Settings › Retro Achievements.
 - **Progress header folds like Gaming's:** while searching and once you scroll past the first couple of achievements; it unfolds at the top. The header's art blurs as it folds (no blur pass while it's open).

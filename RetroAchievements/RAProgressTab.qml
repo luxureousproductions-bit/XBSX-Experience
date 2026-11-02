@@ -221,25 +221,6 @@ id: root
     // and the Pegasus stats. Looked up once per game, when its details load
     // (currentGame when it's the same title, else the library by title).
     property var localGame: null
-    // The game's own pictures, for the achievement cards' wide art: your
-    // fanart and screenshots (and title screen, banner) when it's in your
-    // library, then RA's in-game and title shots; each card takes the next.
-    readonly property var artPool: {
-        var out = [], seen = {};
-        function add(u) { u = u ? String(u) : ""; if (u !== "" && !seen[u]) { seen[u] = true; out.push(u); } }
-        var lg = localGame;
-        if (lg) {
-            add(lg.assets.background);
-            var sl = lg.assets.screenshotList || [];
-            for (var i = 0; i < sl.length && i < 8; i++) add(sl[i]);
-            add(lg.assets.screenshot);
-            add(lg.assets.titlescreen);
-            add(lg.assets.banner);
-        }
-        if (det.ImageIngame) add("https://media.retroachievements.org" + det.ImageIngame);
-        if (det.ImageTitle) add("https://media.retroachievements.org" + det.ImageTitle);
-        return out;
-    }
     property string localFor: ""
     // A different game starts without a search (a refresh keeps it).
     property var searchFor: undefined
@@ -687,55 +668,33 @@ id: root
             Rectangle { anchors.fill: parent; radius: vpx(4); color: root.cardColor }
             RAFocus { on: card.selected }
 
-            // The picture, wide as on the console: RA has no wide art for
-            // achievements (badges are small squares), so it's the game's own
-            // pictures (artPool), a different one card by card, with the
-            // achievement's badge set into the corner. The card's full
-            // height, flush left and rounded with the card. A game with no
-            // pictures of its own gets the badge alone, square. Locked
-            // achievements: the picture dimmed, RA's grey badge, a lock.
-            readonly property string wide: root.artPool.length > 0 ? root.artPool[index % root.artPool.length] : ""
+            // The badge, wide as on the console, "widescreen patch" style: RA
+            // badges are small squares, so it sits whole and crisp at the
+            // card's full height in the middle of a 16:9 panel, its outermost
+            // pixel columns stretched outward to fill the sides (RoundedArt
+            // stretchEdges; nothing warped). Flush left and rounded with the
+            // card. Locked ones are RA's grey version, with a lock.
             Item {
             id: wideArt
-                width: card.wide !== "" ? Math.round(parent.height * 16 / 9) : parent.height
+                width: Math.round(parent.height * 16 / 9)
                 height: parent.height
                 clip: true                        // cuts away the right-hand corners below
                 Image {
                 id: artSrc
-                    source: card.wide !== "" ? card.wide : card.badge
+                    source: card.badge
                     visible: false                // decoder for RoundedArt
-                    asynchronous: true; smooth: true
-                    sourceSize: card.wide !== "" ? Qt.size(hrpx(320), hrpx(180)) : Qt.size(hrpx(64), hrpx(64))
+                    asynchronous: true
+                    smooth: false                 // crisp pixels, as RA draws them
+                    sourceSize: Qt.size(hrpx(64), hrpx(64))
                 }
                 // Reaches past the clip on the right, so only the left
-                // corners round.
+                // corners round (the badge sits 4 px right of centre).
                 RoundedArt {
                     width: parent.width + vpx(8); height: parent.height
-                    source: artSrc; crop: true
+                    source: artSrc
+                    stretchEdges: true
                     radius: vpx(4)
                     visible: artSrc.status === Image.Ready
-                }
-                // Locked: the picture dimmed.
-                Rectangle {
-                    visible: card.wide !== "" && !card.earned
-                    anchors.fill: parent
-                    color: Qt.rgba(0, 0, 0, 0.5)
-                }
-                // The badge, set into the bottom-left corner of the picture.
-                Rectangle {
-                    visible: card.wide !== ""
-                    x: vpx(10); anchors { bottom: parent.bottom; bottomMargin: vpx(10) }
-                    width: Math.round(parent.height * 0.44); height: width
-                    radius: vpx(4)
-                    color: Qt.rgba(0, 0, 0, 0.55)
-                    border.width: Math.max(1, vpx(1)); border.color: Qt.rgba(1, 1, 1, 0.35)
-                    Image {
-                        anchors.fill: parent; anchors.margins: vpx(3)
-                        source: card.wide !== "" ? card.badge : ""
-                        fillMode: Image.PreserveAspectFit
-                        asynchronous: true; smooth: true
-                        sourceSize: Qt.size(hrpx(64), hrpx(64))
-                    }
                 }
                 Image {
                     visible: !card.earned

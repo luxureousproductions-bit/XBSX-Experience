@@ -36,12 +36,21 @@ id: fx
     // Where a crop keeps the picture, top to bottom: 0.5 the middle (the
     // default), 0 the top (box art: its title is at the top).
     property real cropY: 0.5
+    // "Widescreen patch" for a square picture in a wider item (RA badges on
+    // Progress): the picture whole, full height, in the middle, and its
+    // outermost pixel columns stretched outward to fill the sides. Nothing
+    // is warped. Off: the usual fill / crop.
+    property bool stretchEdges: false
 
     // Uniforms
     property size itemSize: Qt.size(Math.max(1, width), Math.max(1, height))
     property real r: radius
     property real ins: inset
     property real anchorY: cropY
+    property real stretch: stretchEdges ? 1 : 0
+    // Where the stretched columns sample: 2.5 texels in from the edge, so a
+    // badge's thin rim (1-2 px) isn't what fills the sides.
+    property real halfTexel: (source && source.implicitWidth > 0) ? 2.5 / source.implicitWidth : 0.04
     // Fraction of the texture visible on each axis.
     property size frac: {
         if (!crop || !source) return Qt.size(1, 1);
@@ -68,11 +77,23 @@ id: fx
         uniform highp float ins;
         uniform highp vec2 frac;
         uniform highp float anchorY;
+        uniform highp float stretch;
+        uniform highp float halfTexel;
         varying highp vec2 qt_TexCoord0;
 
         void main() {
             highp vec2 uv = vec2(0.5) + (qt_TexCoord0 - vec2(0.5)) * frac;
             uv.y = anchorY * (1.0 - frac.y) + qt_TexCoord0.y * frac.y;
+            if (stretch > 0.5) {
+                // The square's width as a share of the item's; outside it,
+                // clamp to the edge column.
+                highp float s = itemSize.y / itemSize.x;
+                highp float u = (qt_TexCoord0.x - (1.0 - s) * 0.5) / s;
+                // Inside the square: the badge itself; beside it: the column
+                // just inside its rim, stretched outward.
+                uv.x = (u < 0.0) ? halfTexel : (u > 1.0) ? 1.0 - halfTexel : u;
+                uv.y = qt_TexCoord0.y;
+            }
             lowp vec4 c = texture2D(source, uv);
 
             // Distance to the frame's rounded edge, in pixels.
