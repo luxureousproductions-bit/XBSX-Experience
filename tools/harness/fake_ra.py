@@ -160,6 +160,18 @@ class H(BaseHTTPRequestHandler):
             body = {"Count": len(res), "Total": len(res), "Results": res}
         elif name == "GetTopTenUsers":
             body = [{"1": f"Legend{i}", "2": 400000 - i * 21000, "3": 1600000 - i * 90000, "4": "x"} for i in range(1, 11)]
+        elif name == "GetUserRecentAchievements":
+            # A few unlocks in the last week, different per person.
+            import datetime
+            who = q.get("u", ""); rr = random.Random("feed" + who); body = []
+            now = datetime.datetime.utcnow()
+            for k in range(rr.randint(1, 4)):
+                g = rr.choice(GAMES)
+                t = now - datetime.timedelta(hours=rr.randint(1, 160))
+                body.append({"Date": t.strftime("%Y-%m-%d %H:%M:%S"), "HardcoreMode": rr.choice([1, 0]),
+                             "AchievementID": rr.randint(1000, 99999), "Title": rr.choice(["Rocket Rewards", "Dry-bones Dance-off!", "Galaxy Racer", "Tanooki", "Speed Demon", "Coin Heaven"]),
+                             "Description": "Do the thing.", "BadgeName": str(rr.randint(100000, 999999)), "Points": rr.choice([1, 5, 10, 25, 50]),
+                             "GameTitle": g["Title"], "GameIcon": g["ImageIcon"], "GameID": g["GameID"], "ConsoleName": g["ConsoleName"]})
         elif name == "GetUserSummary":
             body = {"User": user, "TotalPoints": 24615, "TotalSoftcorePoints": 1320, "TotalTruePoints": 61203,
                     "Rank": 4812, "MemberSince": "2019-03-02 10:00:00", "UserPic": "/UserPic/Tester.png"}

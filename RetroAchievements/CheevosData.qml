@@ -646,6 +646,57 @@ id: root
         return                  { name: "Common",     color: "",                                 rank: 0 };
     }
 
+    // ── Social's activity feed ───────────────────────────────────────────
+    // The last 7 days of unlocks by you and the people you follow (at most
+    // 40 of them), newest first: one GetUserRecentAchievements each, merged.
+    // Read the first time Social is shown (loadFeed), again on Refresh.
+    // feedState: 0 not asked, 1 loading, 2 loaded.
+    property var feed: []                // [{ user, date, ms, title, points, badge, game, gameId, hardcore }]
+    property int feedState: 0
+    property int _feedGen: 0
+    function raDateMs(d) {               // RA's dates are UTC without a zone
+        var t = String(d || "").replace(" ", "T");
+        if (t !== "" && !/[zZ]|[+-]\d\d:?\d\d$/.test(t)) t += "Z";
+        var ms = Date.parse(t);
+        return isNaN(ms) ? 0 : ms;
+    }
+    function loadFeed() {
+        var gen = ++_feedGen;
+        feedState = 1;
+        var users = [raUserName], f = followingList || [];
+        for (var i = 0; i < f.length && users.length < 41; i++) users.push(f[i].user);
+        var left = users.length, out = [];
+        users.forEach(function(u) {
+            raRequest("GetUserRecentAchievements", "u=" + encodeURIComponent(u) + "&m=10080",
+                function(r) {
+                    if (gen !== _feedGen) return;
+                    var arr = Array.isArray(r) ? r : [];
+                    for (var j = 0; j < arr.length; j++) {
+                        var a = arr[j];
+                        out.push({ user: u, date: a.Date || "", ms: raDateMs(a.Date), title: a.Title || "",
+                                   points: parseInt(a.Points) || 0, badge: a.BadgeName || "",
+                                   game: a.GameTitle || "", gameId: parseInt(a.GameID) || 0,
+                                   hardcore: a.HardcoreMode === true || parseInt(a.HardcoreMode) === 1 });
+                    }
+                    if (--left === 0) finish();
+                },
+                function() { if (gen === _feedGen && --left === 0) finish(); });
+        });
+        function finish() {
+            out.sort(function(a, b) { return b.ms - a.ms; });
+            feed = out.slice(0, 60);
+            feedState = 2;
+        }
+    }
+    function timeAgo(ms) {
+        if (!ms) return "";
+        var m = Math.floor((Date.now() - ms) / 60000);
+        if (m < 60) return Math.max(1, m) + "m";
+        var h = Math.floor(m / 60);
+        if (h < 24) return h + "h";
+        return Math.floor(h / 24) + "d";
+    }
+
     // ── A player's card (Social: A on someone) ───────────────────────────
     // One GetUserSummary: points, rank, motto, what they're doing, and their
     // last three games with how far they've got. playerState: 0 none,
@@ -842,6 +893,8 @@ id: root
                 var m = /^(.*?)\s*\[Subset\s*-\s*([^\]]+)\]\s*$/i.exec(list[i].Title || "");
                 if (m && list[i].ID !== gameID && titleKey(m[1]) === want) found.push({ id: list[i].ID, name: m[2].trim() });
             }
+            // Diagnosis: what was looked for, and how many subsets matched.
+            console.log("[RA] subsets for \"" + baseTitle + "\" (key " + want + ", console " + consoleID + ", " + list.length + " games listed): " + found.length + " found");
             found.forEach(function(sub) {
                 raRequest("GetGameInfoAndUserProgress",
                     "u=" + encodeURIComponent(raUserName) + "&g=" + sub.id,
@@ -956,6 +1009,7 @@ id: root
 
     function refreshAll() {
         loadUserProfile();
+        feedState = 0;                       // Social reads the feed again when shown
         loadSocial();
         loadRecentGames();
         loadLibrary();

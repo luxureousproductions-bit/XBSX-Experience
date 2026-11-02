@@ -4,9 +4,19 @@ All notable changes to XboxOSv2, newest first. Dates are when each update was fi
 
 ---
 
-## Unreleased — seriesSX branch (build 104)
+## Unreleased — seriesSX branch (build 105)
 
 The Xbox Series dashboard redesign, page by page, branched from refresh build 63.
+
+- **Social, redone after the console's.** The band shows the newest activity big: who, "unlocked **Achievement** in Game", a **View** button (that player's card) and the achievement's badge faint on the right. The rail is now **Activity feed, Friends, Following, Followers, Leaderboard, Top 10 worldwide**.
+  - **Activity feed:** the last 7 days of unlocks by you and up to 40 people you follow, newest first, as cards two to a row: avatar and name, how long ago, the badge, points and title, and the game (softcore unlocks say so). A opens that player's card. It's read the first time you open Social (one request per person), and again after a refresh.
+  - **Friends** (people you follow who follow you back), **Following** and **Followers** are listed by name.
+  - **Leaderboard** holds what used to sit on the band: your rank among the people you follow, who's next up, your site rank, then everyone by points.
+  - Keys: Up from the top of the feed or a list reaches View, Up again the tab row.
+- **Subsets diagnostic:** opening a game's Progress now logs `[RA] subsets for "<title>" (key …, console …, N games listed): K found`, to find why a known subset shows greyed (RA's console lists do include subsets, so it isn't that).
+- Test harness: the fake RA server answers GetUserRecentAchievements.
+
+## build 104
 
 - **The tab row is a place you can be**, as on the console: Up from the very top of any tab (Welcome's awards or first button, the top of Social's or Awards' lists and rails, Gaming's quick buttons or rail, Progress's Mythic card or rail) moves focus onto the tabs, and the selected tab becomes the lit pill with a soft glow. Left / Right switch tabs as you go, Down or A goes back into the tab where you were, B leaves as anywhere else. Back in a tab, the selected tab shows the accent line again.
 
