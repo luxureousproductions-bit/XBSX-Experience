@@ -73,6 +73,9 @@ id: root
     // platform-page "Game logo" setting (lets logos be hidden so they don't
     // clash with, e.g., Tall + Boxfront tiles that already show the title).
     property bool showLogo: true
+    // A system logo for the bottom-left corner (Full library, All games tab).
+    // Empty everywhere else, and then nothing is built for it.
+    property string systemLogo: ""
 
 
     // In order to use the retropie icons here we need to do a little collection specific hack
@@ -500,9 +503,20 @@ id: root
             z: 10
         }
 
+        // Full library's All games tab: the game's system logo, bottom left.
+        // It gives way to the name bar, which takes that corner on focus.
+        Loader {
+            active: root.systemLogo !== ""
+            anchors.fill: parent
+            z: 12
+            opacity: 1 - titleBar.opacity
+            visible: opacity > 0
+            sourceComponent: Component { SystemBadge { source: root.systemLogo } }
+        }
+
         Rectangle {
         id: overlay
-        
+
             anchors.fill: parent
             color: screenshot.source == "" ? theme.secondary : "black"
             opacity: screenshot.source == "" ? 1 : selected ? 0.1 : 0.2

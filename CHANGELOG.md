@@ -4,9 +4,21 @@ All notable changes to XboxOSv2, newest first. Dates are when each update was fi
 
 ---
 
-## Unreleased — seriesSX branch (build 120)
+## Unreleased — seriesSX branch (build 121)
 
 The Xbox Series dashboard redesign, page by page, branched from refresh build 63.
+
+- **Full library.** All Games is now Xbox's My games & apps › Full library:
+  - A rail on the left: Games, Apps, Groups, Play history, Full library, Manage. Only Full library works yet; the others are dimmed and skipped until they're built. At the bottom, where Xbox shows storage, a ring shows how much of your library you've played.
+  - Tabs: All games, then one per system in Home's order. LB / RB switch tabs from anywhere on the page (they wrap); Left / Right on the tab row switch too. Opening a system from Home lands on its tab.
+  - Toolbar: a Sort drop-down (A–Z, Z–A, Last played, Most played, Rating, Release date), the game count, Filter, View (the tile settings that Y used to open) and Search.
+  - Search sits at the right end and slides out leftward, as on the RA pages; Filter and View slide along with it. The keyboard rises from the bottom and the tiles narrow as you type. Y opens it from anywhere. Typed text is matched as text: a "(" or "+" in a name no longer breaks the filter.
+  - Every tile on the All games tab carries its system's logo, small and in full color in the bottom-left corner (the name bar takes that corner on the focused tile). New Global/SystemBadge.qml, built only where it's shown.
+  - Up from the top row goes to the toolbar; Left from a row's first tile goes to the rail. Panels opened from the toolbar hand focus back to their button.
+  - The list view, its preview panel and the old header with the nav icons are gone (about 900 lines). Settings › Library loses View, Blurred background, Scanlines, "List: hide" and "LB/RB on a system"; the tile rows are never greyed for being in list view any more.
+- Home's nav label reads "Full library", like the page.
+
+## build 120
 
 - **Spelling.** One RoundedArt shader comment said "colour"; now "color", like the rest of the theme.
 

@@ -647,7 +647,6 @@ id: root
             CarouselBanner:                settingsStore.get("Banner", "Yes"),
             CarouselWheel:                 settingsStore.get("Logo", "Yes"),
             HighQualityMode:               settingsStore.get("High Quality Mode", "No"),
-            PlatformShoulderButtons:       settingsStore.get("LB/RB Function", "Cycle Platforms"),
             DynamicBackground:             settingsStore.get("Dynamic Background", "No"),
             ScreenshotFallback:            settingsStore.get("Screenshot Fallback", "No"),
             HideAndroidSystemTile:         settingsStore.get("Hide Android System Tile", "Yes"),
@@ -661,7 +660,6 @@ id: root
             MenuVolume:                      settingsStore.get("Menu Volume", "1.0"),
             StartupChime:                    settingsStore.get("Start up chime"),
             AllGamesVideoPreview:            gatePreview(settingsStore.get("AllGames Video preview")),
-            AllGamesView:                  settingsStore.get("All Games View", "List"),
             AllGamesTileStyle:             settingsStore.get("AllGames Tile Style", "Wide"),
             AllGamesTileRatio:             settingsStore.get("AllGames Tile Ratio", "0.66"),
             AllGamesTileArt:               settingsStore.get("AllGames Tile Art", "Fanart"),
@@ -670,8 +668,6 @@ id: root
             SystemTileTitles:              settingsStore.get("System tile titles", "On focus"),
             GridDimming:                   settingsStore.get("Grid background dimming", "Light"),
             GridFade:                      settingsStore.get("Bottom fade", "Strong"),
-            AllGamesBlurBackground:          settingsStore.get("AllGames Blur Background", "No"),
-            AllGamesScanlines:               settingsStore.get("AllGames Show scanlines", "No"),
             AllGamesVideoAudio:              gateSound(settingsStore.get("All games menu video audio", "Yes")),
             ShowWifi:                      settingsStore.get("Show WiFi Indicator", "Yes"),
             ShowBattery:                   settingsStore.get("Show Battery Percentage", "Battery Only"),
@@ -885,11 +881,6 @@ id: root
     readonly property size fanartDecodeSize: Qt.size(Math.round(width  * hqFanartScale * fanartDesktopFactor),
                                                      Math.round(height * hqFanartScale * fanartDesktopFactor))
     readonly property int  hqCacheTiles:    hqMode ? 4    : 2     // off-screen row tiles pre-decoded
-
-    // All Games Menu
-    readonly property int  hqAllGamesVideoMs: hqMode ? 800  : 2000 // rest before the preview video plays
-    readonly property int  hqAllGamesArtMs:   hqMode ? 60   : 150  // rest before heavy art swaps in
-    readonly property int  hqAllGamesCacheRows: hqMode ? 4  : 0    // off-screen list rows kept built
 
     // True while a row preview video is actually PLAYING (not just loaded).
     // The tile under it fades its art on this, so the reveal is tied to the

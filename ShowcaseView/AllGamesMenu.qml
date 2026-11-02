@@ -6,6 +6,7 @@ import QtMultimedia 5.15
 import QtQuick.Window 2.15   // Window.window: frame pacing for held-key scrolling
 import "../Global"
 import "../Lists"
+import "../RetroAchievements"   // the toolbar pieces the RA pages use (RAFocus, RAIcon, RASortMenu, RASearchBar)
 import "../utils.js" as Utils
 import SortFilterProxyModel 0.2
 
@@ -27,49 +28,34 @@ id: root
         onReleased: mouse.accepted = true
     }
 
-    property real itemheight: vpx(50)
-
-    // ── Grid layout ───────────────────────────────────────────────────────
-    // The same menu, laid out as tiles. Both views bind to displayModel and
-    // share currentGameIndex, so currentGame — and everything derived from it
-    // (audio, video preview, imported-app handling, the helpbar) — is
-    // unchanged. Only the layout differs; there is no second screen.
-    // All Games and the systems each have their own View (Settings >
-    // Library); a system can also have its own (Y on that system).
-    readonly property bool gridMode: lvView === "Grid"
-    // The header buttons hand focus back to "the games". That used to be
-    // gamelist unconditionally — in grid mode that focused the hidden list,
-    // so the grid never received input.
+    // ── Full library ──────────────────────────────────────────────────────
+    // Xbox's My games & apps › Full library: a rail on the left, then the
+    // page title, a tab for All games and one per system, the toolbar (Sort,
+    // the count, Filter, View, Search) and the tiles. Tiles only: the list
+    // view and its preview panel are gone, as on the console.
     // Mouse back button: mirrors B, in the same priority order.
     // Clickable prompts (theme.qml helpClick). Panels and tiles answer
     // first; this is the page itself, mirroring its key handler. B is
     // left to mouseBack(), which mirrors it.
     function helpAction(button) {
-        if (filterOpen || listPanelOpen || searchActive) return false;
+        if (filterOpen || listPanelOpen || searchActive || searching || sortOpen) return false;
         if (button === "accept") {
-            if (!gamesFocused) {
-                if (homebutton.activeFocus) showcaseScreen();
-                else if (discoverbutton.activeFocus) discoverScreen(scopedColl);
-                else if (achievementsbutton.activeFocus) achievementsScreen();
-                else if (settingsbutton.activeFocus) settingsScreen();
-                return true;
-            }
-            if (!currentGame) return true;
-            if (gridMode) activateCurrent(); else activateGame(currentGame, false);
+            if (!gamesFocused) { chromeAccept(); return true; }
+            if (currentGame) activateCurrent();
             return true;
         }
-        if (!gamesFocused) return false;
         if (button === "details") { openFilters(); return true; }
-        if (button === "filters") { playAccept(); listRow = 0; listPanelOpen = true; listPanel.forceActiveFocus(); return true; }
+        if (button === "filters") { openSearch(); return true; }
         return false;
     }
 
     function mouseBack() {
+        if (sortOpen)        { closeSort(); return; }
+        if (searching)       { closeSearch(false); return; }
         if (listPanelOpen)   { playBack(); listPanelOpen = false; focusGames(); return; }
         if (searchActive)    { searchActive = false; filterPanel.forceActiveFocus(); return; }
         if (genrePickerOpen) { genrePickerOpen = false; filterPanel.forceActiveFocus(); return; }
         if (filterOpen)      { playBack(); filterOpen = false; focusGames(); return; }
-        if (!gamesFocused)   { focusGames(); return; }     // header -> games
         previousScreen();
     }
 
@@ -83,13 +69,16 @@ id: root
         filterPanel.forceActiveFocus();
     }
 
+    // Back to the tiles, or to the toolbar button a panel was opened from:
+    // the panels all close through here, so the Filter and View buttons
+    // set returnZone and get focus back, as on the console.
     function focusGames() {
-        if (gridMode) gamegrid.focus = true; else gamelist.focus = true;
-        refreshHelpbar();   // the bar for the games, not the header buttons
+        if (returnZone === "tools") { returnZone = "grid"; focusChrome("tools"); return; }
+        zone = "grid";
+        gamegrid.focus = true;
+        refreshHelpbar();
     }
-    // "Are the games focused?" — whichever view is showing. Every button
-    // handler tests this, so none can be left checking the hidden list.
-    readonly property bool gamesFocused: gridMode ? gamegrid.focus : gamelist.focus
+    readonly property bool gamesFocused: gamegrid.focus
     // A on a grid tile. openGame() honours "Added App Launch": imports and
     // apps set to Instant launch straight away, everything else opens details.
     function activateCurrent() {
@@ -145,8 +134,8 @@ id: root
         fastScrollRelease.restart();
     }
 
-    // The view currently showing the games; the letter jumps drive this.
-    readonly property var gamesView: gridMode ? gamegrid : gamelist
+    // The view showing the games; the letter jumps drive this.
+    readonly property var gamesView: gamegrid
 
     // ── Library: one screen for All Games AND a single system ─────────────
     // Opening a system from Home lands here scoped to it. Scoped, the tiles
@@ -174,7 +163,6 @@ id: root
         return sysOwn() ? settingsStore.get(sysKey + " - " + row, systemsValue) : systemsValue;
     }
     // All Games
-    readonly property string allView:     lv("All Games View",           settings.AllGamesView)
     readonly property string allStyle:    lv("AllGames Tile Style",      settings.AllGamesTileStyle)
     readonly property string allRatio:    lv("AllGames Tile Ratio",      settings.AllGamesTileRatio)
     readonly property string allArt:      lv("AllGames Tile Art",        settings.AllGamesTileArt)
@@ -184,9 +172,7 @@ id: root
     readonly property string allPreview:  lv("AllGames Video preview")
     readonly property string allSound:    lv("All games menu video audio")
     readonly property string allGridHide: lv("AllGames Grid hide logo on video")
-    readonly property string allListHide: lv("AllGames List hide on video")
     // Systems (the default for every system)
-    readonly property string sysView:     lv("Systems View")
     readonly property string sysStyle:    lv("Grid Thumbnail",           settings.GridThumbnail)
     readonly property string sysRatio:    lv("Grid Ratio",               settings.GridRatio)
     readonly property string sysArt:      lv("Grid art",                 settings.GridArt)
@@ -194,7 +180,6 @@ id: root
     readonly property string sysColumns:  lv("Number of columns",        settings.GridColumns)
     readonly property string sysTitles:   lv("Systems Tile titles")
     // What this page is showing uses
-    readonly property string lvView:      scoped ? sysPref("View",              sysView)    : allView
     readonly property string tileStyle:   scoped ? sysPref("Tile shape",        sysStyle)   : allStyle
     readonly property string tileRatioStr:scoped ? sysPref("Tile ratio",        sysRatio)   : allRatio
     readonly property string tileArt:     scoped ? sysPref("Tile art",          sysArt)     : allArt
@@ -205,10 +190,8 @@ id: root
     // All Games and every system alike, nothing per system.
     readonly property string lvVideo:     gatePreview(allPreview)
     readonly property string lvSound:     gateSound(allSound)
-    // Under a playing preview the art always fades. Grid: also the logo?
-    // List: the box art, the logo, both or neither (the screenshot always).
+    // Under a playing preview the art always fades; the logo too?
     readonly property bool   gridHideLogo: allGridHide === "Yes"
-    readonly property string listHide:     allListHide
 
     // The scope the theme asked for (Home system tile, Library button,
     // return from a game). -2 = nothing pending.
@@ -244,19 +227,125 @@ id: root
         for (var i = 0; i < systemOptions.length; i++)
             if (systemOptions[i].index === collIdx) { opt = systemOptions[i]; break; }
         selectSystem(opt);
-        // The new scope may flip List/Grid (per-system View); the incoming
-        // view's focus binding and the outgoing one's can leave neither
-        // focused, so hand focus to whichever is showing once that settles.
-        if (focus) Qt.callLater(focusGames);
+        // The grid rebuilds for the new scope; make sure it still has focus
+        // when it had it (switching tabs from the tab row keeps focus there).
+        if (focus && zone === "grid") Qt.callLater(focusGames);
     }
-    // LB/RB on a scoped view: previous / next system in Home's order.
-    function cycleScope(dir) {
-        if (sortedColl.length === 0) return;
-        var i = sortedColl.indexOf(systemIndex);
-        i = (i < 0) ? 0 : (i + dir + sortedColl.length) % sortedColl.length;
-        if (dir > 0) playTabRight(); else playTabLeft();
-        currentCollectionIndex = sortedColl[i];
-        applyScope(sortedColl[i]);
+
+    // ── Tabs: All games, then one per system in Home's order ──────────────
+    readonly property var tabColls: [-1].concat(sortedColl)
+    readonly property int tabIndex: Math.max(0, tabColls.indexOf(systemIndex))
+    function tabName(collIdx) {
+        if (collIdx < 0) return "All games";
+        var c = api.collections.get(collIdx);
+        return c ? (c.name || c.shortName || "") : "";
+    }
+    // LB / RB anywhere on the page, or Left / Right on the tab row.
+    // wrap: LB / RB go round; the tab row stops at its ends.
+    function goTab(i, wrap) {
+        var n = tabColls.length;
+        if (n === 0) return;
+        if (wrap) i = (i + n) % n;
+        if (i < 0 || i >= n || i === tabIndex) return;
+        if (i > tabIndex) playTabRight(); else playTabLeft();
+        if (tabColls[i] >= 0) currentCollectionIndex = tabColls[i];
+        applyScope(tabColls[i]);
+    }
+
+    // ── Rail, tabs and toolbar focus ─────────────────────────────────────
+    // zone: where the cursor is. "grid" is the tiles (gamegrid has focus);
+    // the others are drawn by `chrome` below, which takes focus for them.
+    property string zone: "grid"            // rail | tabs | tools | grid
+    property string returnZone: "grid"      // where a toolbar panel hands back to
+    property int toolIndex: 0               // 0 Sort, 1 Filter, 2 View, 3 Search
+    // The rail's entries. Only Full library is built so far; the rest are
+    // drawn dimmed and the cursor skips them.
+    readonly property var railItems: [
+        { name: "Games",        icon: "games",   live: false },
+        { name: "Apps",         icon: "apps",    live: false },
+        { name: "Groups",       icon: "groups",  live: false },
+        { name: "Play history", icon: "history", live: false },
+        { name: "Full library", icon: "library", live: true },
+        { name: "Manage",       icon: "manage",  live: false }
+    ]
+    readonly property int railIndex: 4
+    function focusChrome(z) {
+        zone = z;
+        chrome.forceActiveFocus();
+        refreshHelpbar();
+    }
+    // A on the rail, a tab or a toolbar button.
+    function chromeAccept() {
+        if (zone === "rail" || zone === "tabs") { playAccept(); focusGames(); return; }
+        if (toolIndex === 0) openSort();
+        else if (toolIndex === 1) { returnZone = "tools"; openFilters(); }
+        else if (toolIndex === 2) { returnZone = "tools"; openViewPanel(); }
+        else openSearch();
+    }
+    function openViewPanel() {
+        playAccept(); listRow = 0; listPanelOpen = true; listPanel.forceActiveFocus();
+    }
+
+    // ── Sort (the drop-down on the toolbar) ──────────────────────────────
+    readonly property var sortOpts: [
+        { name: "Sort A\u2013Z",   field: "sortBy",      dir: Qt.AscendingOrder },
+        { name: "Sort Z\u2013A",   field: "sortBy",      dir: Qt.DescendingOrder },
+        { name: "Last played",     field: "lastPlayed",  dir: Qt.DescendingOrder },
+        { name: "Most played",     field: "playCount",   dir: Qt.DescendingOrder },
+        { name: "Rating",          field: "rating",      dir: Qt.DescendingOrder },
+        { name: "Release date",    field: "releaseYear", dir: Qt.DescendingOrder }
+    ]
+    readonly property var sortNames: sortOpts.map(function(o) { return o.name; })
+    readonly property int sortIndex: {
+        for (var i = 0; i < sortOpts.length; i++)
+            if (sortOpts[i].field === sortField && sortOpts[i].dir === sortDir) return i;
+        return -1;
+    }
+    property bool sortOpen: false
+    property int sortPick: 0
+    function openSort() {
+        playAccept();
+        sortPick = Math.max(0, sortIndex);
+        sortOpen = true;
+        chrome.forceActiveFocus();
+    }
+    function closeSort() { playBack(); sortOpen = false; }
+    function pickSort(i) {
+        var o = sortOpts[i];
+        playAccept();
+        sortField = o.field; sortDir = o.dir;
+        sortOpen = false;
+        gamesView.currentIndex = 0;
+    }
+
+    // ── Search (the button at the toolbar's right end) ───────────────────
+    // The field slides out of the button; the on-screen keyboard rises from
+    // the bottom and the tiles narrow as you type. It searches titles, the
+    // same filter as Filter › Name, so the two always agree.
+    property bool searching: false
+    function openSearch() {
+        if (searching) return;
+        playAccept();
+        zone = "tools"; toolIndex = 3;
+        searching = true;
+        refreshHelpbar();
+    }
+    // done: Accept on the keyboard goes to the results; B goes back to the
+    // search button and keeps the search.
+    function closeSearch(done) {
+        searching = false;
+        if (done && displayModel.count > 0) focusGames();
+        else focusChrome("tools");
+    }
+    // Typed text is matched as text, not as a pattern: "(" or "+" in a
+    // name used to break the filter.
+    function reEscape(t) { return t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
+
+    // All games mixes systems, so each tile carries its system's logo; a
+    // system's own tab doesn't need it.
+    function tileSystemLogo(g) {
+        if (scoped || !g || !g.collections || g.collections.count < 1) return "";
+        return systemLogoSource(g.collections.get(0)) || "";
     }
 
     readonly property int  gridColumns: parseInt(tileColumns) || 5
@@ -277,7 +366,6 @@ id: root
         else                              h = w * r;    // Wide
         return h + gridTitleMargin;
     }
-    property int  skipnum: 10
 
     // ── Data ──────────────────────────────────────────────────────────────
     ListAllGames {
@@ -288,23 +376,6 @@ id: root
 
     // Restores the stored list selection once after a (re)load
     property bool _restoredIndex: false
-    // Full release date as mm/dd/yyyy when month+day are known; falls back to
-    // just the year (most retro metadata only has a year), or "—" if unknown.
-    function fmtReleaseDate(g) {
-        if (!g || g.releaseYear <= 0) return "\u2014";
-        var m = g.releaseMonth, d = g.releaseDay;
-        if (m > 0 && d > 0)
-            return ("0" + m).slice(-2) + "/" + ("0" + d).slice(-2) + "/" + g.releaseYear;
-        return "" + g.releaseYear;
-    }
-
-    // Last played as mm/dd/yyyy, or "Never" if the game has no play history.
-    function fmtLastPlayed(g) {
-        if (!g || !g.lastPlayed || isNaN(g.lastPlayed.getTime())) return "Never";
-        var d = g.lastPlayed;
-        return ("0" + (d.getMonth() + 1)).slice(-2) + "/" + ("0" + d.getDate()).slice(-2) + "/" + d.getFullYear();
-    }
-
     function restoreSelection() {
         if (_restoredIndex || displayModel.count <= 0) return;
         _restoredIndex = true;
@@ -314,31 +385,6 @@ id: root
         gamesView.currentIndex = idx;      // whichever view is showing
         currentGameIndex = idx;
         currentGame = getCurrentGame(idx);
-        restoreViewTimer.restart();   // scroll the view to center on it (deferred)
-    }
-
-    // Center the list view on the current row by setting contentY directly.
-    // (positionViewAtIndex is unreliable right after a reload — the view geometry
-    //  isn't ready yet, so it clamps to the top until the user scrolls.)
-    function centerListOnCurrent() {
-        var n = gamesView.count;
-        if (n <= 0 || gamelist.height <= 0) { restoreViewTimer.restart(); return; }
-        var i = gamesView.currentIndex < 0 ? 0 : gamesView.currentIndex;
-        // Re-assert the current index so the highlight realizes on the visible row
-        // (a delegate scrolled into view via contentY won't refresh isCurrentItem
-        //  until the current item changes again).
-        gamesView.currentIndex = -1;
-        gamesView.currentIndex = i;
-        // Center the view on the current row
-        var target = i * itemheight - (gamelist.height - itemheight) / 2;
-        var maxY = Math.max(0, n * itemheight - gamelist.height);
-        gamelist.contentY = Math.max(0, Math.min(target, maxY));
-    }
-
-    Timer {
-    id: restoreViewTimer
-        interval: 110; repeat: false
-        onTriggered: centerListOnCurrent()
     }
 
     // ── Sort / filter state ───────────────────────────────────────────────
@@ -347,8 +393,6 @@ id: root
     // only re-reads on reload, so the list reads them here with an epoch.
     property int listEpoch: 0
     function lv(key, fallback) { var e = listEpoch; return settingsStore.get(key, fallback); }
-    readonly property string lvBlur:      lv("AllGames Blur Background",       settings.AllGamesBlurBackground)
-    readonly property string lvScanlines: lv("AllGames Show scanlines",        settings.AllGamesScanlines)
 
     property string sortField:   "sortBy"        // sortBy|lastPlayed|rating|releaseYear|favorite
     property int    sortDir:     Qt.AscendingOrder
@@ -370,127 +414,6 @@ id: root
     property bool   systemPickerOpen:  false
     property var    systemOptions:     []   // [{name, index}, ...] built lazily
     property int    systemPickerIndex: 0
-
-    // ── Imported apps ──
-    // Apps imported by Pegasus get their icon and nothing else: no screenshot,
-    // no 3D box, no logo. They have no such art, and the composite looks broken
-    // when two of its three layers are missing.
-    //
-    // Detected by file path — Pegasus writes imported entries as
-    // "android:<package>" — so a ROM or a hand-written .app entry can't match,
-    // even sitting in the same collection.
-    property bool appIsImported: {
-        if (!settledGame || !settledGame.files || settledGame.files.count < 1) return false;
-        var p = settledGame.files.get(0).path || "";
-        return p.indexOf("android:") === 0;
-    }
-    property string appIconArt: {
-        if (!settledGame || !settledGame.assets) return "";
-        var a = settledGame.assets;
-        return a.boxFront || a.logo || a.poster || a.banner || "";
-    }
-    readonly property bool appIconMode: appIsImported && appIconArt !== ""
-
-    // ── Game preview art (miximage-style composite) ──
-    // Backdrop = fanart (falls back to a screenshot); framed square = a screenshot.
-    property string artBackdrop: {
-        if (appIconMode) return appIconArt;
-        if (!settledGame) return "";
-        var f = Utils.fanArt(settledGame);
-        if (f) return f;
-        var s2 = settledGame.assets.screenshotList;
-        return (s2 && s2.length) ? s2[0] : "";
-    }
-    property string artScreenshot: {
-        if (appIconMode) return appIconArt;
-        if (!settledGame) return "";
-        var ss = settledGame.assets.screenshotList;
-        if (ss && ss.length) return ss[0];
-        return Utils.fanArt(settledGame) || "";
-    }
-    // Both empty in icon mode: each Image hides itself on a non-Ready status.
-    property string artLogo: appIconMode ? ""
-        : (settledGame ? (Utils.logo(settledGame) || settledGame.assets.logo || "") : "")
-    property string artBoxSource: {
-        if (appIconMode) return "";
-        if (!settledGame) return "";
-        var three = Utils.get3dBoxArt(settledGame);
-        if (three) return three;                       // 3D box
-        return settledGame.assets.boxFront || "";      // 2D fallback
-    }
-    // SNES & N64 3D box scans are stored landscape — rotate them upright (tall) so
-    // they match their miximages. Detected the same way the old scale-down was.
-    // A 3D box render wider than it is tall is stood on its side — decided
-    // from the image's own proportions, the same rule the box tile uses, so
-    // it covers every wide system rather than a named list (this used to
-    // match "snes" / "n64" in the collection name). 2D art is never rotated.
-    function is3dPath(path) {
-        return Utils.is3dFor(settledGame, path);   // Pegasus X list first, then file name
-    }
-    // Decided from a tiny hidden probe of the same file, NOT from artBoxImg:
-    // that image decodes at its own width/height, which swap with this flag,
-    // so reading its proportions fed a reload loop (flip -> resize -> reload
-    // -> status drops -> flip back). The probe's size never changes.
-    Image {
-    id: boxProbe
-        visible: false
-        asynchronous: true
-        source: artBoxSource
-        sourceSize: Qt.size(hrpx(64), hrpx(64))
-    }
-    property bool boxRotated: is3dPath(artBoxSource.toString())
-                              && boxProbe.status === Image.Ready
-                              && boxProbe.implicitWidth > boxProbe.implicitHeight
-    property real boxScale: 1.0   // full size (the old SNES/N64 0.88 shrink removed)
-
-    // ── Video preview (plays inside the screenshot frame after a brief rest) ──
-    property string videoSource: (currentGame && currentGame.assets && currentGame.assets.videos && currentGame.assets.videos.length > 0) ? currentGame.assets.videos[0] : ""
-    property bool   videoArmed:      false
-    property bool   videoPlaying:    previewVideo.playbackState === MediaPlayer.PlayingState
-    property bool   hideBoxForVideo:  videoPlaying && (listHide === "Box art" || listHide === "Both")
-    property bool   hideLogoForVideo: videoPlaying && (listHide === "Logo"    || listHide === "Both")
-    Timer {
-    id: videoDebounce
-        interval: hqAllGamesVideoMs; repeat: false   // HQ: preview starts sooner
-        onTriggered: videoArmed = true
-    }
-
-    // Heavy preview art (backdrop/screenshot/box/logo) only swaps once the cursor
-    // settles, so flicking the list doesn't decode four images on every step.
-    // Metadata text stays bound to currentGame (instant); video has its own debounce.
-    property var settledGame: null
-    // The game the header's system logo follows. While racing it holds still
-    // (the logo used to load and decode a different system's PNG on every
-    // step) and catches up the moment the race ends.
-    // (currentGame lives in theme.qml, so no handler on it here: the game is
-    // captured when a race starts, and the binding returns to currentGame
-    // when it ends.)
-    property var logoHeld: null
-    onFastScrollingChanged: {
-        if (fastScrolling) logoHeld = currentGame;
-        else artDebounce.restart();   // the race is over: let the art catch up
-    }
-    readonly property var logoGame: fastScrolling ? logoHeld : currentGame
-    // While racing, the header logo and the list's preview art still move,
-    // just not on every step: they follow the cursor four times a second.
-    // At most four decodes per quarter second, instead of a frozen preview
-    // for the whole hold (which read as the list being less lively).
-    Timer {
-        interval: 250; repeat: true
-        running: root.fastScrolling
-        onTriggered: {
-            root.logoHeld = currentGame;
-            if (!gridMode) settledGame = currentGame;
-        }
-    }
-    Timer {
-    id: artDebounce
-        interval: hqAllGamesArtMs; repeat: false      // HQ: art follows the cursor more closely
-        // Not while racing: with a slow step the 60 ms rest elapsed between
-        // steps and the four preview images were decoded for every row the
-        // cursor flew past. They swap once when the race ends.
-        onTriggered: if (!fastScrolling) settledGame = currentGame
-    }
 
     function activateSearch() {
         searchActive = true;
@@ -685,7 +608,7 @@ id: root
         filters: [
             RegExpFilter {
                 roleName: "title"
-                pattern: nameFilter
+                pattern: reEscape(nameFilter)
                 caseSensitivity: Qt.CaseInsensitive
                 enabled: nameFilter !== ""
             },
@@ -762,512 +685,10 @@ id: root
         applyPendingScope();    // Home system tile / Library button / return from a game
         // Grid mode's bar reads "Select" (A opens details); it used to start
         // on the list bar ("Launch") whatever the view.
-        currentHelpbarModel     = gridMode ? allGamesGridHelpModel : allGamesHelpModel;
+        currentHelpbarModel     = allGamesGridHelpModel;
         // (A write to the never-declared currentCustomCollection used to sit
         // here; it threw, so nothing below it ever ran.)
-        restoreSelection();   // restore the row we were on (if the model is ready)
-        settledGame = currentGame;   // show the persisted game's art right away
-    }
-
-    // Vertical accent line dividing the text list from the game details
-
-    // ── Game preview (miximage-style): darkened fanart backdrop + framed
-    //    square screenshot, with the 3D box overlapping its bottom-left and
-    //    the logo straddling its top edge. Border hugs just the screenshot.
-    // Preview panel plate, under the fanart. No outline: the panel's edges are
-    // the header band, the list column and the page edge.
-    Rectangle {
-        visible: !gridMode
-        anchors.fill: boxArt
-        color: "#000000"; opacity: 0.22
-        z: -1
-    }
-
-    Item {
-    id: boxArt
-        visible: !gridMode
-        anchors {
-            // Flush: the list column's edge, the header band, and the page edge.
-            top: header.bottom
-            left: listSurface.right
-            right: parent.right
-            bottom: metaPanel.top; bottomMargin: vpx(14)
-        }
-        clip: true
-
-        // Square screenshot side, sized to the area (leaves room for logo/box overhang)
-        property real shotSide: Math.min(height * 0.74, width * 0.56)
-
-        // Darkened fanart backdrop (full-bleed, no border)
-        Image {
-        id: bgArtImg
-            anchors.fill: parent
-            asynchronous: true
-            sourceSize: Qt.size(width, height)
-            source: artBackdrop
-            fillMode: Image.PreserveAspectCrop
-            smooth: true
-            visible: status === Image.Ready && lvBlur !== "Yes"
-            opacity: 0.55
-        }
-        // Blurred backdrop variant (only built when the setting is on)
-        Loader {
-        id: bgBlurLoader
-            anchors.fill: parent
-            active: lvBlur === "Yes" && artBackdrop !== ""
-            readonly property Item blurSrc: bgArtImg
-            sourceComponent: Component {
-                FastBlur {
-                    cached: true   // static: blur once, not every frame
-                    // Big desktop screens: blur at 1080p size and scale up (1 on Android).
-                    width: parent.width / hiResScale
-                    height: parent.height / hiResScale
-                    scale: hiResScale
-                    transformOrigin: Item.TopLeft
-                    source: bgBlurLoader.blurSrc
-                    radius: 64
-                    opacity: 0.55
-                }
-            }
-        }
-        Rectangle {
-            anchors.fill: parent
-            color: (bgArtImg.visible || bgBlurLoader.active) ? Qt.rgba(0, 0, 0, 0.45)
-                                    : accentA(0.06)
-        }
-
-        // Framed square screenshot (shifted slightly right to leave room for the box)
-        Item {
-        id: shotFrame
-            width:  boxArt.shotSide
-            height: boxArt.shotSide
-            anchors.centerIn: parent
-            // The offset exists to leave room for the 3D box overhanging the
-            // left. In icon mode there's no box, so it centres properly.
-            anchors.horizontalCenterOffset: appIconMode ? 0 : vpx(28)
-
-            Image {
-            id: artScreenshotImg
-                anchors.fill: parent
-                asynchronous: true
-                sourceSize: Qt.size(width, height)
-                source: artScreenshot
-                fillMode: Image.PreserveAspectCrop   // crop to a clean square
-                smooth: true
-                // Decoded and shown: the screenshot is up.
-                readonly property bool shown: status === Image.Ready && !appIconMode
-                // Drawn by artShotFx below (rounded in one shader pass, no
-                // offscreen layer + mask per settle); shown directly only if
-                // the shader can't run.
-                visible: shown && artShotFx.failed
-            }
-            RoundedArt {
-            id: artShotFx
-                anchors.fill: artScreenshotImg
-                source: artScreenshotImg
-                crop: true
-                radius: vpx(10)
-                visible: artScreenshotImg.shown && !failed
-            }
-
-            // Imported app icon, filling the square.
-            //
-            // The image is oversized INSIDE a fixed-size wrapper rather than
-            // scaled: `scale` on a layered Image transforms the already-masked
-            // result, so the rounded edge scales up too and the icon spills
-            // past the frame. Oversizing within a masked wrapper keeps the clip
-            // at the frame's real bounds.
-            // Imported app: the icon fills the whole panel (rounded) on a shadow
-            // plate — the same shadow the tile and launch screen use, flat in
-            // base and blurred in HQ. No blur backdrop (the list already has
-            // one behind the page) and no accent frame for imports.
-            Rectangle {
-                visible: appIconWrap.visible
-                anchors { fill: appIconWrap; leftMargin: vpx(3); topMargin: vpx(10) }
-                radius: appIconWrap.cornerRadius
-                color: "#000000"; opacity: hqMode ? 0.55 : 0.35
-                layer.enabled: hqMode
-                layer.effect: FastBlur { radius: 32; transparentBorder: true; cached: true }
-            }
-            Item {
-            id: appIconWrap
-
-                anchors.fill: parent
-                visible: appIconMode && appIconImg.status === Image.Ready
-                // Same proportion as the grid tile's appRound (18% of the
-                // shorter side), so the two icon styles match instead of the
-                // panel looking squarer at its larger size.
-                readonly property real cornerRadius: Math.min(width, height) * 0.18
-                layer.enabled: visible
-                layer.smooth: true
-                layer.effect: OpacityMask {
-                    maskSource: Rectangle { width: appIconWrap.width; height: appIconWrap.height; radius: appIconWrap.cornerRadius }
-                }
-                Rectangle { anchors.fill: parent; color: "#2E2E2E" }   // backs transparent corners
-                Image {
-                id: appIconImg
-                    anchors.centerIn: parent
-                    // Icons are a circle on a transparent square; blown past the
-                    // frame so the visible art fills the rounded panel.
-                    width:  parent.width  * 1.45
-                    height: parent.height * 1.45
-                    source: appIconMode ? artScreenshot : ""
-                    sourceSize { width: hrpx(hqMode ? 768 : 512); height: hrpx(hqMode ? 768 : 512) }
-                    fillMode: Image.PreserveAspectCrop
-                    smooth: true
-                    asynchronous: true
-                }
-            }
-            Rectangle {   // fallback fill when no screenshot (games only — apps have the icon treatment)
-                anchors.fill: parent
-                visible: !artScreenshotImg.shown && !appIconMode
-                radius: vpx(10)
-                color: accentA(0.14)
-            }
-            // Video preview — plays over the screenshot once armed (after resting)
-            Video {
-            id: previewVideo
-                // Stop before the player is destroyed (screen change, row rebuild, or
-                // Pegasus unloading the theme to launch a game): destroying a playing
-                // video is what the Windows media backend crashes on.
-                Component.onDestruction: stop()
-                onErrorChanged: reportVideoError(previewVideo)   // logged; see videoUnsupported in theme.qml
-                anchors.fill: parent
-                anchors.margins: vpx(3)   // inset so the square video corners stay inside the
-                                          // rounded screenshot; corners then show the backdrop
-                                          // (transparent) without ever masking the video itself
-                // HQ: the source is set as soon as the art settles (warm), so
-                // the decoder initialises during the rest; play() fires only
-                // once the rest has elapsed AND the media is ready — audio and
-                // video start together. OFF keeps the original: source on arm,
-                // autoPlay, audio a beat ahead of the first frame.
-                // Warm only once the cursor has rested (art debounce fired on
-                // THIS game), not on every move — otherwise fast scrolling
-                // would open and close a decoder per row.
-                readonly property bool warm: hqAllGamesWarm && settledGame === currentGame && !root.fastScrolling
-                source: (lvVideo !== "No" && (videoArmed || warm) && !root.fastScrolling
-                         && videoSource !== "" && playbackOwner === "allgamesscreen" && !gridMode)
-                        ? videoSource : ""
-                fillMode: VideoOutput.PreserveAspectCrop
-                muted: lvSound !== "Yes"
-                loops: MediaPlayer.Infinite
-                autoPlay: !hqAllGamesWarm
-                readonly property bool ready: status === MediaPlayer.Loaded
-                                           || status === MediaPlayer.Buffered
-                readonly property bool go: hqAllGamesWarm && videoArmed && ready
-                                        && playbackOwner === "allgamesscreen"
-                onGoChanged:    if (go && playbackState !== MediaPlayer.PlayingState) play()
-                onReadyChanged: if (go && playbackState !== MediaPlayer.PlayingState) play()
-                // Already invisible until playing, so a warmed-but-idle player
-                // never paints black over the screenshot.
-                visible: playbackState === MediaPlayer.PlayingState
-                // No layer/OpacityMask here: rendering a VideoOutput through an FBO+mask
-                // shows audio-only (black frame) on some low-end Android GPUs. Square
-                // corners on the playing video are the safe, universal choice.
-            }
-            // Scanlines overlay (optional)
-            Image {
-            id: scanlinesOverlay
-                anchors.fill: parent
-                source: lvScanlines === "Yes" ? "../assets/images/scanlines_v3.png" : ""
-                asynchronous: true
-                opacity: 0.2
-                visible: lvScanlines === "Yes"
-                layer.enabled: visible   // no dormant offscreen layer when off
-                layer.smooth: true
-                layer.effect: OpacityMask {
-                    maskSource: Rectangle { width: scanlinesOverlay.width; height: scanlinesOverlay.height; radius: vpx(10) }
-                }
-            }
-            Rectangle {   // border around JUST the screenshot — games only.
-                // Imported apps show as the tile does: backdrop + icon, no frame.
-                visible: !appIconMode
-                anchors.fill: parent
-                color: "transparent"
-                radius: vpx(10)
-                border.color: theme.accent
-                border.width: vpx(3)
-                antialiasing: true
-            }
-        }
-
-        // 3D box (2D fallback) — straddles the screenshot's bottom-left corner
-        Image {
-        id: artBoxImg
-            // For rotated systems the pre-rotation box is laid out landscape (w/h
-            // swapped) so that after the 90° turn it lands in the same tall footprint.
-            width:  boxRotated ? shotFrame.height * 0.66 * boxScale : shotFrame.width  * 0.58 * boxScale
-            height: boxRotated ? shotFrame.width  * 0.58 * boxScale : shotFrame.height * 0.66 * boxScale
-            anchors {
-                horizontalCenter: shotFrame.left
-                bottom: shotFrame.bottom; bottomMargin: vpx(2)
-            }
-            rotation: boxRotated ? 90 : 0       // 90 deg clockwise -> SNES/N64 stand tall
-            transformOrigin: Item.Center
-            asynchronous: true
-            sourceSize: Qt.size(width, height)
-            source: artBoxSource
-            fillMode: Image.PreserveAspectFit
-            horizontalAlignment: Image.AlignHCenter
-            // Rotated boxes center vertically (-> horizontal centering once turned),
-            // so they sit centered on the screenshot's left edge. Upright boxes keep
-            // sitting on the bottom as before.
-            verticalAlignment: boxRotated ? Image.AlignVCenter : Image.AlignBottom
-            smooth: true
-            visible: status === Image.Ready
-            opacity: hideBoxForVideo ? 0.0 : 1.0
-            Behavior on opacity { NumberAnimation { duration: 350; easing.type: Easing.InOutQuad } }
-        }
-
-        // Game logo — sits around the screenshot's top-right corner (right-aligned,
-        // vertically straddling the top edge: part above, part on the screenshot)
-        Image {
-        id: artLogoImg
-            width:  shotFrame.width * 0.58
-            height: shotFrame.height * 0.34
-            anchors {
-                right: shotFrame.right; rightMargin: -vpx(6)
-                verticalCenter: shotFrame.top
-                verticalCenterOffset: vpx(8)
-            }
-            asynchronous: true
-            sourceSize: Qt.size(width, height)
-            source: artLogo
-            fillMode: Image.PreserveAspectFit
-            horizontalAlignment: Image.AlignRight
-            verticalAlignment: Image.AlignVCenter
-            smooth: true
-            visible: status === Image.Ready
-            opacity: hideLogoForVideo ? 0.0 : 1.0
-            Behavior on opacity { NumberAnimation { duration: 350; easing.type: Easing.InOutQuad } }
-        }
-    }
-
-    // ── Metadata panel (bottom of right side) ─────────────────────────────
-    Item {
-    id: metaPanel
-        anchors {
-            left: gamelist.right; leftMargin: globalMargin
-            right: parent.right; rightMargin: globalMargin
-            bottom: parent.bottom; bottomMargin: globalMargin + helpMargin
-        }
-        height: vpx(64)    // one row now; the preview takes the rest
-        // Hidden in grid mode (no preview panel) and when nothing is selected.
-        visible: !gridMode && currentGame ? true : false
-
-        // One line: Genre | Last Played | Rating. The preview above grows into
-        // the space the other two rows used to take. Genre is the only one
-        // that can run long, so it takes whatever is left; Last Played
-        // ("mm/dd/yyyy" or "Never") and Rating (at most "10.0") sit in fixed
-        // compact columns on the right.
-        RowLayout {
-            anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter }
-            height: vpx(42); spacing: vpx(18)
-            Item {
-                Layout.fillWidth: true; Layout.fillHeight: true
-                Text { id: agGenreLabel
-                    anchors { left: parent.left; verticalCenter: parent.verticalCenter }
-                    text: "Genre: "; font.pixelSize: fpx(17); font.family: subtitleFont.name; font.bold: true; color: theme.accent
-                }
-                ScrollingText {
-                    anchors { left: agGenreLabel.right; right: parent.right; verticalCenter: parent.verticalCenter }
-                    text: currentGame && currentGame.genre ? currentGame.genre : "\u2014"
-                    font.pixelSize: fpx(17); font.family: subtitleFont.name; color: theme.text
-                }
-            }
-            Rectangle { width: vpx(2); height: vpx(26); color: theme.text; opacity: 0.18; Layout.alignment: Qt.AlignVCenter }
-            Item {
-                Layout.preferredWidth: vpx(236); Layout.fillHeight: true
-                Text { id: agLastLabel
-                    anchors { left: parent.left; verticalCenter: parent.verticalCenter }
-                    text: "Last Played: "; font.pixelSize: fpx(17); font.family: subtitleFont.name; font.bold: true; color: theme.accent
-                }
-                ScrollingText {
-                    anchors { left: agLastLabel.right; right: parent.right; verticalCenter: parent.verticalCenter }
-                    text: fmtLastPlayed(currentGame)
-                    font.pixelSize: fpx(17); font.family: subtitleFont.name; color: theme.text
-                }
-            }
-            Rectangle { width: vpx(2); height: vpx(26); color: theme.text; opacity: 0.18; Layout.alignment: Qt.AlignVCenter }
-            Item {
-                Layout.preferredWidth: vpx(126); Layout.fillHeight: true
-                Text { id: agRatingLabel
-                    anchors { left: parent.left; verticalCenter: parent.verticalCenter }
-                    text: "Rating: "; font.pixelSize: fpx(17); font.family: subtitleFont.name; font.bold: true; color: theme.accent
-                }
-                ScrollingText {
-                    anchors { left: agRatingLabel.right; right: parent.right; verticalCenter: parent.verticalCenter }
-                    text: currentGame && currentGame.rating > 0 ? (currentGame.rating * 10).toFixed(1) : "\u2014"
-                    font.pixelSize: fpx(17); font.family: subtitleFont.name; color: theme.text
-                }
-            }
-        }
-    }
-
-    // ── Custom header (library icon + nav buttons) ────────────────────────
-    Item {
-    id: header
-        anchors { top: parent.top; left: parent.left; right: parent.right }
-        height: vpx(120)   // the band: tall enough that the counter sits inside it
-        // Above the grid: the grid is unclipped so its halo can bleed, which
-        // also lets rows scrolling up paint over this bar unless it sits higher.
-        z: 5
-
-        // Extends down to the accent line, which hangs below this bar's box.
-        // Otherwise grid rows scrolling up showed in the gap between the two.
-        Rectangle { anchors.fill: parent; color: theme.main }
-
-        // Icon + title (top row) — matches the platform page's clean header rhythm
-        // System logo of the highlighted game, top-left, at the Platform page's
-        // size and position — the two headers now match. Falls back to the
-        // system's name as text when there's no logo image.
-        Image {
-        id: sysLogo
-            anchors { top: parent.top; topMargin: vpx(8); left: parent.left; leftMargin: globalMargin }
-            height: vpx(50)
-            fillMode: Image.PreserveAspectFit
-            source: (logoGame && logoGame.collections.count > 0)
-                    ? systemLogoSource(logoGame.collections.get(0))
-                    : ""
-            visible: status === Image.Ready
-            // Decoded at the height it's shown (x2 for sharpness), not the
-            // PNG's full size; it was decoded and uploaded full size each time.
-            sourceSize.height: Math.round(height * 2)
-            smooth: true; asynchronous: true; cache: true
-        }
-        Text {
-            anchors { left: parent.left; leftMargin: globalMargin; top: parent.top; topMargin: vpx(14) }
-            // Only once the image has actually FAILED (or there is no image to
-            // load). `!sysLogo.visible` also covered the Loading state, so the
-            // name flashed for a frame and the logo popped in over it.
-            visible: sysLogo.status === Image.Error || sysLogo.source == ""
-            text: (logoGame && logoGame.collections.count > 0) ? logoGame.collections.get(0).name : "My Games & Apps"
-            color: theme.text; font.family: titleFont.name; font.pixelSize: fpx(24); font.bold: true
-        }
-        // Game counter: low in the band but clear of its edge, so it survives
-        // the UI Scale setting.
-        Text {
-            anchors { left: parent.left; leftMargin: globalMargin; bottom: parent.bottom; bottomMargin: vpx(14) }
-            text: {
-                var group = function(n) { var t = String(n), o = ""; while (t.length > 3) { o = "," + t.slice(-3) + o; t = t.slice(0, -3); } return t + o; };
-                var n = displayModel.count;
-                // A scoped system is the page, not a filter
-                var filtered = (nameFilter !== "") || favsOnly || (genreSelected && genreSelected.length > 0);
-                var asc = (sortDir === Qt.AscendingOrder);
-                var dir;
-                switch (sortField) { case "favorite": dir = ""; break; default: dir = asc ? "Ascending" : "Descending"; }
-                var sortName = "Title";
-                for (var i = 0; i < sortFields.length; i++) if (sortFields[i].key === sortField) sortName = sortFields[i].label;
-                return group(n) + " games \u00B7 " + (filtered ? "Filtered" : (sortName + (dir ? " " + dir : "")));
-            }
-            color: theme.text; opacity: 0.7; font.family: subtitleFont.name; font.pixelSize: fpx(15)
-            visible: settings.GameCounter !== "No"   // "Show game count", as on the Platform page
-        }
-
-        // Nav buttons (home / discover / achievements / settings)
-        Rectangle {
-        id: homebutton
-            color: "transparent"
-            NavPill { focused: homebutton.focus; light: whiteBackground; icon: "../assets/images/icon_home.svg"; iconFilled: "../assets/images/icon_home_fill.svg" }
-            width: vpx(36); height: vpx(36); radius: height/2
-            anchors { top: parent.top; topMargin: vpx(6); horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: -vpx(81) }
-            Keys.onDownPressed:  { playNav(); focusGames(); }
-            Keys.onRightPressed: { playNav(); discoverbutton.focus = true; }
-            Keys.onPressed: {
-                if (api.keys.isAccept(event) && !event.isAutoRepeat) { event.accepted = true; showcaseScreen(); }
-                if (api.keys.isCancel(event) && !event.isAutoRepeat) { event.accepted = true; playBack(); focusGames(); }
-                if (api.keys.isNextPage(event) && !event.isAutoRepeat) { event.accepted = true; playNav(); discoverbutton.focus = true; }
-                if (api.keys.isPrevPage(event) && !event.isAutoRepeat) { event.accepted = true; playNav(); settingsbutton.focus = true; }
-            }
-            MouseArea { anchors.fill: parent; onClicked: showcaseScreen(); }
-        }
-
-        Rectangle {
-        id: discoverbutton
-            color: "transparent"
-            NavPill { focused: discoverbutton.focus; light: whiteBackground; icon: "../assets/images/icon_discover.svg" }
-            width: vpx(36); height: vpx(36); radius: height/2
-            anchors { top: parent.top; topMargin: vpx(6); horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: -vpx(27) }
-            Keys.onDownPressed:  { playNav(); focusGames(); }
-            Keys.onLeftPressed:  { playNav(); homebutton.focus = true; }
-            Keys.onRightPressed: { playNav(); achievementsbutton.focus = true; }
-            Keys.onPressed: {
-                if (api.keys.isAccept(event) && !event.isAutoRepeat) { event.accepted = true; discoverScreen(scopedColl); }
-                if (api.keys.isCancel(event) && !event.isAutoRepeat) { event.accepted = true; playBack(); focusGames(); }
-                if (api.keys.isNextPage(event) && !event.isAutoRepeat) { event.accepted = true; playNav(); achievementsbutton.focus = true; }
-                if (api.keys.isPrevPage(event) && !event.isAutoRepeat) { event.accepted = true; playNav(); homebutton.focus = true; }
-            }
-            MouseArea { anchors.fill: parent; onClicked: discoverScreen(scopedColl); }
-        }
-
-        Rectangle {
-        id: achievementsbutton
-            color: "transparent"
-            NavPill { focused: achievementsbutton.focus; light: whiteBackground; icon: "../assets/images/trophy_outline.svg"; iconFilled: "../assets/images/trophy_fill.svg" }
-            width: vpx(36); height: vpx(36); radius: height/2
-            anchors { top: parent.top; topMargin: vpx(6); horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: vpx(27) }
-            Keys.onDownPressed:  { playNav(); focusGames(); }
-            Keys.onLeftPressed:  { playNav(); discoverbutton.focus = true; }
-            Keys.onRightPressed: { playNav(); settingsbutton.focus = true; }
-            Keys.onPressed: {
-                if (api.keys.isAccept(event) && !event.isAutoRepeat) { event.accepted = true; achievementsScreen(); }
-                if (api.keys.isCancel(event) && !event.isAutoRepeat) { event.accepted = true; playBack(); focusGames(); }
-                if (api.keys.isNextPage(event) && !event.isAutoRepeat) { event.accepted = true; playNav(); settingsbutton.focus = true; }
-                if (api.keys.isPrevPage(event) && !event.isAutoRepeat) { event.accepted = true; playNav(); discoverbutton.focus = true; }
-            }
-            MouseArea { anchors.fill: parent; onClicked: achievementsScreen(); }
-        }
-
-        Rectangle {
-        id: settingsbutton
-            color: "transparent"
-            NavPill { focused: settingsbutton.focus; light: whiteBackground; icon: "../assets/images/settingsicon.svg"; iconFilled: "../assets/images/settingsicon_fill.svg" }
-            width: vpx(36); height: vpx(36); radius: height/2
-            anchors { top: parent.top; topMargin: vpx(6); horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: vpx(81) }
-            Keys.onDownPressed: { playNav(); focusGames(); }
-            Keys.onLeftPressed: { playNav(); achievementsbutton.focus = true; }
-            Keys.onPressed: {
-                if (api.keys.isAccept(event) && !event.isAutoRepeat) { event.accepted = true; settingsScreen(); }
-                if (api.keys.isCancel(event) && !event.isAutoRepeat) { event.accepted = true; playBack(); focusGames(); }
-                if (api.keys.isNextPage(event) && !event.isAutoRepeat) { event.accepted = true; playNav(); homebutton.focus = true; }
-                if (api.keys.isPrevPage(event) && !event.isAutoRepeat) { event.accepted = true; playNav(); achievementsbutton.focus = true; }
-            }
-            MouseArea { anchors.fill: parent; onClicked: settingsScreen(); }
-        }
-
-        // Nav button labels — shown only when the button is highlighted
-        Text {
-            text: "Home"
-            anchors { top: homebutton.bottom; topMargin: vpx(8); horizontalCenter: homebutton.horizontalCenter }
-            color: whiteBackground ? "black" : "white"; style: whiteBackground ? Text.Normal : Text.Outline; styleColor: Qt.rgba(0,0,0,0.7)
-            font.family: subtitleFont.name; font.pixelSize: fpx(11); font.bold: true
-            opacity: homebutton.focus ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: 120 } }
-        }
-        Text {
-            text: "Discover"
-            anchors { top: discoverbutton.bottom; topMargin: vpx(8); horizontalCenter: discoverbutton.horizontalCenter }
-            color: whiteBackground ? "black" : "white"; style: whiteBackground ? Text.Normal : Text.Outline; styleColor: Qt.rgba(0,0,0,0.7)
-            font.family: subtitleFont.name; font.pixelSize: fpx(11); font.bold: true
-            opacity: discoverbutton.focus ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: 120 } }
-        }
-        Text {
-            text: "RetroAchievements"
-            anchors { top: achievementsbutton.bottom; topMargin: vpx(8); horizontalCenter: achievementsbutton.horizontalCenter }
-            color: whiteBackground ? "black" : "white"; style: whiteBackground ? Text.Normal : Text.Outline; styleColor: Qt.rgba(0,0,0,0.7)
-            font.family: subtitleFont.name; font.pixelSize: fpx(11); font.bold: true
-            opacity: achievementsbutton.focus ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: 120 } }
-        }
-        Text {
-            text: "Settings"
-            anchors { top: settingsbutton.bottom; topMargin: vpx(8); horizontalCenter: settingsbutton.horizontalCenter }
-            color: whiteBackground ? "black" : "white"; style: whiteBackground ? Text.Normal : Text.Outline; styleColor: Qt.rgba(0,0,0,0.7)
-            font.family: subtitleFont.name; font.pixelSize: fpx(11); font.bold: true
-            opacity: settingsbutton.focus ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: 120 } }
-        }
+        restoreSelection();   // restore the tile we were on (if the model is ready)
     }
 
     // ── 1. The last row dissolves under the help bar ──────────────────────
@@ -1275,10 +696,7 @@ id: root
     // prompts, so the cut-off row melts away instead of being chopped by
     // "Apps" and "Launch" sitting on tile art.
     Rectangle {
-        anchors { left: parent.left; bottom: parent.bottom }
-        // Grid: the whole width, under the tiles. List: just the list column,
-        // so the fade doesn't wash over the preview card and info line.
-        width: gridMode ? parent.width : listSurface.width
+        anchors { left: railPane.right; right: parent.right; bottom: parent.bottom }
         height: helpMargin + vpx(120)
         z: 6
         opacity: gridFadeOpacity    // part of "Background dimming": Off = no fade
@@ -1294,226 +712,352 @@ id: root
         }
     }
 
-    // ── 2. Depth under the header band ────────────────────────────────────
-    // A few pixels of soft darkening on the surface just below the band, so
-    // the band reads as sitting ON the content rather than beside it. Not an
-    // accent line — a shadow. Goes away with dimming Off.
-    Rectangle {
-        anchors { top: header.bottom; left: parent.left; right: parent.right }
-        height: vpx(14)
-        z: 4
-        visible: gridDimOpacity > 0
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, 0.35) }
-            GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.0) }
-        }
-    }
-
     // ── Content surface ───────────────────────────────────────────────────
-    // Everything below the header band sits on the dimmed surface; the band/
-    // surface contrast is the separator (no accent lines). The list column
-    // gets a slightly deeper surface of its own so the two regions read as
-    // two things. Flat rectangles: no texture, no shader.
+    // The page sits on the dimmed surface (Background dimming). Flat
+    // rectangles: no texture, no shader. z: -1 keeps it under everything.
     Rectangle {
-        anchors { top: header.bottom; left: parent.left; right: parent.right; bottom: parent.bottom }
-        // z: -1 is REQUIRED here: the preview block is declared before the
-        // header, so by order alone this surface would paint over it (the
-        // dimmed preview you saw). This file has no root-level fill, so
-        // sending the surface to the bottom is safe. (The RA pages differ —
-        // they have a root fill, so there order is used instead.)
+        anchors.fill: parent
         color: "#000000"; opacity: gridDimOpacity * surfaceShade; visible: opacity > 0; z: -1
     }
-    Rectangle {
-    id: listSurface
-        visible: !gridMode
-        anchors { top: header.bottom; left: parent.left; bottom: parent.bottom }
-        // Ends in the gap before the preview card (which reaches vpx(10) left
-        // of the preview), so the two surfaces never overlap.
-        // Fixed, NOT derived from the list: the list now takes ITS width from
-        // this surface (so the highlight spans the column), and deriving this
-        // from the list made a loop that collapsed both to zero.
-        width: vpx(400) + globalMargin - vpx(16)
-        color: "#000000"; opacity: 0.16 * surfaceShade; z: -1
-    }
 
-    // ── Game list ─────────────────────────────────────────────────────────
-    ListView {
-    id: gamelist
-        visible: !gridMode
-        focus: !gridMode
-        currentIndex: currentGameIndex
-        // HQ: keep a few rows built past each edge so fast scrolling doesn't
-        // build delegates on the fly. 0 (the default) leaves the list as it
-        // was, so HQ off changes nothing here.
-        cacheBuffer: itemheight * hqAllGamesCacheRows
+    // ── Layout ────────────────────────────────────────────────────────────
+    readonly property real railW: vpx(280)
+    readonly property real mainX: railW + vpx(36)
+    readonly property color cardColor: whiteBackground ? "#ffffff" : "#2e2e2e"
+    readonly property color railSel:   whiteBackground ? "#ffffff" : "#2b2b2b"
+    readonly property color accentC: theme.accent
+    readonly property bool accentIsLight: (0.299 * accentC.r + 0.587 * accentC.g + 0.114 * accentC.b) > 0.6
+    readonly property bool filtered: favsOnly || (genreSelected && genreSelected.length > 0)
 
-        onCurrentIndexChanged: {
-            if (currentIndex !== -1) {
-                currentGameIndex = currentIndex;
-                currentGame = getCurrentGame(currentIndex);
-                storedAllGamesIndex = currentIndex;   // persist across screen reloads
-                root.videoArmed = false;              // stop video while navigating
-                videoDebounce.restart();              // re-arm after resting on a game
-                artDebounce.restart();                // swap preview art after resting
-            }
-        }
-        // The proxy model populates asynchronously; when it first fills,
-        // restore the previously-selected row (so returning from game details
-        // lands back on the same game) — then keep the current row in sync.
-        onCountChanged: {
-            if (count > 0) {
-                if (!root._restoredIndex) { root.restoreSelection(); }
-                else {
-                    if (currentIndex < 0) currentIndex = 0;
-                    currentGame = getCurrentGame(currentIndex < 0 ? 0 : currentIndex);
-                }
-                settledGame = currentGame;   // initial/restore: show art immediately
-            }
-        }
+    // ── Rail ──────────────────────────────────────────────────────────────
+    Item {
+    id: railPane
+        x: 0; y: 0; z: 7
+        width: root.railW; height: parent.height
+        // A shade deeper than the page, as on the console.
+        Rectangle { anchors.fill: parent; color: "#000000"; opacity: whiteBackground ? 0.05 : 0.3 }
 
-        Keys.onUpPressed: {
-            event.accepted = true;
-            if (gridRepeatBlocked(event)) return;   // same frame pacing as the grid
-            playNav(); noteGridNav();
-            if (currentIndex !== 0) currentIndex--;
-            else homebutton.focus = true;
+        Text {
+            x: vpx(40); y: vpx(34)
+            text: "My games & apps"
+            color: theme.text; opacity: 0.8
+            font.family: bodyFont.name; font.pixelSize: fpx(17)
         }
-        // Down/Left/Right handled here (not at root) because a focused vertical
-        // ListView consumes Down internally before the root handler can fire —
-        // which is why the nav sound was intermittent. accepted=true stops the
-        // built-in navigation from double-moving.
-        Keys.onDownPressed: {
-            event.accepted = true;
-            if (gridRepeatBlocked(event)) return;   // same frame pacing as the grid
-            playNav(); noteGridNav();
-            if (currentIndex !== count - 1) currentIndex++;
-            else currentIndex = 0;
-        }
-        Keys.onLeftPressed: {
-            event.accepted = true;
-            if (gridRepeatBlocked(event)) return;   // same frame pacing as the grid
-            playNav(); noteGridNav();
-            // Page up by skipnum, but wrap to the END of the list when already
-            // sitting on the first game (Up still reaches the nav buttons).
-            if (currentIndex === 0) currentIndex = count - 1;
-            else currentIndex = Math.max(0, currentIndex - skipnum);
-        }
-        Keys.onRightPressed: {
-            event.accepted = true;
-            if (gridRepeatBlocked(event)) return;   // same frame pacing as the grid
-            playNav(); noteGridNav();
-            currentIndex = Math.min(count - 1, currentIndex + skipnum);
-        }
-
-        // Column bounds: the top edge is the header band, the bottom sits just
-        // above the help bar, so no row is ever half-visible under either.
-        // (It used to run to the page bottom, beneath the prompts. The list's
-        // existing clip: true, below, does the clipping.)
-        anchors {
-            top: header.bottom
-            bottom: parent.bottom; bottomMargin: helpMargin + vpx(6)
-            left: parent.left
-        }
-        width: listSurface.width
-        spacing: vpx(0); orientation: ListView.Vertical
-        preferredHighlightBegin: gamelist.height / 2 - itemheight
-        preferredHighlightEnd:   gamelist.height / 2
-        highlightRangeMode: ListView.ApplyRange
-        highlightMoveDuration: animMs(100)
-        clip: true
-
-        model: displayModel
-
-        delegate: Component {
-            Item {
-                width: ListView.view.width
-                height: itemheight
-                property bool selected: ListView.isCurrentItem && gamelist.activeFocus
-
-                // Runs the full column width so it meets the preview art
-                // (anchored to listSurface.right), rounded on both ends.
-                Rectangle {
-                    anchors {
-                        left: parent.left
-                        right: parent.right
-                        top: parent.top; topMargin: vpx(4)
-                        bottom: parent.bottom; bottomMargin: vpx(4)
+        Column {
+            y: vpx(86); width: parent.width
+            Repeater {
+                model: root.railItems
+                // As on the RA pages: an accent plate while the rail has
+                // focus, a grey plate with an accent edge otherwise.
+                delegate: Item {
+                    width: railPane.width
+                    height: vpx(44) + (index === 5 ? vpx(29) : 0)    // Manage sits under a divider
+                    Rectangle {
+                        visible: index === 5
+                        x: vpx(30); width: parent.width - vpx(60); y: vpx(14)
+                        height: vpx(1); color: theme.text; opacity: 0.15
                     }
-                    radius: vpx(6)
-                    color: theme.accent
-                    visible: selected
-                }
-                Item {
-                    id: titleClip
-                    height: parent.height
-                    anchors {
-                        left: parent.left; leftMargin: vpx(20)
-                        right: parent.right; rightMargin: vpx(30)
-                    }
-                    clip: true
-                    // Measures the full title at the selected font size, independently of
-                    // the visible Text. implicitWidth gets clamped to the elided width once
-                    // ElideRight has been active, which made the marquee stop short.
-                    TextMetrics {
-                        id: titleMetrics
-                        font.family: subtitleFont.name
-                        font.pixelSize: fpx(25)
-                        font.bold: true
-                        text: modelData.title
-                    }
-                    Text {
-                        id: titleText
-                        text: modelData.title
-                        height: titleClip.height
-                        color: selected ? "white" : theme.text
-                        font.family: subtitleFont.name
-                        font.pixelSize: selected ? fpx(25) : fpx(19)
-                        font.bold: selected
-                        verticalAlignment: Text.AlignVCenter
-                        opacity: selected ? 1 : (whiteBackground ? 0.6 : 0.28)   // dark text needs more to read on Light
-                        Behavior on font.pixelSize { NumberAnimation { duration: 90 } }
-                        // Only the highlighted row scrolls, and only when it overflows.
-                        property real overflow: titleMetrics.width - titleClip.width
-                        property bool marquee: selected && overflow > 0
-                        elide: marquee ? Text.ElideNone : Text.ElideRight
-                        width: marquee ? titleMetrics.width : titleClip.width
-                        x: 0
-                        onMarqueeChanged: if (!marquee) x = 0
-                        SequentialAnimation on x {
-                            running: titleText.marquee
-                            loops: Animation.Infinite
-                            PauseAnimation { duration: 1100 }
-                            NumberAnimation {
-                                to: -(titleText.overflow + vpx(6))
-                                duration: Math.max(600, (titleText.overflow + vpx(6)) * 11)
-                                easing.type: Easing.InOutSine
-                            }
-                            PauseAnimation { duration: 1300 }
-                            NumberAnimation { to: 0; duration: 550; easing.type: Easing.InOutSine }
+                    Rectangle {
+                    id: railRow
+                        readonly property bool on: index === root.railIndex
+                        readonly property bool hot: on && root.zone === "rail" && chrome.activeFocus
+                        readonly property color ink: hot ? (root.accentIsLight ? "#111111" : "white") : theme.text
+                        anchors.bottom: parent.bottom
+                        width: parent.width; height: vpx(44)
+                        color: hot ? theme.accent : (on ? root.railSel : "transparent")
+                        opacity: modelData.live ? 1 : 0.4
+                        Rectangle {
+                            visible: railRow.on && !railRow.hot
+                            anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
+                            width: vpx(5); color: theme.accent
                         }
+                        RAIcon {
+                            x: vpx(40); anchors.verticalCenter: parent.verticalCenter
+                            size: vpx(20)
+                            source: "../assets/images/fluent/" + modelData.icon + ".svg"
+                        }
+                        Text {
+                            x: vpx(76); anchors.verticalCenter: parent.verticalCenter
+                            text: modelData.name
+                            color: railRow.ink
+                            font.family: bodyFont.name; font.pixelSize: fpx(17)
+                        }
+                        Text {
+                            visible: railRow.on
+                            anchors { right: parent.right; rightMargin: vpx(30); verticalCenter: parent.verticalCenter }
+                            text: root.groupDigits(root.libraryTotal)
+                            color: railRow.ink; opacity: 0.75
+                            font.family: bodyFont.name; font.pixelSize: fpx(15)
+                        }
+                        TapHandler { enabled: modelData.live; onTapped: { playAccept(); root.focusGames(); } }
                     }
                 }
-                MouseArea {
-                    anchors.fill: parent
-                    onClicked: { if (selected) gameDetails(currentGame); else gamelist.currentIndex = index; }
+            }
+        }
+
+        // Where Xbox shows storage: how much of the library you've played.
+        Item {
+            // Above the help bar's Apps prompt, which shares this corner.
+            anchors { left: parent.left; leftMargin: vpx(40); right: parent.right; rightMargin: vpx(30); bottom: parent.bottom; bottomMargin: helpMargin + vpx(22) }
+            height: vpx(58)
+            visible: root.playedCount >= 0 && root.libraryTotal > 0
+            Column {
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: vpx(2)
+                Text { text: "Played"; color: theme.text; font.family: bodyFont.name; font.pixelSize: fpx(16) }
+                Text {
+                    text: root.groupDigits(Math.max(0, root.playedCount)) + " of " + root.groupDigits(root.libraryTotal) + " games"
+                    color: theme.text; opacity: 0.65
+                    font.family: bodyFont.name; font.pixelSize: fpx(13)
+                }
+            }
+            Canvas {
+            id: playedRing
+                anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                width: vpx(58); height: width
+                readonly property real frac: root.libraryTotal > 0 ? Math.min(1, Math.max(0, root.playedCount) / root.libraryTotal) : 0
+                readonly property color track: whiteBackground ? Qt.rgba(0, 0, 0, 0.12) : Qt.rgba(1, 1, 1, 0.14)
+                onFracChanged: requestPaint()
+                onPaint: {
+                    var c = getContext("2d"), r = width / 2 - vpx(3);
+                    c.reset();
+                    c.lineWidth = vpx(4);
+                    c.strokeStyle = track;
+                    c.beginPath(); c.arc(width / 2, height / 2, r, 0, Math.PI * 2); c.stroke();
+                    c.strokeStyle = theme.accent;
+                    c.beginPath(); c.arc(width / 2, height / 2, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac); c.stroke();
+                }
+                Text {
+                    anchors.centerIn: parent
+                    text: Math.round(parent.frac * 100) + "%"
+                    color: theme.text; font.family: bodyFont.name; font.pixelSize: fpx(13)
                 }
             }
         }
     }
-
-    // Wheel moves the selection in list mode too.
-    WheelNav {
-        anchors.fill: gamelist
-        view: gamelist
-        columns: 1
-        active: !gridMode && !filterOpen
-        onStepped: function(quiet) { if (!quiet) playNav(); }
+    // Everything Full library's All games tab holds (hidden rows left out).
+    readonly property int libraryTotal: listAllGames.games.count
+    // How many games have been played at least once: counted once, a moment
+    // after the page opens, so it never holds up the first frame.
+    property int playedCount: -1
+    Timer {
+        interval: 400; running: root.visible && root.playedCount < 0
+        onTriggered: {
+            var n = 0;
+            for (var i = 0; i < api.allGames.count; i++) {
+                var g = api.allGames.get(i);
+                if (g && g.playCount > 0) n++;
+            }
+            root.playedCount = n;
+        }
+    }
+    function groupDigits(n) {
+        var t = String(n), o = "";
+        while (t.length > 3) { o = "," + t.slice(-3) + o; t = t.slice(0, -3); }
+        return t + o;
     }
 
+    // ── Title and tabs ────────────────────────────────────────────────────
+    Text {
+    id: pageTitle
+        x: root.mainX; y: vpx(24)
+        text: "Full library"
+        color: theme.text
+        font.family: bodyFont.name; font.pixelSize: fpx(30)
+    }
+    ListView {
+    id: tabRow
+        x: root.mainX; y: vpx(80)
+        width: parent.width - root.mainX - globalMargin; height: vpx(36)
+        z: 7
+        orientation: ListView.Horizontal
+        spacing: vpx(30)
+        interactive: false
+        clip: true
+        model: root.tabColls
+        currentIndex: root.tabIndex
+        // Keeps the current tab in view when there are more than fit.
+        highlightRangeMode: ListView.ApplyRange
+        preferredHighlightBegin: width * 0.1
+        preferredHighlightEnd: width * 0.9
+        highlightMoveDuration: animMs(200)
+        delegate: Item {
+            readonly property bool on: index === root.tabIndex
+            readonly property bool hot: on && root.zone === "tabs" && chrome.activeFocus
+            width: tabLbl.implicitWidth; height: tabRow.height
+            Text {
+            id: tabLbl
+                anchors.top: parent.top
+                text: root.tabName(modelData)
+                color: theme.text; opacity: parent.on ? 1 : 0.75
+                font.family: bodyFont.name; font.pixelSize: fpx(16)
+            }
+            Rectangle {
+                visible: parent.on
+                anchors { left: parent.left; right: parent.right; bottom: parent.bottom; bottomMargin: vpx(4) }
+                height: vpx(3); color: theme.accent
+            }
+            RAFocus { on: parent.hot; anchors.margins: -vpx(6) }
+            TapHandler { onTapped: root.goTab(index, false) }
+        }
+    }
+
+    // ── Toolbar: Sort, the count, Filter, View, Search ───────────────────
+    Item {
+    id: toolRow
+        x: root.mainX; y: vpx(128)
+        width: parent.width - root.mainX - globalMargin; height: vpx(40)
+        z: root.sortOpen ? 40 : 7          // the drop-down hangs over the tiles
+        function hot(i) { return root.zone === "tools" && root.toolIndex === i && chrome.activeFocus && !root.sortOpen; }
+
+        Rectangle {
+        id: sortBox
+            width: vpx(260); height: parent.height
+            color: root.cardColor; radius: vpx(4)
+            RAFocus { on: toolRow.hot(0) }
+            Text {
+                anchors { left: parent.left; leftMargin: vpx(14); verticalCenter: parent.verticalCenter }
+                text: root.sortIndex >= 0 ? root.sortNames[root.sortIndex] : "Sort"
+                color: theme.text; font.family: bodyFont.name; font.pixelSize: fpx(16)
+            }
+            RAIcon { anchors { right: parent.right; rightMargin: vpx(13); verticalCenter: parent.verticalCenter } source: "../assets/images/fluent/chevron_down.svg" }
+            TapHandler { onTapped: { root.focusChrome("tools"); root.toolIndex = 0; root.openSort(); } }
+        }
+        Text {
+            visible: !root.searching            // the search field takes its place
+            anchors { left: sortBox.right; leftMargin: vpx(16); right: filterBtn.left; rightMargin: vpx(16); verticalCenter: parent.verticalCenter }
+            horizontalAlignment: Text.AlignRight
+            elide: Text.ElideLeft
+            text: root.groupDigits(displayModel.count) + (displayModel.count === 1 ? " game" : " games")
+                  + (root.filtered ? "  ·  Filter applied" : "")
+            color: theme.text; opacity: 0.65
+            font.family: bodyFont.name; font.pixelSize: fpx(15)
+        }
+        Rectangle {
+        id: filterBtn
+            anchors { right: viewBtn.left; rightMargin: vpx(10) }
+            width: filterLbl.implicitWidth + vpx(30); height: parent.height
+            color: root.cardColor; radius: vpx(4)
+            RAFocus { on: toolRow.hot(1) }
+            Row {
+            id: filterLbl
+                anchors.centerIn: parent
+                spacing: vpx(8)
+                RAIcon { source: "../assets/images/fluent/filter.svg"; anchors.verticalCenter: parent.verticalCenter }
+                Text { text: "Filter"; color: theme.text; font.family: bodyFont.name; font.pixelSize: fpx(16) }
+            }
+            Rectangle {
+                visible: root.filtered
+                anchors { right: parent.right; top: parent.top; margins: vpx(6) }
+                width: vpx(8); height: width; radius: width / 2; color: theme.accent
+            }
+            TapHandler { onTapped: { root.focusChrome("tools"); root.toolIndex = 1; root.chromeAccept(); } }
+        }
+        // View: the tile settings (shape, ratio, per row, art, logo, titles)
+        // for this tab, the panel Y used to open.
+        Rectangle {
+        id: viewBtn
+            anchors { right: searchBar.left; rightMargin: searchBar.width > 0 ? vpx(10) : 0 }
+            width: parent.height; height: parent.height
+            color: root.cardColor; radius: vpx(4)
+            RAFocus { on: toolRow.hot(2) }
+            RAIcon { anchors.centerIn: parent; size: vpx(20); source: "../assets/images/fluent/apps.svg" }
+            TapHandler { onTapped: { root.focusChrome("tools"); root.toolIndex = 2; root.chromeAccept(); } }
+        }
+        RASearchBar {
+        id: searchBar
+            anchors { right: searchBtn.left; rightMargin: vpx(10); verticalCenter: parent.verticalCenter }
+            height: parent.height
+            open: root.searching
+            query: root.nameFilter
+            placeholder: "Search your library"
+            maxWidth: Math.min(vpx(520), toolRow.width - sortBox.width - filterBtn.width - viewBtn.width - searchBtn.width - vpx(60))
+        }
+        Rectangle {
+        id: searchBtn
+            anchors.right: parent.right
+            width: parent.height; height: parent.height
+            color: root.searching ? theme.accent : root.cardColor
+            radius: vpx(4)
+            RAFocus { on: toolRow.hot(3) }
+            RAIcon { anchors.centerIn: parent; size: vpx(20); source: "../assets/images/fluent/search.svg" }
+            // A dot while a search narrows the tiles.
+            Rectangle {
+                visible: root.nameFilter !== "" && !root.searching
+                anchors { right: parent.right; top: parent.top; margins: vpx(6) }
+                width: vpx(8); height: width; radius: width / 2; color: theme.accent
+            }
+            TapHandler { onTapped: { root.toolIndex = 3; root.openSearch(); } }
+        }
+        RASortMenu {
+            visible: root.sortOpen
+            x: sortBox.x; y: 0
+            width: sortBox.width
+            names: root.sortNames
+            index: root.sortPick
+            hasFocus: chrome.activeFocus
+            onPicked: root.pickSort(i)
+        }
+    }
+
+    // The keyboard for Search, low on the screen; the tiles narrow as you type.
+    Loader {
+    id: kbLoader
+        active: root.searching
+        focus: root.searching
+        z: 45
+        anchors { horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: root.railW / 2; bottom: parent.bottom; bottomMargin: vpx(14) }
+        onLoaded: item.forceActiveFocus()
+        sourceComponent: Component {
+            VirtualKeyboard {
+                text: root.nameFilter
+                showTextField: false
+                onTextEdited: { root.nameFilter = newText; gamesView.currentIndex = 0; }
+                onAccepted: root.closeSearch(true)
+                onCancelled: root.closeSearch(false)
+            }
+        }
+    }
+
+    // Keys for the rail, the tabs and the toolbar. Holds focus whenever the
+    // cursor is on one of them (zone != "grid"); X, Y, LB and RB fall through
+    // to the page's handler below.
+    Item {
+    id: chrome
+        Keys.onPressed: {
+            if (root.sortOpen) {
+                if (event.key === Qt.Key_Up)        { event.accepted = true; if (root.sortPick > 0) { root.sortPick--; playNav(); } }
+                else if (event.key === Qt.Key_Down) { event.accepted = true; if (root.sortPick < root.sortOpts.length - 1) { root.sortPick++; playNav(); } }
+                else if (api.keys.isAccept(event))  { event.accepted = true; if (!event.isAutoRepeat) root.pickSort(root.sortPick); }
+                else if (api.keys.isCancel(event))  { event.accepted = true; if (!event.isAutoRepeat) root.closeSort(); }
+                else if (event.key === Qt.Key_Left || event.key === Qt.Key_Right) event.accepted = true;
+                return;
+            }
+            if (api.keys.isAccept(event)) { event.accepted = true; if (!event.isAutoRepeat) root.chromeAccept(); return; }
+            if (api.keys.isCancel(event)) { event.accepted = true; if (!event.isAutoRepeat) previousScreen(); return; }
+            var z = root.zone;
+            if (event.key === Qt.Key_Up) {
+                event.accepted = true;
+                if (z === "tools") { playNav(); root.zone = "tabs"; }
+            } else if (event.key === Qt.Key_Down) {
+                event.accepted = true;
+                if (z === "tabs") { playNav(); root.zone = "tools"; }
+                else if (z === "tools") { playNav(); root.focusGames(); }
+            } else if (event.key === Qt.Key_Left) {
+                event.accepted = true;
+                if (z === "tabs") { if (root.tabIndex > 0) root.goTab(root.tabIndex - 1, false); else { playNav(); root.zone = "rail"; } }
+                else if (z === "tools") { playNav(); if (root.toolIndex > 0) root.toolIndex--; else root.zone = "rail"; }
+            } else if (event.key === Qt.Key_Right) {
+                event.accepted = true;
+                if (z === "rail") { playNav(); root.focusGames(); }
+                else if (z === "tabs") root.goTab(root.tabIndex + 1, false);
+                else if (z === "tools" && root.toolIndex < 3) { playNav(); root.toolIndex++; }
+            }
+        }
+    }
     // ── Letter jump overlay ───────────────────────────────────────────────
     // The platform grid's: the target letter, large, over a theme-colored
-    // wash that holds half a second then fades. Grid mode only — the list has
-    // its preview panel and never showed one.
+    // wash that holds half a second then fades.
     Rectangle {
     id: navigationOverlay
         anchors.fill: parent
@@ -1538,7 +1082,6 @@ id: root
         }
     }
     function showJumpLetter(title) {
-        if (!gridMode) return;
         var ch = letterGroup(title);
         navigationLetterOpacityAnimator.running = false;
         navigationLetter.text = (ch === "#" ? "#" : ch.toUpperCase());
@@ -1547,7 +1090,6 @@ id: root
     }
 
     // ── Grid view ─────────────────────────────────────────────────────────
-    // Full page: no preview panel. Same model and index as the list above.
     // A ListView of rows (Global/RowGrid), not a GridView: Qt 5.15's GridView
     // never recycles tiles, so a held D-pad built and destroyed a row of them
     // per step. Rows recycle; their tiles only rebind. currentIndex and
@@ -1555,15 +1097,14 @@ id: root
     RowGrid {
     id: gamegrid
 
-        visible: gridMode
-        focus: gridMode
+        focus: true
         anchors {
-            top: header.bottom; topMargin: globalMargin
-            left: parent.left; leftMargin: globalMargin
+            top: toolRow.bottom; topMargin: vpx(18)
+            left: parent.left; leftMargin: root.mainX
             right: parent.right; rightMargin: globalMargin
             bottom: parent.bottom; bottomMargin: globalMargin + helpMargin
         }
-        model: (gridMode && !gridFlushing) ? displayModel : 0
+        model: !gridFlushing ? displayModel : 0
         resolve: getCurrentGame
         currentIndex: currentGameIndex
         columns: gridColumns
@@ -1596,18 +1137,13 @@ id: root
             }
         }
 
-        // Everything the list does on an index change. currentGame is NOT
-        // derived from the index — the list assigns it here — so the grid must
-        // too, or the highlight video, the system logo and the audio all stay
-        // frozen on whatever game the list last set.
+        // currentGame is NOT derived from the index — it's assigned here, or
+        // the highlight video and the audio stay on the previous game.
         onCurrentIndexChanged: {
             if (currentIndex !== -1) {
                 currentGameIndex = currentIndex;
                 currentGame = getCurrentGame(currentIndex);
                 storedAllGamesIndex = currentIndex;
-                root.videoArmed = false;
-                videoDebounce.restart();
-                artDebounce.restart();
             }
         }
 
@@ -1635,6 +1171,7 @@ id: root
                 columns: gridColumns
                 artStyle: tileStyle
                 titleMode: tileTitles
+                systemLogo: root.tileSystemLogo(gameData)
                 // The tile's own Keys handler consumes A (when it has focus)
                 // and emits this; the page's Keys.onPressed covers the rest.
                 onActivate: {
@@ -1660,6 +1197,7 @@ id: root
                 titleMode: tileTitles
                 artMode: tileArt
                 showLogo: tileLogo === "Yes"
+                systemLogo: root.tileSystemLogo(gameData)
                 playVideo: gameData ? (gameData.assets.videoList.length
                            && lvVideo !== "No") : false
                 hideLogoOnVideo: gridHideLogo
@@ -1678,14 +1216,14 @@ id: root
 
         // Up/Down move a row; Left/Right a tile. Left at the row start and
         // right at its end wrap, matching the list's behaviour.
-        // Up: a row up, or into the header from the top row. Down from the
+        // Up: a row up, or up to the toolbar from the top row. Down from the
         // last row wraps to the same column on the first row. Left/Right wrap
         // end-to-end. All mirror the platform grid's feel.
         Keys.onUpPressed: {
             if (gridRepeatBlocked(event)) { event.accepted = true; return; }
             playNav(); noteGridNav();
             if (currentIndex - gridColumns >= 0) currentIndex -= gridColumns;
-            else homebutton.focus = true;
+            else root.focusChrome("tools");          // the top row: up to the toolbar
         }
         Keys.onDownPressed: {
             if (count === 0) return;
@@ -1698,11 +1236,15 @@ id: root
             if (currentIndex >= lastRowStart) currentIndex = currentIndex % gridColumns;
             else currentIndex = Math.min(count - 1, currentIndex + gridColumns);
         }
+        // Left from a row's first tile goes out to the rail, as on Xbox.
         Keys.onLeftPressed: {
-            if (count === 0) return;
             if (gridRepeatBlocked(event)) { event.accepted = true; return; }
+            if (count === 0 || currentIndex % gridColumns === 0) {
+                if (!event.isAutoRepeat) { playNav(); root.focusChrome("rail"); }
+                return;
+            }
             playNav(); noteGridNav();
-            currentIndex = (currentIndex > 0) ? currentIndex - 1 : count - 1;
+            currentIndex = currentIndex - 1;
         }
         Keys.onRightPressed: {
             if (count === 0) return;
@@ -1717,7 +1259,7 @@ id: root
         anchors.fill: gamegrid
         view: gamegrid
         columns: gridColumns
-        active: gridMode && !filterOpen
+        active: !filterOpen && !listPanelOpen && !searching && !sortOpen
         onStepped: function(quiet) { if (!quiet) playNav(); noteGridNav(); }
     }
 
@@ -1738,18 +1280,12 @@ id: root
     // Rows for the panel. `order` is the option string exactly as the Settings
     // page declares the row (it draws from "<key>Index"); null = no Settings row.
     readonly property var tileShapes: ["Wide","Tall","Square","Box Art","3D Box"]
-    readonly property var listRows: [
-        { key: "All Games View",              label: "View",               opts: ["List","Grid"], order: "List,Grid", dflt: allView },
-        { key: "AllGames Blur Background",    label: "Blurred background", opts: ["Yes","No"], order: "No,Yes", dflt: settings.AllGamesBlurBackground, group: "List view" },
-        { key: "AllGames Show scanlines",     label: "Scanlines",          opts: ["Yes","No"], order: "No,Yes", dflt: settings.AllGamesScanlines }
-    ]
     // Settings stores the ratio list in a jumbled order (0.66–0.99 first,
     // then 0.25–0.65); the panel steps through it in numeric order and the
     // index lookup below maps back into Settings' order.
     readonly property string ratioOrder: "0.66,0.67,0.68,0.69,0.70,0.71,0.72,0.73,0.74,0.75,0.76,0.77,0.78,0.79,0.80,0.81,0.82,0.83,0.84,0.85,0.86,0.87,0.88,0.89,0.90,0.91,0.92,0.93,0.94,0.95,0.96,0.97,0.98,0.99,0.25,0.26,0.27,0.28,0.29,0.30,0.31,0.32,0.33,0.34,0.35,0.36,0.37,0.38,0.39,0.40,0.41,0.42,0.43,0.44,0.45,0.46,0.47,0.48,0.49,0.50,0.51,0.52,0.53,0.54,0.55,0.56,0.57,0.58,0.59,0.60,0.61,0.62,0.63,0.64,0.65"
     readonly property var ratioOpts: { var a = []; for (var i = 25; i <= 99; i++) a.push("0." + i); return a; }
     readonly property var gridRows: [
-        { key: "All Games View",          label: "View",          opts: ["List","Grid"], order: "List,Grid", dflt: allView },
         { key: "AllGames Tile Style",     label: "Tile shape",    opts: tileShapes, order: "Wide,Tall,Square,Box Art,3D Box", dflt: allStyle },
         { key: "AllGames Tile Ratio",     label: "Tile ratio",    opts: ratioOpts, order: ratioOrder, dflt: allRatio },
         { key: "AllGames Items per row",  label: "Tiles per row", opts: ["3","4","5","6","7","8"], order: "3,4,5,6,7,8", dflt: allColumns },
@@ -1762,7 +1298,6 @@ id: root
     // `base` what Systems uses). Changing any row gives it its own settings.
     // Every per-system row, whichever view: what makeSysOwn() copies.
     readonly property var sysAllRows: [
-        { key: sysKey + " - View",               sys: "View",              label: "View",          opts: ["List","Grid"], order: null, base: sysView },
         { key: sysKey + " - Tile shape",         sys: "Tile shape",        label: "Tile shape",    opts: tileShapes, order: null, base: sysStyle },
         { key: sysKey + " - Tile ratio",         sys: "Tile ratio",        label: "Tile ratio",    opts: ratioOpts, order: null, base: sysRatio },
         { key: sysKey + " - Tiles per row",      sys: "Tiles per row",     label: "Tiles per row", opts: ["3","4","5","6","7","8"], order: null, base: sysColumns },
@@ -1772,15 +1307,10 @@ id: root
     ]
     function sysRow(name) { for (var i = 0; i < sysAllRows.length; i++) if (sysAllRows[i].sys === name) return sysAllRows[i]; return null; }
     readonly property var sysOwnRow: ({ key: "__own", label: "Settings", opts: ["Follow Systems","Its own"], order: null, dflt: "Follow Systems" })
-    // The panel mirrors All Games': the grid rows in grid view, the list
-    // rows (with the shared Blurred background and Scanlines) in list view.
+    // A system's panel: follow Systems or its own, then the tile rows.
     readonly property var sysGridPanelRows: [sysOwnRow].concat(
-        ["View","Tile shape","Tile ratio","Tiles per row","Tile art","Show logo on tile","Game tile titles"].map(sysRow))
-    readonly property var sysListPanelRows: [sysOwnRow].concat(
-        ["View"].map(sysRow),
-        [ { key: "AllGames Blur Background", label: "Blurred background", opts: ["Yes","No"], order: "No,Yes", dflt: settings.AllGamesBlurBackground, group: "List view" },
-          { key: "AllGames Show scanlines",  label: "Scanlines",          opts: ["Yes","No"], order: "No,Yes", dflt: settings.AllGamesScanlines } ])
-    readonly property var panelRows: scoped ? (lvView === "Grid" ? sysGridPanelRows : sysListPanelRows) : (gridMode ? gridRows : listRows)
+        ["Tile shape","Tile ratio","Tiles per row","Tile art","Show logo on tile","Game tile titles"].map(sysRow))
+    readonly property var panelRows: scoped ? sysGridPanelRows : gridRows
     function listValue(row) {
         var e = listEpoch; var r = panelRows[row];
         if (r.key === "__own") return sysOwn() ? "Its own" : "Follow Systems";
@@ -1831,7 +1361,6 @@ id: root
         if (listRowDisabled(row)) return;
         var r = panelRows[row], opts = r.opts, i = opts.indexOf(listValue(row)); if (i < 0) i = 0;
         var ni = (i + dir + opts.length) % opts.length, v = opts[ni];
-        var oldView = lvView;
         if (r.key === "__own") {
             if (v === "Its own") makeSysOwn(); else settingsStore.set(sysKey + " - Use theme settings", "Yes");
         } else if (r.sys) {
@@ -1844,14 +1373,6 @@ id: root
             if (r.key === "AllGames Tile Art" && v === "Boxfront") panelWrite("AllGames Tile Logo", "No", "Yes,No");
         }
         listEpoch++; settingsEpoch++; playNav();
-        // Flipping the view can swap the row set; the incoming view's focus
-        // binding grabs focus as it appears, so take it back and stay on
-        // the row just changed.
-        if (lvView !== oldView) {
-            var vr = 0;
-            for (var pi = 0; pi < panelRows.length; pi++) if (panelRows[pi].key === r.key) { vr = pi; break; }
-            listRow = vr; listPanel.forceActiveFocus();
-        }
     }
     function listStep(dir) {
         var n = panelRows.length, i = listRow, tries = 0;
@@ -2324,7 +1845,7 @@ id: root
                             opacity: favsOnly ? 1 : 0.85
                             font.family: subtitleFont.name; font.pixelSize: fpx(20); font.bold: favsOnly
                         }
-                        MouseArea { anchors.fill: parent; onClicked: { filterRow = sortFields.length + 3; favsOnly = !favsOnly; gamelist.currentIndex = 0; } }
+                        MouseArea { anchors.fill: parent; onClicked: { filterRow = sortFields.length + 3; favsOnly = !favsOnly; gamesView.currentIndex = 0; } }
                     }
                 }
 
@@ -2449,103 +1970,62 @@ id: root
     }
 
     // ── Input ─────────────────────────────────────────────────────────────
-    // Down/Left/Right live on the gamelist ListView itself (see above); handling
-    // them at root is unreliable because the focused ListView consumes Down first.
-
+    // Directions live on the grid (RowGrid's Keys) and on `chrome` for the
+    // rail, tabs and toolbar; the buttons are handled here for both.
+    readonly property bool panelUp: filterOpen || listPanelOpen || searching || sortOpen
     Keys.onPressed: {
-        // A — launch the game directly
+        // A — the tile's own handler opens it; this covers a tile that didn't.
         if (api.keys.isAccept(event) && !event.isAutoRepeat) {
             event.accepted = true;
-            if (filterOpen || !currentGame) return;
-            // Grid: openGame() honours "Added App Launch" — imports and apps
-            // set to Instant launch straight away, everything else opens
-            // Game Details. List mode keeps launching directly, as before.
-            // Grid mode: the focused tile consumes A itself (see the delegates),
-            // so this only runs when a tile didn't — treat it the same way.
-            if (gridMode) { activateCurrent(); return; }
-            // List: games still launch directly (Y is More Details); imports
-            // and added apps follow the same rule as every other screen.
-            if (gamesFocused) activateGame(currentGame, false);
+            if (panelUp || !currentGame || !gamesFocused) return;
+            activateCurrent();
         }
         // B — back
         if (api.keys.isCancel(event) && !event.isAutoRepeat) {
             event.accepted = true;
-            if (!filterOpen && gamesFocused) { previousScreen(); }
+            if (!panelUp) previousScreen();
         }
-        // X — open Sorting & Filters
+        // X — Filter
         if (api.keys.isDetails(event) && !event.isAutoRepeat) {
             event.accepted = true;
-            if (!filterOpen && gamesFocused) openFilters();
+            if (panelUp) return;
+            if (zone === "tools") returnZone = "tools";
+            openFilters();
         }
-        // Y — game details page, opened with the full details pane expanded.
-        // Inert for imported apps: they carry no metadata, so the page would be
-        // empty. The helpbar drops the prompt to match.
-        // Start — More Details (list mode, games only). Raw code checked first
-        // so the event is accepted before Pegasus's own menu reacts to Start.
-        if (event.key === 1048587 && !event.isAutoRepeat && !gridMode && !filterOpen && gamesFocused && !listPanelOpen) {
-            event.accepted = true;
-            if (currentGame && !currentIsImportedApp) gameDetailsFull(currentGame);
-            return;
-        }
+        // Y — Search
         if (api.keys.isFilters(event) && !event.isAutoRepeat) {
             event.accepted = true;
-            if (filterOpen || listPanelOpen) return;
-            if (!gamesFocused) return;
-            playAccept(); listRow = 0; listPanelOpen = true; listPanel.forceActiveFocus();
+            if (!panelUp) openSearch();
         }
-        // LT — previous letter group
+        // LT / RT — previous / next letter group
         if (api.keys.isPageUp(event) && !event.isAutoRepeat) {
             event.accepted = true;
-            if (!filterOpen && gamesFocused) { playToggle(); jumpToPrevLetter(); }
+            if (!panelUp && gamesFocused) { playToggle(); jumpToPrevLetter(); }
         }
-        // RT — next letter group
         if (api.keys.isPageDown(event) && !event.isAutoRepeat) {
             event.accepted = true;
-            if (!filterOpen && gamesFocused) { playToggle(); jumpToNextLetter(); }
+            if (!panelUp && gamesFocused) { playToggle(); jumpToNextLetter(); }
         }
-        // LB / RB — on a scoped view with "LB/RB Function: Cycle Platforms",
-        // the previous / next system (as on the Platform page); otherwise
-        // straight up to the nav bar from anywhere in the list.
+        // LB / RB — previous / next tab, from anywhere on the page
         if ((api.keys.isPrevPage(event) || api.keys.isNextPage(event)) && !event.isAutoRepeat) {
             event.accepted = true;
-            if (filterOpen || !gamesFocused) return;
-            if (scoped && settings.PlatformShoulderButtons !== "Nav Bar") cycleScope(api.keys.isNextPage(event) ? 1 : -1);
-            else { playNav(); homebutton.focus = true; }
+            if (!panelUp) goTab(tabIndex + (api.keys.isNextPage(event) ? 1 : -1), true);
         }
     }
 
-    // ── Helpbar: A Launch, X Filters, Y More Details, B Back ──────────────
-    ListModel {
-        id: allGamesHelpModel
-        ListElement { name: "Back";         button: "cancel"  }
-        ListElement { name: "Settings";     button: "filters" }
-        ListElement { name: "Filters";      button: "details" }
-        ListElement { name: "Launch";       button: "accept"  }
-    }
-    // Grid mode: no preview panel, so no More Details; Y opens Settings.
-    // A reads "Launch" on an imported app (it launches straight away) and
-    // "Select" on a game (it opens details), mirroring the list's two bars.
+    // ── Help bar: A Select (Launch on an app), X Filter, Y Search, B Back ──
     ListModel {
         id: allGamesGridHelpModel
         ListElement { name: "Back";     button: "cancel"  }
-        ListElement { name: "Settings"; button: "filters" }
-        ListElement { name: "Filters";  button: "details" }
+        ListElement { name: "Search";   button: "filters" }
+        ListElement { name: "Filter";   button: "details" }
         ListElement { name: "Select";   button: "accept"  }
     }
     ListModel {
         id: allGamesGridAppHelpModel
         ListElement { name: "Back";     button: "cancel"  }
-        ListElement { name: "Settings"; button: "filters" }
-        ListElement { name: "Filters";  button: "details" }
-        ListElement { name: "Launch";   button: "accept"  }
-    }
-    // Same bar without More Details, for imported apps. Two static models
-    // swapped on demand rather than one model rebuilt as the cursor moves.
-    ListModel {
-        id: allGamesAppHelpModel
-        ListElement { name: "Back";     button: "cancel"  }
-        ListElement { name: "Settings"; button: "filters" }
-        ListElement { name: "Filters";  button: "details" }
+        ListElement { name: "Search";   button: "filters" }
+        ListElement { name: "Filter";   button: "details" }
         ListElement { name: "Launch";   button: "accept"  }
     }
 
@@ -2566,15 +2046,9 @@ id: root
         if (!g || !g.files || g.files.count < 1) return false;
         return (g.files.get(0).path || "").indexOf("android:") === 0;
     }
-    // The mode can change while this screen is open (the user comes back from
-    // Settings), so the bar follows it.
-    onGridModeChanged: refreshHelpbar()
-
     function refreshHelpbar() {
         if (!focus) return;
-        currentHelpbarModel = gridMode ? (currentIsImportedApp ? allGamesGridAppHelpModel : allGamesGridHelpModel)
-                            : currentIsImportedApp ? allGamesAppHelpModel
-                                                   : allGamesHelpModel;
+        currentHelpbarModel = (currentIsImportedApp && zone === "grid") ? allGamesGridAppHelpModel : allGamesGridHelpModel;
     }
     // Only fires when crossing between an app and a normal entry, not on every
     // cursor move.
@@ -2582,15 +2056,12 @@ id: root
 
     onFocusChanged: {
         if (focus) {
-            // Put focus on whichever view is showing. The two views' focus
-            // bindings decide this at load, but an imperative hand-back from
-            // a header button can leave the other one holding it.
+            // Back on the tiles (returning from Game details, or opening).
+            returnZone = "grid";
             focusGames();
             // Covers focus arriving before the model has populated; once it
             // does, currentIsImportedApp changes and refreshes this again.
             refreshHelpbar();
-            // Returning from game details: re-center the list on the current game
-            restoreViewTimer.restart();
         }
     }
 
@@ -2600,27 +2071,5 @@ id: root
         anchors.fill: parent
         z: 50
         dark: whiteBackground
-    }
-
-    // Start prompt beside "Apps" in the help bar: More Details, list mode,
-    // games only (imported apps have no details page).
-    Row {
-        visible: !gridMode && currentGame && !currentIsImportedApp && !hideAppsPrompt && !filterOpen && !listPanelOpen
-        // Same geometry as the help bar's own Apps row (ButtonHelpBar): 30px
-        // icon, spacing 10, fpx(16) text, anchored to the bar's top with the
-        // same nudge — so the two sit on one line.
-        anchors { left: parent.left; leftMargin: vpx(150); bottom: parent.bottom; bottomMargin: helpMargin - height }
-        spacing: 10; z: 60
-        // Clickable like every other prompt.
-        TapHandler { gesturePolicy: TapHandler.WithinBounds; onTapped: if (currentGame && !currentIsImportedApp) gameDetailsFull(currentGame) }
-        HoverHandler { cursorShape: Qt.PointingHandCursor }
-        // The white badge has no padding, so at the glyphs' 30px box it reads
-        // larger than their visible circle. 24px, centred in a 30px slot,
-        // matches what you see.
-        Item { width: vpx(30); height: vpx(30)
-            Image { anchors.centerIn: parent; width: vpx(24); height: vpx(24); fillMode: Image.PreserveAspectFit
-                    source: "../assets/images/kb_badge_start_white.svg"; sourceSize { width: Math.round(vpx(24) * 2); height: Math.round(vpx(24) * 2) } smooth: true } }
-        Text  { height: parent.height; verticalAlignment: Text.AlignVCenter; text: "More Details"; color: theme.text
-                font.family: subtitleFont.name; font.pixelSize: fpx(16) }
     }
 }

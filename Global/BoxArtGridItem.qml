@@ -109,6 +109,9 @@ id: root
     property var gameData
     property int columns: 6
     property string artStyle: "Box Art"
+    // A system logo for the box's bottom-left corner (Full library, All games
+    // tab). Empty everywhere else, and then nothing is built for it.
+    property string systemLogo: ""
     // Fast scrolling: the host sets this while the cursor is racing, and every
     // animation on the tile is skipped — a pop, fade or slide the user has
     // already scrolled past is pure cost. Nothing changes at rest.
@@ -451,6 +454,18 @@ id: root
         }
     }
     readonly property bool titleShown: titleMode === "Never" ? false : (selected || titleMode === "Always")
+
+    // The system logo on the box, bottom left; the title bar takes that
+    // corner when it shows, so the logo steps aside for it.
+    Loader {
+        active: root.systemLogo !== ""
+        anchors.fill: artBounds
+        z: 25
+        opacity: root.titleShown ? 0 : 1
+        visible: opacity > 0
+        Behavior on opacity { enabled: !reduceMotion; NumberAnimation { duration: animMs(120) } }
+        sourceComponent: Component { SystemBadge { source: root.systemLogo } }
+    }
 
     // The favorite frame: lit border, glow ring, sparkles.
     Loader {

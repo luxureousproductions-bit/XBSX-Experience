@@ -363,16 +363,11 @@ id: root
         }
     }
 
-    // ── Library: All Games and Systems, set separately (a system can have its own: Y on it) ──
+    // ── Library: All games and Systems, set separately (a system can have its own: View on its tab) ──
     ListModel {
     id: librarySettingsModel
 
         ListElement { settingName: "All Games"; setting: ""; header: true }
-        ListElement {
-            settingName: "All Games View"
-            label: "View"
-            setting: "List,Grid"
-        }
         ListElement {
             settingName: "AllGames Tile Style"
             label: "Tile shape"
@@ -405,11 +400,6 @@ id: root
         }
         ListElement { settingName: "Systems"; setting: ""; header: true }
         ListElement {
-            settingName: "Systems View"
-            label: "View"
-            setting: "List,Grid"
-        }
-        ListElement {
             settingName: "Grid Thumbnail"
             label: "Tile shape"
             setting: "Wide,Tall,Square,Box Art,3D Box"
@@ -439,33 +429,11 @@ id: root
             label: "Tile titles"
             setting: "On focus,Always,Never"
         }
-        ListElement { settingName: "List view"; setting: ""; header: true }
-        ListElement {
-            settingName: "AllGames Blur Background"
-            label: "Blurred background"
-            setting: "No,Yes"
-        }
-        ListElement {
-            settingName: "AllGames Show scanlines"
-            label: "Scanlines"
-            setting: "No,Yes"
-        }
         ListElement { settingName: "While a preview plays"; setting: ""; header: true }
         ListElement {
             settingName: "AllGames Grid hide logo on video"
             label: "Grid: hide logo"
             setting: "Yes,No"
-        }
-        ListElement {
-            settingName: "AllGames List hide on video"
-            label: "List: hide"
-            setting: "None,Box art,Logo,Both"
-        }
-        ListElement { settingName: "Navigation"; setting: ""; header: true }
-        ListElement {
-            settingName: "LB/RB Function"
-            label: "LB/RB on a system"
-            setting: "Cycle Platforms,Nav Bar"
         }
     }
 
@@ -945,7 +913,6 @@ id: root
         out.push({ kind: "header", row: r, col: 1, text: "Systems · default for every system" });
         r++;
         var rows = [
-            ["View",          "All Games View",         "Systems View",        null],
             ["Tile shape",    "AllGames Tile Style",    "Grid Thumbnail",      null],
             ["Tile ratio",    "AllGames Tile Ratio",    "Grid Ratio",          null],
             ["Tiles per row", "AllGames Items per row", "Number of columns",   null],
@@ -959,14 +926,7 @@ id: root
             v(r, 1, x[2], x[0], x[3] ? { show: x[3] } : {});
         }
         out.push({ kind: "header", row: r, col: 0, span: 2, text: "While a preview plays" }); r++;
-        v(r, 0, "AllGames Grid hide logo on video", "Grid: hide logo", { show: onOff });
-        v(r, 1, "AllGames List hide on video",      "List: hide");
-        r++;
-        out.push({ kind: "header", row: r, col: 0, span: 2, text: "List view & navigation" }); r++;
-        v(r, 0, "AllGames Blur Background", "Blurred background", { show: onOff });
-        v(r, 1, "AllGames Show scanlines",  "Scanlines",          { show: onOff });
-        r++;
-        v(r, 0, "LB/RB Function", "LB / RB on a system", { span: 2 });
+        v(r, 0, "AllGames Grid hide logo on video", "Hide the logo", { show: onOff, span: 2 });
         r++;
         out.push({ kind: "header", row: r, col: 0, span: 2, text: "Systems with their own settings" }); r++;
         var any = false;
@@ -974,15 +934,12 @@ id: root
             var coll = api.collections.get(c), sn = coll.shortName || "";
             if (!sn || settingsStore.get(sn + " - Use theme settings", "Yes") !== "No") continue;
             any = true;
-            var view = settingsStore.get(sn + " - View", "");
-            var sub = view === "Grid"
-                ? "Grid · " + settingsStore.get(sn + " - Tile shape", "") + " · " + settingsStore.get(sn + " - Tiles per row", "") + " per row"
-                : "List";
+            var sub = settingsStore.get(sn + " - Tile shape", "") + " · " + settingsStore.get(sn + " - Tiles per row", "") + " per row";
             out.push({ kind: "item", row: r, col: 0, span: 2, text: coll.name, sub: sub, sys: sn, action: "Back to Systems" });
             r++;
         }
         if (!any)
-            out.push({ kind: "label", row: r, col: 0, span: 2, text: "None yet", sub: "Press Y while viewing a system to give it its own settings" });
+            out.push({ kind: "label", row: r, col: 0, span: 2, text: "None yet", sub: "Use the View button on a system's tab in Full library to give it its own" });
         return out;
     }
 
@@ -1128,36 +1085,17 @@ id: root
             || name === "Systems Grid hide logo on video" || name === "Details rows hide logo on video") {
             return "The tile's art always fades away when its preview plays; this hides the game's logo too";
         }
-        if (name === "AllGames List hide on video" || name === "Systems List hide on video") {
-            return "In the list view the screenshot always gives way to the preview; this also hides the box art, the logo, both, or neither while it plays";
-        }
         if (name === "Systems Video preview") {
             return "Plays a short preview for the highlighted game when viewing a system (any system without its own settings)";
         }
         if (name === "Details rows video preview") {
             return "Plays a short preview on the highlighted tile in Game details' \u201cMore like this\u201d rows";
         }
-        if (name === "All Games View") {
-            return "How All Games is shown (systems have their own View under Systems)\n"
-                 + "\n"
-                 + "LIST is a scrolling list with a preview panel and details\n"
-                 + "\n"
-                 + "GRID fills the page with tiles \u2014 no preview panel";
-        }
-        if (name === "Systems View") {
-            return "How every system is shown, unless it has its own settings (Y while viewing it)";
-        }
         if (name === "AllGames Tile titles" || name === "Systems Tile titles") {
             return "When the game's name shows on its tile: on the highlighted tile, always, or never";
         }
         if (name === "AllGames Video preview") {
-            return "Plays a short preview video for the highlighted game in the Library (List & Grid)";
-        }
-        if (name === "AllGames Blur Background") {
-            return "In the list view (All Games and systems), softens the background artwork so the list stays easy to read";
-        }
-        if (name === "AllGames Show scanlines") {
-            return "In the list view (All Games and systems), draws faint scanlines over the preview for a retro look";
+            return "Plays a short preview video on the highlighted tile in Full library";
         }
         if (name === "AllGames Tile Style") {
             return "The shape of each tile when viewing All Games";
@@ -1189,13 +1127,6 @@ id: root
         if (name === "Number of columns") {
             return "How many tiles fit across when viewing one system\n"
                  + "Fewer means bigger tiles";
-        }
-        if (name === "LB/RB Function") {
-            return "What the shoulder buttons do while viewing one system\n"
-                 + "\n"
-                 + "CYCLE PLATFORMS moves to the previous or next system\n"
-                 + "\n"
-                 + "NAV BAR steps through the icons along the top \u2014 Home, Discover, Achievements, Settings \u2014 from wherever you are. Press Down to return to the games";
         }
         if (name === "Box Art") {
             return "How box art is drawn on the Game Details page: flat, as a 3D box, or as a mix image";
@@ -1401,14 +1332,10 @@ id: root
     // Greying: true when a row's setting does nothing right now (another
     // setting turns it off). Shared by the list rows and the grid pages.
     function settingDisabled(settingName) {
-        // All Games' tile rows do nothing while All Games is a list.
-        var agGrid = (settingsStore.get("All Games View", "List")) === "Grid";
+        // All games' tile rows: Box Art greys art + logo; Square greys ratio.
         if (settingName === "AllGames Tile Style" || settingName === "AllGames Tile Ratio"
             || settingName === "AllGames Tile Art" || settingName === "AllGames Tile Logo"
             || settingName === "AllGames Items per row" || settingName === "AllGames Tile titles") {
-            if (!agGrid) return true;
-            // Shape-dependent rows (this used to sit after a return above
-            // and never ran): Box Art greys art + logo; Square greys ratio.
             var agShape = settingsStore.get("AllGames Tile Style", "Wide");
             if (settingName === "AllGames Tile Art" || settingName === "AllGames Tile Logo") return agShape === "Box Art" || agShape === "3D Box";
             if (settingName === "AllGames Tile Ratio") return agShape === "Square";
@@ -1472,11 +1399,6 @@ id: root
             return mem("Systems Video preview") === "No";
         if (settingName === "Details rows video audio" || settingName === "Details rows hide logo on video")
             return mem("Details rows video preview") === "No";
-        // Systems' tile rows do nothing while Systems is a list.
-        if (["Grid Thumbnail", "Grid Ratio", "Grid art", "Grid Game Logo", "Number of columns",
-             "Systems Tile titles"].indexOf(settingName) !== -1
-            && mem("Systems View") === "List")
-            return true;
 
         // A collection set to None has no thumbnail, size or ratio to configure.
         var cm = settingName.match(/^(Collection \d) - (Thumbnail|Size|Ratio)$/);
@@ -1534,15 +1456,11 @@ id: root
             || name === "Frame counter"
             || name === "Allow video thumbnails"
             || name === "Hide logo when thumbnail video plays"
-            || name === "All Games View"
             || name === "AllGames Video preview"
             || name === "AllGames Grid hide logo on video" || name === "Systems Grid hide logo on video"
             || name === "Details rows hide logo on video"
-            || name === "AllGames List hide on video" || name === "Systems List hide on video"
             || name === "Systems Video preview" || name === "Details rows video preview"
-            || name === "Systems View" || name === "AllGames Tile titles" || name === "Systems Tile titles"
-            || name === "AllGames Blur Background"
-            || name === "AllGames Show scanlines"
+            || name === "AllGames Tile titles" || name === "Systems Tile titles"
             || name === "AllGames Tile Style"
             || name === "AllGames Tile Ratio"
             || name === "AllGames Tile Art"
@@ -1553,7 +1471,6 @@ id: root
             || name === "Grid art"
             || name === "Grid Game Logo"
             || name === "Number of columns"
-            || name === "LB/RB Function"
             || name === "Box Art"
             || name === "More by Genre Display"
             || name === "Game Background"
@@ -2095,7 +2012,7 @@ id: root
                                    "Menu sounds", "Xbox Logo",
                                    "Allow video thumbnails", "Video preview", "AllGames Video preview",
                                    "Systems Video preview", "Details rows video preview",
-                                   "Grid Thumbnail", "All Games View", "Systems View", "AllGames Tile Style"];
+                                   "Grid Thumbnail", "AllGames Tile Style"];
                     if (parents.indexOf(settingName) !== -1 || /^Collection \d$/.test(settingName)
                         || /^Collection \d - Thumbnail$/.test(settingName))
                         settingsList.settingsVersion++;

@@ -989,7 +989,7 @@ id: root
 
         // ── Nav button labels — shown only for the highlighted button ─────
         Text {
-            text: "Full Library"
+            text: "Full library"
             anchors { top: homebutton.bottom; topMargin: vpx(8); horizontalCenter: homebutton.horizontalCenter }
             color: showcaseWhiteBackground ? "black" : "white"; style: showcaseWhiteBackground ? Text.Normal : Text.Outline; styleColor: Qt.rgba(0,0,0,0.7)
             font.family: subtitleFont.name; font.pixelSize: fpx(11); font.bold: true
