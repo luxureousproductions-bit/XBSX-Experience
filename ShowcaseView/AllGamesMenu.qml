@@ -1271,7 +1271,7 @@ id: root
     }
 
     // ── 1. The last row dissolves under the help bar ──────────────────────
-    // A fade in the page colour over the bottom of the grid, beneath the
+    // A fade in the page color over the bottom of the grid, beneath the
     // prompts, so the cut-off row melts away instead of being chopped by
     // "Apps" and "Launch" sitting on tile art.
     Rectangle {
@@ -1511,7 +1511,7 @@ id: root
     }
 
     // ── Letter jump overlay ───────────────────────────────────────────────
-    // The platform grid's: the target letter, large, over a theme-coloured
+    // The platform grid's: the target letter, large, over a theme-colored
     // wash that holds half a second then fades. Grid mode only — the list has
     // its preview panel and never showed one.
     Rectangle {

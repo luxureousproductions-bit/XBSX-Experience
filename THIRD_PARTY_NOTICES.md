@@ -2,7 +2,7 @@
 
 ## Fluent UI System Icons (assets/images/fluent/)
 
-By Microsoft, from https://github.com/microsoft/fluentui-system-icons (commit 64e5aa75), recoloured white. MIT License:
+By Microsoft, from https://github.com/microsoft/fluentui-system-icons (commit 64e5aa75), recolored white. MIT License:
 
 ```
 MIT License

@@ -101,7 +101,7 @@ id: root
             label: "Custom color"
             setting: ""
             inputType: "text"
-            note: "A hex code, like #107C10. Saving it picks Custom above."
+            note: "Pick, match or type one. Applying it picks Custom above."
         }
         ListElement {
             settingName: "Grid background dimming"
@@ -1425,7 +1425,7 @@ id: root
             return mem("Menu sounds") === "No";
 
         // Logo tint only applies to the Xbox logos — not to None,
-        // and not to the RetroAchievements logo, which keeps its own colours.
+        // and not to the RetroAchievements logo, which keeps its own colors.
         if (settingName === "Logo Color Match") {
             var xl = mem("Xbox Logo", "Logo1");
             return xl === "None" || xl === "RetroAchievements";
@@ -1584,7 +1584,14 @@ id: root
     // Only the two RA fields are text inputs, so an edit always means RA creds changed.
     onMemRevisionChanged: cheevosData.verify()
 
-    function openEditor(name, masked) {
+    function openEditor(name, masked, keyboard) {
+        // Custom color opens the picker; its "Enter a hex code" comes back
+        // here with keyboard set.
+        if (name === "Custom accent" && !keyboard) {
+            colorPicker.open(settingsStore.get("Custom accent", ""));
+            rebuildHelpbar();
+            return;
+        }
         editSettingName = name;
         editMasked = masked;
         editText = settingsStore.get(name, "");
@@ -1617,7 +1624,8 @@ id: root
 
     function closeEditor() {
         kbOpen = false;
-        settingsList.forceActiveFocus();
+        if (colorPicker.visible) colorPicker.forceActiveFocus();
+        else settingsList.forceActiveFocus();
     }
 
     // Settings background: your Color Background, live (the cards stay dark,
@@ -2357,6 +2365,27 @@ id: root
         onStepped: function(quiet) { if (!quiet) playNav(); }
     }
 
+    // ── Custom color picker ───────────────────────────────────────────────
+    ColorPicker {
+    id: colorPicker
+        onHexRequested: {
+            root.openEditor("Custom accent", false, true);
+            editText = hex;
+        }
+        onApplied: {
+            // As typing one always did: save the code, pick Custom.
+            api.memory.set("Custom accent", hex);
+            settingsStore.set("Color Layout", "Custom");
+            settingsStore.set("Color LayoutIndex", accentOrder.split(",").indexOf("Custom"));
+            memRevision++;
+            settingsList.forceActiveFocus();
+            rebuildHelpbar();
+        }
+        onClosed: { settingsList.forceActiveFocus(); rebuildHelpbar(); }
+        onAcceptLabelChanged: if (visible) rebuildHelpbar()
+        onVisibleChanged: rebuildHelpbar()
+    }
+
     // ── On-screen keyboard overlay ────────────────────────────────────────
     // Uses the shared VirtualKeyboard (Global/) so the RA credential fields
     // match every other keyboard in the theme. This host keeps owning
@@ -2381,7 +2410,7 @@ id: root
             sourceComponent: Component {
         VirtualKeyboard {
             focus: kbOpen
-            title: editSettingName
+            title: editSettingName === "Custom accent" ? "Hex code" : editSettingName
             text: editText
             masked: editMasked
             allowClipboard: true        // COPY / PASTE for the API key
@@ -2394,7 +2423,15 @@ id: root
                     var hex = normalizeHex(editText);
                     if (hex === "") {
                         kbOpen = false;     // the info panel sits under the keyboard (z 60 vs 100)
-                        root.openInfo("Not a colour", "Type 6 hex digits, like 107C10 or #EB4910 (3 digits work too: #1C1).");
+                        root.openInfo("Not a color", "Type 6 hex digits, like 107C10 or #EB4910 (3 digits work too: #1C1).");
+                        return;
+                    }
+                    // From the color picker: the code goes back into it, to
+                    // preview before applying.
+                    if (colorPicker.visible) {
+                        colorPicker.setHex(hex);
+                        kbOpen = false;
+                        colorPicker.forceActiveFocus();
                         return;
                     }
                     editText = hex;
@@ -2422,6 +2459,16 @@ id: root
 
     function rebuildHelpbar() {
         var want = 0;
+        if (colorPicker.visible) {
+            var lab = colorPicker.acceptLabel;
+            want = lab === "Select" ? 7 : (lab === "Cancel" ? 8 : 9);
+            if (want === helpState) return;
+            helpState = want;
+            settingsHelpModel.clear();
+            settingsHelpModel.append({ name: "Cancel", button: "cancel" });
+            if (want !== 8) settingsHelpModel.append({ name: lab, button: "accept" });
+            return;
+        }
         if (gridPage !== "" && settingsGrid.activeFocus) {
             var gc = settingsGrid.cells[settingsGrid.current];   // currentCell lags inside onCurrentChanged
             if (settingsGrid.editing) want = 6;

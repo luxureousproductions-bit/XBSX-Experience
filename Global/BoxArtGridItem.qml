@@ -524,7 +524,7 @@ id: root
 
         text: gameData ? gameData.title : ''
         // Always light: the pill behind it (#B3000000) is dark whatever the
-        // page background colour is, so theme.text's White-mode flip is wrong here.
+        // page background color is, so theme.text's White-mode flip is wrong here.
         color: "#ebebeb"
         font {
             family: subtitleFont.name

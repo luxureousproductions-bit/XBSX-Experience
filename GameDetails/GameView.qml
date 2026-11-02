@@ -608,7 +608,7 @@ id: root
     }
 
     // HQ: the art fades away in place (Showcase crossfade pace) under this
-    // cover, in the same colour the sliding overlay ends on, so HQ and base
+    // cover, in the same color the sliding overlay ends on, so HQ and base
     // arrive at the identical resting page. Base never draws it.
     Rectangle {
         anchors.fill: parent
@@ -803,7 +803,7 @@ id: root
                         opacity: 0.7
                     }
                     // Background dimming sits ABOVE the wash and below the
-                    // text: the wash is 70% page colour, so the page-level dim
+                    // text: the wash is 70% page color, so the page-level dim
                     // under it is all but invisible while details are up.
                     Rectangle {
                         anchors.fill: parent

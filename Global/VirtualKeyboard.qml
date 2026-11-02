@@ -242,7 +242,7 @@ id: root
     // ── Styling ───────────────────────────────────────────────────────────
     // Xbox keyboard palette: flat dark-grey keys, a lighter grey for the
     // focused key, and a mid-grey for the surrounding command keys (shift,
-    // space, backspace, enter). Solid rather than translucent so the colour
+    // space, backspace, enter). Solid rather than translucent so the color
     // stays constant whatever screen the keyboard is opened over.
     readonly property color keyFill:    "#2B2B2B"   // letter/number keys
     readonly property color keyFillSel: "#6E6E6E"   // focused key

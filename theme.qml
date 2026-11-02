@@ -842,7 +842,7 @@ id: root
     readonly property real hqTileDecodeScale: hqMode ? 1.5 : 1.25
     readonly property int  hqTileArtPx:     hqMode ? 1024 : 512   // hard cap on that decode
     // Showcase app-tile backdrop. Kept LIGHT: at the old 48/64 the icon behind
-    // the tile dissolved into a colour wash. A gentler blur keeps its shape
+    // the tile dissolved into a color wash. A gentler blur keeps its shape
     // readable while still reading as a backdrop rather than a second icon.
     readonly property int  hqAppBlurRadius: hqMode ? 30   : 22    // app-tile backdrop blur (cap 64)
     readonly property int  hqAppBlurSrcPx:  hqMode ? 256  : 192   // app-tile backdrop decode edge
@@ -1527,15 +1527,15 @@ id: root
     })
     readonly property string accentOrder: "Xbox Green,Ocean Blue,Azure,Cobalt,Purple,Orchid,Magenta,Crimson,Red,Orange,Brown,Steel,Lime,Teal,Sea Teal,Flame,Pink,Graphite,Khaki,Sage,Gray,Custom"
     // "#RRGGBB" from what was typed ("107c10", "#107C10", "#1c1"), or "" if
-    // it isn't a colour. Settings uses it to check the entry before saving.
+    // it isn't a color. Settings uses it to check the entry before saving.
     function normalizeHex(t) {
         var h = String(t || "").replace(/^\s*#?/, "").replace(/\s+$/, "");
         if (/^[0-9a-fA-F]{3}$/.test(h)) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
         return /^[0-9a-fA-F]{6}$/.test(h) ? "#" + h.toUpperCase() : "";
     }
-    // A typed colour gets mid and dark shades the way Xbox's presets do:
+    // A typed color gets mid and dark shades the way Xbox's presets do:
     // same hue and saturation, lightness x0.68 (mid) and x0.39 (dark) -
-    // the average across Xbox's 21 presets. Not a colour: Xbox Green.
+    // the average across Xbox's 21 presets. Not a color: Xbox Green.
     function customAccent(t) {
         var hex = normalizeHex(t);
         if (hex === "") return accentPresets["Xbox Green"];
@@ -1596,7 +1596,7 @@ id: root
         var background = bp.background, text = bp.text;
         var gradientstart = bp.gradientstart, gradientend = bp.gradientend;
 
-        // Xbox's 21 preset colours, in Xbox's own order, each with the mid and
+        // Xbox's 21 preset colors, in Xbox's own order, each with the mid and
         // dark shades Xbox pairs with it (dlassets-ssl.xboxlive.com/public/
         // content/ppl/colors/00000-00020.json). The names are ours: Xbox
         // shows unnamed swatches. Names saved before build 65 go through
@@ -1648,7 +1648,7 @@ id: root
     property bool showcaseWhiteBackground: whiteBackground
                                            && settings.ShowcaseBackgroundArt === "No"
                                            && settings.CustomBackground === "No"
-    // Help-bar prompt colour. theme.text goes dark for the Light background,
+    // Help-bar prompt color. theme.text goes dark for the Light background,
     // but the bar does not always sit on theme.main: Settings draws its own
     // hard-coded dark chrome, and Showcase is covered by fanart / a custom
     // image unless both are off. Passed into the bar from here (like
@@ -1669,7 +1669,7 @@ id: root
     property real uiScale: parseFloat(settings.UiScale) || 1.0
     // Settings follows UI Scale and Color Background LIVE (the rest of the
     // theme picks them up on reload): its text grows with the scale, its rows
-    // a little less, and its backdrop is your background colour.
+    // a little less, and its backdrop is your background color.
     readonly property real settingsScale: { var e = settingsEpoch; return parseFloat(settingsStore.get("UI Scale", "1.0")) || 1.0; }
     function spx(n) { return vpx(n) * settingsScale; }
     function srow(n) { return vpx(n) * (1 + (settingsScale - 1) * 0.6); }

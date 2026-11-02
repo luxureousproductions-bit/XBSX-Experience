@@ -61,7 +61,7 @@ Rebuild the All Games screen to look like the Xbox's Full library: a left
 rail (Search, Games, Apps, Groups, Full library, Manage) with counts, a top
 tab strip (All games, and the theme's own groupings), a "Sort by" dropdown
 and a Filters button, an item count, and a grid of big square art tiles with
-the title on the focused tile. The accent colour stays user-selectable, as it
+the title on the focused tile. The accent color stays user-selectable, as it
 is on the Xbox. Many staged steps; plan and mock it up before starting.
 
 ## 3. Home as the Xbox Series home (future phase)

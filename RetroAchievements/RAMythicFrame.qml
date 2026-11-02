@@ -3,7 +3,7 @@
 // "Mythic" frame: a bright accent rim with a soft glow and a dark inner line,
 // a seal on the bottom edge (a four-point star with laurel sprigs running out
 // along the edge) and a sparkle in each bottom corner. Original shapes in your
-// accent colour (raEmblems.js: mythicSeal, sparkle), not Xbox's artwork.
+// accent color (raEmblems.js: mythicSeal, sparkle), not Xbox's artwork.
 // Without `mastered` it's the plain art.
 //
 // Cost: flat rectangles plus three SVG images, each rendered once at its

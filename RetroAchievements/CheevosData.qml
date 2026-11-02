@@ -634,7 +634,7 @@ id: root
 
     // ── Rarity tiers (the share of players who have an achievement) ──────
     // Ultra Rare under 5%, Very Rare under 15%, Rare under 30%, Uncommon
-    // under 55%, else Common; each with a colour (a darker shade on Light so
+    // under 55%, else Common; each with a color (a darker shade on Light so
     // it reads on white). name is "" when RA has no figure yet.
     function rarityTier(pct) {
         var light = whiteBackground;

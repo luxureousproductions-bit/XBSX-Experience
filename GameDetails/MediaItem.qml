@@ -213,7 +213,7 @@ id: root
     }
 
     // Traces the accent around whatever is actually visible in the artwork.
-    // Glow blurs the SOURCE'S ALPHA and colours it, drawing the result behind
+    // Glow blurs the SOURCE'S ALPHA and colors it, drawing the result behind
     // the source — so transparent regions are ignored and the outline hugs the
     // real shape instead of the item's bounding box.
     Component {
@@ -221,7 +221,7 @@ id: root
 
         Glow {
             // radius drives how far the trace extends; samples must stay ahead
-            // of it or the edge bands. spread pushes the colour toward solid so
+            // of it or the edge bands. spread pushes the color toward solid so
             // it reads as a border rather than a soft halo.
             radius: vpx(10)
             samples: 25
@@ -266,7 +266,7 @@ id: root
 
         // The film glyph's fill: the accent itself. It used to be one solid
         // PNG per accent name (assets/images/colorspng), which can't follow a
-        // custom colour; a Rectangle is the same pixels with nothing to load.
+        // custom color; a Rectangle is the same pixels with nothing to load.
         Rectangle {
         id: iconFill
 

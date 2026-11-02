@@ -178,7 +178,7 @@ id: tab
     }
     Component.onCompleted: if (cheevosData.libraryLoaded) rebuild()
 
-    // ── Colours (cards follow the background: dark on Dark, white on Light)
+    // ── Colors (cards follow the background: dark on Dark, white on Light)
     readonly property color cardColor: whiteBackground ? "#ffffff" : "#303030"
     readonly property color railSel:   whiteBackground ? "#ffffff" : "#2b2b2b"
     readonly property color cAccent:   theme.accent

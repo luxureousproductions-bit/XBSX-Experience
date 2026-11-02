@@ -86,7 +86,7 @@ id: root
     property string leftPromptText: ""
     property string leftPromptIcon: ""
     property real   leftPromptNudge: 0
-    // Prompt text colour, set by theme.qml (see helpPromptColor there).
+    // Prompt text color, set by theme.qml (see helpPromptColor there).
     property color  promptColor: theme.text
 
     // Mirrors buttonhelpDelegate exactly: same spacing, same sizes, and the

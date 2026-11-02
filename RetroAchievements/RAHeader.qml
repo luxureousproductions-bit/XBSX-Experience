@@ -3,7 +3,7 @@
 // a band in your accent's dark shades with your profile, the tabs and three
 // stats (points, achievements, mastered games). Shared by the RA tabs.
 //
-// Colours: the band mixes Xbox's dark and mid shades of the accent
+// Colors: the band mixes Xbox's dark and mid shades of the accent
 // (theme.accentDark / theme.accentMid), which is how the console's own
 // header reads. Everything on it is light text: the band is always dark.
 // The emblems are drawn as SVG from the accent (raEmblems.js: metal,
@@ -36,7 +36,7 @@ id: header
     height: mode === "compact" ? vpx(80) : vpx(269) - (vpx(269) - vpx(80)) * fold
     clip: fold > 0
 
-    // ── Colours ──────────────────────────────────────────────────────────
+    // ── Colors ──────────────────────────────────────────────────────────
     readonly property color cAccent: theme.accent
     readonly property color cMid:    theme.accentMid
     readonly property color cDark:   theme.accentDark

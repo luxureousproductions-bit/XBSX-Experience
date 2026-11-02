@@ -5,7 +5,7 @@
 // has none) it simply shows the points line and never rotates.
 //
 // Used by the RA overview header and the Home page RA header card. Each host
-// passes its own colour/font/size so it matches the line it replaces:
+// passes its own color/font/size so it matches the line it replaces:
 //
 //   RAStatLine { color: theme.text; fontFamily: bodyFont.name; pixelSize: fpx(15); opacity: 0.65 }
 

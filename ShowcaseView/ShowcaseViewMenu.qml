@@ -26,8 +26,8 @@ import "../utils.js" as Utils
 
 FocusScope {
 id: root
-    // Text over the page backdrop. theme.text goes dark for the White colour,
-    // but fanart / a custom image covers that colour, so the text stays light
+    // Text over the page backdrop. theme.text goes dark for the White color,
+    // but fanart / a custom image covers that color, so the text stays light
     // unless the White backdrop is actually the thing showing.
     readonly property color showcaseText: showcaseWhiteBackground ? theme.text : "#ebebeb"
 
@@ -251,8 +251,8 @@ id: root
         // Screen size: a 4K background.png was a 33 MB texture.
         sourceSize: Qt.size(root.width, root.height)
         // Shown only while NO fanart is on screen. Two images never overlap, so
-        // fanart blends with the theme colour beneath rather than with this —
-        // which is what caused the colour shift and the flash between fades.
+        // fanart blends with the theme color beneath rather than with this —
+        // which is what caused the color shift and the flash between fades.
         //
         // bgShownImg is null whenever the fanart layers are cleared, which is
         // exactly the case for entries with no art of their own (imported apps),
@@ -262,7 +262,7 @@ id: root
         // showing. Same parseFloat fallback startBgFade() uses.
         // Shown whenever no art is up OR a fade is in progress (the art fades in
         // on top of it), and hidden the instant it's fully covered. No fade of
-        // its own: fading it against the art is what let the colour through.
+        // its own: fading it against the art is what let the color through.
         // When art goes away, the art layers fade out over it instead.
         opacity: (settings.CustomBackground === "Yes" && (bgShownImg === null || bgFadeRunning)) ? 1.0 : 0
 
@@ -457,9 +457,9 @@ id: root
     }
 
     // Background opacity, applied as BLACK over full-strength art instead of
-    // drawing the art translucent over the theme colour. Same numbers, but
-    // the theme colour no longer bleeds through and tints the fanart — on a
-    // black theme the result is identical; on a coloured one the tint is gone.
+    // drawing the art translucent over the theme color. Same numbers, but
+    // the theme color no longer bleeds through and tints the fanart — on a
+    // black theme the result is identical; on a colored one the tint is gone.
     Rectangle {
         anchors.fill: parent
         color: "#000000"
@@ -589,7 +589,7 @@ id: root
     }
 
     // Dim overlay so content stays readable. Lowered from 0.45: it sits above
-    // everything, so it was darkening the chosen theme colour and the custom
+    // everything, so it was darkening the chosen theme color and the custom
     // image as much as it was taming bright fanart.
     Rectangle {
         anchors.fill: parent
@@ -621,7 +621,7 @@ id: root
     //    defeated by url-vs-string comparison (resolver passes a QUrl).
     //  • The on-screen layer is tracked explicitly (bgShownImg) and is never
     //    written to; it stays untouched until the incoming file is ready.
-    // Two guards that stop the page colour showing through while scrolling:
+    // Two guards that stop the page color showing through while scrolling:
     //
     //  1. SETTLE. Every cursor step used to start a crossfade at once. The
     //     flush now waits for the cursor to rest (bgSettle), so a run of
@@ -630,7 +630,7 @@ id: root
     //  2. FADE LOCK. A target arriving mid-fade used to be written to the
     //     "hidden" layer — which was the OUTGOING layer, still on screen and
     //     fading out. It got snapped to zero and handed a new file to load,
-    //     leaving only a half-faded-in layer: the flash to the page colour.
+    //     leaving only a half-faded-in layer: the flash to the page color.
     //     While a fade runs, new targets wait (bgFadeDone re-flushes).
     property bool bgFadeRunning: false
     property var  bgOutgoing: null
@@ -698,7 +698,7 @@ id: root
         var other = (img === bgImage1) ? bgImage2 : bgImage1;
         other.pendingFade = false;
         // Incoming-only fade. Two layers fading in opposite directions are
-        // each half-transparent at the midpoint, so the page colour showed
+        // each half-transparent at the midpoint, so the page color showed
         // through the PAIR (~25% mid-fade): the tint you could see on every
         // transition. Instead the new layer is lifted on top and fades in
         // over the old one, which stays fully opaque until it is covered.

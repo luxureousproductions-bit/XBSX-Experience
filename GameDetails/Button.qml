@@ -90,7 +90,7 @@ id: root
             font.family: subtitleFont.name
             font.pixelSize: fpx(18)
             font.bold: true
-            // Always light: the button face is the accent colour (or a white
+            // Always light: the button face is the accent color (or a white
             // outline on transparent), never the page background.
             color: "#ebebeb"
             //opacity: selected ? 1 : 0.2

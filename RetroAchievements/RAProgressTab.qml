@@ -43,7 +43,7 @@ id: root
         updateHelp();      // "Select" appears once there's something to open
     }
 
-    // ── Colours ──────────────────────────────────────────────────────────
+    // ── Colors ──────────────────────────────────────────────────────────
     readonly property color cAccent: theme.accent
     readonly property color cMid:    theme.accentMid
     readonly property color cDark:   theme.accentDark

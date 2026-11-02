@@ -1,6 +1,6 @@
 // XboxOSv2 – raEmblems.js
 // The three RetroAchievements header emblems (points medallion, achievements
-// hexagon, Mythic star), drawn as SVG text from your accent colour, so any
+// hexagon, Mythic star), drawn as SVG text from your accent color, so any
 // preset or custom accent gets matching metal and gem shades. RAHeader.qml
 // shows them through a data: URL; Qt renders each once at its size.
 //

@@ -1,8 +1,8 @@
 // XboxOSv2 – RAIcon.qml
 // A small white SVG icon (assets/images/fluent: Microsoft's Fluent UI System
-// Icons, MIT: see THIRD_PARTY_NOTICES.md) in the page's text colour. Drawn as is
+// Icons, MIT: see THIRD_PARTY_NOTICES.md) in the page's text color. Drawn as is
 // on Dark (they're white); on Light, one ColorOverlay pass turns them dark,
-// cached as a texture until the colour changes.
+// cached as a texture until the color changes.
 
 import QtQuick 2.15
 import QtGraphicalEffects 1.15

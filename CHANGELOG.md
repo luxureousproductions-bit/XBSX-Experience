@@ -4,9 +4,19 @@ All notable changes to XboxOSv2, newest first. Dates are when each update was fi
 
 ---
 
-## Unreleased — seriesSX branch (build 105)
+## Unreleased — seriesSX branch (build 106)
 
 The Xbox Series dashboard redesign, page by page, branched from refresh build 63.
+
+- **Custom color is picked, not typed.** Settings › Appearance › Custom color opens a picker:
+  - **Color:** Left / Right slides round the colors (hold to sweep).
+  - **Shade:** seven, light to deep. **Richness:** five, vivid to grey.
+  - **Match my RA avatar** and **Match a game's art** (Left / Right picks one of your last 10 games) read the picture and offer its five strongest colors as chips.
+  - **Enter a hex code** still opens the keyboard, for anyone who has a code; it goes back into the picker to preview first.
+  - A **live preview** shows the pick on a header, a focused tile and a button, with the mid and dark shades made from it. A (or Apply) saves it and picks Custom; B leaves without changing anything.
+- **"Color" everywhere:** the theme's text, comments and docs spell it the American way ("Not a color", and so on).
+
+## build 105
 
 - **Social, redone after the console's.** The band shows the newest activity big: who, "unlocked **Achievement** in Game", a **View** button (that player's card) and the achievement's badge faint on the right. The rail is now **Activity feed, Friends, Following, Followers, Leaderboard, Top 10 worldwide**.
   - **Activity feed:** the last 7 days of unlocks by you and up to 40 people you follow, newest first, as cards two to a row: avatar and name, how long ago, the badge, points and title, and the game (softcore unlocks say so). A opens that player's card. It's read the first time you open Social (one request per person), and again after a refresh.
@@ -62,7 +72,7 @@ The Xbox Series dashboard redesign, page by page, branched from refresh build 63
 
 ## build 96
 
-- **Rarity tiers are back**: Ultra Rare (under 5%), Very Rare (under 15%), Rare (under 30%), Uncommon (under 55%) and Common, each in its colour, on every achievement card and in the achievement pop-up, with the diamond on Very and Ultra Rare. Root cause: build 78's redesign followed the console's Progress page, which only marks "rare" (under 10%), and replaced the old five-tier label with that. The Filters pop-up's Rare now means any rare tier (under 30%), Common the rest.
+- **Rarity tiers are back**: Ultra Rare (under 5%), Very Rare (under 15%), Rare (under 30%), Uncommon (under 55%) and Common, each in its color, on every achievement card and in the achievement pop-up, with the diamond on Very and Ultra Rare. Root cause: build 78's redesign followed the console's Progress page, which only marks "rare" (under 10%), and replaced the old five-tier label with that. The Filters pop-up's Rare now means any rare tier (under 30%), Common the rest.
 - **Gaming Filters: a Sets column with "Has subsets".** It finds the games you've played that RA has a subset for (and the subsets you've played themselves) by reading the RA game list of each console you've played, the first time you pick it (one request per console; lists are kept a day).
 - The log now notes how many subsets each console's RA list has ("[RA] list 5: 812 games, 3 subsets"), to check whether RA still lists subsets as games of their own.
 
@@ -185,7 +195,7 @@ The Xbox Series dashboard redesign, page by page, branched from refresh build 63
 
 ## build 78
 
-- **A game's achievements page, redesigned after the Xbox Series game Progress page.** The top shows your fanart for the game (when you came from its details page; otherwise RA's in-game screenshot), dimmed and fading into your accent, with the game's art and title, a **Path to Mythic** card (achievements to go and a bar, or the full Mythic star with how and when once it's 100%), and Points, Achievements and Overall progress. Below: a rail, Sort (Default, Points, Rarity, Date unlocked) and Filter (All, Unlocked, Locked, **Missable**), then every achievement as a card with **wide art** (the badge on a soft blow-up of its own colours), name, description, how many players have it, when you unlocked it and in which mode, and its points with a diamond when it's rare (under 10%). Locked ones use RA's grey badge with a lock. Focus is the accent frame. Same buttons as before: A launches the game if it's in your library, X refreshes, Y sorts, LB/RB filter, B goes back.
+- **A game's achievements page, redesigned after the Xbox Series game Progress page.** The top shows your fanart for the game (when you came from its details page; otherwise RA's in-game screenshot), dimmed and fading into your accent, with the game's art and title, a **Path to Mythic** card (achievements to go and a bar, or the full Mythic star with how and when once it's 100%), and Points, Achievements and Overall progress. Below: a rail, Sort (Default, Points, Rarity, Date unlocked) and Filter (All, Unlocked, Locked, **Missable**), then every achievement as a card with **wide art** (the badge on a soft blow-up of its own colors), name, description, how many players have it, when you unlocked it and in which mode, and its points with a diamond when it's rare (under 10%). Locked ones use RA's grey badge with a lock. Focus is the accent frame. Same buttons as before: A launches the game if it's in your library, X refreshes, Y sorts, LB/RB filter, B goes back.
 - Test harness: the fake RA server also serves each game's achievements and stand-in badges and screenshots, so RA pages show pictures in cloud sessions.
 
 ## build 77
@@ -195,7 +205,7 @@ The Xbox Series dashboard redesign, page by page, branched from refresh build 63
 
 ## build 76
 
-- **Detailed RA header emblems**, drawn from your accent colour so every preset and custom colour gets its own metal and gem shades: **Total Points** is a scalloped medallion with an engraved ring, studs, a cut-gem coin and a raised P; **Total Achievements** a gem-cut hexagon with rivets, shaded facets and a glossy trophy in laurels; **Mythic Games** a thick bevelled four-point star with a cut diamond, a slimmer star behind it, rays and sparkles. Original designs (RetroAchievements/raEmblems.js), drawn as SVG once per accent; opening the RA page costs the same as before.
+- **Detailed RA header emblems**, drawn from your accent color so every preset and custom color gets its own metal and gem shades: **Total Points** is a scalloped medallion with an engraved ring, studs, a cut-gem coin and a raised P; **Total Achievements** a gem-cut hexagon with rivets, shaded facets and a glossy trophy in laurels; **Mythic Games** a thick bevelled four-point star with a cut diamond, a slimmer star behind it, rays and sparkles. Original designs (RetroAchievements/raEmblems.js), drawn as SVG once per accent; opening the RA page costs the same as before.
 - **The selected tab glows** softly in your accent, as on the console.
 
 ## build 75
@@ -221,7 +231,7 @@ The Xbox Series dashboard redesign, page by page, branched from refresh build 63
 
 ## build 71
 
-- **RetroAchievements redesign, step 2 of 5: the header**, after the Xbox Series Gaming tab. A band in your accent's dark shades (the ones Xbox pairs with each colour) with your avatar, name and points top left, the tabs in the middle and three stats: **Total Points** with a bar to the next 5,000-point milestone and your rank, **Total Achievements** out of everything in the games you've played, and **Mastered Games** (RA's 100% in hardcore, Xbox's "Mythic") with your beaten and completed counts. LB/RB change tabs; for now they're Recent and Search (Search opens the RA search, like X). Gaming and Awards arrive in the next steps. Y (Refresh) reloads the new totals too.
+- **RetroAchievements redesign, step 2 of 5: the header**, after the Xbox Series Gaming tab. A band in your accent's dark shades (the ones Xbox pairs with each color) with your avatar, name and points top left, the tabs in the middle and three stats: **Total Points** with a bar to the next 5,000-point milestone and your rank, **Total Achievements** out of everything in the games you've played, and **Mastered Games** (RA's 100% in hardcore, Xbox's "Mythic") with your beaten and completed counts. LB/RB change tabs; for now they're Recent and Search (Search opens the RA search, like X). Gaming and Awards arrive in the next steps. Y (Refresh) reloads the new totals too.
 
 ## build 70
 
@@ -230,7 +240,7 @@ The Xbox Series dashboard redesign, page by page, branched from refresh build 63
 
 ## build 69
 
-- **Bottom fades fade into your background, not black.** Root cause: `theme.main` is stored as text, so the fades in the Library, Game details and the three RetroAchievements pages built their colour from channels that don't exist and drew black on every background. Barely visible on Dark; a black smear on Light. They use a real colour now (`mainA()` in theme.qml), the same fix as the accent tints in build 62.
+- **Bottom fades fade into your background, not black.** Root cause: `theme.main` is stored as text, so the fades in the Library, Game details and the three RetroAchievements pages built their color from channels that don't exist and drew black on every background. Barely visible on Dark; a black smear on Light. They use a real color now (`mainA()` in theme.qml), the same fix as the accent tints in build 62.
 - **Light polish:**
   - **Library list:** unselected names are readable (60% instead of 28%), and the dimming and the list column's darker strip are kept to 40% strength, so the page stays light instead of turning mid-grey.
   - **Game details:** the round buttons beside Play game sit on a dark see-through disc, and the row titles ("Media" and the rest) turn dark.
@@ -246,13 +256,13 @@ The Xbox Series dashboard redesign, page by page, branched from refresh build 63
 
 ## build 66
 
-- **Custom accent colour** (Settings › Appearance › Custom color): type any hex code on the on-screen keyboard (107C10, #EB4910, or 3 digits like #1C1). Saving it switches the accent to Custom, as on the Xbox. A code that isn't a colour is refused with a short message and nothing changes. Its darker shades are worked out the way Xbox's presets are: same hue, lightness ×0.68 and ×0.39.
+- **Custom accent color** (Settings › Appearance › Custom color): type any hex code on the on-screen keyboard (107C10, #EB4910, or 3 digits like #1C1). Saving it switches the accent to Custom, as on the Xbox. A code that isn't a color is refused with a short message and nothing changes. Its darker shades are worked out the way Xbox's presets are: same hue, lightness ×0.68 and ×0.39.
 
 ## build 65
 
-- **Accent colours are now Xbox's own 21 presets**, in Xbox's order, with the exact values the console uses (Xbox Green, Ocean Blue, Azure, Cobalt, Purple, Orchid, Magenta, Crimson, Red, Orange, Brown, Steel, Lime, Teal, Sea Teal, Flame, Pink, Graphite, Khaki, Sage, Gray; Xbox shows them unnamed, so the names are ours). Each comes with the darker shades Xbox pairs it with, for headers and toasts in later pages. The default is Xbox Green (was Lime).
+- **Accent colors are now Xbox's own 21 presets**, in Xbox's order, with the exact values the console uses (Xbox Green, Ocean Blue, Azure, Cobalt, Purple, Orchid, Magenta, Crimson, Red, Orange, Brown, Steel, Lime, Teal, Sea Teal, Flame, Pink, Graphite, Khaki, Sage, Gray; Xbox shows them unnamed, so the names are ours). Each comes with the darker shades Xbox pairs it with, for headers and toasts in later pages. The default is Xbox Green (was Lime).
 - **Your old accent carries over** to the closest preset on first start (e.g. Indigo → Purple, Sky Blue → Ocean Blue). Names in both lists keep their name.
-- **Video glyph on Game details media tiles** is filled with the accent directly. Root cause it had to change: it was one solid PNG per colour name (66 files in assets/images/colorspng), which can't follow new or custom colours. Those files are gone.
+- **Video glyph on Game details media tiles** is filled with the accent directly. Root cause it had to change: it was one solid PNG per color name (66 files in assets/images/colorspng), which can't follow new or custom colors. Those files are gone.
 
 ## build 64
 
@@ -269,13 +279,13 @@ The Xbox Series dashboard redesign, page by page, branched from refresh build 63
 
 - **Test harness in the repo** (`tools/harness/`, no theme change): the setup, scripts, standard performance scenario, an A/B compare script and the build 63 baseline, so later work can be checked against the performance gains of the refresh. Pegasus for it lives on the `harness-pegasus` branch.
 
-- **Home nav buttons restyled to match the Xbox:** each icon sits in a faint, see-through dark pill and stays white. The focused one grows a little and becomes a near-black disc with a glowing ring in your accent colour, its name underneath.
+- **Home nav buttons restyled to match the Xbox:** each icon sits in a faint, see-through dark pill and stays white. The focused one grows a little and becomes a near-black disc with a glowing ring in your accent color, its name underneath.
 
 ## build 62
 
-- **Home nav buttons in round pills:** each sits in its own round pill; the focused one filled with the accent colour (restyled in build 63).
+- **Home nav buttons in round pills:** each sits in its own round pill; the focused one filled with the accent color (restyled in build 63).
 - **App Drawer icons no longer pop in on Windows / Linux.** Root cause: build 58 made PC icons *fit* instead of crop, but the pre-loader that decodes every icon once at startup still asked for *crop*. Qt keys its image cache on the fill mode, so the rows never found the pre-decoded icons and decoded each one when it appeared. The pre-loader now asks for the same thing the rows do. No extra cost; Android was never affected.
-- **Accent tints fixed:** theme.accent is stored as text, so every "accent at X% opacity" drew with undefined channels — the Settings rail glow, the drawer's letter tiles and three All Games panel tints. They now use a real colour (`accentA()` in theme.qml). The Settings rail's dark text on light accents (e.g. Lime) works for the same reason.
+- **Accent tints fixed:** theme.accent is stored as text, so every "accent at X% opacity" drew with undefined channels — the Settings rail glow, the drawer's letter tiles and three All Games panel tints. They now use a real color (`accentA()` in theme.qml). The Settings rail's dark text on light accents (e.g. Lime) works for the same reason.
 
 ## build 61
 
@@ -287,14 +297,14 @@ The Xbox Series dashboard redesign, page by page, branched from refresh build 63
 - **"Hide Android Games System Tile" is gone on Windows / Linux**, where it did nothing; "PC games in the App Drawer" takes its place.
 - **App drawer blur is its own setting** (Settings › General, off by default, on Android and PC): it used to come only with High Quality Mode. With High Quality Mode on, the blur is drawn sharper; without it, at half size.
 - **Settings follows UI Scale:** the text grows with it and the rows a little less, straight away (no reload).
-- **Settings follows your background colour** instead of a locked charcoal, straight away. The cards stay dark; on White and Silver the title, the page list, the clock and the button prompts turn dark.
+- **Settings follows your background color** instead of a locked charcoal, straight away. The cards stay dark; on White and Silver the title, the page list, the clock and the button prompts turn dark.
 
 ## build 59
 
 ### App Drawer on Windows / Linux (part 3)
 - **PC games in the App Drawer (optional, off by default):** Settings › System › "PC games in the App Drawer" adds your Steam, GOG and Lutris imports, Playnite's PC collections, and collections of your own with a PC shortname (steam, gog, epic, heroic, lutris, pc, windows, linux) to the drawer's **Games** tab. The row only exists on Windows / Linux.
 - **No Discover tile in the drawer on a PC.** The Hidden tile stays.
-- **Icon set for the starter files:** every starter entry now has its own icon (generic glyphs on category colours: blue tools, grey power, purple launchers, green emulators, orange apps; no brand logos). The icons ship in each folder's `icons/`, so copy the whole folder.
+- **Icon set for the starter files:** every starter entry now has its own icon (generic glyphs on category colors: blue tools, grey power, purple launchers, green emulators, orange apps; no brand logos). The icons ship in each folder's `icons/`, so copy the whole folder.
 - **PC Apps system tile** has its own logo and background art.
 - Android is unchanged.
 
@@ -378,7 +388,7 @@ The Xbox Series dashboard redesign, page by page, branched from refresh build 63
 ## build 48
 
 ### Y panels, Xbox 2023 style
-- All Games' and each system's Y panel are redrawn to match Settings: a charcoal card with a hairline edge (no coloured outline, as on the Xbox), the same setting cards with the green focus ring, values in bold between ‹ ›, On/Off for Yes/No, and accent group names (Previews, Preview panel).
+- All Games' and each system's Y panel are redrawn to match Settings: a charcoal card with a hairline edge (no colored outline, as on the Xbox), the same setting cards with the green focus ring, values in bold between ‹ ›, On/Off for Yes/No, and accent group names (Previews, Preview panel).
 - A system's panel shows a tag beside its name — **OWN SETTINGS** or **FOLLOWS SYSTEMS** — and its first row explains the choice. **X Back to Systems** appears when the system has its own settings.
 - The panel fits its rows (scrolling inside when there are more than fit), and its prompts — Back to Systems, All settings, Back — are clickable. Mouse: hover picks a row, clicking it changes it.
 
