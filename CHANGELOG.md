@@ -4,9 +4,13 @@ All notable changes to XboxOSv2, newest first. Dates are when each update was fi
 
 ---
 
-## Unreleased — seriesSX branch (build 121)
+## Unreleased — seriesSX branch (build 122)
 
 The Xbox Series dashboard redesign, page by page, branched from refresh build 63.
+
+- **System badges.** The system mark on Full library's All games tiles is now a curated badge, Xbox GAME PASS / EA Play style: a solid rounded plate in the system's own color with its emblem (the 3D N, the Dreamcast swirl, the GameCube cube…) or, for wordmark-only systems, a wide pill. One per logo in `assets/images/logospng` (136), in `assets/images/sysbadge/`, built from those logos by the new `tools/make_sysbadges.py` (Pillow; re-run it after changing the MAP table). A system with no badge falls back to its plain logo over a dark corner. Badges size to a quarter of the tile's height.
+
+## build 121
 
 - **Full library.** All Games is now Xbox's My games & apps › Full library:
   - A rail on the left: Games, Apps, Groups, Play history, Full library, Manage. Only Full library works yet; the others are dimmed and skipped until they're built. At the bottom, where Xbox shows storage, a ring shows how much of your library you've played.

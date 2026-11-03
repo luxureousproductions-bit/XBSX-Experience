@@ -347,6 +347,13 @@ id: root
         if (scoped || !g || !g.collections || g.collections.count < 1) return "";
         return systemLogoSource(g.collections.get(0)) || "";
     }
+    // The badge plate for that system (assets/images/sysbadge), if any.
+    function tileSystemBadge(g) {
+        if (scoped || !g || !g.collections || g.collections.count < 1) return "";
+        var c = g.collections.get(0);
+        if (!c || !c.shortName) return "";
+        return "../assets/images/sysbadge/" + Utils.processPlatformName(c.shortName) + ".png";
+    }
 
     readonly property int  gridColumns: parseInt(tileColumns) || 5
     readonly property bool gridBoxArt: tileStyle === "Box Art" || tileStyle === "3D Box"
@@ -1172,6 +1179,7 @@ id: root
                 artStyle: tileStyle
                 titleMode: tileTitles
                 systemLogo: root.tileSystemLogo(gameData)
+                systemBadge: root.tileSystemBadge(gameData)
                 // The tile's own Keys handler consumes A (when it has focus)
                 // and emits this; the page's Keys.onPressed covers the rest.
                 onActivate: {
@@ -1198,6 +1206,7 @@ id: root
                 artMode: tileArt
                 showLogo: tileLogo === "Yes"
                 systemLogo: root.tileSystemLogo(gameData)
+                systemBadge: root.tileSystemBadge(gameData)
                 playVideo: gameData ? (gameData.assets.videoList.length
                            && lvVideo !== "No") : false
                 hideLogoOnVideo: gridHideLogo

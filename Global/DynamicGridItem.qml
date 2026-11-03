@@ -76,6 +76,7 @@ id: root
     // A system logo for the bottom-left corner (Full library, All games tab).
     // Empty everywhere else, and then nothing is built for it.
     property string systemLogo: ""
+    property string systemBadge: ""
 
 
     // In order to use the retropie icons here we need to do a little collection specific hack
@@ -511,7 +512,7 @@ id: root
             z: 12
             opacity: 1 - titleBar.opacity
             visible: opacity > 0
-            sourceComponent: Component { SystemBadge { source: root.systemLogo } }
+            sourceComponent: Component { SystemBadge { source: root.systemBadge; fallback: root.systemLogo } }
         }
 
         Rectangle {
