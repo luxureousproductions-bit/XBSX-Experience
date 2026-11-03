@@ -53,14 +53,14 @@ id: root
         if (sortOpen)        { closeSort(); return; }
         if (searching)       { closeSearch(false); return; }
         if (listPanelOpen)   { playBack(); listPanelOpen = false; focusGames(); return; }
-        if (filterOpen)      { playBack(); filterOpen = false; focusGames(); return; }
+        if (filterOpen)      { filterBack(); return; }
         previousScreen();
     }
 
     function openFilters() {
         playAccept();
         if (genreOptions.length === 0) buildGenreOptions();
-        filterRow = 1;                 // the first row under the Genre heading
+        filterRow = 0; filterPage = "";
         filterOpen = true;
         currentHelpbarModel = null;    // the flyout carries its own prompts
         filterPanel.forceActiveFocus();
@@ -819,27 +819,51 @@ id: root
     }
 
     // ── Title and tabs ────────────────────────────────────────────────────
-    Text {
+    // The title: "Full library" on All games, the system's logo on its tab.
+    Item {
     id: pageTitle
         z: 7
-        x: root.mainX; y: vpx(24)
-        text: "Full library"
-        color: theme.text
-        font.family: bodyFont.name; font.pixelSize: fpx(30)
+        x: root.mainX; y: vpx(22)
+        width: vpx(400); height: vpx(44)
+        Text {
+            visible: !scoped
+            anchors { left: parent.left; verticalCenter: parent.verticalCenter }
+            text: "Full library"
+            color: theme.text
+            font.family: bodyFont.name; font.pixelSize: fpx(30)
+        }
+        Image {
+        id: titleLogo
+            visible: scoped && status === Image.Ready
+            anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
+            width: parent.width
+            source: scoped ? (systemLogoSource(scopedColl) || "") : ""
+            fillMode: Image.PreserveAspectFit
+            horizontalAlignment: Image.AlignLeft
+            sourceSize.height: Math.round(height * 2)
+            asynchronous: true; cache: true; smooth: true
+        }
+        Text {
+            visible: scoped && (titleLogo.status === Image.Error || titleLogo.source == "")
+            anchors { left: parent.left; verticalCenter: parent.verticalCenter }
+            text: root.tabName(systemIndex)
+            color: theme.text
+            font.family: bodyFont.name; font.pixelSize: fpx(30)
+        }
     }
+    // The tabs. The current one is underlined; while the row has focus it
+    // sits on an accent plate with the frame glow, as the RA rails do.
     ListView {
     id: tabRow
-        // A little wider and taller than the tabs, so the focus frame around
-        // the current tab isn't clipped (it used to show as two stray lines).
         readonly property real pad: vpx(12)
-        x: root.mainX - pad; y: vpx(74)
-        width: parent.width - root.mainX - globalMargin + pad; height: vpx(48)
+        x: root.mainX - pad; y: vpx(76)
+        width: parent.width - root.mainX - globalMargin + pad; height: vpx(44)
         z: 7
         orientation: ListView.Horizontal
-        spacing: vpx(30)
+        spacing: vpx(14)
         interactive: false
         clip: true
-        header: Item { width: tabRow.pad; height: 1 }
+        header: Item { width: tabRow.pad - vpx(7); height: 1 }
         model: root.tabColls
         currentIndex: root.tabIndex
         // Keeps the current tab in view when there are more than fit.
@@ -850,22 +874,28 @@ id: root
         delegate: Item {
             readonly property bool on: index === root.tabIndex
             readonly property bool hot: on && root.zone === "tabs" && chrome.activeFocus
-            width: tabLbl.implicitWidth; height: tabRow.height
-            RAFocus {
-                on: parent.hot
-                anchors { leftMargin: -vpx(10); rightMargin: -vpx(10); topMargin: vpx(2); bottomMargin: vpx(4) }
+            width: tabLbl.implicitWidth + vpx(28); height: tabRow.height
+            Rectangle {
+            id: tabPlate
+                anchors { fill: parent; topMargin: vpx(4); bottomMargin: vpx(6) }
+                radius: vpx(4)
+                color: theme.accent
+                opacity: parent.hot ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: animMs(120) } }
+                RAFocus { on: parent.parent.hot }
             }
             Text {
             id: tabLbl
-                anchors { top: parent.top; topMargin: vpx(8) }
+                anchors.centerIn: tabPlate
                 text: root.tabName(modelData)
-                color: theme.text; opacity: parent.on ? 1 : (root.zone === "tabs" && chrome.activeFocus ? 0.9 : 0.75)
+                color: parent.hot ? (root.accentIsLight ? "#111111" : "white") : theme.text
+                opacity: parent.on ? 1 : 0.75
                 font.family: bodyFont.name; font.pixelSize: fpx(16)
             }
-            // The underline marks the tab; it thickens while the row has focus.
+            // The underline marks the tab when the row isn't focused.
             Rectangle {
-                visible: parent.on
-                anchors { left: parent.left; right: parent.right; bottom: parent.bottom; bottomMargin: vpx(8) }
+                visible: parent.on && !parent.hot
+                anchors { left: tabLbl.left; right: tabLbl.right; bottom: parent.bottom; bottomMargin: vpx(2) }
                 height: vpx(3); color: theme.accent
             }
             TapHandler { onTapped: root.goTab(index, false) }
@@ -1560,20 +1590,25 @@ id: root
     }
 
     // ── Filter: Xbox's flyout from the right ─────────────────────────────
-    // Groups of tick rows (Genre, Players, Mine) over the dimmed tiles. It
-    // applies live as you tick. A toggles, X clears all, B closes and keeps.
+    // Two levels, as on the console: a list of categories (Genre ›,
+    // Players ›) and your own flags; entering a category shows its tick
+    // rows. Applies live. A toggles / enters, X clears all, B goes back,
+    // then closes and keeps.
+    property string filterPage: ""          // "" (categories) | "genre" | "players"
     readonly property var filterItems: {
-        var items = [{ kind: "header", text: "Genre" }];
-        for (var i = 0; i < genreOptions.length; i++) items.push({ kind: "genre", text: genreOptions[i] });
-        if (genreOptions.length === 0) items.push({ kind: "note", text: "No genres in your metadata" });
-        items.push({ kind: "header", text: "Players" },
-                   { kind: "players", text: "Single player", v: "1" },
-                   { kind: "players", text: "2 or more players", v: "2+" },
-                   { kind: "header", text: "Mine" },
-                   { kind: "fav",   text: "Favorites" },
-                   { kind: "never", text: "Never played" },
-                   { kind: "ra",    text: "On RetroAchievements" });
-        return items;
+        if (filterPage === "genre") {
+            var g = [];
+            for (var i = 0; i < genreOptions.length; i++) g.push({ kind: "genre", text: genreOptions[i] });
+            if (g.length === 0) g.push({ kind: "note", text: "No genres in your metadata" });
+            return g;
+        }
+        if (filterPage === "players")
+            return [{ kind: "players", text: "Single player", v: "1" }, { kind: "players", text: "2 or more players", v: "2+" }];
+        return [{ kind: "cat", page: "genre",   text: "Genre",   sub: genreSelected.length > 0 ? genreSelected.length + " selected" : "Any" },
+                { kind: "cat", page: "players", text: "Players", sub: playersPick === "1" ? "Single player" : playersPick === "2+" ? "2 or more" : "Any" },
+                { kind: "fav",   text: "Favorites" },
+                { kind: "never", text: "Never played" },
+                { kind: "ra",    text: "On RetroAchievements" }];
     }
     function filterOn(it) {
         if (it.kind === "genre")   return genreSelected.indexOf(it.text) >= 0;
@@ -1583,9 +1618,10 @@ id: root
         if (it.kind === "ra")      return onRaOnly;
         return false;
     }
-    function filterToggle(i) {
+    function filterAccept(i) {
         var it = filterItems[i];
-        if (!it || it.kind === "header" || it.kind === "note") return;
+        if (!it || it.kind === "note") return;
+        if (it.kind === "cat") { playAccept(); filterPage = it.page; filterRow = 0; return; }
         playToggle();
         if (it.kind === "genre")        toggleGenre(it.text);
         else if (it.kind === "players") playersPick = (playersPick === it.v) ? "" : it.v;
@@ -1595,11 +1631,32 @@ id: root
         gamesView.currentIndex = 0;
     }
     function filterStep(dir) {
-        var n = filterItems.length, i = filterRow, tries = 0;
-        do { i += dir; tries++; if (i < 0 || i >= n) return; } while ((filterItems[i].kind === "header" || filterItems[i].kind === "note") && tries < n);
+        var n = filterItems.length, i = filterRow + dir;
+        if (i < 0 || i >= n) return;
         filterRow = i; playNav();
     }
-    function closeFilters() { playBack(); filterOpen = false; focusGames(); }
+    // LT / RT in the genre list: the previous / next first letter.
+    function filterJumpLetter(dir) {
+        var n = filterItems.length; if (n < 2) return;
+        var cur = (filterItems[filterRow].text || "").charAt(0).toUpperCase(), i = filterRow;
+        if (dir > 0) { while (i < n - 1 && (filterItems[i].text || "").charAt(0).toUpperCase() === cur) i++; }
+        else {
+            i = Math.max(0, i - 1);
+            var l = (filterItems[i].text || "").charAt(0).toUpperCase();
+            while (i > 0 && (filterItems[i - 1].text || "").charAt(0).toUpperCase() === l) i--;
+        }
+        if (i !== filterRow) { filterRow = i; playToggle(); }
+    }
+    function filterBack() {
+        playBack();
+        if (filterPage !== "") {
+            var back = filterPage; filterPage = "";
+            for (var i = 0; i < filterItems.length; i++) if (filterItems[i].page === back) { filterRow = i; break; }
+            return;
+        }
+        filterOpen = false; focusGames();
+    }
+    function closeFilters() { playBack(); filterPage = ""; filterOpen = false; focusGames(); }
 
     Item {
     id: filterPanel
@@ -1619,67 +1676,98 @@ id: root
             MouseArea { anchors.fill: parent; hoverEnabled: true; onWheel: wheel.accepted = true }
             Rectangle { anchors { left: parent.left; top: parent.top; bottom: parent.bottom } width: vpx(1); color: menuPal.edge }
 
-            Text {
+            // Title: "Filters", or "‹ Genre" inside a category.
+            Row {
             id: flyTitle
                 anchors { left: parent.left; leftMargin: vpx(34); top: parent.top; topMargin: vpx(30) }
-                text: "Filter"
-                color: menuPal.ink; font.family: bodyFont.name; font.pixelSize: fpx(26)
+                spacing: vpx(10)
+                Text {
+                    visible: filterPage !== ""
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "‹"
+                    color: menuPal.ink; opacity: 0.6; font.family: bodyFont.name; font.pixelSize: fpx(30)
+                }
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: filterPage === "genre" ? "Genre" : filterPage === "players" ? "Players" : "Filters"
+                    color: menuPal.ink; font.family: bodyFont.name; font.pixelSize: fpx(26)
+                }
             }
             Text {
-                anchors { left: flyTitle.left; top: flyTitle.bottom; topMargin: vpx(4) }
+                anchors { left: parent.left; leftMargin: vpx(34); top: flyTitle.bottom; topMargin: vpx(4) }
                 text: root.tabName(systemIndex) + " · " + root.groupDigits(displayModel.count) + " of "
                       + root.groupDigits(systemIndex < 0 ? root.libraryTotal : api.collections.get(systemIndex).games.count) + " match"
                 color: menuPal.ink; opacity: 0.6; font.family: bodyFont.name; font.pixelSize: fpx(13)
             }
+            // Clear all filters, above the categories, as on the console.
+            Rectangle {
+            id: clearBtn
+                visible: filterPage === ""
+                anchors { left: parent.left; leftMargin: vpx(34); right: parent.right; rightMargin: vpx(34); top: flyTitle.bottom; topMargin: vpx(40) }
+                height: vpx(40); radius: vpx(3)
+                color: menuPal.card
+                opacity: root.filtered ? 1 : 0.45
+                Row { anchors.centerIn: parent; spacing: vpx(8)
+                    Image { width: vpx(20); height: width; anchors.verticalCenter: parent.verticalCenter
+                            source: "../assets/images/controller/" + fpBtnArt("details") + ".png"; sourceSize: Qt.size(hrpx(40), hrpx(40)) }
+                    Text { text: "CLEAR ALL FILTERS"; color: menuPal.ink; font.family: bodyFont.name; font.pixelSize: fpx(13); font.letterSpacing: 1; anchors.verticalCenter: parent.verticalCenter } }
+                MouseArea { anchors.fill: parent; onClicked: { playToggle(); clearAllFilters(); } }
+            }
 
             Flickable {
             id: flyList
-                anchors { left: parent.left; right: parent.right; top: flyTitle.bottom; topMargin: vpx(40); bottom: flyFoot.top; bottomMargin: vpx(16) }
-                anchors.leftMargin: vpx(34); anchors.rightMargin: vpx(34)
-                contentHeight: flyCol.height
+                // Reaches a little past the rows on every side, so the focus
+                // frame and its glow aren't clipped at the edges.
+                readonly property real pad: vpx(10)
+                anchors { left: parent.left; right: parent.right; top: filterPage === "" ? clearBtn.bottom : flyTitle.bottom; bottom: flyFoot.top }
+                anchors.leftMargin: vpx(34) - pad; anchors.rightMargin: vpx(34) - pad
+                anchors.topMargin: filterPage === "" ? vpx(14) - pad : vpx(40) - pad
+                anchors.bottomMargin: vpx(16) - pad
+                contentHeight: flyCol.height + pad * 2
                 clip: true
                 interactive: false
                 function keepRowVisible() {
                     var it = flyRep.itemAt(filterRow); if (!it) return;
-                    var pad = vpx(40), y = it.y, h = it.height, maxY = Math.max(0, contentHeight - height);
-                    if (y - pad < contentY) contentY = Math.max(0, Math.min(y - pad, maxY));
-                    else if (y + h + vpx(8) > contentY + height) contentY = Math.min(y + h + vpx(8) - height, maxY);
+                    var y = it.y, h = it.height + pad * 2, maxY = Math.max(0, contentHeight - height);
+                    if (y < contentY) contentY = Math.max(0, Math.min(y, maxY));
+                    else if (y + h > contentY + height) contentY = Math.min(y + h - height, maxY);
                 }
                 Behavior on contentY { NumberAnimation { duration: animMs(120) } }
                 readonly property int watchRow: filterRow
                 onWatchRowChanged: keepRowVisible()
+                onContentHeightChanged: { contentY = 0; Qt.callLater(keepRowVisible); }
                 Column {
                 id: flyCol
-                    width: parent.width
+                    x: flyList.pad; y: flyList.pad
+                    width: flyList.width - flyList.pad * 2
                     spacing: vpx(6)
                     Repeater {
                     id: flyRep
                         model: filterItems.length
                         delegate: Item {
                             readonly property var it: filterItems[index]
-                            readonly property bool isRow: it.kind !== "header" && it.kind !== "note"
-                            readonly property bool cur: isRow && index === filterRow && filterPanel.activeFocus
-                            readonly property bool on: isRow && root.filterOn(it)
+                            readonly property bool isNote: it.kind === "note"
+                            readonly property bool isCat: it.kind === "cat"
+                            readonly property bool cur: !isNote && index === filterRow && filterPanel.activeFocus
+                            readonly property bool on: !isNote && !isCat && root.filterOn(it)
                             width: flyCol.width
-                            height: it.kind === "header" ? vpx(34) : (it.kind === "note" ? vpx(30) : vpx(44))
-                            // Group name: accent caps, as in Settings.
+                            height: isNote ? vpx(30) : vpx(44)
                             Text {
-                                visible: it.kind === "header" || it.kind === "note"
-                                anchors { left: parent.left; bottom: parent.bottom; bottomMargin: vpx(6) }
-                                text: it.kind === "header" ? it.text.toUpperCase() : it.text
-                                color: it.kind === "header" ? theme.accent : menuPal.ink
-                                opacity: it.kind === "header" ? 1 : 0.6
-                                font.family: bodyFont.name; font.pixelSize: fpx(12.5); font.letterSpacing: it.kind === "header" ? 1 : 0; font.bold: it.kind === "header"
+                                visible: isNote
+                                anchors { left: parent.left; verticalCenter: parent.verticalCenter }
+                                text: it.text
+                                color: menuPal.ink; opacity: 0.6; font.family: bodyFont.name; font.pixelSize: fpx(14)
                             }
                             Rectangle {
-                                visible: parent.isRow
+                                visible: !isNote
                                 anchors.fill: parent
                                 radius: vpx(3)
                                 color: menuPal.card
                                 RAFocus { on: cur }
-                                // The tick box.
+                                // The tick box (not on a category row).
                                 Rectangle {
                                 id: box
+                                    visible: !isCat
                                     anchors { left: parent.left; leftMargin: vpx(14); verticalCenter: parent.verticalCenter }
                                     width: vpx(20); height: width; radius: vpx(3)
                                     color: on ? theme.accent : "transparent"
@@ -1695,40 +1783,50 @@ id: root
                                     }
                                 }
                                 Text {
-                                    anchors { left: box.right; leftMargin: vpx(12); right: parent.right; rightMargin: vpx(12); verticalCenter: parent.verticalCenter }
+                                    anchors { left: parent.left; leftMargin: isCat ? vpx(14) : vpx(46); right: catVal.left; rightMargin: vpx(10); verticalCenter: parent.verticalCenter }
                                     elide: Text.ElideRight
                                     text: it.text
                                     color: menuPal.ink; font.family: bodyFont.name; font.pixelSize: fpx(16)
                                 }
-                                MouseArea { anchors.fill: parent; onClicked: { filterRow = index; root.filterToggle(index); } }
+                                // A category's current pick and its chevron.
+                                Text {
+                                id: catVal
+                                    anchors { right: parent.right; rightMargin: isCat ? vpx(30) : vpx(12); verticalCenter: parent.verticalCenter }
+                                    text: isCat ? it.sub : ""
+                                    color: menuPal.ink; opacity: 0.6; font.family: bodyFont.name; font.pixelSize: fpx(14)
+                                }
+                                Text {
+                                    visible: isCat
+                                    anchors { right: parent.right; rightMargin: vpx(14); verticalCenter: parent.verticalCenter }
+                                    text: "›"
+                                    color: menuPal.ink; opacity: 0.7; font.family: bodyFont.name; font.pixelSize: fpx(22)
+                                }
+                                MouseArea { anchors.fill: parent; onClicked: { filterRow = index; root.filterAccept(index); } }
                             }
                         }
                     }
                 }
             }
-            // Its own prompts, as on the console.
-            Row {
+            // Its prompts, as on the console: B saves and closes (or goes
+            // back a level); LT / RT jump letters in the genre list.
+            Item {
             id: flyFoot
-                anchors { left: parent.left; leftMargin: vpx(34); right: parent.right; rightMargin: vpx(34); bottom: parent.bottom; bottomMargin: vpx(26) }
-                spacing: vpx(10)
-                Rectangle {
-                    width: (parent.width - vpx(10)) / 2; height: vpx(44); radius: vpx(3)
-                    color: menuPal.card
-                    Row { anchors.centerIn: parent; spacing: vpx(8)
-                        Image { width: vpx(22); height: width; anchors.verticalCenter: parent.verticalCenter
-                                source: "../assets/images/controller/" + fpBtnArt("details") + ".png"; sourceSize: Qt.size(hrpx(44), hrpx(44)) }
-                        Text { text: "Clear all"; color: menuPal.ink; font.family: bodyFont.name; font.pixelSize: fpx(15); anchors.verticalCenter: parent.verticalCenter } }
-                    MouseArea { anchors.fill: parent; onClicked: { playToggle(); clearAllFilters(); } }
+                anchors { left: parent.left; leftMargin: vpx(34); right: parent.right; rightMargin: vpx(34); bottom: parent.bottom; bottomMargin: vpx(24) }
+                height: vpx(30)
+                Row {
+                    anchors { left: parent.left; verticalCenter: parent.verticalCenter }
+                    spacing: vpx(8)
+                    Image { width: vpx(22); height: width; anchors.verticalCenter: parent.verticalCenter
+                            source: "../assets/images/controller/" + fpBtnArt("cancel") + ".png"; sourceSize: Qt.size(hrpx(44), hrpx(44)) }
+                    Text { text: filterPage === "" ? "Save and close" : "Back"; color: menuPal.ink; font.family: bodyFont.name; font.pixelSize: fpx(15); anchors.verticalCenter: parent.verticalCenter }
                 }
-                Rectangle {
-                    width: (parent.width - vpx(10)) / 2; height: vpx(44); radius: vpx(3)
-                    color: theme.accent
-                    Row { anchors.centerIn: parent; spacing: vpx(8)
-                        Image { width: vpx(22); height: width; anchors.verticalCenter: parent.verticalCenter
-                                source: "../assets/images/controller/" + fpBtnArt("cancel") + ".png"; sourceSize: Qt.size(hrpx(44), hrpx(44)) }
-                        Text { text: "Done"; color: root.accentIsLight ? "#111111" : "white"; font.family: bodyFont.name; font.pixelSize: fpx(15); anchors.verticalCenter: parent.verticalCenter } }
-                    MouseArea { anchors.fill: parent; onClicked: closeFilters() }
+                Text {
+                    visible: filterPage === "genre" && genreOptions.length > 8
+                    anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                    text: "LT / RT  jump letters"
+                    color: menuPal.ink; opacity: 0.55; font.family: bodyFont.name; font.pixelSize: fpx(13)
                 }
+                MouseArea { anchors.fill: parent; onClicked: filterBack() }
             }
         }
 
@@ -1738,15 +1836,16 @@ id: root
         Keys.onRightPressed: event.accepted = true
         Keys.onPressed: {
             if (event.isAutoRepeat) return;
-            if (api.keys.isAccept(event))       { event.accepted = true; filterToggle(filterRow); }
-            else if (api.keys.isCancel(event))  { event.accepted = true; closeFilters(); }
-            else if (api.keys.isDetails(event)) { event.accepted = true; playToggle(); clearAllFilters(); }
-            else if (api.keys.isFilters(event) || api.keys.isPrevPage(event) || api.keys.isNextPage(event)
-                     || api.keys.isPageUp(event) || api.keys.isPageDown(event)) event.accepted = true;
+            if (api.keys.isAccept(event))        { event.accepted = true; filterAccept(filterRow); }
+            else if (api.keys.isCancel(event))   { event.accepted = true; filterBack(); }
+            else if (api.keys.isDetails(event))  { event.accepted = true; playToggle(); clearAllFilters(); }
+            else if (api.keys.isPageUp(event))   { event.accepted = true; if (filterPage === "genre") filterJumpLetter(-1); }
+            else if (api.keys.isPageDown(event)) { event.accepted = true; if (filterPage === "genre") filterJumpLetter(1); }
+            else if (api.keys.isFilters(event) || api.keys.isPrevPage(event) || api.keys.isNextPage(event)) event.accepted = true;
         }
         // Mouse back / clickable prompts.
         function helpAction(button) {
-            if (button === "cancel")  { closeFilters(); return true; }
+            if (button === "cancel")  { filterBack(); return true; }
             if (button === "details") { playToggle(); clearAllFilters(); return true; }
             return false;
         }

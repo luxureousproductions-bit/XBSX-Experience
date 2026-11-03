@@ -43,10 +43,17 @@ H = 40 * SCALE
 SIZES = {'compact': (50 * SCALE, H), 'wide': (96 * SCALE, H)}
 RADIUS = 6 * SCALE
 PAD = 4 * SCALE            # inner padding around the mark (10% of plate height, every side)
-FILL = {'compact': 0.70, 'wide': 0.60}   # target mark height as a fraction of plate height
+FILL = {'compact': 0.72, 'wide': 0.64}   # target mark height as a fraction of plate height
 LABEL_PX = 8 * SCALE
+SIDE_LABEL_PX = 13 * SCALE # wide plates with an emblem + text label side by side
 DARK = (0x2a, 0x2a, 0x2a)
-LIGHT = (0xe8, 0xe8, 0xe8)
+LIGHT = (0xd8, 0xd8, 0xd8)  # dimmed so it does not flare next to dark tiles
+LIGHT_EDGE = (0xb8, 0xb8, 0xb8)  # 1px edge that makes the light plate read as a plate
+PLATE_SS = 2               # plate is drawn at this supersample and box-filtered down
+# Marks are resampled exactly once, from the full-resolution source straight to
+# their final size (LANCZOS), then gently sharpened so thin strokes survive the
+# theme's own downscale to ~30px.
+SHARPEN = dict(radius=1, percent=60, threshold=0)
 
 FONT_CANDIDATES = [
     os.path.join(ROOT, 'tools', 'SegoeProDisplay-Bold.ttf'),
@@ -58,8 +65,9 @@ FONT_CANDIDATES = [
 #   crop  : 'full' or (x0, y0, x1, y1) as fractions of the alpha-trimmed logo;
 #           for shape 'svg' the SVG file name under assets/images/
 #   color : 'auto' | 'dark' | 'light' | '#rrggbb'
-#   label : optional plain-text caption drawn under the mark (compact) or
-#           beside/below it (wide); None for no label
+#   label : optional plain-text caption drawn under the mark (compact) or,
+#           on a wide plate, beside it in a larger face (emblem left, text
+#           right); None for no label
 MAP = {
     '3do':               ('wide',    'full',                 'dark',  None),
     '3ds':               ('wide',    (0.565, 0.0, 1.0, 1.0), 'dark',  None),
@@ -80,7 +88,7 @@ MAP = {
     'atari800':          ('wide',    'full',                 'light', None),
     'atarijaguar':       ('wide',    'full',                 'auto',  None),
     'atarijaguarcd':     ('wide',    'full',                 'auto',  None),
-    'atarilynx':         ('wide',    'full',                 'dark',  None),
+    'atarilynx':         ('wide',    (0.065, 0.0, 1.0, 1.0), 'dark',  None),   # LYNX only, drop the vertical ATARI
     'atarist':           ('wide',    'full',                 'auto',  None),
     'atarixe':           ('wide',    'full',                 'auto',  None),
     'atomiswave':        ('compact', (0.0, 0.0, 0.16, 1.0),  'auto',  'ATOMISWAVE'),
@@ -108,21 +116,21 @@ MAP = {
     'gamate':            ('wide',    'full',                 'auto',  None),
     'gameandwatch':      ('compact', 'full',                 'auto',  None),
     'gamecom':           ('wide',    'full',                 'light', None),
-    'gamegear':          ('compact', (0.0, 0.0, 0.22, 1.0),  'dark',  'GAME GEAR'),
+    'gamegear':          ('wide',    (0.0, 0.0, 0.22, 1.0),  'dark',  'GAME GEAR'),  # three discs + label beside
     'gb':                ('wide',    'full',                 'auto',  None),
     'gba':               ('wide',    'full',                 'auto',  None),
     'gbc':               ('wide',    'full',                 'auto',  None),
     'gc':                ('compact', (0.0, 0.0, 0.20, 1.0),  'auto',  None),
     'gc-alt':            ('compact', (0.0, 0.0, 0.21, 1.0),  'auto',  None),
-    'genesis':           ('wide',    'full',                 'auto',  None),
+    'genesis':           ('wide',    (0.0, 0.26, 1.0, 0.79), 'auto',  None),   # GENESIS band only
     'gmaster':           ('wide',    'full',                 'auto',  None),
     'gog':               ('compact', 'full',                 'dark',  None),
-    'intellivision':     ('wide',    'full',                 'dark',  None),
+    'intellivision':     ('wide',    (0.0, 0.12, 0.97, 0.74), 'dark', None),   # wordmark without the taglines
     'kodi':              ('wide',    'full',                 'auto',  None),
     'love':              ('wide',    'full',                 'auto',  None),
     'macintosh':         ('wide',    'full',                 'light', None),
     'mame':              ('wide',    'full',                 'auto',  None),
-    'mastersystem':      ('wide',    'full',                 'auto',  None),
+    'mastersystem':      ('wide',    (0.0, 0.0, 1.0, 0.92), 'auto',  None),
     'megadrive':         ('wide',    'full',                 'dark',  None),
     'megadrivejp':       ('compact', (0.0, 0.0, 1.0, 0.76),  'dark',  None),
     'model2':            ('wide',    'full',                 'dark',  None),
@@ -166,14 +174,14 @@ MAP = {
     'sega32x':           ('wide',    'full',                 'auto',  None),
     'sega32xalt':        ('wide',    'full',                 'auto',  None),
     'segacd':            ('wide',    'full',                 'dark',  None),
-    'sfc':               ('compact', (0.0, 0.0, 0.17, 1.0),  'dark',  'SFC'),
+    'sfc':               ('wide',    (0.0, 0.0, 0.17, 1.0),  'dark',  'SFC'),   # 4-button emblem + label beside
     'sg-1000':           ('wide',    'full',                 'auto',  None),
     'sg1000':            ('wide',    'full',                 'auto',  None),
     'sgb':               ('wide',    'full',                 'auto',  None),
-    'snes':              ('compact', (0.0, 0.0, 0.20, 1.0),  'dark',  'SNES'),
+    'snes':              ('wide',    (0.0, 0.0, 0.20, 1.0),  'dark',  'SNES'),  # 4-button emblem + label beside
     'snesna':            ('wide',    'full',                 'auto',  None),
     'steam':             ('wide',    'full',                 'light', None),
-    'supergrafx':        ('wide',    'full',                 'auto',  None),
+    'supergrafx':        ('wide',    (0.14, 0.0, 1.0, 1.0),  'auto',  None),   # text only, the tiny glyph is mush at 30px
     'switch':            ('compact', (0.0, 0.0, 0.18, 1.0),  'auto',  None),
     'switch-alt':        ('compact', (0.0, 0.0, 1.0, 0.72),  'dark',  None),
     'switch-alt2':       ('compact', (0.0, 0.0, 1.0, 0.72),  'dark',  None),
@@ -191,9 +199,9 @@ MAP = {
     'windows':           ('compact', (0.0, 0.0, 0.22, 1.0),  'dark',  None),
     'windows3x':         ('wide',    'full',                 'light', None),
     'windows9x':         ('wide',    'full',                 'light', None),
-    'wonderswan':        ('wide',    'full',                 'light', None),
+    'wonderswan':        ('wide',    (0.0, 0.0, 0.19, 1.0),  'light', 'WonderSwan'),  # swirl + label beside
     'wonderswancolor':   ('wide',    'full',                 'light', None),
-    'x68000':            ('wide',    'full',                 'auto',  None),
+    'x68000':            ('wide',    (0.0, 0.36, 1.0, 1.0),  'auto',  None),   # X68000 band, drop SHARP
     'xbox':              ('wide',    'full',                 'auto',  None),
     'xbox2':             ('compact', (0.0, 0.0, 0.30, 1.0),  'auto',  None),
     'xbox360':           ('wide',    'full',                 'auto',  None),
@@ -388,25 +396,45 @@ def outline(mark, colour):
 
 
 def fit(im, box_w, box_h):
+    """Scale the mark ONCE from its full-resolution source to its final size
+    (LANCZOS) and apply a gentle unsharp mask so hairline strokes keep their
+    contrast after the theme's own downscale."""
     sc = min(box_w / im.width, box_h / im.height)
     w = max(1, round(im.width * sc))
     h = max(1, round(im.height * sc))
-    return im.resize((w, h), Image.LANCZOS)
+    out = im.resize((w, h), Image.LANCZOS)
+    if sc < 1.0:  # only sharpen what was shrunk; upscaled sources just get blurrier edges
+        r, g, b, a = out.split()
+        # bleed the colour under the transparent fringe so the sharpen does not darken edges
+        rgb = Image.merge('RGB', (r, g, b))
+        rgb = rgb.filter(ImageFilter.UnsharpMask(**SHARPEN))
+        a = a.filter(ImageFilter.UnsharpMask(**SHARPEN))
+        out = Image.merge('RGBA', rgb.split() + (a,))
+    return out
 
 
 def draw_plate(size, colour):
-    w, h = size
-    plate = Image.new('RGBA', size, (0, 0, 0, 0))
+    """Rounded plate drawn at PLATE_SS x and box-filtered down for clean
+    anti-aliased corners.  Light plates get a 1px darker edge."""
+    S = PLATE_SS
+    w, h = size[0] * S, size[1] * S
+    plate = Image.new('RGBA', (w, h), (0, 0, 0, 0))
     d = ImageDraw.Draw(plate)
-    d.rounded_rectangle((0, 0, w - 1, h - 1), radius=RADIUS, fill=colour + (255,))
+    if colour == LIGHT:
+        d.rounded_rectangle((0, 0, w - 1, h - 1), radius=RADIUS * S, fill=LIGHT_EDGE + (255,))
+        e = 1 * S  # 1px edge at output scale
+        d.rounded_rectangle((e, e, w - 1 - e, h - 1 - e), radius=RADIUS * S - e, fill=colour + (255,))
+    else:
+        d.rounded_rectangle((0, 0, w - 1, h - 1), radius=RADIUS * S, fill=colour + (255,))
     # subtle top highlight, clipped to the rounded plate
-    hl = Image.new('RGBA', size, (0, 0, 0, 0))
+    hl = Image.new('RGBA', (w, h), (0, 0, 0, 0))
     hd = ImageDraw.Draw(hl)
     for y in range(h // 2):
         a = int(26 * (1 - y / (h / 2)))
         hd.line((0, y, w, y), fill=(255, 255, 255, a))
-    hl.putalpha(Image.composite(hl.split()[3], Image.new('L', size, 0), plate.split()[3]))
-    return Image.alpha_composite(plate, hl)
+    hl.putalpha(Image.composite(hl.split()[3], Image.new('L', (w, h), 0), plate.split()[3]))
+    out = Image.alpha_composite(plate, hl)
+    return out.resize(size, Image.BOX)
 
 
 def paste_centred(badge, im, cx, cy):
@@ -444,7 +472,24 @@ def build(short, spec):
 
     inner_w, inner_h = W - 2 * PAD, Hh - 2 * PAD
     target_h = round(Hh * FILL[shape])
-    if label:
+    if label and shape == 'wide':
+        # emblem on the left at full mark height, plain label beside it
+        m = fit(mark, inner_w // 2, min(inner_h, round(Hh * FILL['compact'])))
+        gap = 3 * SCALE
+        px = SIDE_LABEL_PX
+        font = load_font(px)
+        tb = font.getbbox(label)
+        while tb[2] - tb[0] > inner_w - m.width - gap and px > 6 * SCALE:
+            px -= 1
+            font = load_font(px)
+            tb = font.getbbox(label)
+        tw, th = tb[2] - tb[0], tb[3] - tb[1]
+        block = m.width + gap + tw
+        left = PAD + (inner_w - block) // 2
+        paste_centred(badge, m, left + m.width / 2, Hh / 2)
+        d = ImageDraw.Draw(badge)
+        d.text((left + m.width + gap - tb[0], (Hh - th) // 2 - tb[1]), label, font=font, fill=text_col)
+    elif label:
         px = LABEL_PX
         font = load_font(px)
         tb = font.getbbox(label)
@@ -477,10 +522,12 @@ def audit(badge, plate_rgb):
             if inside:
                 continue
             r, g, b, a = px[x, y]
-            if a == 0:
+            if a < 250:              # transparent, or the anti-aliased corner
                 continue
-            # plate pixel = plate colour lightened by at most the highlight
-            if abs(r - plate_rgb[0]) > 30 or abs(g - plate_rgb[1]) > 30 or abs(b - plate_rgb[2]) > 30:
+            # plate pixel = plate colour (or the light plate's edge) lightened by at most the highlight
+            ok = any(abs(r - c[0]) <= 30 and abs(g - c[1]) <= 30 and abs(b - c[2]) <= 30
+                     for c in ((plate_rgb, LIGHT_EDGE) if plate_rgb == LIGHT else (plate_rgb,)))
+            if not ok:
                 return True
     return False
 

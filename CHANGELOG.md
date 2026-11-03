@@ -4,9 +4,14 @@ All notable changes to XboxOSv2, newest first. Dates are when each update was fi
 
 ---
 
-## Unreleased — seriesSX branch (build 126)
+## Unreleased — seriesSX branch (build 127)
 
 The Xbox Series dashboard redesign, page by page, branched from refresh build 63.
+
+- **Tabs, done properly.** The current tab sits on an accent plate with the frame glow while the tab row has focus (as the RA rails do) and is underlined otherwise. On a system's tab the title becomes that system's logo. No more clipped frames.
+- **Filters, Xbox style.** Two levels, like the console: "CLEAR ALL FILTERS" up top, then Genre › and Players › (each shows its current pick), and the Favorites / Never played / On RetroAchievements ticks. A enters a category; inside, A ticks, LT / RT jump by first letter through the genres, B goes back; B again saves and closes. Nothing is clipped at the edges any more.
+
+## build 126
 
 - **Filter, Xbox style.** X (or the Filter button) slides a flyout in from the right over the dimmed tiles: tick rows in three groups, Genre (every genre in your metadata), Players (Single player / 2 or more) and Mine (Favorites, Never played, On RetroAchievements). It applies live as you tick; A toggles, X clears all, B closes and keeps. The old centred panel with Name, System and the sort rows is gone: Search, the tabs and the Sort drop-down cover those now.
 - **Returning from Game details lands on the tile.** The page used to open at the top and jump to the stored tile on the first move. It now scrolls to it as soon as the rows exist.
