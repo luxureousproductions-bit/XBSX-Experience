@@ -4,9 +4,13 @@ All notable changes to XboxOSv2, newest first. Dates are when each update was fi
 
 ---
 
-## Unreleased — seriesSX branch (build 124)
+## Unreleased — seriesSX branch (build 125)
 
 The Xbox Series dashboard redesign, page by page, branched from refresh build 63.
+
+- **System badge moves on focus.** On the focused tile the badge fades out of the bottom-left corner and in at the top-left, leaving the corner to the name bar (a cross-fade of two copies of the same cached plate; nothing animates its layout).
+
+## build 124
 
 - **Full library fixes from the device.** The header is a solid band now, so rows scrolling up pass under the title, tabs and toolbar instead of over them. The system badge stays put on the focused tile (the name bar starts after it) rather than fading out, and Box Art / 3D Box tiles don't get one, since the box carries its own branding. The tab row is a little taller and wider so the focus frame around the current tab draws whole; it used to be clipped to two stray vertical lines.
 

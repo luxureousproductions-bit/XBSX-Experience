@@ -17,11 +17,14 @@ id: badge
 
     property string source: ""       // the badge plate
     property string fallback: ""     // the plain logo, if there is no plate
+    // On focus the badge fades out of the bottom-left corner and in at the
+    // top-left, leaving the corner to the name bar. Two copies of the same
+    // (cached) plate, cross-faded; no layout animates.
+    property bool atTop: false
+    property bool reduceMotion: false
     // The badge's height: about a quarter of the tile, within limits.
     readonly property real badgeH: Math.max(vpx(20), Math.min(vpx(30), height * 0.24))
     readonly property bool usePlate: source !== "" && plate.status !== Image.Error
-    // How far in from the left the badge reaches; the name bar starts after it.
-    readonly property real reach: usePlate ? plate.x + plate.width : vpx(7) + logo.paintedWidth
 
     Image {
     id: plate
@@ -29,7 +32,21 @@ id: badge
         height: badge.badgeH
         width: Math.min(parent.width * 0.6, height * (implicitHeight > 0 ? implicitWidth / implicitHeight : 1.25))
         source: badge.source
-        visible: badge.usePlate && status === Image.Ready
+        visible: badge.usePlate && status === Image.Ready && opacity > 0
+        opacity: badge.atTop ? 0 : 1
+        Behavior on opacity { enabled: !badge.reduceMotion; NumberAnimation { duration: animMs(160) } }
+        fillMode: Image.PreserveAspectFit
+        horizontalAlignment: Image.AlignLeft
+        sourceSize.height: Math.round(badge.badgeH * 2)
+        asynchronous: true; cache: true; smooth: true
+    }
+    Image {
+        anchors { left: parent.left; leftMargin: vpx(6); top: parent.top; topMargin: vpx(6) }
+        height: plate.height; width: plate.width
+        source: badge.atTop || opacity > 0 ? badge.source : ""
+        visible: badge.usePlate && opacity > 0
+        opacity: badge.atTop ? 1 : 0
+        Behavior on opacity { enabled: !badge.reduceMotion; NumberAnimation { duration: animMs(160) } }
         fillMode: Image.PreserveAspectFit
         horizontalAlignment: Image.AlignLeft
         sourceSize.height: Math.round(badge.badgeH * 2)

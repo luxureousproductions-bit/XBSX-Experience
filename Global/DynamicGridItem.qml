@@ -287,9 +287,7 @@ id: root
             }
             Text {
                 anchors {
-                    left: parent.left
-                    // Clear of the system badge, when there is one.
-                    leftMargin: badgeLoader.item ? badgeLoader.item.reach + vpx(8) : vpx(8)
+                    left: parent.left; leftMargin: vpx(8)
                     right: parent.right
                     rightMargin: (gameData && gameData.favorite) ? (favicon.width + vpx(14)) : vpx(6)
                     verticalCenter: parent.verticalCenter
@@ -513,7 +511,7 @@ id: root
             active: root.systemLogo !== ""
             anchors.fill: parent
             z: 21
-            sourceComponent: Component { SystemBadge { source: root.systemBadge; fallback: root.systemLogo } }
+            sourceComponent: Component { SystemBadge { source: root.systemBadge; fallback: root.systemLogo; atTop: root.selected; reduceMotion: root.reduceMotion } }
         }
 
         Rectangle {
