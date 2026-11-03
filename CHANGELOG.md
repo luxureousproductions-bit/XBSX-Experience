@@ -4,9 +4,14 @@ All notable changes to XboxOSv2, newest first. Dates are when each update was fi
 
 ---
 
-## Unreleased — seriesSX branch (build 128)
+## Unreleased — seriesSX branch (build 129)
 
 The Xbox Series dashboard redesign, page by page, branched from refresh build 63.
+
+- The rail's Games row uses the drawer's controller icon. The Android games badge is its own logo again (build 126 had put the controller there by mistake); the emulator collections keep the RetroArch badge.
+- **Favorite frame without the sparkles.** The focus frame overlapped them on the highlighted tile; the lit border, glint and glow stay.
+
+## build 128
 
 - **System badges, third pass.** Marks are scaled once from the full-size logo and lightly sharpened, so thin strokes survive at tile size. Re-cropped for detail: SNES / SFC are the four-button emblem with a side label, Game Gear its discs, Genesis the band alone, Lynx, X68000, Intellivision, SuperGrafx and WonderSwan trimmed to what reads at 30 px. Light plates are dimmed (#d8d8d8) with a fine edge so they read as plates, not holes.
 

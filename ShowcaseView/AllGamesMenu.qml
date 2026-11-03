@@ -258,7 +258,7 @@ id: root
     // The rail's entries. Only Full library is built so far; the rest are
     // drawn dimmed and the cursor skips them.
     readonly property var railItems: [
-        { name: "Games",        icon: "games",   live: false },
+        { name: "Games",        icon: "../assets/images/icon_games.svg", live: false },   // the drawer's controller
         { name: "Apps",         icon: "apps",    live: false },
         { name: "Groups",       icon: "groups",  live: false },
         { name: "Play history", icon: "history", live: false },
@@ -722,7 +722,7 @@ id: root
                         RAIcon {
                             x: vpx(40); anchors.verticalCenter: parent.verticalCenter
                             size: vpx(20)
-                            source: "../assets/images/fluent/" + modelData.icon + ".svg"
+                            source: modelData.icon.indexOf("/") >= 0 ? modelData.icon : "../assets/images/fluent/" + modelData.icon + ".svg"
                         }
                         Text {
                             x: vpx(76); anchors.verticalCenter: parent.verticalCenter

@@ -1,15 +1,15 @@
 // XboxOSv2 – FavoriteFrame.qml
 // The frame a favorited tile wears: a lit accent border (with a brighter
-// glint along the top edge), a thin dark line inside it, a soft glow ring
-// with Settings › Frame glow, and two sparkles on the border, one upper left
-// and one lower right. All in your accent color.
+// glint along the top edge), a thin dark line inside it, and a soft glow
+// ring with Settings › Frame glow. All in your accent color. (It had two
+// sparkles on the border; the focus frame overlapped them, so they're gone.)
 //
 // Outlines only, by design: nothing is drawn inside the art's bounds. A
 // tile's video preview plays BEHIND the tile while the art fades out, so any
 // filled shape back there (the first version's rim and glow were) covered it.
 //
 // Fill the art's bounds with it and set `radius` to the art's corners. Cost:
-// a few bordered rectangles and one small SVG, built only for favorites.
+// a few bordered rectangles, built only for favorites.
 
 import QtQuick 2.15
 
@@ -70,29 +70,5 @@ id: frame
         color: "transparent"
         border.width: Math.max(1, vpx(1))
         border.color: frame.dark(0.45)
-    }
-    // Sparkles on the border: upper left and lower right.
-    Repeater {
-        model: 2
-        delegate: Image {
-            width: Math.max(vpx(16), frame.width * 0.11); height: width
-            x: (index === 0 ? -frame.rimW / 2 : frame.width + frame.rimW / 2) - width / 2
-            y: (index === 0 ? frame.height * 0.2 : frame.height * 0.82) - height / 2
-            source: frame.sparkleUrl
-            sourceSize: Qt.size(Math.ceil(width * 1.5), Math.ceil(height * 1.5))
-            smooth: true
-        }
-    }
-    // A four-point star with a soft halo, white at the heart.
-    readonly property string sparkleUrl: {
-        var halo = hex(light(0.5));
-        var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 -10 20 20">'
-            + '<defs><radialGradient id="h"><stop offset="0" stop-color="#ffffff"/>'
-            + '<stop offset=".35" stop-color="' + halo + '" stop-opacity=".75"/>'
-            + '<stop offset="1" stop-color="' + halo + '" stop-opacity="0"/></radialGradient></defs>'
-            + '<circle r="6" fill="url(#h)"/>'
-            + '<path d="M0,-10 Q1.2,-1.2 10,0 Q1.2,1.2 0,10 Q-1.2,1.2 -10,0 Q-1.2,-1.2 0,-10Z" fill="#ffffff"/>'
-            + '</svg>';
-        return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
     }
 }

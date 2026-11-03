@@ -80,7 +80,7 @@ MAP = {
     # theme's Xbox green #107c10 darkened to HLS lightness 0.22.
     'android':           ('svg',     'icon_emulator.svg',    'dark',    None),
     'androidapps':       ('svg',     'icon_emulator.svg',    'dark',    None),
-    'androidgames':      ('svg',     'icon_games.svg',       '#0d630d', None),
+    'androidgames':      ('wide',    'full',                 'dark',    None),
     'apple2':            ('compact', (0.0, 0.0, 0.15, 1.0),  'dark',  None),
     'arcade':            ('wide',    'full',                 'auto',  None),
     'atari2600':         ('compact', (0.0, 0.0, 0.19, 1.0),  'auto',  '2600'),
