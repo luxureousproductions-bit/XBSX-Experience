@@ -21,14 +21,22 @@ and darkens it so the mark stays legible; marks that are mostly white/grey get
 a dark neutral plate, marks that are themselves dark get a light plate.
 'dark' / 'light' force the neutral plates, a '#rrggbb' string forces a colour.
 
+A mapping may instead name an SVG under assets/images/ (shape 'svg', crop
+'<file>.svg'): the theme's own single-colour app-drawer glyphs.  The SVG is
+rasterised at high resolution (cairosvg or rsvg-convert when present, else the
+small built-in path rasteriser below, which covers the M/L/C/Z-only glyphs the
+theme ships) and then treated exactly like a logo on a COMPACT plate.
+
 Pillow only.  Deterministic.  Run from anywhere:  python3 tools/make_sysbadges.py
 """
-import os, sys, colorsys
-from PIL import Image, ImageDraw, ImageFont, ImageFilter
+import os, sys, re, io, shutil, subprocess, colorsys
+from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageChops
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, 'assets', 'images', 'logospng')
+SVGDIR = os.path.join(ROOT, 'assets', 'images')
 OUT = os.path.join(ROOT, 'assets', 'images', 'sysbadge')
+SVG_PX = 512               # rasterisation size of an SVG source (square viewBox)
 
 SCALE = 2
 H = 40 * SCALE
@@ -46,8 +54,9 @@ FONT_CANDIDATES = [
 ]
 
 # shortname: (shape, crop, color, label)
-#   shape : 'compact' | 'wide'
-#   crop  : 'full' or (x0, y0, x1, y1) as fractions of the alpha-trimmed logo
+#   shape : 'compact' | 'wide' | 'svg' (compact plate, mark from an SVG)
+#   crop  : 'full' or (x0, y0, x1, y1) as fractions of the alpha-trimmed logo;
+#           for shape 'svg' the SVG file name under assets/images/
 #   color : 'auto' | 'dark' | 'light' | '#rrggbb'
 #   label : optional plain-text caption drawn under the mark (compact) or
 #           beside/below it (wide); None for no label
@@ -57,9 +66,12 @@ MAP = {
     'adam':              ('wide',    'full',                 'auto',  None),
     'amiga':             ('wide',    'full',                 'dark',  None),
     'amstradcpc':        ('wide',    'full',                 'light', None),
-    'android':           ('compact', (0.80, 0.0, 1.0, 1.0),  'auto',  None),
-    'androidapps':       ('compact', (0.80, 0.0, 1.0, 1.0),  'auto',  'APPS'),
-    'androidgames':      ('wide',    'full',                 'dark',  None),
+    # Android collections use the app drawer's own glyphs, not the robot logo:
+    # emulator (RetroArch mark) on the dark neutral, games (controller) on the
+    # theme's Xbox green #107c10 darkened to HLS lightness 0.22.
+    'android':           ('svg',     'icon_emulator.svg',    'dark',    None),
+    'androidapps':       ('svg',     'icon_emulator.svg',    'dark',    None),
+    'androidgames':      ('svg',     'icon_games.svg',       '#0d630d', None),
     'apple2':            ('compact', (0.0, 0.0, 0.15, 1.0),  'dark',  None),
     'arcade':            ('wide',    'full',                 'auto',  None),
     'atari2600':         ('compact', (0.0, 0.0, 0.19, 1.0),  'auto',  '2600'),
@@ -204,6 +216,101 @@ def trim(im):
     return im.crop(bb) if bb else im
 
 
+# ---- SVG sources -----------------------------------------------------------
+
+def _svg_paths(svg_text):
+    """Yield (d, fill_rule) for each <path> of a single-colour glyph SVG."""
+    vb = re.search(r'viewBox="([^"]+)"', svg_text)
+    x0, y0, vw, vh = [float(v) for v in vb.group(1).replace(',', ' ').split()] if vb else (0, 0, 48, 48)
+    paths = []
+    for tag in re.findall(r'<path\b[^>]*>', svg_text):
+        d = re.search(r'\sd="([^"]+)"', tag)
+        if not d:
+            continue
+        rule = re.search(r'fill-rule="([^"]+)"', tag)
+        paths.append((d.group(1), rule.group(1) if rule else 'nonzero'))
+    return (x0, y0, vw, vh), paths
+
+
+def _flatten(d, tf, steps=24):
+    """Flatten an absolute M/L/C/Z path into a list of closed polygons."""
+    toks = re.findall(r'[MLCZmlcz]|-?\d*\.?\d+(?:[eE][-+]?\d+)?', d)
+    polys, cur, pen, i = [], [], (0.0, 0.0), 0
+    cmd = None
+    while i < len(toks):
+        t = toks[i]
+        if t in 'MLCZmlcz':
+            cmd, i = t, i + 1
+            if cmd in 'Zz':
+                if len(cur) > 2:
+                    polys.append(cur)
+                cur = []
+                continue
+        if cmd in 'Mm':
+            if len(cur) > 2:
+                polys.append(cur)
+            pen = (float(toks[i]), float(toks[i + 1])); i += 2
+            cur = [tf(pen)]
+            cmd = 'L'                       # subsequent pairs are implicit lineto
+        elif cmd in 'Ll':
+            pen = (float(toks[i]), float(toks[i + 1])); i += 2
+            cur.append(tf(pen))
+        elif cmd in 'Cc':
+            c1 = (float(toks[i]), float(toks[i + 1]))
+            c2 = (float(toks[i + 2]), float(toks[i + 3]))
+            p1 = (float(toks[i + 4]), float(toks[i + 5])); i += 6
+            p0 = pen
+            for k in range(1, steps + 1):
+                u = k / steps; v = 1 - u
+                x = v * v * v * p0[0] + 3 * v * v * u * c1[0] + 3 * v * u * u * c2[0] + u * u * u * p1[0]
+                y = v * v * v * p0[1] + 3 * v * v * u * c1[1] + 3 * v * u * u * c2[1] + u * u * u * p1[1]
+                cur.append(tf((x, y)))
+            pen = p1
+        else:
+            raise ValueError('unsupported path command %r' % cmd)
+    if len(cur) > 2:
+        polys.append(cur)
+    return polys
+
+
+def _raster_builtin(svg_path, px):
+    """Pillow-only rasteriser for the theme's flat glyphs: absolute M/L/C/Z
+    paths, filled white, even-odd (XOR of sub-paths) or nonzero (union)."""
+    SS = 4                                 # supersample
+    (vx, vy, vw, vh), paths = _svg_paths(open(svg_path, encoding='utf-8').read())
+    sc = px * SS / max(vw, vh)
+    big = (round(vw * sc), round(vh * sc))
+    tf = lambda p: ((p[0] - vx) * sc, (p[1] - vy) * sc)
+    mask = Image.new('L', big, 0)
+    for d, rule in paths:
+        acc = Image.new('L', big, 0)
+        for poly in _flatten(d, tf):
+            m = Image.new('L', big, 0)
+            ImageDraw.Draw(m).polygon(poly, fill=255)
+            acc = ImageChops.logical_xor(acc.convert('1'), m.convert('1')).convert('L') \
+                if rule == 'evenodd' else ImageChops.lighter(acc, m)
+        mask = ImageChops.lighter(mask, acc)
+    mask = mask.resize((big[0] // SS, big[1] // SS), Image.BOX)
+    out = Image.new('RGBA', mask.size, (255, 255, 255, 0))
+    out.putalpha(mask)
+    return out
+
+
+def raster_svg(name, px=SVG_PX):
+    """Rasterise assets/images/<name> to an RGBA image `px` tall/wide."""
+    path = os.path.join(SVGDIR, name)
+    try:
+        import cairosvg
+        return Image.open(io.BytesIO(cairosvg.svg2png(url=path, output_width=px, output_height=px))).convert('RGBA')
+    except ImportError:
+        pass
+    if shutil.which('rsvg-convert'):
+        png = subprocess.run(['rsvg-convert', '-w', str(px), '-h', str(px), path],
+                             check=True, capture_output=True).stdout
+        return Image.open(io.BytesIO(png)).convert('RGBA')
+    return _raster_builtin(path, px)
+
+
 def crop_frac(im, box):
     if box == 'full':
         return im
@@ -312,9 +419,13 @@ def paste_centred(badge, im, cx, cy):
 
 def build(short, spec):
     shape, crop, colour, label = spec
+    if shape == 'svg':
+        shape = 'compact'
+        mark = trim(raster_svg(crop))
+    else:
+        logo = Image.open(os.path.join(SRC, short + '.png')).convert('RGBA')
+        mark = crop_frac(trim(logo), crop)
     W, Hh = SIZES[shape]
-    logo = Image.open(os.path.join(SRC, short + '.png')).convert('RGBA')
-    mark = crop_frac(trim(logo), crop)
     colour, forced = plate_colour(colour, mark)
 
     # contrast check: mark luma vs plate luma

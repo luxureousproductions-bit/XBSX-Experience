@@ -38,7 +38,7 @@ id: root
     // first; this is the page itself, mirroring its key handler. B is
     // left to mouseBack(), which mirrors it.
     function helpAction(button) {
-        if (filterOpen || listPanelOpen || searchActive || searching || sortOpen) return false;
+        if (filterOpen || listPanelOpen || searching || sortOpen) return false;
         if (button === "accept") {
             if (!gamesFocused) { chromeAccept(); return true; }
             if (currentGame) activateCurrent();
@@ -53,19 +53,16 @@ id: root
         if (sortOpen)        { closeSort(); return; }
         if (searching)       { closeSearch(false); return; }
         if (listPanelOpen)   { playBack(); listPanelOpen = false; focusGames(); return; }
-        if (searchActive)    { searchActive = false; filterPanel.forceActiveFocus(); return; }
-        if (genrePickerOpen) { genrePickerOpen = false; filterPanel.forceActiveFocus(); return; }
         if (filterOpen)      { playBack(); filterOpen = false; focusGames(); return; }
         previousScreen();
     }
 
     function openFilters() {
         playAccept();
-        var fi = sortFields.map(function(f){ return f.key; }).indexOf(sortField);
-        filterRow = fi >= 0 ? fi + 2 : 0;
+        if (genreOptions.length === 0) buildGenreOptions();
+        filterRow = 1;                 // the first row under the Genre heading
         filterOpen = true;
-        searchActive = false;
-        genrePickerOpen = false;
+        currentHelpbarModel = null;    // the flyout carries its own prompts
         filterPanel.forceActiveFocus();
     }
 
@@ -391,9 +388,24 @@ id: root
         var idx = storedAllGamesIndex;
         if (idx < 0) idx = 0;
         if (idx > displayModel.count - 1) idx = displayModel.count - 1;
-        gamesView.currentIndex = idx;      // whichever view is showing
+        gamesView.currentIndex = idx;
         currentGameIndex = idx;
         currentGame = getCurrentGame(idx);
+        settleTimer.restart();
+    }
+    // Returning from Game details rebuilds this screen. The tile was
+    // re-selected straight away, but the grid hadn't scrolled to it: it
+    // showed the top of the list until the first move, then jumped. This
+    // scrolls it into view as soon as the rows exist, before anything is
+    // drawn settled, so the page opens already on the tile.
+    Timer {
+    id: settleTimer
+        interval: 16; repeat: true
+        onTriggered: {
+            if (gamegrid.count <= 0 || gamegrid.height <= 0) return;   // not laid out yet: try next tick
+            stop();
+            gamegrid.positionAtCurrent(ListView.Contain);
+        }
     }
 
     // ── Sort / filter state ───────────────────────────────────────────────
@@ -406,51 +418,20 @@ id: root
     property string sortField:   "sortBy"        // sortBy|lastPlayed|rating|releaseYear|favorite
     property int    sortDir:     Qt.AscendingOrder
     property bool   filterOpen:  false
-    property int    filterRow:   0
-    property string nameFilter:   ""
-    property bool   searchActive: false   // on-screen keyboard open
-    property bool   favsOnly:     false   // Favorites-only toggle (like platform pages)
-
-    // Genre filter — multi-select (empty array = All)
-    property var    genreSelected:    []   // list of selected genre strings
-    property bool   genrePickerOpen:  false
-    property var    genreOptions:     []   // ["All", ...] built lazily & cached
-    property int    genrePickerIndex: 0
-
-    // System/platform filter — single-select; switches the proxy's source model
-    property string systemFilter:      ""   // display name ("" = All systems)
-    property int    systemIndex:       -1   // api.collections index (-1 = All)
-    property bool   systemPickerOpen:  false
-    property var    systemOptions:     []   // [{name, index}, ...] built lazily
-    property int    systemPickerIndex: 0
-
-    function activateSearch() {
-        searchActive = true;
-        filterKb.page = 0;
-        filterKb.shifted = false;
-        filterKb.row = 0;
-        filterKb.col = 0;
-        filterKb.forceActiveFocus();
-    }
-
-    property var sortFields: [
-        { key: "sortBy",      label: "Title" },
-        { key: "lastPlayed",  label: "Last Played" },
-        { key: "rating",      label: "Rating" },
-        { key: "releaseYear", label: "Release Date" }
-    ]
-
-    function selectSort(field) {
-        if (sortField === field) {
-            sortDir = (sortDir === Qt.AscendingOrder) ? Qt.DescendingOrder : Qt.AscendingOrder;
-        } else {
-            sortField = field;
-            // sensible default direction per field
-            sortDir = (field === "lastPlayed" || field === "rating" || field === "favorite")
-                      ? Qt.DescendingOrder : Qt.AscendingOrder;
-        }
-        gamesView.currentIndex = 0;
-    }
+    property int    filterRow:   0            // the focused row of the flyout
+    property string nameFilter:   ""          // Search
+    // ── The filters (Xbox's flyout): Genre, Players, Mine ────────────────
+    property var    genreSelected:    []      // ticked genres (none = all)
+    property var    genreOptions:     []      // every genre in the library, built once
+    property string playersPick:      ""      // "" | "1" | "2+"
+    property bool   favsOnly:         false
+    property bool   neverPlayedOnly:  false
+    property bool   onRaOnly:         false
+    readonly property bool filtered: favsOnly || neverPlayedOnly || onRaOnly || playersPick !== ""
+                                     || (genreSelected && genreSelected.length > 0)
+    // The system this tab shows: switches the proxy's source model.
+    property int    systemIndex:       -1     // api.collections index (-1 = All)
+    property var    systemOptions:     []     // [{name, index}, ...] built lazily
 
     // Turn a selected genre into a regex matching it as a whole comma-token
     function genresToPattern(arr) {
@@ -473,39 +454,9 @@ id: root
                 if (t.length) set[t] = true;
             }
         }
-        var arr = Object.keys(set).sort(function(a,b){ return a.toLowerCase().localeCompare(b.toLowerCase()); });
-        arr.unshift("All");
-        genreOptions = arr;
+        genreOptions = Object.keys(set).sort(function(a,b){ return a.toLowerCase().localeCompare(b.toLowerCase()); });
     }
-    function openGenrePicker() {
-        if (genreOptions.length === 0) buildGenreOptions();
-        var want = (genreSelected.length > 0) ? genreSelected[0] : "All";
-        var idx = genreOptions.indexOf(want);
-        genrePickerIndex = idx >= 0 ? idx : 0;
-        genrePickerOpen = true;
-    }
-    // Alphabetical letter-jump through the genre picker (mirrors the game list)
-    function genreJumpLetter(dir) {
-        if (genreOptions.length < 2) return;
-        var cur = genrePickerIndex;
-        var curL = (genreOptions[cur] || "").charAt(0).toUpperCase();
-        if (dir > 0) {
-            var i = cur + 1;
-            while (i < genreOptions.length && (genreOptions[i] || "").charAt(0).toUpperCase() === curL) i++;
-            genrePickerIndex = (i < genreOptions.length) ? i : genreOptions.length - 1;
-        } else {
-            var j = cur - 1;
-            while (j > 0 && (genreOptions[j] || "").charAt(0).toUpperCase() === curL) j--;
-            if (j >= 0) {
-                var pL = (genreOptions[j] || "").charAt(0).toUpperCase();
-                while (j > 0 && (genreOptions[j-1] || "").charAt(0).toUpperCase() === pL) j--;
-                genrePickerIndex = j;
-            }
-        }
-    }
-
     function toggleGenre(g) {
-        if (g === "All") { genreSelected = []; gamesView.currentIndex = 0; return; }
         var arr = genreSelected.slice();
         var idx = arr.indexOf(g);
         if (idx >= 0) arr.splice(idx, 1);
@@ -527,52 +478,20 @@ id: root
         arr.unshift({ name: "ALL", index: -1 });   // keep "All" pinned to the top
         systemOptions = arr;
     }
-    function openSystemPicker() {
-        if (systemOptions.length === 0) buildSystemOptions();
-        var sel = 0;
-        for (var i = 0; i < systemOptions.length; i++)
-            if (systemOptions[i].index === systemIndex) { sel = i; break; }
-        systemPickerIndex = sel;
-        systemPickerOpen = true;
-    }
     function selectSystem(opt) {
-        systemFilter = (opt.index < 0) ? "" : opt.name;
         if (opt.index !== systemIndex) flushGrid();
         systemIndex  = opt.index;
         libraryScope = opt.index;
         gamesView.currentIndex = 0;
-        systemPickerOpen = false;
     }
-    // Alphabetical letter-jump through the system picker
-    function systemJumpLetter(dir) {
-        if (systemOptions.length < 2) return;
-        var cur = systemPickerIndex;
-        var curL = (systemOptions[cur].name || "").charAt(0).toUpperCase();
-        if (dir > 0) {
-            var i = cur + 1;
-            while (i < systemOptions.length && (systemOptions[i].name || "").charAt(0).toUpperCase() === curL) i++;
-            systemPickerIndex = (i < systemOptions.length) ? i : systemOptions.length - 1;
-        } else {
-            var j = cur - 1;
-            while (j > 0 && (systemOptions[j].name || "").charAt(0).toUpperCase() === curL) j--;
-            if (j >= 0) {
-                var pL = (systemOptions[j].name || "").charAt(0).toUpperCase();
-                while (j > 0 && (systemOptions[j-1].name || "").charAt(0).toUpperCase() === pL) j--;
-                systemPickerIndex = j;
-            }
-        }
-    }
-
-    // Resolve a controller action to its glyph file (assets/images/controller/<hex>.png),
-    // matching how ButtonHelpBar maps buttons. Uses if/else (no switch) per QML build quirk.
+    // A controller action's glyph file (assets/images/controller/<hex>.png),
+    // as ButtonHelpBar maps buttons.
     function fpBtnArt(action) {
         var bm;
         if      (action === "accept")   bm = api.keys.accept;
         else if (action === "cancel")   bm = api.keys.cancel;
         else if (action === "filters")  bm = api.keys.filters;
         else if (action === "details")  bm = api.keys.details;
-        else if (action === "pageUp")   bm = api.keys.pageUp;
-        else if (action === "pageDown") bm = api.keys.pageDown;
         else                            bm = api.keys.accept;
         for (var i = 0; i < bm.length; i++) {
             if (bm[i].name().includes("Gamepad")) {
@@ -583,16 +502,31 @@ id: root
         return "0";
     }
 
-    // Reset every filter/sort back to defaults
+    // X in the flyout: every filter off (the sort, the search and the tab stay).
     function clearAllFilters() {
-        nameFilter  = "";
         genreSelected = [];
-        favsOnly    = false;
-        systemFilter = "";
-        systemIndex  = -1;
-        sortField   = "sortBy";
-        sortDir     = Qt.AscendingOrder;
+        playersPick = "";
+        favsOnly = false; neverPlayedOnly = false; onRaOnly = false;
         gamesView.currentIndex = 0;
+    }
+    // Players: Pegasus gives a count ("1", "2", "1-4"); the top of a range.
+    function maxPlayers(g) {
+        var p = String(g.players || "");
+        var m = p.match(/(\d+)\s*$/);
+        return m ? parseInt(m[1]) : 1;
+    }
+    function gamePasses(i) {
+        var g = getSourceGame(i);
+        if (!g) return false;
+        if (playersPick === "1" && maxPlayers(g) > 1) return false;
+        if (playersPick === "2+" && maxPlayers(g) < 2) return false;
+        if (neverPlayedOnly && g.playCount > 0) return false;
+        if (onRaOnly && !cheevosData.metadataId(g)) return false;
+        return true;
+    }
+    function getSourceGame(srcIdx) {
+        if (systemIndex < 0) return listAllGames.currentGame(srcIdx);
+        return api.collections.get(systemIndex).games.get(srcIdx);
     }
 
     // ── Display model ─────────────────────────────────────────────────────
@@ -631,6 +565,12 @@ id: root
                 roleName: "favorite"
                 value: true
                 enabled: favsOnly
+            },
+            // Players, Never played, On RetroAchievements: one pass per game
+            // over the source, only while one of them is on.
+            ExpressionFilter {
+                enabled: playersPick !== "" || neverPlayedOnly || onRaOnly
+                expression: { var p = playersPick, n = neverPlayedOnly, r = onRaOnly; return gamePasses(index); }
             },
             // An Android system chosen: leave out duplicate Pegasus imports
             // and anything hidden from the library (theme.qml androidHideRows
@@ -736,7 +676,6 @@ id: root
     readonly property color railSel:   whiteBackground ? "#ffffff" : "#2b2b2b"
     readonly property color accentC: theme.accent
     readonly property bool accentIsLight: (0.299 * accentC.r + 0.587 * accentC.g + 0.114 * accentC.b) > 0.6
-    readonly property bool filtered: favsOnly || (genreSelected && genreSelected.length > 0)
 
     // ── Rail ──────────────────────────────────────────────────────────────
     Item {
@@ -1620,383 +1559,196 @@ id: root
         Keys.onRightPressed: listCycle(listRow, 1)
     }
 
-    Rectangle {
+    // ── Filter: Xbox's flyout from the right ─────────────────────────────
+    // Groups of tick rows (Genre, Players, Mine) over the dimmed tiles. It
+    // applies live as you tick. A toggles, X clears all, B closes and keeps.
+    readonly property var filterItems: {
+        var items = [{ kind: "header", text: "Genre" }];
+        for (var i = 0; i < genreOptions.length; i++) items.push({ kind: "genre", text: genreOptions[i] });
+        if (genreOptions.length === 0) items.push({ kind: "note", text: "No genres in your metadata" });
+        items.push({ kind: "header", text: "Players" },
+                   { kind: "players", text: "Single player", v: "1" },
+                   { kind: "players", text: "2 or more players", v: "2+" },
+                   { kind: "header", text: "Mine" },
+                   { kind: "fav",   text: "Favorites" },
+                   { kind: "never", text: "Never played" },
+                   { kind: "ra",    text: "On RetroAchievements" });
+        return items;
+    }
+    function filterOn(it) {
+        if (it.kind === "genre")   return genreSelected.indexOf(it.text) >= 0;
+        if (it.kind === "players") return playersPick === it.v;
+        if (it.kind === "fav")     return favsOnly;
+        if (it.kind === "never")   return neverPlayedOnly;
+        if (it.kind === "ra")      return onRaOnly;
+        return false;
+    }
+    function filterToggle(i) {
+        var it = filterItems[i];
+        if (!it || it.kind === "header" || it.kind === "note") return;
+        playToggle();
+        if (it.kind === "genre")        toggleGenre(it.text);
+        else if (it.kind === "players") playersPick = (playersPick === it.v) ? "" : it.v;
+        else if (it.kind === "fav")     favsOnly = !favsOnly;
+        else if (it.kind === "never")   neverPlayedOnly = !neverPlayedOnly;
+        else if (it.kind === "ra")      onRaOnly = !onRaOnly;
+        gamesView.currentIndex = 0;
+    }
+    function filterStep(dir) {
+        var n = filterItems.length, i = filterRow, tries = 0;
+        do { i += dir; tries++; if (i < 0 || i >= n) return; } while ((filterItems[i].kind === "header" || filterItems[i].kind === "note") && tries < n);
+        filterRow = i; playNav();
+    }
+    function closeFilters() { playBack(); filterOpen = false; focusGames(); }
+
+    Item {
     id: filterPanel
         visible: filterOpen; z: 30
         anchors.fill: parent
-        color: Qt.rgba(0, 0, 0, 0.78)
-
-        MouseArea { anchors.fill: parent; hoverEnabled: true; onWheel: wheel.accepted = true; onClicked: { searchActive = false; filterOpen = false; focusGames(); } }
-
-        // Shared on-screen keyboard — same presentation as the RA search:
-        // title and text field up top, keys below, its own help prompts.
-        VirtualKeyboard {
-        id: filterKb
-
-            anchors.centerIn: parent
-            z: 60
-            visible: searchActive
-            focus: searchActive
-            title: "Filter by Title"
-            text: nameFilter
-
-            onTextEdited: {
-                nameFilter = newText;
-                gamesView.currentIndex = 0;
-            }
-            // Focus MUST go back to the panel here — leaving it on a hidden
-            // keyboard is what froze input on the way out.
-            onAccepted:  { searchActive = false; filterPanel.forceActiveFocus(); }
-            onCancelled: { searchActive = false; filterPanel.forceActiveFocus(); }
-        }
-
+        focus: filterOpen
+        // The dim over the page; a tap outside closes.
+        Rectangle { anchors.fill: parent; color: "#000000"; opacity: 0.55
+            MouseArea { anchors.fill: parent; hoverEnabled: true; onWheel: wheel.accepted = true; onClicked: closeFilters() } }
         Rectangle {
-            visible: !searchActive        // keyboard takes over the screen while typing
-            anchors.centerIn: parent
-            width: vpx(500)
-            height: titleTxt.height + fieldCol.height + vpx(60)
-            radius: vpx(10)
-            color: menuPal.surface
-            border.color: theme.accent; border.width: 2
+        id: flyout
+            anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
+            width: vpx(430)
+            color: menuPal.panel
+            // Slides in from the right.
+            transform: Translate { x: filterOpen ? 0 : flyout.width; Behavior on x { NumberAnimation { duration: animMs(180); easing.type: Easing.OutCubic } } }
+            MouseArea { anchors.fill: parent; hoverEnabled: true; onWheel: wheel.accepted = true }
+            Rectangle { anchors { left: parent.left; top: parent.top; bottom: parent.bottom } width: vpx(1); color: menuPal.edge }
 
             Text {
-            id: titleTxt
-                text: "Filters"
-                color: menuPal.ink
-                font.family: titleFont.name; font.pixelSize: fpx(24); font.bold: true
-                anchors { top: parent.top; topMargin: vpx(18); left: parent.left; leftMargin: vpx(24) }
+            id: flyTitle
+                anchors { left: parent.left; leftMargin: vpx(34); top: parent.top; topMargin: vpx(30) }
+                text: "Filter"
+                color: menuPal.ink; font.family: bodyFont.name; font.pixelSize: fpx(26)
+            }
+            Text {
+                anchors { left: flyTitle.left; top: flyTitle.bottom; topMargin: vpx(4) }
+                text: root.tabName(systemIndex) + " · " + root.groupDigits(displayModel.count) + " of "
+                      + root.groupDigits(systemIndex < 0 ? root.libraryTotal : api.collections.get(systemIndex).games.count) + " match"
+                color: menuPal.ink; opacity: 0.6; font.family: bodyFont.name; font.pixelSize: fpx(13)
             }
 
-            Column {
-            id: fieldCol
-                anchors { top: titleTxt.bottom; topMargin: vpx(14); left: parent.left; right: parent.right; leftMargin: vpx(16); rightMargin: vpx(16) }
-                spacing: vpx(6)
-
-                // Name row — shows the current search text
-                Rectangle {
-                    visible: !genrePickerOpen && !systemPickerOpen
-                    width: parent.width; height: vpx(52); radius: vpx(6)
-                    property bool onRow: filterRow === 0 || searchActive
-                    color: onRow ? menuPal.tint : "transparent"
-
-                    Text {
-                        anchors { left: parent.left; leftMargin: vpx(16); verticalCenter: parent.verticalCenter }
-                        text: "\uD83D\uDD0D"; font.pixelSize: fpx(15); width: vpx(22)
-                        color: menuPal.ink; opacity: parent.onRow ? 1 : 0.6
-                    }
-                    Text {
-                        anchors { left: parent.left; leftMargin: vpx(46); right: parent.right; rightMargin: vpx(16); verticalCenter: parent.verticalCenter }
-                        text: searchActive
-                              ? (nameFilter === "" ? "Type a name\u2026" : nameFilter)
-                              : (nameFilter === "" ? "Name: (no filter)" : "Name: " + nameFilter)
-                        color: menuPal.ink
-                        opacity: parent.onRow ? 1 : 0.85
-                        elide: Text.ElideRight
-                        font.family: subtitleFont.name; font.pixelSize: fpx(20); font.bold: parent.onRow
-                    }
-                    MouseArea { anchors.fill: parent; onClicked: { filterRow = 0; activateSearch(); } }
+            Flickable {
+            id: flyList
+                anchors { left: parent.left; right: parent.right; top: flyTitle.bottom; topMargin: vpx(40); bottom: flyFoot.top; bottomMargin: vpx(16) }
+                anchors.leftMargin: vpx(34); anchors.rightMargin: vpx(34)
+                contentHeight: flyCol.height
+                clip: true
+                interactive: false
+                function keepRowVisible() {
+                    var it = flyRep.itemAt(filterRow); if (!it) return;
+                    var pad = vpx(40), y = it.y, h = it.height, maxY = Math.max(0, contentHeight - height);
+                    if (y - pad < contentY) contentY = Math.max(0, Math.min(y - pad, maxY));
+                    else if (y + h + vpx(8) > contentY + height) contentY = Math.min(y + h + vpx(8) - height, maxY);
                 }
-
-                // Genre row — opens the genre picker
-                Rectangle {
-                    visible: !searchActive && !genrePickerOpen && !systemPickerOpen
-                    width: parent.width; height: vpx(52); radius: vpx(6)
-                    property bool onRow: filterRow === 1
-                    color: onRow ? menuPal.tint : "transparent"
-
-                    Text {
-                        anchors { left: parent.left; leftMargin: vpx(16); verticalCenter: parent.verticalCenter }
-                        text: "\u2630"; font.pixelSize: fpx(15); width: vpx(22)
-                        color: menuPal.ink; opacity: parent.onRow ? 1 : 0.6
-                    }
-                    Text {
-                        anchors { left: parent.left; leftMargin: vpx(46); right: arrow.left; rightMargin: vpx(8); verticalCenter: parent.verticalCenter }
-                        text: genreSelected.length === 0 ? "Genre: All"
-                             : genreSelected.length === 1 ? "Genre: " + genreSelected[0]
-                             : "Genre: " + genreSelected.length + " selected"
-                        color: menuPal.ink
-                        opacity: parent.onRow ? 1 : 0.85
-                        elide: Text.ElideRight
-                        font.family: subtitleFont.name; font.pixelSize: fpx(20); font.bold: parent.onRow
-                    }
-                    Text {
-                        id: arrow
-                        anchors { right: parent.right; rightMargin: vpx(16); verticalCenter: parent.verticalCenter }
-                        text: "\u25B8"; color: menuPal.ink
-                        opacity: parent.onRow ? 1 : 0.6; font.pixelSize: fpx(18)
-                    }
-                    MouseArea { anchors.fill: parent; onClicked: { filterRow = 1; openGenrePicker(); } }
-                }
-
-                // Genre picker (scrollable list of available genres)
-                ListView {
-                    visible: genrePickerOpen
-                    width: parent.width
-                    height: vpx(300)
-                    clip: true
-                    model: genreOptions
-                    currentIndex: genrePickerIndex
-                    onCurrentIndexChanged: positionViewAtIndex(currentIndex, ListView.Contain)
-                    delegate: Rectangle {
-                        width: ListView.view.width; height: vpx(42); radius: vpx(4)
-                        property bool onRow: index === genrePickerIndex
-                        property bool isSel: modelData === "All" ? genreSelected.length === 0
-                                                                 : genreSelected.indexOf(modelData) >= 0
-                        color: onRow ? menuPal.tint : "transparent"
-                        Text {
-                            anchors { left: parent.left; leftMargin: vpx(16); verticalCenter: parent.verticalCenter }
-                            text: isSel ? "\u2713" : "  "
-                            color: menuPal.ink; font.pixelSize: fpx(15); font.bold: true; width: vpx(22)
-                        }
-                        Text {
-                            anchors { left: parent.left; leftMargin: vpx(46); right: parent.right; rightMargin: vpx(16); verticalCenter: parent.verticalCenter }
-                            text: modelData
-                            color: menuPal.ink
-                            opacity: onRow ? 1 : 0.85
-                            elide: Text.ElideRight
-                            font.family: subtitleFont.name; font.pixelSize: fpx(19); font.bold: onRow || isSel
-                        }
-                        MouseArea { anchors.fill: parent; onClicked: { genrePickerIndex = index; toggleGenre(modelData); } }
-                    }
-                }
-
-                // System row — opens the system picker
-                Rectangle {
-                    visible: !searchActive && !genrePickerOpen && !systemPickerOpen
-                    width: parent.width; height: vpx(52); radius: vpx(6)
-                    property bool onRow: filterRow === 2
-                    color: onRow ? menuPal.tint : "transparent"
-
-                    Text {
-                        anchors { left: parent.left; leftMargin: vpx(16); verticalCenter: parent.verticalCenter }
-                        text: "\u25A4"; font.pixelSize: fpx(15); width: vpx(22)
-                        color: menuPal.ink; opacity: parent.onRow ? 1 : 0.6
-                    }
-                    Text {
-                        anchors { left: parent.left; leftMargin: vpx(46); right: sysArrow.left; rightMargin: vpx(8); verticalCenter: parent.verticalCenter }
-                        text: systemIndex < 0 ? "System: ALL" : "System: " + systemFilter
-                        color: menuPal.ink
-                        opacity: parent.onRow ? 1 : 0.85
-                        elide: Text.ElideRight
-                        font.family: subtitleFont.name; font.pixelSize: fpx(20); font.bold: parent.onRow
-                    }
-                    Text {
-                        id: sysArrow
-                        anchors { right: parent.right; rightMargin: vpx(16); verticalCenter: parent.verticalCenter }
-                        text: "\u25B8"; color: menuPal.ink
-                        opacity: parent.onRow ? 1 : 0.6; font.pixelSize: fpx(18)
-                    }
-                    MouseArea { anchors.fill: parent; onClicked: { filterRow = 2; openSystemPicker(); } }
-                }
-
-                // System picker (scrollable list of platforms)
-                ListView {
-                    visible: systemPickerOpen
-                    width: parent.width
-                    height: vpx(300)
-                    clip: true
-                    model: systemOptions
-                    currentIndex: systemPickerIndex
-                    onCurrentIndexChanged: positionViewAtIndex(currentIndex, ListView.Contain)
-                    delegate: Rectangle {
-                        width: ListView.view.width; height: vpx(42); radius: vpx(4)
-                        property bool onRow: index === systemPickerIndex
-                        property bool isSel: modelData.index === systemIndex
-                        color: onRow ? menuPal.tint : "transparent"
-                        Text {
-                            anchors { left: parent.left; leftMargin: vpx(16); verticalCenter: parent.verticalCenter }
-                            text: isSel ? "\u2713" : "  "
-                            color: menuPal.ink; font.pixelSize: fpx(15); font.bold: true; width: vpx(22)
-                        }
-                        Text {
-                            anchors { left: parent.left; leftMargin: vpx(46); right: parent.right; rightMargin: vpx(16); verticalCenter: parent.verticalCenter }
-                            text: modelData.name
-                            color: menuPal.ink
-                            opacity: onRow ? 1 : 0.85
-                            elide: Text.ElideRight
-                            font.family: subtitleFont.name; font.pixelSize: fpx(19); font.bold: onRow || isSel
-                        }
-                        MouseArea { anchors.fill: parent; onClicked: { systemPickerIndex = index; selectSystem(modelData); } }
-                    }
-                }
-
-                // Sort fields (shown when neither the keyboard nor genre picker is open)
+                Behavior on contentY { NumberAnimation { duration: animMs(120) } }
+                readonly property int watchRow: filterRow
+                onWatchRowChanged: keepRowVisible()
                 Column {
-                    visible: !searchActive && !genrePickerOpen && !systemPickerOpen
+                id: flyCol
                     width: parent.width
                     spacing: vpx(6)
-
                     Repeater {
-                        model: sortFields
-                        Rectangle {
-                            width: parent.width; height: vpx(48); radius: vpx(6)
-                            property bool active: sortField === modelData.key
-                            property bool onRow:  filterRow === index + 3
-                            color: onRow ? menuPal.tint : "transparent"
-
+                    id: flyRep
+                        model: filterItems.length
+                        delegate: Item {
+                            readonly property var it: filterItems[index]
+                            readonly property bool isRow: it.kind !== "header" && it.kind !== "note"
+                            readonly property bool cur: isRow && index === filterRow && filterPanel.activeFocus
+                            readonly property bool on: isRow && root.filterOn(it)
+                            width: flyCol.width
+                            height: it.kind === "header" ? vpx(34) : (it.kind === "note" ? vpx(30) : vpx(44))
+                            // Group name: accent caps, as in Settings.
                             Text {
-                                anchors { left: parent.left; leftMargin: vpx(16); verticalCenter: parent.verticalCenter }
-                                text: active ? (sortDir === Qt.AscendingOrder ? "\u25B2" : "\u25BC") : "  "
-                                color: menuPal.ink; font.pixelSize: fpx(16); font.bold: true
-                                width: vpx(22)
+                                visible: it.kind === "header" || it.kind === "note"
+                                anchors { left: parent.left; bottom: parent.bottom; bottomMargin: vpx(6) }
+                                text: it.kind === "header" ? it.text.toUpperCase() : it.text
+                                color: it.kind === "header" ? theme.accent : menuPal.ink
+                                opacity: it.kind === "header" ? 1 : 0.6
+                                font.family: bodyFont.name; font.pixelSize: fpx(12.5); font.letterSpacing: it.kind === "header" ? 1 : 0; font.bold: it.kind === "header"
                             }
-                            Text {
-                                anchors { left: parent.left; leftMargin: vpx(46); verticalCenter: parent.verticalCenter }
-                                text: modelData.label
-                                color: menuPal.ink
-                                opacity: active ? 1 : 0.85
-                                font.family: subtitleFont.name; font.pixelSize: fpx(20); font.bold: active
+                            Rectangle {
+                                visible: parent.isRow
+                                anchors.fill: parent
+                                radius: vpx(3)
+                                color: menuPal.card
+                                RAFocus { on: cur }
+                                // The tick box.
+                                Rectangle {
+                                id: box
+                                    anchors { left: parent.left; leftMargin: vpx(14); verticalCenter: parent.verticalCenter }
+                                    width: vpx(20); height: width; radius: vpx(3)
+                                    color: on ? theme.accent : "transparent"
+                                    border.width: on ? 0 : vpx(2); border.color: menuPal.dim
+                                    Image {
+                                        visible: on
+                                        anchors.centerIn: parent
+                                        width: vpx(14); height: width
+                                        source: "../assets/images/fluent/checkmark_circle.svg"
+                                        sourceSize: Qt.size(hrpx(28), hrpx(28))
+                                        layer.enabled: root.accentIsLight
+                                        layer.effect: ColorOverlay { color: "#111111" }
+                                    }
+                                }
+                                Text {
+                                    anchors { left: box.right; leftMargin: vpx(12); right: parent.right; rightMargin: vpx(12); verticalCenter: parent.verticalCenter }
+                                    elide: Text.ElideRight
+                                    text: it.text
+                                    color: menuPal.ink; font.family: bodyFont.name; font.pixelSize: fpx(16)
+                                }
+                                MouseArea { anchors.fill: parent; onClicked: { filterRow = index; root.filterToggle(index); } }
                             }
-                            MouseArea { anchors.fill: parent; onClicked: { filterRow = index + 3; selectSort(modelData.key); } }
                         }
                     }
                 }
-
-                // Favorites-only toggle
-                Column {
-                    visible: !searchActive && !genrePickerOpen && !systemPickerOpen
-                    width: parent.width
-                    spacing: vpx(6)
-
-                    // Favorites only
-                    Rectangle {
-                        width: parent.width; height: vpx(48); radius: vpx(6)
-                        property bool onRow: filterRow === sortFields.length + 3
-                        color: onRow ? menuPal.tint : "transparent"
-                        Text {
-                            anchors { left: parent.left; leftMargin: vpx(16); verticalCenter: parent.verticalCenter }
-                            text: favsOnly ? "\u2713" : "  "
-                            color: menuPal.ink; font.pixelSize: fpx(16); font.bold: true
-                            width: vpx(22)
-                        }
-                        Text {
-                            anchors { left: parent.left; leftMargin: vpx(46); verticalCenter: parent.verticalCenter }
-                            text: "Favorites only"
-                            color: menuPal.ink
-                            opacity: favsOnly ? 1 : 0.85
-                            font.family: subtitleFont.name; font.pixelSize: fpx(20); font.bold: favsOnly
-                        }
-                        MouseArea { anchors.fill: parent; onClicked: { filterRow = sortFields.length + 3; favsOnly = !favsOnly; gamesView.currentIndex = 0; } }
-                    }
-                }
-
             }
-
-            // Button-icon hint bar — swaps prompts per context (search / genre / sort)
+            // Its own prompts, as on the console.
             Row {
-                visible: !searchActive     // the keyboard draws its own prompts
-                anchors { bottom: parent.bottom; bottomMargin: vpx(12); right: parent.right; rightMargin: vpx(20) }
-                spacing: vpx(22)
-
-                Repeater {
-                    model: searchActive    ? [ {a:"accept",t:"Type"}, {a:"details",t:"Delete"}, {a:"filters",t:"Done"}, {a:"cancel",t:"Close"} ]
-                         : genrePickerOpen  ? [ {a:"accept",t:"Toggle"}, {a:"cancel",t:"Done"} ]
-                         : systemPickerOpen ? [ {a:"accept",t:"Select"}, {a:"cancel",t:"Back"} ]
-                         :                    [ {a:"accept",t:"Select"}, {a:"details",t:"Clear all"}, {a:"cancel",t:"Close"} ]
-                    delegate: Row {
-                        TapHandler { gesturePolicy: TapHandler.WithinBounds; onTapped: helpClick(modelData.a) }
-                        HoverHandler { cursorShape: Qt.PointingHandCursor }
-                        spacing: vpx(7)
-                        Image {
-                            anchors.verticalCenter: parent.verticalCenter
-                            source: "../assets/images/controller/" + fpBtnArt(modelData.a) + ".png"
-                            width: vpx(26); height: vpx(26)
-                            asynchronous: true; smooth: true
-                        }
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: modelData.t
-                            color: menuPal.ink; opacity: 0.55
-                            font.family: subtitleFont.name; font.pixelSize: fpx(15)
-                        }
-                    }
+            id: flyFoot
+                anchors { left: parent.left; leftMargin: vpx(34); right: parent.right; rightMargin: vpx(34); bottom: parent.bottom; bottomMargin: vpx(26) }
+                spacing: vpx(10)
+                Rectangle {
+                    width: (parent.width - vpx(10)) / 2; height: vpx(44); radius: vpx(3)
+                    color: menuPal.card
+                    Row { anchors.centerIn: parent; spacing: vpx(8)
+                        Image { width: vpx(22); height: width; anchors.verticalCenter: parent.verticalCenter
+                                source: "../assets/images/controller/" + fpBtnArt("details") + ".png"; sourceSize: Qt.size(hrpx(44), hrpx(44)) }
+                        Text { text: "Clear all"; color: menuPal.ink; font.family: bodyFont.name; font.pixelSize: fpx(15); anchors.verticalCenter: parent.verticalCenter } }
+                    MouseArea { anchors.fill: parent; onClicked: { playToggle(); clearAllFilters(); } }
+                }
+                Rectangle {
+                    width: (parent.width - vpx(10)) / 2; height: vpx(44); radius: vpx(3)
+                    color: theme.accent
+                    Row { anchors.centerIn: parent; spacing: vpx(8)
+                        Image { width: vpx(22); height: width; anchors.verticalCenter: parent.verticalCenter
+                                source: "../assets/images/controller/" + fpBtnArt("cancel") + ".png"; sourceSize: Qt.size(hrpx(44), hrpx(44)) }
+                        Text { text: "Done"; color: root.accentIsLight ? "#111111" : "white"; font.family: bodyFont.name; font.pixelSize: fpx(15); anchors.verticalCenter: parent.verticalCenter } }
+                    MouseArea { anchors.fill: parent; onClicked: closeFilters() }
                 }
             }
         }
 
-        Keys.onUpPressed: {
-            playNav();
-            if (searchActive) { }
-            else if (genrePickerOpen) { if (genrePickerIndex > 0) genrePickerIndex--; }
-            else if (systemPickerOpen) { if (systemPickerIndex > 0) systemPickerIndex--; }
-            else if (filterRow > 0) filterRow--;
-        }
-        Keys.onDownPressed: {
-            playNav();
-            if (searchActive) { }
-            else if (genrePickerOpen) { if (genrePickerIndex < genreOptions.length - 1) genrePickerIndex++; }
-            else if (systemPickerOpen) { if (systemPickerIndex < systemOptions.length - 1) systemPickerIndex++; }
-            else if (filterRow < sortFields.length + 3) filterRow++;
-        }
-        Keys.onLeftPressed: {
-            playNav();
-            if (searchActive) { }
-            else if (genrePickerOpen) genrePickerIndex = Math.max(0, genrePickerIndex - 10);
-            else if (systemPickerOpen) systemPickerIndex = Math.max(0, systemPickerIndex - 10);
-        }
-        Keys.onRightPressed: {
-            playNav();
-            if (searchActive) { }
-            else if (genrePickerOpen) genrePickerIndex = Math.min(genreOptions.length - 1, genrePickerIndex + 10);
-            else if (systemPickerOpen) systemPickerIndex = Math.min(systemOptions.length - 1, systemPickerIndex + 10);
-        }
+        Keys.onUpPressed:    filterStep(-1)
+        Keys.onDownPressed:  filterStep(1)
+        Keys.onLeftPressed:  event.accepted = true
+        Keys.onRightPressed: event.accepted = true
         Keys.onPressed: {
-            // While searching the VirtualKeyboard holds focus and handles its
-            // own input, so nothing here should run.
-            if (searchActive) return;
-            if (genrePickerOpen) {
-                if (api.keys.isPageDown(event) && !event.isAutoRepeat) { event.accepted = true; playToggle(); genreJumpLetter(1);  return; }
-                if (api.keys.isPageUp(event)   && !event.isAutoRepeat) { event.accepted = true; playToggle(); genreJumpLetter(-1); return; }
-                if (api.keys.isAccept(event) && !event.isAutoRepeat) { event.accepted = true; playAccept(); toggleGenre(genreOptions[genrePickerIndex]); }
-                if (api.keys.isCancel(event) && !event.isAutoRepeat) { event.accepted = true; playBack(); genrePickerOpen = false; }
-                if (api.keys.isDetails(event) && !event.isAutoRepeat) { event.accepted = true; playAccept(); genrePickerOpen = false; }
-                return;
-            }
-            if (systemPickerOpen) {
-                if (api.keys.isPageDown(event) && !event.isAutoRepeat) { event.accepted = true; playToggle(); systemJumpLetter(1);  return; }
-                if (api.keys.isPageUp(event)   && !event.isAutoRepeat) { event.accepted = true; playToggle(); systemJumpLetter(-1); return; }
-                if (api.keys.isAccept(event) && !event.isAutoRepeat) { event.accepted = true; playAccept(); selectSystem(systemOptions[systemPickerIndex]); }
-                if (api.keys.isCancel(event) && !event.isAutoRepeat) { event.accepted = true; playBack(); systemPickerOpen = false; }
-                if (api.keys.isDetails(event) && !event.isAutoRepeat) { event.accepted = true; playBack(); systemPickerOpen = false; }
-                return;
-            }
-            if (api.keys.isAccept(event) && !event.isAutoRepeat) {
-                event.accepted = true; filterAccept();
-            }
-            if (api.keys.isCancel(event) && !event.isAutoRepeat) {
-                event.accepted = true; playBack(); filterOpen = false; focusGames();
-            }
-            if (api.keys.isDetails(event) && !event.isAutoRepeat) {
-                event.accepted = true; playToggle(); clearAllFilters();
-            }
+            if (event.isAutoRepeat) return;
+            if (api.keys.isAccept(event))       { event.accepted = true; filterToggle(filterRow); }
+            else if (api.keys.isCancel(event))  { event.accepted = true; closeFilters(); }
+            else if (api.keys.isDetails(event)) { event.accepted = true; playToggle(); clearAllFilters(); }
+            else if (api.keys.isFilters(event) || api.keys.isPrevPage(event) || api.keys.isNextPage(event)
+                     || api.keys.isPageUp(event) || api.keys.isPageDown(event)) event.accepted = true;
         }
-        // A on a filter row.
-        function filterAccept() {
-            playAccept();
-            if (filterRow === 0) activateSearch();
-            else if (filterRow === 1) openGenrePicker();
-            else if (filterRow === 2) openSystemPicker();
-            else if (filterRow <= sortFields.length + 2) selectSort(sortFields[filterRow - 3].key);
-            else if (filterRow === sortFields.length + 3) { favsOnly = !favsOnly; gamesView.currentIndex = 0; }
-        }
-        // Clickable prompts: the same branches as the keys above.
+        // Mouse back / clickable prompts.
         function helpAction(button) {
-            if (searchActive) return false;
-            if (genrePickerOpen) {
-                if (button === "accept")       { playAccept(); toggleGenre(genreOptions[genrePickerIndex]); }
-                else if (button === "cancel")  { playBack(); genrePickerOpen = false; }
-                else if (button === "details") { playAccept(); genrePickerOpen = false; }
-                return true;
-            }
-            if (systemPickerOpen) {
-                if (button === "accept") { playAccept(); selectSystem(systemOptions[systemPickerIndex]); }
-                else if (button === "cancel" || button === "details") { playBack(); systemPickerOpen = false; }
-                return true;
-            }
-            if (button === "accept")       filterAccept();
-            else if (button === "cancel")  { playBack(); filterOpen = false; focusGames(); }
-            else if (button === "details") { playToggle(); clearAllFilters(); }
-            return true;
+            if (button === "cancel")  { closeFilters(); return true; }
+            if (button === "details") { playToggle(); clearAllFilters(); return true; }
+            return false;
         }
     }
 
@@ -2090,6 +1842,7 @@ id: root
             // Back on the tiles (returning from Game details, or opening).
             returnZone = "grid";
             focusGames();
+            if (!_restoredIndex) restoreSelection(); else settleTimer.restart();
             // Covers focus arriving before the model has populated; once it
             // does, currentIsImportedApp changes and refreshes this again.
             refreshHelpbar();

@@ -4,9 +4,15 @@ All notable changes to XboxOSv2, newest first. Dates are when each update was fi
 
 ---
 
-## Unreleased — seriesSX branch (build 125)
+## Unreleased — seriesSX branch (build 126)
 
 The Xbox Series dashboard redesign, page by page, branched from refresh build 63.
+
+- **Filter, Xbox style.** X (or the Filter button) slides a flyout in from the right over the dimmed tiles: tick rows in three groups, Genre (every genre in your metadata), Players (Single player / 2 or more) and Mine (Favorites, Never played, On RetroAchievements). It applies live as you tick; A toggles, X clears all, B closes and keeps. The old centred panel with Name, System and the sort rows is gone: Search, the tabs and the Sort drop-down cover those now.
+- **Returning from Game details lands on the tile.** The page used to open at the top and jump to the stored tile on the first move. It now scrolls to it as soon as the rows exist.
+- **Android badges.** The emulator/app collections use the drawer's RetroArch icon and Android games the drawer's controller icon, instead of the robot.
+
+## build 125
 
 - **System badge moves on focus.** On the focused tile the badge fades out of the bottom-left corner and in at the top-left, leaving the corner to the name bar (a cross-fade of two copies of the same cached plate; nothing animates its layout).
 
