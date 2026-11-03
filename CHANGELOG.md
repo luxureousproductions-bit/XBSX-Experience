@@ -4,9 +4,13 @@ All notable changes to XboxOSv2, newest first. Dates are when each update was fi
 
 ---
 
-## Unreleased — seriesSX branch (build 122)
+## Unreleased — seriesSX branch (build 123)
 
 The Xbox Series dashboard redesign, page by page, branched from refresh build 63.
+
+- **System badges, polished.** Every mark now sits whole inside its plate with even padding (the NES badge is the complete Nintendo oval, no "NES" text; nothing is cropped through any more, and the generator checks that). Text labels are gone wherever the emblem alone says which system it is (GameCube, Saturn, Switch, TurboGrafx, Apple II…); only shared emblems keep a small label (the Atari numbers, SFC, Neo Geo). Emblems fill 70% of a compact plate and wordmarks 60% of a pill, centred on the mark itself. Plates flip light or dark for contrast, and a few forced plates get a one-pixel outline.
+
+## build 122
 
 - **System badges.** The system mark on Full library's All games tiles is now a curated badge, Xbox GAME PASS / EA Play style: a solid rounded plate in the system's own color with its emblem (the 3D N, the Dreamcast swirl, the GameCube cube…) or, for wordmark-only systems, a wide pill. One per logo in `assets/images/logospng` (136), in `assets/images/sysbadge/`, built from those logos by the new `tools/make_sysbadges.py` (Pillow; re-run it after changing the MAP table). A system with no badge falls back to its plain logo over a dark corner. Badges size to a quarter of the tile's height.
 
