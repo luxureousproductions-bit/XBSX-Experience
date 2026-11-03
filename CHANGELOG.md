@@ -4,9 +4,13 @@ All notable changes to XboxOSv2, newest first. Dates are when each update was fi
 
 ---
 
-## Unreleased — seriesSX branch (build 127)
+## Unreleased — seriesSX branch (build 128)
 
 The Xbox Series dashboard redesign, page by page, branched from refresh build 63.
+
+- **System badges, third pass.** Marks are scaled once from the full-size logo and lightly sharpened, so thin strokes survive at tile size. Re-cropped for detail: SNES / SFC are the four-button emblem with a side label, Game Gear its discs, Genesis the band alone, Lynx, X68000, Intellivision, SuperGrafx and WonderSwan trimmed to what reads at 30 px. Light plates are dimmed (#d8d8d8) with a fine edge so they read as plates, not holes.
+
+## build 127
 
 - **Tabs, done properly.** The current tab sits on an accent plate with the frame glow while the tab row has focus (as the RA rails do) and is underlined otherwise. On a system's tab the title becomes that system's logo. No more clipped frames.
 - **Filters, Xbox style.** Two levels, like the console: "CLEAR ALL FILTERS" up top, then Genre › and Players › (each shows its current pick), and the Favorites / Never played / On RetroAchievements ticks. A enters a category; inside, A ticks, LT / RT jump by first letter through the genres, B goes back; B again saves and closes. Nothing is clipped at the edges any more.

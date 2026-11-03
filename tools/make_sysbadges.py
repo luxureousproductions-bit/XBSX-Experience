@@ -68,6 +68,7 @@ FONT_CANDIDATES = [
 #   label : optional plain-text caption drawn under the mark (compact) or,
 #           on a wide plate, beside it in a larger face (emblem left, text
 #           right); None for no label
+#   source: optional 5th item, another logospng/<name>.png to take the mark from
 MAP = {
     '3do':               ('wide',    'full',                 'dark',  None),
     '3ds':               ('wide',    (0.565, 0.0, 1.0, 1.0), 'dark',  None),
@@ -122,7 +123,7 @@ MAP = {
     'gbc':               ('wide',    'full',                 'auto',  None),
     'gc':                ('compact', (0.0, 0.0, 0.20, 1.0),  'auto',  None),
     'gc-alt':            ('compact', (0.0, 0.0, 0.21, 1.0),  'auto',  None),
-    'genesis':           ('wide',    (0.0, 0.26, 1.0, 0.79), 'auto',  None),   # GENESIS band only
+    'genesis':           ('wide',    (0.0, 0.29, 1.0, 0.79), 'auto',  None),   # GENESIS band only
     'gmaster':           ('wide',    'full',                 'auto',  None),
     'gog':               ('compact', 'full',                 'dark',  None),
     'intellivision':     ('wide',    (0.0, 0.12, 0.97, 0.74), 'dark', None),   # wordmark without the taglines
@@ -153,7 +154,7 @@ MAP = {
     'pc98':              ('wide',    'full',                 'dark',  None),
     'pc98-alt':          ('wide',    'full',                 'light', None),
     'pcapps':            ('wide',    'full',                 'dark',  None),
-    'pcengine':          ('wide',    'full',                 'auto',  None),
+    'pcengine':          ('wide',    'full',                 'light', None),   # thin red strokes need the light plate (dark would add an outline)
     'pcenginecd':        ('wide',    (0.30, 0.0, 1.0, 1.0),  'light', None),
     'pegasus':           ('compact', 'full',                 'dark',  None),
     'pico8':             ('wide',    'full',                 'dark',  None),
@@ -174,7 +175,7 @@ MAP = {
     'sega32x':           ('wide',    'full',                 'auto',  None),
     'sega32xalt':        ('wide',    'full',                 'auto',  None),
     'segacd':            ('wide',    'full',                 'dark',  None),
-    'sfc':               ('wide',    (0.0, 0.0, 0.17, 1.0),  'dark',  'SFC'),   # 4-button emblem + label beside
+    'sfc':               ('wide',    (0.0, 0.0, 0.20, 1.0),  'dark',  'SFC', 'snes'),  # same 4-button emblem, taken from snes.png (sfc.png has a baked black box)
     'sg-1000':           ('wide',    'full',                 'auto',  None),
     'sg1000':            ('wide',    'full',                 'auto',  None),
     'sgb':               ('wide',    'full',                 'auto',  None),
@@ -446,12 +447,13 @@ def paste_centred(badge, im, cx, cy):
 
 
 def build(short, spec):
-    shape, crop, colour, label = spec
+    shape, crop, colour, label = spec[:4]
+    source = spec[4] if len(spec) > 4 else short
     if shape == 'svg':
         shape = 'compact'
         mark = trim(raster_svg(crop))
     else:
-        logo = Image.open(os.path.join(SRC, short + '.png')).convert('RGBA')
+        logo = Image.open(os.path.join(SRC, source + '.png')).convert('RGBA')
         mark = crop_frac(trim(logo), crop)
     W, Hh = SIZES[shape]
     colour, forced = plate_colour(colour, mark)
@@ -476,19 +478,28 @@ def build(short, spec):
         # emblem on the left at full mark height, plain label beside it
         m = fit(mark, inner_w // 2, min(inner_h, round(Hh * FILL['compact'])))
         gap = 3 * SCALE
+        avail = inner_w - m.width - gap
+        lines = [label]
         px = SIDE_LABEL_PX
         font = load_font(px)
-        tb = font.getbbox(label)
-        while tb[2] - tb[0] > inner_w - m.width - gap and px > 6 * SCALE:
+        if font.getbbox(label)[2] > avail and ' ' in label:
+            lines = label.split(' ', 1)      # stack a two-word label instead of shrinking it
+        def measure(font):
+            bbs = [font.getbbox(t) for t in lines]
+            return bbs, max(b[2] - b[0] for b in bbs), sum(b[3] - b[1] for b in bbs) + (len(lines) - 1) * 1 * SCALE
+        bbs, tw, th = measure(font)
+        while (tw > avail or th > inner_h) and px > 6 * SCALE:
             px -= 1
             font = load_font(px)
-            tb = font.getbbox(label)
-        tw, th = tb[2] - tb[0], tb[3] - tb[1]
+            bbs, tw, th = measure(font)
         block = m.width + gap + tw
         left = PAD + (inner_w - block) // 2
         paste_centred(badge, m, left + m.width / 2, Hh / 2)
         d = ImageDraw.Draw(badge)
-        d.text((left + m.width + gap - tb[0], (Hh - th) // 2 - tb[1]), label, font=font, fill=text_col)
+        ty = (Hh - th) // 2
+        for t, tb in zip(lines, bbs):
+            d.text((left + m.width + gap - tb[0], ty - tb[1]), t, font=font, fill=text_col)
+            ty += tb[3] - tb[1] + 1 * SCALE
     elif label:
         px = LABEL_PX
         font = load_font(px)
