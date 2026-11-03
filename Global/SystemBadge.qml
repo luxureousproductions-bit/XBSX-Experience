@@ -20,6 +20,8 @@ id: badge
     // The badge's height: about a quarter of the tile, within limits.
     readonly property real badgeH: Math.max(vpx(20), Math.min(vpx(30), height * 0.24))
     readonly property bool usePlate: source !== "" && plate.status !== Image.Error
+    // How far in from the left the badge reaches; the name bar starts after it.
+    readonly property real reach: usePlate ? plate.x + plate.width : vpx(7) + logo.paintedWidth
 
     Image {
     id: plate

@@ -287,7 +287,9 @@ id: root
             }
             Text {
                 anchors {
-                    left: parent.left; leftMargin: vpx(8)
+                    left: parent.left
+                    // Clear of the system badge, when there is one.
+                    leftMargin: badgeLoader.item ? badgeLoader.item.reach + vpx(8) : vpx(8)
                     right: parent.right
                     rightMargin: (gameData && gameData.favorite) ? (favicon.width + vpx(14)) : vpx(6)
                     verticalCenter: parent.verticalCenter
@@ -504,14 +506,13 @@ id: root
             z: 10
         }
 
-        // Full library's All games tab: the game's system logo, bottom left.
-        // It gives way to the name bar, which takes that corner on focus.
+        // Full library's All games tab: the game's system badge, bottom left,
+        // above the name bar so it stays put on focus.
         Loader {
+        id: badgeLoader
             active: root.systemLogo !== ""
             anchors.fill: parent
-            z: 12
-            opacity: 1 - titleBar.opacity
-            visible: opacity > 0
+            z: 21
             sourceComponent: Component { SystemBadge { source: root.systemBadge; fallback: root.systemLogo } }
         }
 

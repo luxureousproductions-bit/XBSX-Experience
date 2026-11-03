@@ -343,13 +343,15 @@ id: root
 
     // All games mixes systems, so each tile carries its system's logo; a
     // system's own tab doesn't need it.
+    // Box art carries its own system branding, so no badge there (the box
+    // tile has no slot for one).
     function tileSystemLogo(g) {
-        if (scoped || !g || !g.collections || g.collections.count < 1) return "";
+        if (scoped || gridBoxArt || !g || !g.collections || g.collections.count < 1) return "";
         return systemLogoSource(g.collections.get(0)) || "";
     }
     // The badge plate for that system (assets/images/sysbadge), if any.
     function tileSystemBadge(g) {
-        if (scoped || !g || !g.collections || g.collections.count < 1) return "";
+        if (scoped || gridBoxArt || !g || !g.collections || g.collections.count < 1) return "";
         var c = g.collections.get(0);
         if (!c || !c.shortName) return "";
         return "../assets/images/sysbadge/" + Utils.processPlatformName(c.shortName) + ".png";
@@ -864,9 +866,23 @@ id: root
         return t + o;
     }
 
+    // ── Header band ───────────────────────────────────────────────────────
+    // Solid, over the tiles: rows scrolling up pass beneath the title, the
+    // tabs and the toolbar instead of over them (the grid is unclipped so
+    // its focus glow can bleed). Shaded like the surface so it's seamless.
+    Rectangle {
+    id: headerBand
+        x: root.railW; y: 0; z: 6
+        width: parent.width - root.railW
+        height: toolRow.y + toolRow.height + vpx(10)
+        color: theme.main
+        Rectangle { anchors.fill: parent; color: "#000000"; opacity: gridDimOpacity * surfaceShade; visible: opacity > 0 }
+    }
+
     // ── Title and tabs ────────────────────────────────────────────────────
     Text {
     id: pageTitle
+        z: 7
         x: root.mainX; y: vpx(24)
         text: "Full library"
         color: theme.text
@@ -874,13 +890,17 @@ id: root
     }
     ListView {
     id: tabRow
-        x: root.mainX; y: vpx(80)
-        width: parent.width - root.mainX - globalMargin; height: vpx(36)
+        // A little wider and taller than the tabs, so the focus frame around
+        // the current tab isn't clipped (it used to show as two stray lines).
+        readonly property real pad: vpx(12)
+        x: root.mainX - pad; y: vpx(74)
+        width: parent.width - root.mainX - globalMargin + pad; height: vpx(48)
         z: 7
         orientation: ListView.Horizontal
         spacing: vpx(30)
         interactive: false
         clip: true
+        header: Item { width: tabRow.pad; height: 1 }
         model: root.tabColls
         currentIndex: root.tabIndex
         // Keeps the current tab in view when there are more than fit.
@@ -892,19 +912,23 @@ id: root
             readonly property bool on: index === root.tabIndex
             readonly property bool hot: on && root.zone === "tabs" && chrome.activeFocus
             width: tabLbl.implicitWidth; height: tabRow.height
+            RAFocus {
+                on: parent.hot
+                anchors { leftMargin: -vpx(10); rightMargin: -vpx(10); topMargin: vpx(2); bottomMargin: vpx(4) }
+            }
             Text {
             id: tabLbl
-                anchors.top: parent.top
+                anchors { top: parent.top; topMargin: vpx(8) }
                 text: root.tabName(modelData)
-                color: theme.text; opacity: parent.on ? 1 : 0.75
+                color: theme.text; opacity: parent.on ? 1 : (root.zone === "tabs" && chrome.activeFocus ? 0.9 : 0.75)
                 font.family: bodyFont.name; font.pixelSize: fpx(16)
             }
+            // The underline marks the tab; it thickens while the row has focus.
             Rectangle {
                 visible: parent.on
-                anchors { left: parent.left; right: parent.right; bottom: parent.bottom; bottomMargin: vpx(4) }
+                anchors { left: parent.left; right: parent.right; bottom: parent.bottom; bottomMargin: vpx(8) }
                 height: vpx(3); color: theme.accent
             }
-            RAFocus { on: parent.hot; anchors.margins: -vpx(6) }
             TapHandler { onTapped: root.goTab(index, false) }
         }
     }
@@ -1178,8 +1202,6 @@ id: root
                 columns: gridColumns
                 artStyle: tileStyle
                 titleMode: tileTitles
-                systemLogo: root.tileSystemLogo(gameData)
-                systemBadge: root.tileSystemBadge(gameData)
                 // The tile's own Keys handler consumes A (when it has focus)
                 // and emits this; the page's Keys.onPressed covers the rest.
                 onActivate: {

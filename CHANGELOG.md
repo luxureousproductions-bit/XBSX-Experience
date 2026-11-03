@@ -4,9 +4,13 @@ All notable changes to XboxOSv2, newest first. Dates are when each update was fi
 
 ---
 
-## Unreleased — seriesSX branch (build 123)
+## Unreleased — seriesSX branch (build 124)
 
 The Xbox Series dashboard redesign, page by page, branched from refresh build 63.
+
+- **Full library fixes from the device.** The header is a solid band now, so rows scrolling up pass under the title, tabs and toolbar instead of over them. The system badge stays put on the focused tile (the name bar starts after it) rather than fading out, and Box Art / 3D Box tiles don't get one, since the box carries its own branding. The tab row is a little taller and wider so the focus frame around the current tab draws whole; it used to be clipped to two stray vertical lines.
+
+## build 123
 
 - **System badges, polished.** Every mark now sits whole inside its plate with even padding (the NES badge is the complete Nintendo oval, no "NES" text; nothing is cropped through any more, and the generator checks that). Text labels are gone wherever the emblem alone says which system it is (GameCube, Saturn, Switch, TurboGrafx, Apple II…); only shared emblems keep a small label (the Atari numbers, SFC, Neo Geo). Emblems fill 70% of a compact plate and wordmarks 60% of a pill, centred on the mark itself. Plates flip light or dark for contrast, and a few forced plates get a one-pixel outline.
 
