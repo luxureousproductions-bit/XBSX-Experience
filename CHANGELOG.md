@@ -4,9 +4,17 @@ All notable changes to XboxOSv2, newest first. Dates are when each update was fi
 
 ---
 
-## Unreleased — seriesSX branch (build 137)
+## Unreleased — seriesSX branch (build 138)
 
 The Xbox Series dashboard redesign, page by page, branched from refresh build 63.
+
+- **App badges follow the App Drawer.** An app's tile (in Apps, Full library, anywhere) wears its drawer category's badge: the Android robot for apps, the RetroArch mark for emulators, the controller for games. The category is the drawer's (its rules plus your reclassifications), so the two never disagree. Three new plates, `cat_app`, `cat_emulator`, `cat_game`.
+- **More Details on an app** has a CATEGORY group (Emulator / Game / App / Tool / Launcher) that writes the drawer's own saved category, so a change here shows in the drawer and a change there shows here.
+- **Hide, from More Details, for every game:** Hide from library; apps also get Hide from App drawer and Hide from both; Unhide when hidden. Stored where the drawer already keeps it (`appdrawer.libraryhidden` / `appdrawer.hidden`, keyed by package, or file path for a ROM).
+- **Filter › Hidden** shows what you've hidden from the library, so it can be unhidden.
+- More Details scrolls when it's taller than the screen.
+
+## build 137
 
 - **Apps.** The rail's Apps row is live: your Android apps as tiles, under All apps plus a tab per category the App Drawer knows (Emulators, Launchers, Apps, Tools, Games, System), using the drawer's own rules and your reclassifications, so the two never disagree. Apps hidden in the drawer stay hidden here. Sort, Filter, View and Search as elsewhere; A launches.
 

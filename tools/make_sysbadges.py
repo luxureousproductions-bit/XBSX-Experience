@@ -543,12 +543,21 @@ def audit(badge, plate_rgb):
     return False
 
 
+# Badges that aren't a system: the App Drawer's categories, shown on app
+# tiles whatever collection they sit in (apps, emulators, games).
+EXTRA = {
+    'cat_app':      ('wide',    'full',               'dark',    None, 'android'),
+    'cat_emulator': ('svg',     'icon_emulator.svg',  'dark',    None),
+    'cat_game':     ('svg',     'icon_games.svg',     '#0d630d', None),
+}
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     names = sorted(f[:-4] for f in os.listdir(SRC) if f.lower().endswith('.png'))
     bad = []
-    for n in names:
-        spec = MAP.get(n, DEFAULT)
+    for n in names + sorted(EXTRA):
+        spec = MAP.get(n, EXTRA.get(n, DEFAULT))
         try:
             badge, plate = build(n, spec)
             badge.save(os.path.join(OUT, n + '.png'), optimize=True)

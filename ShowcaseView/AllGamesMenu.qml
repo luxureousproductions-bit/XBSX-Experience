@@ -345,7 +345,18 @@ id: root
     property string appTab: "all"
     property var appCat: ({})            // game id -> category
     property var appCounts: ({})
+    property bool appsBuilt: false
+    property int appEpoch: 0
+    // Built once, a moment after the page opens (never from inside a binding).
+    Timer { interval: 250; running: root.visible && !root.appsBuilt; onTriggered: root.buildApps() }
+    // The drawer's categories or hidden lists changed (here or in the drawer).
+    Connections {
+        target: appLib
+        onCategoryMapChanged: { root.appsBuilt = false; root.appEpoch++; if (root.appsPage) root.buildApps(); }
+        onLibraryHiddenPkgsChanged: { root.hiddenEpoch++; rebuildHomeHide(); }
+    }
     function buildApps() {
+        appsBuilt = true; appEpoch++;
         var cat = {}, counts = { all: 0 }, order = ["all", "emulator", "launcher", "app", "tool", "game", "system"];
         var idx = appLib.appIndex, cm = appLib.categoryMap;
         for (var i = 0; i < idx.length; i++) {
@@ -484,21 +495,48 @@ id: root
     // ── The shelf sheet (Start on a tile): put the game on a list ────────
     property bool shelfOpen: false
     property int shelfPick: 0
+    readonly property var appCategories: [
+        { v: "emulator", text: "Emulator" }, { v: "game", text: "Game" }, { v: "app", text: "App" },
+        { v: "tool", text: "Tool" }, { v: "launcher", text: "Launcher" }
+    ]
+    readonly property bool sheetIsApp: currentGame ? appCatOf(currentGame) !== undefined : false
     readonly property var shelfSheetItems: {
-        var e = shelfEpoch, ge = groupsEpoch;
-        var st = currentGame ? shelfStatus(currentGame) : "";
-        var a = [{ v: "playing", text: "Progressing" }, { v: "next", text: "Add to Backlog" }, { v: "done", text: "Completed" }];
-        if (st !== "") a.push({ v: "", text: "Remove from shelf" });
-        var own = ownGroupNames();
-        for (var i = 0; i < own.length; i++) a.push({ group: own[i], text: own[i], head: i === 0 });
-        a.push({ group: "__new", text: "New group\u2026", head: own.length === 0 });
+        var e = shelfEpoch, ge = groupsEpoch, ae = appEpoch, he = hiddenEpoch;
+        var a = [], i;
+        if (!currentGame) return a;
+        if (!sheetIsApp) {
+            var st = shelfStatus(currentGame);
+            a.push({ v: "playing", text: "Progressing", head: "SHELF" }, { v: "next", text: "Add to Backlog" }, { v: "done", text: "Completed" });
+            if (st !== "") a.push({ v: "", text: "Remove from shelf" });
+            var own = ownGroupNames();
+            for (i = 0; i < own.length; i++) a.push({ group: own[i], text: own[i], head: i === 0 ? "GROUPS" : "" });
+            a.push({ group: "__new", text: "New group\u2026", head: own.length === 0 ? "GROUPS" : "" });
+        } else {
+            // An app: its drawer category (the drawer follows).
+            for (i = 0; i < appCategories.length; i++) a.push({ cat: appCategories[i].v, text: appCategories[i].text, head: i === 0 ? "CATEGORY" : "" });
+        }
+        // Hide, where the drawer keeps it; apps can hide from the drawer too.
+        var key = drawerKeyOf(currentGame), mode = appLib.hideMode(key);
+        if (sheetIsApp) {
+            a.push({ hide: "library", text: "Hide from library", head: "HIDE" }, { hide: "drawer", text: "Hide from App drawer" }, { hide: "both", text: "Hide from both" });
+        } else {
+            a.push({ hide: "library", text: "Hide from library", head: "HIDE" });
+        }
+        if (mode !== "none") a.push({ hide: "none", text: "Unhide" });
         return a;
+    }
+    function sheetOn(it) {
+        if (!currentGame) return false;
+        if (it.group) return it.group !== "__new" && inOwnGroup(it.group, currentGame);
+        if (it.cat) return appCatOf(currentGame) === it.cat;
+        if (it.hide !== undefined) return it.hide !== "none" && appLib.hideMode(drawerKeyOf(currentGame)) === it.hide;
+        return it.v !== "" && shelfStatus(currentGame) === it.v;
     }
     function openShelfSheet() {
         if (!currentGame) return;
         playAccept();
-        var st = shelfStatus(currentGame), i = shelfTabs.indexOf(st);
-        shelfPick = i >= 0 ? i : 0;
+        shelfPick = 0;
+        for (var i = 0; i < shelfSheetItems.length; i++) if (sheetOn(shelfSheetItems[i])) { shelfPick = i; break; }
         shelfOpen = true;
         shelfSheet.forceActiveFocus();
     }
@@ -507,6 +545,19 @@ id: root
         var it = shelfSheetItems[i]; if (!it || !currentGame) return;
         if (it.group === "__new") { openNameEntry(currentGame); return; }
         if (it.group) { playToggle(); toggleOwnGroup(it.group, currentGame); return; }   // stays open: tick more
+        if (it.cat) {
+            playToggle();
+            appLib.setCategory(appLib.packageOf(currentGame) || drawerKeyOf(currentGame), it.cat);
+            return;
+        }
+        if (it.hide !== undefined) {
+            playAccept();
+            var g = currentGame;
+            appLib.setHideMode(drawerKeyOf(g), it.hide);
+            shelfOpen = false;
+            focusGames();
+            return;
+        }
         playAccept();
         setShelf(currentGame, it.v);
         shelfOpen = false;
@@ -611,16 +662,26 @@ id: root
     // Box art carries its own system branding, so no badge there (the box
     // tile has no slot for one).
     function tileSystemLogo(g) {
-        if (scoped || gridBoxArt || !g || !g.collections || g.collections.count < 1) return "";
+        if (gridBoxArt || !g) return "";
+        if (appCatOf(g) !== undefined) return (appsPage && appTab !== "all") ? "" : "../assets/images/logospng/android.png";
+        if (scoped || !g.collections || g.collections.count < 1) return "";
         return systemLogoSource(g.collections.get(0)) || "";
     }
     // The badge plate for that system (assets/images/sysbadge), if any.
     function tileSystemBadge(g) {
-        if (scoped || gridBoxArt || !g || !g.collections || g.collections.count < 1) return "";
+        if (gridBoxArt || !g) return "";
+        // An app the drawer knows: its category's badge (emulator, game, app).
+        var cat = appCatOf(g);
+        if (cat !== undefined) {
+            if (appsPage && appTab !== "all") return "";
+            return "../assets/images/sysbadge/cat_" + (cat === "emulator" ? "emulator" : cat === "game" ? "game" : "app") + ".png";
+        }
+        if (scoped || !g.collections || g.collections.count < 1) return "";
         var c = g.collections.get(0);
         if (!c || !c.shortName) return "";
         return "../assets/images/sysbadge/" + Utils.processPlatformName(c.shortName) + ".png";
     }
+    function appCatOf(g) { var e = appEpoch; return appCat[shelfId(g)]; }
 
     readonly property int  gridColumns: parseInt(tileColumns) || 5
     readonly property bool gridBoxArt: tileStyle === "Box Art" || tileStyle === "3D Box"
@@ -645,7 +706,7 @@ id: root
     ListAllGames {
     id: listAllGames
         max: api.allGames.count
-        hideRows: libraryHideRows       // Pegasus copies of your own entries
+        hideRows: hiddenOnly ? noHideTitles : libraryHideRows   // Filter › Hidden shows what's hidden
     }
 
     // Restores the stored list selection once after a (re)load
@@ -697,9 +758,10 @@ id: root
     property bool   favsOnly:         false
     property bool   neverPlayedOnly:  false
     property bool   onRaOnly:         false
+    property bool   hiddenOnly:       false   // only what you've hidden from the library
     readonly property int filterCount: genreSelected.length + systemsPick.length
                                        + (playersPick !== "" ? 1 : 0) + (ratingPick !== "" ? 1 : 0)
-                                       + (favsOnly ? 1 : 0) + (neverPlayedOnly ? 1 : 0) + (onRaOnly ? 1 : 0)
+                                       + (favsOnly ? 1 : 0) + (neverPlayedOnly ? 1 : 0) + (onRaOnly ? 1 : 0) + (hiddenOnly ? 1 : 0)
     readonly property bool filtered: filterCount > 0
     readonly property var ratingOptions: [
         { v: "9",    text: "Rated 9 and up" }, { v: "8", text: "Rated 8 and up" }, { v: "7", text: "Rated 7 and up" },
@@ -783,7 +845,7 @@ id: root
     function clearAllFilters() {
         genreSelected = []; systemsPick = [];
         playersPick = ""; ratingPick = "";
-        favsOnly = false; neverPlayedOnly = false; onRaOnly = false;
+        favsOnly = false; neverPlayedOnly = false; onRaOnly = false; hiddenOnly = false;
         gamesView.currentIndex = 0;
     }
     function toggleSystem(idx) {
@@ -808,6 +870,7 @@ id: root
         else if (ratingPick !== "" && g.rating * 10 < parseInt(ratingPick)) return false;
         if (neverPlayedOnly && g.playCount > 0) return false;
         if (onRaOnly && !cheevosData.metadataId(g)) return false;
+        if (hiddenOnly && !isHiddenGame(g)) return false;
         if (systemsPick.length > 0) {
             var hit = false;
             for (var c = 0; c < g.collections.count && !hit; c++) {
@@ -884,8 +947,8 @@ id: root
             // Players, Never played, On RetroAchievements: one pass per game
             // over the source, only while one of them is on.
             ExpressionFilter {
-                enabled: playersPick !== "" || ratingPick !== "" || neverPlayedOnly || onRaOnly || systemsPick.length > 0
-                expression: { var p = playersPick, q = ratingPick, n = neverPlayedOnly, r = onRaOnly, sp = systemsPick; return gamePasses(index); }
+                enabled: playersPick !== "" || ratingPick !== "" || neverPlayedOnly || onRaOnly || hiddenOnly || systemsPick.length > 0
+                expression: { var p = playersPick, q = ratingPick, n = neverPlayedOnly, r = onRaOnly, h = hiddenOnly, he = hiddenEpoch, sp = systemsPick; return gamePasses(index); }
             },
             // An Android system chosen: leave out duplicate Pegasus imports
             // and anything hidden from the library (theme.qml androidHideRows
@@ -897,7 +960,10 @@ id: root
             }
         ]
     }
-    readonly property var systemHideRows: hideRowsForCollection(systemIndex)
+    readonly property var systemHideRows: hiddenOnly ? noHideTitles : hideRowsForCollection(systemIndex)
+    // Hidden from the library, by you (not Pegasus' duplicate imports).
+    function isHiddenGame(g) { var e = hiddenEpoch; return !!g && appLib.isLibraryHidden(drawerKeyOf(g)); }
+    property int hiddenEpoch: 0
 
     function getCurrentGame(idx) {
         var srcIdx = displayModel.mapToSource(idx);
@@ -1483,13 +1549,28 @@ id: root
             MouseArea { anchors.fill: parent; hoverEnabled: true; onWheel: wheel.accepted = true; onClicked: closeShelfSheet() } }
         Rectangle {
             anchors.centerIn: parent
-            width: vpx(420); height: sheetCol.height + vpx(40)
+            width: vpx(420); height: Math.min(parent.height - vpx(80), sheetCol.height + vpx(40))
             radius: vpx(6); color: menuPal.panel
             border.width: Math.max(1, vpx(1)); border.color: menuPal.edge
             MouseArea { anchors.fill: parent; hoverEnabled: true; onWheel: wheel.accepted = true }
+            Flickable {
+            id: sheetFlick
+                anchors { fill: parent; margins: vpx(20) }
+                anchors.leftMargin: vpx(12); anchors.rightMargin: vpx(12)
+                contentHeight: sheetCol.height
+                clip: true; interactive: false
+                Behavior on contentY { NumberAnimation { duration: animMs(120) } }
+                function keepRowVisible() {
+                    var it = sheetRep.itemAt(root.shelfPick); if (!it) return;
+                    var pad = vpx(10), y = it.y, h = it.height, maxY = Math.max(0, contentHeight - height);
+                    if (y - pad < contentY) contentY = Math.max(0, Math.min(y - pad, maxY));
+                    else if (y + h + pad > contentY + height) contentY = Math.min(y + h + pad - height, maxY);
+                }
+                readonly property int watchRow: root.shelfPick
+                onWatchRowChanged: keepRowVisible()
             Column {
             id: sheetCol
-                anchors { left: parent.left; right: parent.right; top: parent.top; margins: vpx(20) }
+                x: vpx(8); width: parent.width - vpx(16)
                 spacing: vpx(6)
                 Text {
                     text: "More Details"
@@ -1500,25 +1581,21 @@ id: root
                     text: currentGame ? currentGame.title : ""
                     color: menuPal.ink; opacity: 0.6; font.family: bodyFont.name; font.pixelSize: fpx(14)
                 }
-                Item { width: 1; height: vpx(8) }
-                Text {
-                    text: "SHELF"
-                    color: theme.accent; font.family: bodyFont.name; font.pixelSize: fpx(12); font.letterSpacing: 1; font.bold: true
-                }
+                Item { width: 1; height: vpx(2) }
                 Repeater {
+                id: sheetRep
                     model: root.shelfSheetItems.length
                     delegate: Rectangle {
                         readonly property var it: root.shelfSheetItems[index]
                         readonly property bool cur: index === root.shelfPick && shelfSheet.activeFocus
-                        readonly property bool on: currentGame && (it.group ? (it.group !== "__new" && inOwnGroup(it.group, currentGame))
-                                                                           : (it.v !== "" && shelfStatus(currentGame) === it.v))
+                        readonly property bool on: root.sheetOn(it)
                         width: sheetCol.width; height: vpx(44) + (it.head ? vpx(30) : 0)
                         radius: vpx(3)
                         color: "transparent"
                         Text {
                             visible: !!it.head
                             anchors { left: parent.left; top: parent.top; topMargin: vpx(8) }
-                            text: "GROUPS"
+                            text: it.head || ""
                             color: theme.accent; font.family: bodyFont.name; font.pixelSize: fpx(12); font.letterSpacing: 1; font.bold: true
                         }
                         Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: vpx(44); radius: vpx(3); color: menuPal.card }
@@ -1526,7 +1603,7 @@ id: root
                         Text {
                             anchors { left: parent.left; leftMargin: vpx(16); bottom: parent.bottom; bottomMargin: vpx(12) }
                             text: it.text
-                            color: menuPal.ink; opacity: (it.v === "" && !it.group) ? 0.8 : 1
+                            color: menuPal.ink; opacity: (it.v === "" && !it.group && !it.cat && it.hide === undefined) || it.hide === "none" ? 0.8 : 1
                             font.family: bodyFont.name; font.pixelSize: fpx(16)
                         }
                         Image {
@@ -1541,6 +1618,7 @@ id: root
                         MouseArea { anchors.fill: parent; onClicked: root.pickShelf(index) }
                     }
                 }
+            }
             }
         }
         Keys.onUpPressed:   if (shelfPick > 0) { shelfPick--; playNav(); }
@@ -2206,6 +2284,7 @@ id: root
                { kind: "fav",   text: "Favorites" },
                { kind: "never", text: "Never played" },
                { kind: "ra",    text: "On RetroAchievements" },
+               { kind: "hidden", text: "Hidden" },
                { kind: "surprise", text: "SURPRISE ME!" });
         return g;
     }
@@ -2217,6 +2296,7 @@ id: root
         if (it.kind === "fav")     return favsOnly;
         if (it.kind === "never")   return neverPlayedOnly;
         if (it.kind === "ra")      return onRaOnly;
+        if (it.kind === "hidden")  return hiddenOnly;
         return false;
     }
     // How many picks a category holds (the bubble by its title).
@@ -2237,6 +2317,7 @@ id: root
         else if (it.kind === "fav")     favsOnly = !favsOnly;
         else if (it.kind === "never")   neverPlayedOnly = !neverPlayedOnly;
         else if (it.kind === "ra")      onRaOnly = !onRaOnly;
+        else if (it.kind === "hidden")  hiddenOnly = !hiddenOnly;
         gamesView.currentIndex = 0;
     }
     // Not sure what to play? A random game from what the filters leave,
@@ -2293,6 +2374,7 @@ id: root
         if (favsOnly) out.push({ text: "Favorites", kind: "fav" });
         if (neverPlayedOnly) out.push({ text: "Never played", kind: "never" });
         if (onRaOnly) out.push({ text: "On RetroAchievements", kind: "ra" });
+        if (hiddenOnly) out.push({ text: "Hidden", kind: "hidden" });
         return out;
     }
     function removeChip(i) {
@@ -2305,6 +2387,7 @@ id: root
         else if (c.kind === "fav") favsOnly = false;
         else if (c.kind === "never") neverPlayedOnly = false;
         else if (c.kind === "ra") onRaOnly = false;
+        else if (c.kind === "hidden") hiddenOnly = false;
         gamesView.currentIndex = 0;
         if (pickList.length === 0) picksFocus = false;
         else if (chipIndex >= pickList.length) chipIndex = pickList.length - 1;
@@ -2632,7 +2715,7 @@ id: root
         // Start / Menu — the shelf sheet for the highlighted tile
         if (event.key === 1048587 && !event.isAutoRepeat) {
             event.accepted = true;
-            if (!panelUp && gamegrid.focus && !groupsGrid && !appsPage && currentGame && !currentIsImportedApp) openShelfSheet();
+            if (!panelUp && gamegrid.focus && !groupsGrid && currentGame) openShelfSheet();
             return;
         }
         // LT / RT — previous / next letter group
@@ -2713,7 +2796,7 @@ id: root
 
     // Start prompt beside "Apps" in the help bar: the shelf sheet.
     Row {
-        visible: gamegrid.focus && !groupsGrid && !appsPage && currentGame && !currentIsImportedApp && !hideAppsPrompt && !panelUp
+        visible: gamegrid.focus && !groupsGrid && currentGame && !hideAppsPrompt && !panelUp
         anchors { left: parent.left; leftMargin: vpx(150); bottom: parent.bottom; bottomMargin: helpMargin - height }
         spacing: 10; z: 60
         TapHandler { gesturePolicy: TapHandler.WithinBounds; onTapped: openShelfSheet() }
