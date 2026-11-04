@@ -168,7 +168,7 @@ id: root
             var gl = cols[i].games;
             for (var j = 0; j < gl.count; j++) {
                 var g = gl.get(j);
-                if (g.title && !isPegasusImport(g)) mine[g.title] = true;
+                if (g.title && isOwnAndroidEntry(g)) mine[g.title] = true;
             }
         }
         return mine;
@@ -190,7 +190,7 @@ id: root
         return p !== "" ? p : "title:" + (g.title || "");
     }
     function libraryHides(g, mine, lib, libOn) {
-        if (isPegasusImport(g) && g.title && mine[g.title] === true) return true;
+        if (g.title && mine[g.title] === true && !isOwnAndroidEntry(g)) return true;
         return libOn && lib[drawerKeyOf(g)] === true;
     }
     readonly property var libraryHideRows: {
@@ -234,6 +234,35 @@ id: root
     }
     readonly property var noHideTitles: ({})
 
+    // ── Game id -> api.allGames row ───────────────────────────────────────
+    // One index (shelfId -> row) so a page can find its few games without a
+    // JS pass over the whole library (Full library's Games / Apps / Groups
+    // pages). Built in small slices after Home is up; finished at once if a
+    // page needs it sooner.
+    property var idRowMap: null
+    property var idRowWork: null
+    property int idRowCount: -1
+    readonly property bool idRowsReady: idRowMap !== null && idRowCount === api.allGames.count
+    function idRows() {
+        if (idRowsReady) return idRowMap;
+        while (!idRowStep(1000000)) {}
+        return idRowMap;
+    }
+    function idRowStep(n) {
+        var w = idRowWork, total = api.allGames.count;
+        if (!w || w.total !== total) w = idRowWork = { m: {}, i: 0, total: total };
+        var end = Math.min(total, w.i + n);
+        for (; w.i < end; w.i++) { var id = shelfId(api.allGames.get(w.i)); if (id && w.m[id] === undefined) w.m[id] = w.i; }
+        if (w.i < total) return false;
+        idRowWork = null; idRowCount = total; idRowMap = w.m;
+        return true;
+    }
+    Timer {
+        interval: 32; repeat: true
+        running: homeDataReady && !idRowsReady
+        onTriggered: idRowStep(150)
+    }
+
     readonly property var androidHideRows: {
         var mine = myAndroidTitles;
         var lib = libraryHiddenLive;
@@ -243,7 +272,8 @@ id: root
         var n = api.collections.count;
         for (var i = 0; i < n; i++) {
             var c = api.collections.get(i);
-            if (!isAndroidSourceCollection(c)) continue;
+            // PC game collections in the drawer take library hides too.
+            if (!isAndroidSourceCollection(c) && !(pcGamesInDrawer && isPcGamesCollection(c))) continue;
             var rows = {}, any = false;
             var gl = c.games;
             for (var j = 0; j < gl.count; j++)
@@ -1019,7 +1049,9 @@ id: root
         var n = api.collections.count;          // referenced so this re-runs if collections reload
         for (var i = 0; i < n; i++) {
             var c = api.collections.get(i);
-            if (!isDrawerCollection(c)) continue;
+            // The drawer collection and your app collections (androidapps):
+            // all apps to the drawer, so all hidden by "Hide apps".
+            if (!isDrawerCollection(c) && !isAndroidAppsCollection(c)) continue;
             var gl = c.games;
             for (var j = 0; j < gl.count; j++) {
                 var t = gl.get(j).title;
@@ -1895,6 +1927,15 @@ id: root
     function isPegasusImport(game) {
         if (!game || !game.files || game.files.count < 1) return false;
         return (game.files.get(0).path || "").indexOf("android:") === 0;
+    }
+    // Your own entry, not Pegasus' import: no android: path, or one that sits
+    // in a collection of yours (androidapps / androidgames) rather than the
+    // import's own "android". An entry of yours may well use android:<pkg>
+    // as its file; it is still yours, and beats the import of that title.
+    function isOwnAndroidEntry(game) {
+        if (!isPegasusImport(game)) return true;
+        var c = (game.collections && game.collections.count > 0) ? game.collections.get(0) : null;
+        return !!c && (c.shortName || "").toLowerCase() !== "android";
     }
 
     // ── The launch rule, used by every screen ─────────────────────────────

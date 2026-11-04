@@ -4,9 +4,29 @@ All notable changes to XboxOSv2, newest first. Dates are when each update was fi
 
 ---
 
-## Unreleased — seriesSX branch (build 141)
+## Unreleased — seriesSX branch (build 142)
 
 The Xbox Series dashboard redesign, page by page, branched from refresh build 63.
+
+- **The rail switches at once.** Moving onto Games, Apps, Groups, Play history or Full library shows that page straight away, with no pause. Manage and Settings open only on A.
+- **Page switches are fast.** Each page used to run a JavaScript check on every game in the library, about 4,400 of them, at roughly 0.2 ms each. That cost up to 2 s per switch on the harness, because Pegasus' SortFilterProxyModel runs every enabled ExpressionFilter on every row, even rows another filter has already rejected. Pages now filter in two steps:
+  - C++ role filters pick a few candidates: titles on the tab, playCount, favorite, players or releaseYear.
+  - The exact check then runs on those candidates only.
+
+  The Groups grid and Manage show an empty list, so passing through them doesn't re-sort the library. Play history sorts only its own games and gives your sort back when you leave. A game-id index is built once, in slices after Home loads. Measured on the harness: Play history 14–40 ms, Games ≈10 ms, Apps 30–100 ms. Before: 200–2,300 ms.
+- **Apps follow the drawer's hide rule.**
+  - "Hide from library" removes an app from Full library and Home only. It stays on the Apps page and in the drawer.
+  - "Hide from App drawer" removes it from the drawer only.
+  - "Hide from both" removes it everywhere.
+  - Drawer-hidden apps keep their app badge and app sheet in Full library.
+  - The Apps page and its counts update as soon as you hide or unhide.
+- **Apps sheet categories match the drawer's tabs.** On Android the sheet offers Game, Emulator, System and Other; on PC it offers Game, Emulator, Launcher, App and Tool. It also has **Reset to automatic**. An app can no longer be moved to a category with no drawer tab. On PC, System and Other show only when they have apps.
+- **PC:** apps and drawer games keep their own system logo and badge, not the Android one. PC games added to the drawer keep the game sheet (Shelf, Groups). Library hides now apply on their system tab too. Power entries stay off the Apps page.
+- **Home:** the Favorites row leaves out hidden apps and duplicate imports, like the other rows. "Hide apps" also covers your androidapps collection.
+- **Your own Android entry beats the import** even when it uses an `android:` file of its own. Your collection's category rule applies to it.
+- Harness: `androidrun.sh` runs the theme as Android, either Pegasus FE or Pegasus X, with a fake import and your own app and game collections.
+
+## build 141
 
 - **Discover** button on the toolbar, beside Sort: opens Discover for the system on the tab (everything, on All games). It hides while the search field is out.
 - **The rail follows the cursor:** resting on Games, Apps, Groups, Play history, Full library or Manage shows that page, as on the console; A steps in. **Settings** sits under Manage.

@@ -44,6 +44,7 @@ line changed; update the patch in `sync.sh`.
 | `run.sh <label> <tokens>` | Boots at Home with clean settings, runs the tokens, lists QML errors |
 | `settingsrun.sh <label> <tokens>` | Same, opening Settings (F) first |
 | `drawerrun.sh <label> '<json>' <tokens>` | Adds the PC Apps starter + fake Steam; `<json>` = theme settings (e.g. `{"PC games in App Drawer":"Yes"}`) |
+| `androidrun.sh <label> <fe\|x> '<json>' <tokens>` | Runs as Android (Platform reports android; `x` also reports Pegasus X), with a fake "Android" import plus your own androidapps / androidgames collections. Patches only the harness copy |
 | `scenario.sh <label>` | The standard performance run (below) |
 | `compare.sh <commit> [rounds]` | A/B: that commit vs the working tree, interleaved |
 

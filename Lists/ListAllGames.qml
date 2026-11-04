@@ -26,6 +26,12 @@ id: root
         return api.allGames.get(dedupedGames.mapToSource(gamesFiltered.mapToSource(index)));
     }
     property int max: gamesFiltered.count
+    // api.allGames row of a games row, and back (-1: not in the list).
+    function rowOf(index) { return dedupedGames.mapToSource(gamesFiltered.mapToSource(index)); }
+    function indexOfRow(row) {
+        var d = dedupedGames.mapFromSource(row);
+        return d < 0 ? -1 : gamesFiltered.mapFromSource(d);
+    }
 
     // api.allGames rows to leave out (theme.qml libraryHideRows): duplicate
     // Pegasus imports, plus anything hidden from the library. Filtered in their own

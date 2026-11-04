@@ -34,7 +34,7 @@ id: root
     // Pull in our custom lists and define
     ListAllGames    { id: listNone;        max: 0 }
     ListAllGames    { id: listAllGames;    max: settings.ShowcaseColumns; hideRows: libraryHideRows }
-    ListFavorites   { id: listFavorites;   max: settings.ShowcaseColumns }
+    ListFavorites   { id: listFavorites;   max: settings.ShowcaseColumns; hideRows: homeHideRows }
     ListLastPlayed  { id: listLastPlayed;  max: settings.ShowcaseColumns; omitApplication: false; omitEmulator: false; hideTitles: noHideTitles; hideRows: homeHideRows }
     ListMostPlayed  { id: listMostPlayed;  max: settings.ShowcaseColumns; omitApplication: false; omitEmulator: false; hideTitles: noHideTitles; hideRows: homeHideRows }
     ListRecommended { id: listRecommended; active: true; max: settings.ShowcaseColumns; omitApplication: false; omitEmulator: false; hideTitles: noHideTitles; hideRows: homeHideRows }

@@ -23,12 +23,18 @@ id: root
     readonly property alias games: gamesFiltered
     function currentGame(index) { return api.allGames.get(lastplayedFavorites.mapToSource(index)) }
     property int max: lastplayedFavorites.count
+    property var hideRows: ({})
+    readonly property bool hasHideRows: Object.keys(hideRows).length > 0
 
     SortFilterProxyModel {
     id: lastplayedFavorites
 
         sourceModel: homeDataReady ? api.allGames : null   // theme.qml homeDataReady
-        filters: ValueFilter { roleName: "favorite"; value: true }
+        filters: [
+            ValueFilter { roleName: "favorite"; value: true },
+            // The same rows the other Home rows leave out (hidden, duplicate imports).
+            ExpressionFilter { enabled: root.hasHideRows; expression: root.hideRows[index] !== true }
+        ]
         sorters: RoleSorter { roleName: "lastPlayed"; sortOrder: Qt.DescendingOrder; }
     }
 

@@ -242,6 +242,8 @@ id: root
     readonly property var historyNames: ({ today: "Today", week: "This week", month: "This month", earlier: "Earlier" })
     property string historyTab: "today"
     property var historyCounts: ({ today: 0, week: 0, month: 0, earlier: 0 })
+    property bool histFresh: false     // false again after a game is played
+    property var histSort: null        // your sort, kept while Play history shows its own
     function historyBucket(d) {
         if (!d || isNaN(d.getTime())) return "";
         var now = new Date(), start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -252,16 +254,26 @@ id: root
         return "earlier";
     }
     // One pass over the library when the page opens.
+    SortFilterProxyModel {
+    id: playedGames
+        sourceModel: api.allGames
+        filters: RangeFilter { roleName: "playCount"; minimumValue: 1 }
+    }
     function countHistory() {
         var c = { today: 0, week: 0, month: 0, earlier: 0 };
-        for (var i = 0; i < api.allGames.count; i++) {
-            var g = api.allGames.get(i);
+        // Only played games: playedGames has them, filtered in C++.
+        for (var i = 0; i < playedGames.count; i++) {
+            var g = api.allGames.get(playedGames.mapToSource(i));
             if (!g || !(g.playCount > 0)) continue;
             var b = historyBucket(g.lastPlayed);
             if (b) c[b]++;
         }
-        historyCounts = c;
-        // Open on the first tab that has something.
+        historyCounts = c; histFresh = true;
+        openHistoryTab();
+    }
+    // Open on the first tab that has something.
+    function openHistoryTab() {
+        var c = historyCounts;
         for (var k = 0; k < historyTabs.length; k++) if (c[historyTabs[k]] > 0) { historyTab = historyTabs[k]; return; }
         historyTab = "today";
     }
@@ -431,6 +443,7 @@ id: root
     property var appTabs: ["all"]
     property string appTab: "all"
     property var appCat: ({})            // game id -> category
+    property var appRows: ({})           // tab -> { api.allGames row: true }
     property var appCounts: ({})
     property bool appsBuilt: false
     property int appEpoch: 0
@@ -440,28 +453,51 @@ id: root
     Connections {
         target: appLib
         onCategoryMapChanged: { root.appsBuilt = false; root.appEpoch++; if (root.appsPage) root.buildApps(); }
-        onLibraryHiddenPkgsChanged: { root.hiddenEpoch++; rebuildHomeHide(); }
+        onLibraryHiddenPkgsChanged: { root.hiddenEpoch++; rebuildHomeHide(); root.buildApps(); }
+        onHiddenPkgsChanged: root.buildApps()
     }
     function buildApps() {
         appsBuilt = true; appEpoch++;
-        var cat = {}, counts = { all: 0 }, order = ["all", "emulator", "game", "app", "launcher", "tool", "system", "other"];
+        var cat = {}, list = [];
         var known = ["emulator", "game", "app", "launcher", "tool", "system"];
         var idx = appLib.appIndex, cm = appLib.categoryMap;
         for (var i = 0; i < idx.length; i++) {
             var e = idx[i];
-            if (appLib.isHidden(e.pkg) || appLib.isLibraryHidden(e.pkg)) continue;
+            if (cm[e.pkg] === "power") continue;   // PC power entries live behind the drawer's Power tile
             var c0 = cm[e.pkg] || "app";
-            cat[shelfId(e.g)] = known.indexOf(c0) >= 0 ? c0 : "other";   // anything the drawer can't place goes to Other
+            var c = known.indexOf(c0) >= 0 ? c0 : "other";   // anything the drawer can't place goes to Other
+            var id = shelfId(e.g);
+            cat[id] = c;
+            // Hidden from the library or the drawer alone: still an app, still
+            // on this page. Hidden from both: gone everywhere.
+            var lh = appLib.isLibraryHidden(e.pkg);
+            if (!(lh && appLib.isHidden(e.pkg))) list.push({ id: id, c: c, lib: lh });
         }
-        // Counted over the library the grid draws from, so the tabs agree with it.
-        for (var j = 0; j < listAllGames.games.count; j++) {
-            var c = cat[shelfId(listAllGames.currentGame(j))];
-            if (c === undefined) continue;
+        appCat = cat; appList = list;
+        // The page's rows need the id index; it's built in slices after
+        // startup, so wait for it unless the page is showing now.
+        if (idRowsReady || appsPage) buildAppRows(); else appRowsStale = true;
+    }
+    property var appList: []
+    property bool appsNeedAll: false     // an app is hidden from the library only: the page reads past that hide
+    property bool appRowsStale: false
+    readonly property bool idReady: idRowsReady
+    onIdReadyChanged: if (idReady && appRowsStale) buildAppRows()
+    function buildAppRows() {
+        var order = ["all", "emulator", "game", "app", "launcher", "tool", "system", "other"];
+        var ids = idRows(), rows = { all: {} }, counts = { all: 0 }, needAll = false;
+        for (var i = 0; i < appList.length; i++) {
+            var r = ids[appList[i].id], c = appList[i].c;
+            if (r === undefined) continue;
+            if (appList[i].lib) needAll = true;
             counts.all++; counts[c] = (counts[c] || 0) + 1;
+            rows.all[r] = true; (rows[c] = rows[c] || {})[r] = true;
         }
-        appCat = cat; appCounts = counts;
+        appRows = rows; appCounts = counts; appsNeedAll = needAll; appRowsStale = false; appEpoch++;
+        // Android keeps System and Other even when empty (the drawer's own tabs).
         var tabs = [];
-        for (var k = 0; k < order.length; k++) if (counts[order[k]] > 0 || order[k] === "all" || order[k] === "system" || order[k] === "other") tabs.push(order[k]);
+        for (var k = 0; k < order.length; k++)
+            if (counts[order[k]] > 0 || order[k] === "all" || (!onDesktop && (order[k] === "system" || order[k] === "other"))) tabs.push(order[k]);
         appTabs = tabs;
         if (tabs.indexOf(appTab) < 0) appTab = "all";
     }
@@ -478,6 +514,8 @@ id: root
     property var ownGroups: api.memory.has("Groups") ? api.memory.get("Groups") : ({})
     property int groupsEpoch: 0
     property string groupKey: ""                 // the open group ("" = the grid)
+    property int groupsBuiltAt: -1
+    property bool groupsFresh: false             // false again after a game is played
     property string groupName: ""
     ListModel { id: groupModel }
     function saveGroups(m) { ownGroups = m; groupsEpoch++; api.memory.set("Groups", m); }
@@ -534,6 +572,7 @@ id: root
         }
         var decKeys = Object.keys(decades).sort(function(a, b) { return decades[a] - decades[b]; });
         for (var q = 0; q < decKeys.length; q++) defs.push({ key: decKeys[q], name: "The " + decades[decKeys[q]] + "s", sub: "by release year" });
+        groupsBuiltAt = groupsEpoch; groupsFresh = true;
         groupModel.clear();
         for (var m = 0; m < defs.length; m++) {
             var e = acc[defs[m].key]; if (!e) continue;
@@ -553,7 +592,9 @@ id: root
         var e = groupModel.get(i); if (!e) return;
         if (e.key === "__new") { openNameEntry(null); return; }
         playAccept();
+        pageHold = true;
         groupKey = e.key; groupName = e.name;
+        pageHold = false;
         gamesView.currentIndex = 0;
         Qt.callLater(settleEmpty);
     }
@@ -590,11 +631,18 @@ id: root
     // ── The shelf sheet (Start on a tile): put the game on a list ────────
     property bool shelfOpen: false
     property int shelfPick: 0
-    readonly property var appCategories: [
-        { v: "emulator", text: "Emulator" }, { v: "game", text: "Game" }, { v: "app", text: "App" },
-        { v: "tool", text: "Tool" }, { v: "launcher", text: "Launcher" }
-    ]
-    readonly property bool sheetIsApp: currentGame ? appCatOf(currentGame) !== undefined : false
+    // Only the categories the drawer has a tab for on this platform, so a
+    // move never strands an app under All.
+    readonly property var appCategories: onDesktop
+        ? [{ v: "game", text: "Game" }, { v: "emulator", text: "Emulator" }, { v: "launcher", text: "Launcher" },
+           { v: "app", text: "App" }, { v: "tool", text: "Tool" }]
+        : [{ v: "game", text: "Game" }, { v: "emulator", text: "Emulator" }, { v: "system", text: "System" },
+           { v: "other", text: "Other" }]
+    // PC games added to the drawer stay games here: shelf and groups, not
+    // the app sheet.
+    function appKeyOf(g) { return appLib.packageOf(g) || drawerKeyOf(g); }
+    function isPcGameEntry(g) { return onDesktop && !!g && g.collections && g.collections.count > 0 && isPcGamesCollection(g.collections.get(0)); }
+    readonly property bool sheetIsApp: currentGame ? (appCatOf(currentGame) !== undefined && !isPcGameEntry(currentGame)) : false
     readonly property var shelfSheetItems: {
         var e = shelfEpoch, ge = groupsEpoch, ae = appEpoch, he = hiddenEpoch;
         var a = [], i;
@@ -609,6 +657,7 @@ id: root
         } else {
             // An app: its drawer category (the drawer follows).
             for (i = 0; i < appCategories.length; i++) a.push({ cat: appCategories[i].v, text: appCategories[i].text, head: i === 0 ? "CATEGORY" : "" });
+            if (appLib.savedCategories[appKeyOf(currentGame)] !== undefined) a.push({ cat: "__auto", text: "Reset to automatic" });
         }
         // Hide, where the drawer keeps it; apps can hide from the drawer too.
         var key = drawerKeyOf(currentGame), mode = appLib.hideMode(key);
@@ -623,7 +672,7 @@ id: root
     function sheetOn(it) {
         if (!currentGame) return false;
         if (it.group) return it.group !== "__new" && inOwnGroup(it.group, currentGame);
-        if (it.cat) return appCatOf(currentGame) === it.cat;
+        if (it.cat) return it.cat !== "__auto" && appCatOf(currentGame) === it.cat;
         if (it.hide !== undefined) return it.hide !== "none" && appLib.hideMode(drawerKeyOf(currentGame)) === it.hide;
         return it.v !== "" && shelfStatus(currentGame) === it.v;
     }
@@ -642,7 +691,8 @@ id: root
         if (it.group) { playToggle(); toggleOwnGroup(it.group, currentGame); return; }   // stays open: tick more
         if (it.cat) {
             playToggle();
-            appLib.setCategory(appLib.packageOf(currentGame) || drawerKeyOf(currentGame), it.cat);
+            if (it.cat === "__auto") appLib.clearCategory(appKeyOf(currentGame));
+            else appLib.setCategory(appKeyOf(currentGame), it.cat);
             return;
         }
         if (it.hide !== undefined) {
@@ -679,21 +729,26 @@ id: root
         { name: "Settings",     icon: "settings", live: true }
     ]
     readonly property int railIndex: shelfPage ? 0 : appsPage ? 1 : groupsPage ? 2 : historyPage ? 3 : managePage ? 5 : 4
-    // As on the console, resting on a rail row shows its page; A steps in.
-    Timer {
-    id: railFollow
-        interval: 220
-        onTriggered: if (root.zone === "rail" && root.railCursor !== root.railIndex && root.railCursor < 6) root.showRail(root.railCursor)
-    }
+    // As on the console, moving onto a rail row shows its page at once; A
+    // steps in. Manage and Settings open only on A.
     function showRail(i) {
         var want = i === 0 ? "games" : i === 1 ? "apps" : i === 2 ? "groups" : i === 3 ? "history" : i === 5 ? "manage" : "library";
         if (want === railPage) return;
         if (scoped) applyScope(-1);
-        if (want === "history") { countHistory(); sortField = "lastPlayed"; sortDir = Qt.DescendingOrder; }
-        if (want === "groups") { groupKey = ""; buildGroups(); }
-        if (want === "apps") buildApps();
+        // Each page's rows are built once and kept (until a game is played,
+        // or what they depend on changes), so stepping down the rail is cheap.
+        var leavingHistory = historyPage;
+        pageHold = true;
+        if (want === "history") { if (!histFresh) countHistory(); else openHistoryTab(); }
+        if (want === "groups") { groupKey = ""; if (!groupsFresh || groupsBuiltAt !== groupsEpoch) buildGroups(); }
+        if (want === "apps" && !appsBuilt) buildApps();
         if (want === "manage") { manageRow = 0; buildManage(); }
         railPage = want;
+        pageHold = false;
+        // Play history sorts by last played; leaving it puts your sort back.
+        // Changed after the page, so the sort runs over the page's few games.
+        if (leavingHistory && histSort) { sortField = histSort.f; sortDir = histSort.d; histSort = null; }
+        if (want === "history") { histSort = { f: sortField, d: sortDir }; sortField = "lastPlayed"; sortDir = Qt.DescendingOrder; }
         gamesView.currentIndex = 0;
         syncCurrentGame();
     }
@@ -792,7 +847,7 @@ id: root
     // tile has no slot for one).
     function tileSystemLogo(g) {
         if (gridBoxArt || !g) return "";
-        if (appCatOf(g) !== undefined) return (appsPage && appTab !== "all") ? "" : "../assets/images/logospng/android.png";
+        if (!onDesktop && appCatOf(g) !== undefined) return (appsPage && appTab !== "all") ? "" : "../assets/images/logospng/android.png";
         if (scoped || !g.collections || g.collections.count < 1) return "";
         return systemLogoSource(g.collections.get(0)) || "";
     }
@@ -800,7 +855,7 @@ id: root
     function tileSystemBadge(g) {
         if (gridBoxArt || !g) return "";
         // An app the drawer knows: its category's badge (emulator, game, app).
-        var cat = appCatOf(g);
+        var cat = onDesktop ? undefined : appCatOf(g);
         if (cat !== undefined) {
             if (appsPage && appTab !== "all") return "";
             return "../assets/images/sysbadge/cat_" + (cat === "emulator" ? "emulator" : cat === "game" ? "game" : "app") + ".png";
@@ -1011,7 +1066,111 @@ id: root
         }
         return true;
     }
+    // ── What a page shows, without JS per game ───────────────────────────
+    // Any ExpressionFilter costs a JS call per game (~0.2 ms each, all ~4,400
+    // games, on every page or tab change: up to 2 s on the harness), even when
+    // its expression is trivial. So the pages filter on roles, in C++:
+    //   Play history  - played games only (playCount), then the tab's span
+    //                   checked on those alone
+    //   Groups        - favorite, players, playCount, releaseYear
+    //   Games, Apps, your own groups - the few titles on that tab (a title
+    //                   pattern, in C++), then an exact row check that only
+    //                   runs on those few
+    // The Apps page keeps apps hidden from the library (only "Hide from
+    // both" takes one off it), so when there are any it reads api.allGames
+    // itself, past the library's hides.
+    readonly property bool appsSource: appsPage && systemIndex < 0 && appsNeedAll
+    readonly property var pageSel: {
+        if (systemIndex >= 0) return null;
+        var rows, inAll = false;
+        if (shelfPage) rows = shelfRows(shelfTab, shelfEpoch);
+        else if (appsPage) { var ae = appEpoch; rows = appRows[appTab] || {}; inAll = appsSource; }
+        else if (groupsPage && groupKey.indexOf("own:") === 0) rows = ownGroupRows(groupKey.substring(4), groupsEpoch);
+        else return null;
+        var lc = listAllGames.games.count, he = hiddenEpoch;
+        var out = {}, titles = {}, n = 0;
+        for (var r in rows) {
+            var row = parseInt(r);
+            var src = inAll ? row : listAllGames.indexOfRow(row);
+            if (src < 0) continue;
+            out[src] = true; n++;
+            var t = api.allGames.get(row).title;
+            if (t) titles[t] = true;
+        }
+        // A pattern of a few hundred titles is still cheap; past that the
+        // row check alone decides (rare: a very large group of your own).
+        var tl = Object.keys(titles), pat = "";
+        if (n > 0 && tl.length <= 400) pat = "^(" + tl.map(reEscape).join("|") + ")$";
+        return { rows: out, n: n, pattern: pat };
+    }
+    function shelfRows(tab, epoch) {
+        var ids = idRows(), m = shelfMap, out = {};
+        for (var id in m) if (m[id] === tab && ids[id] !== undefined) out[ids[id]] = true;
+        return out;
+    }
+    function ownGroupRows(name, epoch) {
+        var ids = idRows(), l = ownGroups[name] || [], out = {};
+        for (var i = 0; i < l.length; i++) if (ids[l[i]] !== undefined) out[ids[l[i]]] = true;
+        return out;
+    }
+    // The page's games, in two steps, so no JS runs over the whole library
+    // (an enabled ExpressionFilter runs on EVERY row of its model, whatever
+    // other filters already said):
+    //   pageCand  - role filters in C++ over the library: the few candidates
+    //   pageExact - the exact check in JS, over those few only
+    // The grid's own model then sorts and filters just those.
+    // The Groups grid and Manage show no game tiles: an empty page, so
+    // passing through them doesn't re-sort the whole library.
+    readonly property bool pageOn: systemIndex < 0 && (shelfPage || appsPage || historyPage || groupsPage || managePage)
+    readonly property bool pageEmpty: groupsGrid || managePage || (pageSel !== null && pageSel.n === 0)
+    // Held off while a page switch changes several of the filters' inputs:
+    // otherwise the chain can re-filter in between, with the new page's
+    // source but not yet its filters, and run the JS check on every game.
+    property bool pageHold: false
+    readonly property var pageBase: appsSource ? api.allGames : listAllGames.games
+    function pageGame(b) { return appsSource ? api.allGames.get(b) : listAllGames.currentGame(b); }
+    function pageRowOf(srcIdx) { return pageCand.mapToSource(pageExact.mapToSource(srcIdx)); }
+    SortFilterProxyModel {
+    id: pageCand
+        sourceModel: (root.pageOn && !root.pageHold) ? root.pageBase : null
+        filters: [
+            IndexFilter { enabled: pageEmpty; minimumIndex: 1000000000 },   // nothing to show
+            RegExpFilter {
+                roleName: "title"
+                enabled: pageSel !== null && pageSel.pattern !== ""
+                pattern: pageSel ? pageSel.pattern : ""
+                caseSensitivity: Qt.CaseSensitive
+            },
+            RangeFilter { roleName: "playCount"; enabled: historyPage; minimumValue: 1 },
+            ValueFilter { roleName: "favorite"; value: true; enabled: groupsPage && groupKey === "fav" },
+            RangeFilter { roleName: "players"; minimumValue: 2; enabled: groupsPage && groupKey === "multi" },
+            RangeFilter { roleName: "playCount"; maximumValue: 0; enabled: groupsPage && groupKey === "never" },
+            RangeFilter { roleName: "releaseYear"; minimumValue: groupDecade; maximumValue: groupDecade + 9; enabled: groupsPage && groupDecade > 0 }
+        ]
+    }
+    SortFilterProxyModel {
+    id: pageExact
+        sourceModel: (root.pageOn && !root.pageHold) ? pageCand : null
+        filters: [
+            ExpressionFilter {   // exact rows (a title can be on more than one system)
+                enabled: pageSel !== null && pageSel.n > 0
+                expression: { var s = pageSel; return !s || s.rows[pageCand.mapToSource(index)] === true; }
+            },
+            ExpressionFilter {   // Play history: the tab's span
+                enabled: historyPage
+                expression: { var t = historyTab; var g = pageGame(pageCand.mapToSource(index)); return !!g && historyBucket(g.lastPlayed) === t; }
+            }
+        ]
+    }
+    readonly property int groupDecade: groupKey.indexOf("decade:") === 0 ? parseInt(groupKey.substring(7)) : 0
+    // Back from a game: play counts and dates have moved.
+    Connections {
+        target: Qt.application
+        function onStateChanged() { if (Qt.application.state === Qt.ApplicationActive) { root.histFresh = false; root.groupsFresh = false; } }
+    }
+
     function getSourceGame(srcIdx) {
+        if (systemIndex < 0 && pageOn) return pageGame(pageRowOf(srcIdx));
         if (systemIndex < 0) return listAllGames.currentGame(srcIdx);
         return api.collections.get(systemIndex).games.get(srcIdx);
     }
@@ -1020,7 +1179,7 @@ id: root
     SortFilterProxyModel {
     id: displayModel
         // All systems -> full all-games list; a chosen system -> that collection's games
-        sourceModel: systemIndex < 0 ? listAllGames.games : api.collections.get(systemIndex).games
+        sourceModel: systemIndex >= 0 ? api.collections.get(systemIndex).games : pageOn ? pageExact : listAllGames.games
         // By title: A to Z ignoring upper/lower case (see ListCollectionGames)
         sorters: [
             StringSorter {
@@ -1053,26 +1212,6 @@ id: root
                 value: true
                 enabled: favsOnly
             },
-            // The Games page: only the games on this shelf tab.
-            ExpressionFilter {
-                enabled: shelfPage
-                expression: { var e = shelfEpoch, t = shelfTab; return shelfStatus(getSourceGame(index)) === t; }
-            },
-            // Apps: the drawer's apps, by category tab.
-            ExpressionFilter {
-                enabled: appsPage
-                expression: { var t = appTab, m = appCat; return appPasses(getSourceGame(index)); }
-            },
-            // One group's games.
-            ExpressionFilter {
-                enabled: groupsPage && groupKey !== ""
-                expression: { var k = groupKey, e = groupsEpoch; return groupHas(k, getSourceGame(index)); }
-            },
-            // Play history: games played in this tab's span.
-            ExpressionFilter {
-                enabled: historyPage
-                expression: { var t = historyTab; var g = getSourceGame(index); return !!g && g.playCount > 0 && historyBucket(g.lastPlayed) === t; }
-            },
             // Players, Never played, On RetroAchievements: one pass per game
             // over the source, only while one of them is on.
             ExpressionFilter {
@@ -1096,6 +1235,7 @@ id: root
 
     function getCurrentGame(idx) {
         var srcIdx = displayModel.mapToSource(idx);
+        if (systemIndex < 0 && pageOn) return pageGame(pageRowOf(srcIdx));
         if (systemIndex < 0) return listAllGames.currentGame(srcIdx);
         return api.collections.get(systemIndex).games.get(srcIdx);
     }
@@ -1608,10 +1748,10 @@ id: root
             if (api.keys.isAccept(event)) { event.accepted = true; if (!event.isAutoRepeat) root.chromeAccept(); return; }
             if (api.keys.isCancel(event)) { event.accepted = true; if (!event.isAutoRepeat) { if (root.groupsPage && root.groupKey !== "") root.closeGroup(); else previousScreen(); } return; }
             var z = root.zone;
-            function railStep(d) {   // the next live rail row; the page follows the cursor
+            function railStep(d) {   // the next live rail row; its page shows at once (not Manage / Settings)
                 var i = root.railCursor;
                 do { i += d; } while (i >= 0 && i < root.railItems.length && !root.railItems[i].live);
-                if (i >= 0 && i < root.railItems.length) { root.railCursor = i; playNav(); railFollow.restart(); }
+                if (i >= 0 && i < root.railItems.length) { root.railCursor = i; playNav(); if (i <= 4) root.showRail(i); }
             }
             if (api.keys.isDetails(event) && z === "mlist") { event.accepted = true; if (!event.isAutoRepeat) root.manageSecondary(); return; }
             if (event.key === Qt.Key_Up) {

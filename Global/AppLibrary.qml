@@ -80,6 +80,7 @@ id: lib
             var gl = cols[ci].games;
             if (!gl) continue;
             var gamesCol = ((cols[ci].shortName || "").toLowerCase() === "androidgames");
+            var importCol = ((cols[ci].shortName || "").toLowerCase() === "android");   // Pegasus' own import
             var pcGamesCol = pcMode && pcGameCollections.indexOf(cols[ci].name) >= 0;
             for (var i = 0; i < gl.count; i++) {
                 var g = gl.get(i);
@@ -94,13 +95,17 @@ id: lib
                     title: t,
                     initial: t.length > 0 ? t.charAt(0).toUpperCase() : "?",
                     imported: imported,
-                    hint: pcGamesCol ? "game" : categoryHint(g, gamesCol, imported)
+                    own: !imported || !importCol,     // yours, even with an android: file
+                    // Listed in a collection of yours: your collection's rule
+                    // applies even to an android: entry (Pegasus merges your
+                    // entry with its import when the paths match).
+                    hint: pcGamesCol ? "game" : categoryHint(g, gamesCol, imported && importCol)
                 };
                 var prev = (t !== "") ? at[t] : undefined;
                 if (prev === undefined) {
                     if (t !== "") at[t] = out.length;
                     out.push(e);
-                } else if (out[prev].imported && !imported) {
+                } else if (!out[prev].own && e.own) {
                     out[prev] = e;           // yours beats the import
                 }
             }
