@@ -4,9 +4,15 @@ All notable changes to XboxOSv2, newest first. Dates are when each update was fi
 
 ---
 
-## Unreleased — seriesSX branch (build 142)
+## Unreleased — seriesSX branch (build 143)
 
 The Xbox Series dashboard redesign, page by page, branched from refresh build 63.
+
+- **A launches, X opens details.** On Home (the rows and the hero) and in Full library, A starts any game or app straight away. X opens its Game details page; game cards will replace it later. In Game details' own rows, X still toggles favorite. Search results still follow "Added App Launch".
+- **Full library:** X on a tile opens details. Filter is on the toolbar, and X still opens it from the toolbar row. The help bar on a tile reads Launch · Details · More Details (Start) · Search · Back. The Apps prompt is gone from this page, and the Played block sits in its corner.
+- **Home: B goes to Pegasus.** B is no longer Discover: Pegasus opens its own menu. Discover is on the nav bar. The help bar drops the Discover prompt, and X reads Details. X still refreshes the lists when the nav bar is focused.
+
+## build 142
 
 - **The rail switches at once.** Moving onto Games, Apps, Groups, Play history or Full library shows that page straight away, with no pause. Manage and Settings open only on A.
 - **Page switches are fast.** Each page used to run a JavaScript check on every game in the library, about 4,400 of them, at roughly 0.2 ms each. That cost up to 2 s per switch on the harness, because Pegasus' SortFilterProxyModel runs every enabled ExpressionFilter on every row, even rows another filter has already rejected. Pages now filter in two steps:

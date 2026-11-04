@@ -1570,6 +1570,12 @@ id: root
                     event.accepted = true;
                     activateCurrent();
                 }
+                // X on the hero: the resume game's details page
+                if (api.keys.isDetails(event) && !event.isAutoRepeat && currentIndex <= 0 && resumeGame) {
+                    event.accepted = true;
+                    playAccept();
+                    gameDetails(resumeGame);
+                }
             }
             // A on the system row: the hero resumes its game, a system opens.
             function activateCurrent() {
@@ -2027,16 +2033,8 @@ id: root
             event.accepted = true;
             refreshLists();
         }
-        // Discover mode (B)
-        if (api.keys.isCancel(event) && !event.isAutoRepeat) {
-            // Windows / Linux: Esc is left unaccepted, so it reaches Pegasus,
-            // which opens its own menu (themes, settings, quit) — a keyboard
-            // has no other way there but F1. A controller's B and Backspace
-            // still open Discover; Android is unchanged.
-            if (event.key === Qt.Key_Escape && !platform.isAndroid) return;
-            event.accepted = true;
-            discoverScreen();
-        }
+        // B is left to Pegasus, which opens its own menu (themes, settings,
+        // quit). Discover is on the nav bar.
         // LB / RB — jump straight up to the nav bar from the content area
         if ((api.keys.isPrevPage(event) || api.keys.isNextPage(event)) && !event.isAutoRepeat) {
             event.accepted = true;
@@ -2057,17 +2055,12 @@ id: root
         // roles from element one, so a role introduced later is ignored.
         // Empty means "use the controller glyph for `button`".
         ListElement {
-            name: "Discover"
-            button: "cancel"
-            icon: ""
-        }
-        ListElement {
             name: "Settings"
             button: "filters"
             icon: ""
         }
         ListElement {
-            name: "Refresh"
+            name: "Details"
             button: "details"
             icon: ""
         }

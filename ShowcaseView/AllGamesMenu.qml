@@ -79,11 +79,16 @@ id: root
         refreshHelpbar();
     }
     readonly property bool gamesFocused: gamegrid.focus || groupGrid.focus
-    // A on a grid tile. openGame() honours "Added App Launch": imports and
-    // apps set to Instant launch straight away, everything else opens details.
+    // A on a tile launches it, game or app. X opens its details page (a
+    // game card later).
     function activateCurrent() {
         if (filterOpen || !currentGame) return;
-        activateGame(currentGame, true);       // grid: games open details
+        launchGame(currentGame);
+    }
+    function detailsCurrent() {
+        if (filterOpen || !currentGame) return;
+        playAccept();
+        gameDetails(currentGame);
     }
     // ── Fast-scroll detection ─────────────────────────────────────────────
     // Two cursor moves inside 180ms means the user is racing, not browsing.
@@ -1398,8 +1403,8 @@ id: root
 
         // Where Xbox shows storage: how much of the library you've played.
         Item {
-            // Above the help bar's Apps prompt, which shares this corner.
-            anchors { left: parent.left; leftMargin: vpx(40); right: parent.right; rightMargin: vpx(30); bottom: parent.bottom; bottomMargin: helpMargin + vpx(22) }
+            // In the help bar's band: Full library has no Apps prompt there.
+            anchors { left: parent.left; leftMargin: vpx(40); right: parent.right; rightMargin: vpx(30); bottom: parent.bottom; bottomMargin: Math.max(vpx(10), (helpMargin - height) / 2) }
             height: vpx(58)
             visible: root.playedCount >= 0 && root.libraryTotal > 0
             Column {
@@ -3080,10 +3085,11 @@ id: root
             if (panelUp) return;
             if (groupsPage && groupKey !== "") closeGroup(); else previousScreen();
         }
-        // X — Filter
+        // X — on a tile, its details page; elsewhere, Filter
         if (api.keys.isDetails(event) && !event.isAutoRepeat) {
             event.accepted = true;
             if (panelUp) return;
+            if (gamegrid.focus && !groupsGrid && currentGame) { detailsCurrent(); return; }
             if (zone === "tools") returnZone = "tools";
             openFilters();
         }
@@ -3122,12 +3128,14 @@ id: root
         ListElement { name: "Filter";   button: "details" }
         ListElement { name: "Select";   button: "accept"  }
     }
+    // On a tile: A launches, X details, Start the More Details sheet.
     ListModel {
-        id: allGamesGridAppHelpModel
-        ListElement { name: "Back";     button: "cancel"  }
-        ListElement { name: "Search";   button: "filters" }
-        ListElement { name: "Filter";   button: "details" }
-        ListElement { name: "Launch";   button: "accept"  }
+        id: allGamesTileHelpModel
+        ListElement { name: "Back";         button: "cancel"  }
+        ListElement { name: "Search";       button: "filters" }
+        ListElement { name: "More Details"; button: "menu"    }
+        ListElement { name: "Details";      button: "details" }
+        ListElement { name: "Launch";       button: "accept"  }
     }
 
     // True when the highlighted entry is an app Pegasus imported.
@@ -3154,7 +3162,7 @@ id: root
                           manageHelpModel.setProperty(0, "button", (zone === "mlist" && manageRows[manageRow].x) ? "details" : "cancel");
                           currentHelpbarModel = manageHelpModel; return; }
         currentHelpbarModel = groupsGrid ? groupsHelpModel
-                            : (currentIsImportedApp && zone === "grid") ? allGamesGridAppHelpModel : allGamesGridHelpModel;
+                            : (zone === "grid" && gamegrid.focus && currentGame) ? allGamesTileHelpModel : allGamesGridHelpModel;
     }
     onGroupsGridChanged: refreshHelpbar()
     ListModel {
@@ -3162,7 +3170,9 @@ id: root
         ListElement { name: "Back";   button: "cancel" }
         ListElement { name: "Select"; button: "accept" }
     }
-    onZoneChanged: if (managePage) refreshHelpbar()
+    onZoneChanged: refreshHelpbar()
+    readonly property bool helpHasGame: !!currentGame
+    onHelpHasGameChanged: refreshHelpbar()
     ListModel {
         id: groupsHelpModel
         ListElement { name: "Back";  button: "cancel" }
@@ -3184,19 +3194,6 @@ id: root
         }
     }
 
-    // Start prompt beside "Apps" in the help bar: the shelf sheet.
-    Row {
-        visible: gamegrid.focus && !groupsGrid && currentGame && !hideAppsPrompt && !panelUp
-        anchors { left: parent.left; leftMargin: vpx(150); bottom: parent.bottom; bottomMargin: helpMargin - height }
-        spacing: 10; z: 60
-        TapHandler { gesturePolicy: TapHandler.WithinBounds; onTapped: openShelfSheet() }
-        HoverHandler { cursorShape: Qt.PointingHandCursor }
-        Item { width: vpx(30); height: vpx(30)
-            Image { anchors.centerIn: parent; width: vpx(24); height: vpx(24); fillMode: Image.PreserveAspectFit
-                    source: "../assets/images/kb_badge_start_white.svg"; sourceSize { width: Math.round(vpx(24) * 2); height: Math.round(vpx(24) * 2) } smooth: true } }
-        Text  { height: parent.height; verticalAlignment: Text.AlignVCenter; text: "More Details"; color: theme.text
-                font.family: subtitleFont.name; font.pixelSize: fpx(16) }
-    }
 
     // Status cluster (clock / battery / wifi) — the same component and the
     // same ShowClock/ShowBattery/ShowWifi settings as the Platform page.

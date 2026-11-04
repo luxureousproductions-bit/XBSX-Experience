@@ -2466,7 +2466,8 @@ id: root
         // when a screen has cleared the helpbar entirely — Discover's X toggle
         // nulls the model to hide its UI, and this prompt has to go with it
         // rather than sitting there alone.
-        leftPromptText: (drawerOpen || hideAppsPrompt) ? "" : "Apps"
+        // Full library has none: its rail's Played block sits in that corner.
+        leftPromptText: (drawerOpen || hideAppsPrompt || root.state === "allgamesscreen") ? "" : "Apps"
         // Path is relative to ButtonHelpBar.qml, NOT this file: the string is
         // converted to a url by the `source:` binding inside that component, so
         // it resolves against that component's folder. Same "../" the delegate
