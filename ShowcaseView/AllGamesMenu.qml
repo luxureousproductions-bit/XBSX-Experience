@@ -302,9 +302,9 @@ id: root
         if (i > tabIndex) playTabRight(); else playTabLeft();
         // From the tab row the cursor stays on the tabs; from the tiles (LB / RB) it stays on the tiles.
         var fromTiles = (zone === "grid" || zone === "empty");
-        if (shelfPage)   { shelfTab = shelfTabs[i];     gamesView.currentIndex = 0; if (fromTiles) settleEmpty(); return; }
-        if (historyPage) { historyTab = historyTabs[i]; gamesView.currentIndex = 0; if (fromTiles) settleEmpty(); return; }
-        if (appsPage)    { appTab = appTabs[i];         gamesView.currentIndex = 0; if (fromTiles) settleEmpty(); return; }
+        if (shelfPage)   { shelfTab = shelfTabs[i];     gamesView.currentIndex = 0; syncCurrentGame(); if (fromTiles) settleEmpty(); return; }
+        if (historyPage) { historyTab = historyTabs[i]; gamesView.currentIndex = 0; syncCurrentGame(); if (fromTiles) settleEmpty(); return; }
+        if (appsPage)    { appTab = appTabs[i];         gamesView.currentIndex = 0; syncCurrentGame(); if (fromTiles) settleEmpty(); return; }
         if (tabColls[i] >= 0) currentCollectionIndex = tabColls[i];
         applyScope(tabColls[i]);
     }
@@ -322,16 +322,11 @@ id: root
     function goRail(i) {
         var it = railItems[i];
         if (!it || !it.live) return;
+        if (i === 6) { playAccept(); settingsScreen(); return; }
         var want = i === 0 ? "games" : i === 1 ? "apps" : i === 2 ? "groups" : i === 3 ? "history" : i === 5 ? "manage" : "library";
-        if (want === railPage) { playAccept(); groupKey = ""; settleEmpty(); return; }
         playAccept();
-        if (scoped) applyScope(-1);
-        if (want === "history") { countHistory(); sortField = "lastPlayed"; sortDir = Qt.DescendingOrder; }
-        if (want === "groups") { groupKey = ""; buildGroups(); }
-        if (want === "apps") buildApps();
-        if (want === "manage") { manageRow = 0; buildManage(); }
-        railPage = want;
-        gamesView.currentIndex = 0;
+        if (want === railPage) { groupKey = ""; settleEmpty(); return; }
+        showRail(i);
         settleEmpty();
     }
     // With nothing on the shelf's tab, the cursor goes to the empty card's
@@ -671,7 +666,7 @@ id: root
     // the others are drawn by `chrome` below, which takes focus for them.
     property string zone: "grid"            // rail | tabs | tools | grid
     property string returnZone: "grid"      // where a toolbar panel hands back to
-    property int toolIndex: 0               // 0 Sort, 1 Filter, 2 View, 3 Search
+    property int toolIndex: 0               // 0 Sort, 1 Discover, 2 Filter, 3 View, 4 Search
     // The rail's entries. Only Full library is built so far; the rest are
     // drawn dimmed and the cursor skips them.
     readonly property var railItems: [
@@ -680,9 +675,40 @@ id: root
         { name: "Groups",       icon: "groups",  live: true },
         { name: "Play history", icon: "history", live: true },
         { name: "Full library", icon: "library", live: true },
-        { name: "Manage",       icon: "manage",  live: true }
+        { name: "Manage",       icon: "manage",  live: true },
+        { name: "Settings",     icon: "settings", live: true }
     ]
     readonly property int railIndex: shelfPage ? 0 : appsPage ? 1 : groupsPage ? 2 : historyPage ? 3 : managePage ? 5 : 4
+    // As on the console, resting on a rail row shows its page; A steps in.
+    Timer {
+    id: railFollow
+        interval: 220
+        onTriggered: if (root.zone === "rail" && root.railCursor !== root.railIndex && root.railCursor < 6) root.showRail(root.railCursor)
+    }
+    function showRail(i) {
+        var want = i === 0 ? "games" : i === 1 ? "apps" : i === 2 ? "groups" : i === 3 ? "history" : i === 5 ? "manage" : "library";
+        if (want === railPage) return;
+        if (scoped) applyScope(-1);
+        if (want === "history") { countHistory(); sortField = "lastPlayed"; sortDir = Qt.DescendingOrder; }
+        if (want === "groups") { groupKey = ""; buildGroups(); }
+        if (want === "apps") buildApps();
+        if (want === "manage") { manageRow = 0; buildManage(); }
+        railPage = want;
+        gamesView.currentIndex = 0;
+        syncCurrentGame();
+    }
+    // The tile under the cursor after the model changed under it (a page or
+    // tab switch keeps index 0, so nothing re-assigned currentGame).
+    function syncCurrentGame() {
+        if (displayModel.count <= 0) { currentGame = null; return; }
+        var i = Math.max(0, Math.min(gamegrid.currentIndex, displayModel.count - 1));
+        currentGame = getCurrentGame(i);
+    }
+    Connections {
+        target: displayModel
+        onModelReset: Qt.callLater(root.syncCurrentGame)
+        onCountChanged: Qt.callLater(root.syncCurrentGame)
+    }
     function focusChrome(z) {
         zone = z;
         chrome.forceActiveFocus();
@@ -696,8 +722,9 @@ id: root
         if (zone === "mlist") { manageAccept(); return; }
         if (zone === "empty") { if (emptyIndex === 0 && shelfPage && shelfTab === "playing" && shelfCount("playing") === 0) addMostPlayed(); else goRail(4); return; }
         if (toolIndex === 0) openSort();
-        else if (toolIndex === 1) { returnZone = "tools"; openFilters(); }
-        else if (toolIndex === 2) { returnZone = "tools"; openViewPanel(); }
+        else if (toolIndex === 1) { playAccept(); discoverScreen(scopedColl); }
+        else if (toolIndex === 2) { returnZone = "tools"; openFilters(); }
+        else if (toolIndex === 3) { returnZone = "tools"; openViewPanel(); }
         else openSearch();
     }
     function openViewPanel() {
@@ -744,7 +771,7 @@ id: root
     function openSearch() {
         if (searching) return;
         playAccept();
-        zone = "tools"; toolIndex = 3;
+        zone = "tools"; toolIndex = 4;
         searching = true;
         refreshHelpbar();
     }
@@ -1182,7 +1209,7 @@ id: root
                 // focus, a grey plate with an accent edge otherwise.
                 delegate: Item {
                     width: railPane.width
-                    height: vpx(44) + (index === 5 ? vpx(29) : 0)    // Manage sits under a divider
+                    height: vpx(44) + (index === 5 ? vpx(29) : 0)    // Manage and Settings sit under a divider
                     Rectangle {
                         visible: index === 5
                         x: vpx(30); width: parent.width - vpx(60); y: vpx(14)
@@ -1214,7 +1241,7 @@ id: root
                             font.family: bodyFont.name; font.pixelSize: fpx(17)
                         }
                         Text {
-                            visible: railRow.on && index !== 5
+                            visible: railRow.on && index < 5
                             anchors { right: parent.right; rightMargin: vpx(30); verticalCenter: parent.verticalCenter }
                             text: index === 0 ? root.groupDigits(shelfCount("playing"))
                                 : index === 1 ? root.groupDigits(root.appCounts.all || 0)
@@ -1421,9 +1448,27 @@ id: root
             RAIcon { anchors { right: parent.right; rightMargin: vpx(13); verticalCenter: parent.verticalCenter } source: "../assets/images/fluent/chevron_down.svg" }
             TapHandler { onTapped: { root.focusChrome("tools"); root.toolIndex = 0; root.openSort(); } }
         }
+        // Discover, for this system (or everything on All games). Hidden
+        // while the search field is out, which takes the room.
+        Rectangle {
+        id: discoverBtn
+            visible: !root.searching && !shelfPage && !historyPage && !appsPage
+            anchors { left: sortBox.right; leftMargin: vpx(10) }
+            width: visible ? discLbl.implicitWidth + vpx(30) : 0; height: parent.height
+            color: root.cardColor; radius: vpx(4)
+            RAFocus { on: toolRow.hot(1) }
+            Row {
+            id: discLbl
+                anchors.centerIn: parent
+                spacing: vpx(8)
+                RAIcon { source: "../assets/images/icon_discover.svg"; size: vpx(20); anchors.verticalCenter: parent.verticalCenter }
+                Text { text: "Discover"; color: theme.text; font.family: bodyFont.name; font.pixelSize: fpx(16) }
+            }
+            TapHandler { onTapped: { root.focusChrome("tools"); root.toolIndex = 1; root.chromeAccept(); } }
+        }
         Text {
             visible: !root.searching            // the search field takes its place
-            anchors { left: sortBox.right; leftMargin: vpx(16); right: filterBtn.left; rightMargin: vpx(16); verticalCenter: parent.verticalCenter }
+            anchors { left: discoverBtn.right; leftMargin: vpx(16); right: filterBtn.left; rightMargin: vpx(16); verticalCenter: parent.verticalCenter }
             horizontalAlignment: Text.AlignRight
             elide: Text.ElideLeft
             text: (historyPage && currentGame && gamesFocused)
@@ -1438,7 +1483,7 @@ id: root
             anchors { right: viewBtn.left; rightMargin: vpx(10) }
             width: filterLbl.implicitWidth + vpx(30); height: parent.height
             color: root.cardColor; radius: vpx(4)
-            RAFocus { on: toolRow.hot(1) }
+            RAFocus { on: toolRow.hot(2) }
             Row {
             id: filterLbl
                 anchors.centerIn: parent
@@ -1451,7 +1496,7 @@ id: root
                 anchors { right: parent.right; top: parent.top; margins: vpx(6) }
                 width: vpx(8); height: width; radius: width / 2; color: theme.accent
             }
-            TapHandler { onTapped: { root.focusChrome("tools"); root.toolIndex = 1; root.chromeAccept(); } }
+            TapHandler { onTapped: { root.focusChrome("tools"); root.toolIndex = 2; root.chromeAccept(); } }
         }
         // View: the tile settings (shape, ratio, per row, art, logo, titles)
         // for this tab, the panel Y used to open.
@@ -1460,9 +1505,9 @@ id: root
             anchors { right: searchBar.left; rightMargin: searchBar.width > 0 ? vpx(10) : 0 }
             width: parent.height; height: parent.height
             color: root.cardColor; radius: vpx(4)
-            RAFocus { on: toolRow.hot(2) }
+            RAFocus { on: toolRow.hot(3) }
             RAIcon { anchors.centerIn: parent; size: vpx(20); source: "../assets/images/fluent/apps.svg" }
-            TapHandler { onTapped: { root.focusChrome("tools"); root.toolIndex = 2; root.chromeAccept(); } }
+            TapHandler { onTapped: { root.focusChrome("tools"); root.toolIndex = 3; root.chromeAccept(); } }
         }
         RASearchBar {
         id: searchBar
@@ -1479,7 +1524,7 @@ id: root
             width: parent.height; height: parent.height
             color: root.searching ? theme.accent : root.cardColor
             radius: vpx(4)
-            RAFocus { on: toolRow.hot(3) }
+            RAFocus { on: toolRow.hot(4) }
             RAIcon { anchors.centerIn: parent; size: vpx(20); source: "../assets/images/fluent/search_list.svg" }
             // A dot while a search narrows the tiles.
             Rectangle {
@@ -1487,7 +1532,7 @@ id: root
                 anchors { right: parent.right; top: parent.top; margins: vpx(6) }
                 width: vpx(8); height: width; radius: width / 2; color: theme.accent
             }
-            TapHandler { onTapped: { root.toolIndex = 3; root.openSearch(); } }
+            TapHandler { onTapped: { root.toolIndex = 4; root.openSearch(); } }
         }
         RASortMenu {
             visible: root.sortOpen
@@ -1563,10 +1608,10 @@ id: root
             if (api.keys.isAccept(event)) { event.accepted = true; if (!event.isAutoRepeat) root.chromeAccept(); return; }
             if (api.keys.isCancel(event)) { event.accepted = true; if (!event.isAutoRepeat) { if (root.groupsPage && root.groupKey !== "") root.closeGroup(); else previousScreen(); } return; }
             var z = root.zone;
-            function railStep(d) {   // the next live rail row
+            function railStep(d) {   // the next live rail row; the page follows the cursor
                 var i = root.railCursor;
                 do { i += d; } while (i >= 0 && i < root.railItems.length && !root.railItems[i].live);
-                if (i >= 0 && i < root.railItems.length) { root.railCursor = i; playNav(); }
+                if (i >= 0 && i < root.railItems.length) { root.railCursor = i; playNav(); railFollow.restart(); }
             }
             if (api.keys.isDetails(event) && z === "mlist") { event.accepted = true; if (!event.isAutoRepeat) root.manageSecondary(); return; }
             if (event.key === Qt.Key_Up) {
@@ -1588,14 +1633,15 @@ id: root
                 if (z === "mlist") { playNav(); root.zone = "mrows"; return; }
                 if (z === "mrows") { playNav(); root.railCursor = root.railIndex; root.zone = "rail"; return; }
                 if (z === "tabs") { if (root.tabIndex > 0) root.goTab(root.tabIndex - 1, false); else { playNav(); root.railCursor = root.railIndex; root.zone = "rail"; } }
-                else if (z === "tools") { playNav(); if (root.toolIndex > 0) root.toolIndex--; else { root.railCursor = root.railIndex; root.zone = "rail"; } }
+                else if (z === "tools") { playNav(); if (root.toolIndex > 0) { root.toolIndex--; if (root.toolIndex === 1 && !discoverBtn.visible) root.toolIndex = 0; } else { root.railCursor = root.railIndex; root.zone = "rail"; } }
                 else if (z === "empty") { if (root.emptyIndex > 0) { root.emptyIndex--; playNav(); } else { playNav(); root.railCursor = root.railIndex; root.zone = "rail"; } }
             } else if (event.key === Qt.Key_Right) {
                 event.accepted = true;
+                if (z === "tools" && root.toolIndex === 0 && !discoverBtn.visible) { playNav(); root.toolIndex = 2; return; }
                 if (z === "rail") { playNav(); root.settleEmpty(); }
                 else if (z === "mrows") { if (root.manageList.length > 0) { playNav(); root.manageIndex = 0; root.zone = "mlist"; } }
                 else if (z === "tabs") root.goTab(root.tabIndex + 1, false);
-                else if (z === "tools" && root.toolIndex < 3) { playNav(); root.toolIndex++; }
+                else if (z === "tools" && root.toolIndex < 4) { playNav(); root.toolIndex++; }
                 else if (z === "empty" && root.emptyIndex < 1) { root.emptyIndex++; playNav(); }
             }
         }
@@ -1787,7 +1833,7 @@ id: root
     // ── Manage: rows and the list ────────────────────────────────────────
     Item {
         visible: managePage
-        anchors { left: parent.left; leftMargin: root.mainX; right: parent.right; rightMargin: globalMargin; top: pageTitle.bottom; topMargin: vpx(26); bottom: parent.bottom; bottomMargin: helpMargin + vpx(10) }
+        anchors { left: parent.left; leftMargin: root.mainX; right: parent.right; rightMargin: globalMargin; top: pageTitle.bottom; topMargin: vpx(30); bottom: parent.bottom; bottomMargin: helpMargin + vpx(10) }
         z: 7
         Column {
         id: mrowCol
@@ -1799,8 +1845,8 @@ id: root
                     readonly property bool on: index === root.manageRow
                     readonly property bool hot: on && root.zone === "mrows" && chrome.activeFocus
                     width: mrowCol.width; height: vpx(50); radius: vpx(3)
-                    color: hot ? theme.accent : (on ? root.railSel : root.cardColor)
-                    readonly property color ink: hot ? (root.accentIsLight ? "#111111" : "white") : theme.text
+                    color: on ? root.railSel : root.cardColor
+                    readonly property color ink: theme.text
                     RAFocus { on: hot }
                     RAIcon { x: vpx(14); anchors.verticalCenter: parent.verticalCenter; size: vpx(20); source: "../assets/images/fluent/" + modelData.icon + ".svg"; opacity: 0.9 }
                     Text {
@@ -1829,8 +1875,12 @@ id: root
             }
             ListView {
             id: mlistView
-                anchors.fill: parent
+                // Room on every side for the focus frame and its glow.
+                readonly property real pad: vpx(10)
+                anchors { fill: parent; leftMargin: -pad; rightMargin: -pad; topMargin: -pad; bottomMargin: -pad }
                 clip: true
+                header: Item { width: 1; height: mlistView.pad }
+                footer: Item { width: 1; height: mlistView.pad }
                 model: root.manageList.length
                 currentIndex: root.manageIndex
                 spacing: vpx(6)
@@ -1840,7 +1890,8 @@ id: root
                 delegate: Rectangle {
                     readonly property var it: root.manageList[index]
                     readonly property bool hot: index === root.manageIndex && root.zone === "mlist" && chrome.activeFocus
-                    width: mlistView.width; height: vpx(50); radius: vpx(3)
+                    x: mlistView.pad
+                    width: mlistView.width - mlistView.pad * 2; height: vpx(50); radius: vpx(3)
                     color: root.cardColor
                     RAFocus { on: hot }
                     Text {

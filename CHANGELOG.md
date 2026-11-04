@@ -4,9 +4,16 @@ All notable changes to XboxOSv2, newest first. Dates are when each update was fi
 
 ---
 
-## Unreleased — seriesSX branch (build 140)
+## Unreleased — seriesSX branch (build 141)
 
 The Xbox Series dashboard redesign, page by page, branched from refresh build 63.
+
+- **Discover** button on the toolbar, beside Sort: opens Discover for the system on the tab (everything, on All games). It hides while the search field is out.
+- **The rail follows the cursor:** resting on Games, Apps, Groups, Play history, Full library or Manage shows that page, as on the console; A steps in. **Settings** sits under Manage.
+- **Manage:** the rows show the accent frame only (as in Settings) and the list has room for its glow.
+- **More Details showed the previous page's game.** Switching page or tab left the tile index at 0, so nothing re-assigned the highlighted game. It is re-read whenever the list changes under the cursor.
+
+## build 140
 
 - **Manage.** The last rail row is live: Hidden games (A unhides), Missing art and Disc sets (A opens the game), Systems with their own tile layout (A sends one back to the Systems settings), RetroAchievements matched by hand (A opens the game), Your groups (A renames, X deletes), and Reset shelf and groups. Rows on the left with counts, the matching list on the right.
 - Apps has a **System** tab again alongside Other.
