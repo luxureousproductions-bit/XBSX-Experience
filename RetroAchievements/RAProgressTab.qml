@@ -625,7 +625,7 @@ id: root
             color: root.searching ? theme.accent : root.cardColor
             radius: vpx(4)
             RAFocus { on: searchBtn.hot }
-            RAIcon { anchors.centerIn: parent; size: vpx(20); source: "../assets/images/fluent/search.svg" }
+            RAIcon { anchors.centerIn: parent; size: vpx(20); source: "../assets/images/fluent/search_list.svg" }
             // A dot while a search narrows the list.
             Rectangle {
                 visible: root.query !== "" && !root.searching

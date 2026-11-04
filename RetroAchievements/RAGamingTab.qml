@@ -384,7 +384,7 @@ id: tab
                 color: tab.searching ? theme.accent : tab.cardColor
                 radius: vpx(4)
                 RAFocus { on: searchBtn.hot }
-                RAIcon { anchors.centerIn: parent; size: vpx(20); source: "../assets/images/fluent/search.svg" }
+                RAIcon { anchors.centerIn: parent; size: vpx(20); source: "../assets/images/fluent/search_list.svg" }
                 // A dot while a search narrows the list.
                 Rectangle {
                     visible: tab.query !== "" && !tab.searching

@@ -4,9 +4,15 @@ All notable changes to XboxOSv2, newest first. Dates are when each update was fi
 
 ---
 
-## Unreleased — seriesSX branch (build 129)
+## Unreleased — seriesSX branch (build 130)
 
 The Xbox Series dashboard redesign, page by page, branched from refresh build 63.
+
+- **Filters, refined after the console.** Inside a category the rows are pills with the tick on the right and the pick count in a bubble by the title, and a second panel slides out to the left listing everything ticked ("734 games · 2 filters", CLEAR ALL FILTERS, the chips). Two new categories: **Systems** (on the All games tab: mix genres across the systems you tick) and **Rating** (9 and up … 5 and up, or Not rated; a filter, separate from the Rating sort). **SURPRISE ME!** at the bottom opens a random game from whatever the filters leave.
+- **Toolbar lined up with the tiles.** Resting tiles sit at 95% inside their cell (box art inside its margin), so the Sort box and the Search button now start and end on those edges instead of the cell's.
+- **Search glyph.** Every search button uses the console's "search in a list" mark (a card with lines and a magnifier).
+
+## build 129
 
 - The rail's Games row uses the drawer's controller icon. The Android games badge is its own logo again (build 126 had put the controller there by mistake); the emulator collections keep the RetroArch badge.
 - **Favorite frame without the sparkles.** The focus frame overlapped them on the highlighted tile; the lit border, glint and glow stay.

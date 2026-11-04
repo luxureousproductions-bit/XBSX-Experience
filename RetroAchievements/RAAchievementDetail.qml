@@ -213,7 +213,7 @@ id: pop
                         RAIcon {
                             size: vpx(22); anchors.verticalCenter: parent.verticalCenter
                             source: index === 1 ? "../assets/images/fluent/link.svg"
-                                  : (host && host.localGame ? "../assets/images/icon_games.svg" : "../assets/images/fluent/search.svg")   // the App Drawer's Games icon
+                                  : (host && host.localGame ? "../assets/images/icon_games.svg" : "../assets/images/fluent/search_list.svg")   // the App Drawer's Games icon
                         }
                         Text {
                             text: index === 1 ? "Change match" : (host && host.localGame ? "Launch game" : "Find in your library")

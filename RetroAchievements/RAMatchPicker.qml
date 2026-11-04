@@ -105,7 +105,7 @@ id: picker
             RAIcon {
             id: searchIcon
                 anchors { left: parent.left; leftMargin: vpx(12); verticalCenter: parent.verticalCenter }
-                source: "../assets/images/fluent/search.svg"
+                source: "../assets/images/fluent/search_list.svg"
             }
             Text {
                 anchors { left: searchIcon.right; leftMargin: vpx(10); right: parent.right; rightMargin: vpx(12); verticalCenter: parent.verticalCenter }

@@ -423,12 +423,21 @@ id: root
     // ── The filters (Xbox's flyout): Genre, Players, Mine ────────────────
     property var    genreSelected:    []      // ticked genres (none = all)
     property var    genreOptions:     []      // every genre in the library, built once
+    property var    systemsPick:      []      // ticked systems, by collection index (All games tab)
     property string playersPick:      ""      // "" | "1" | "2+"
+    property string ratingPick:       ""      // "" | "9" | "8" | "7" | "6" | "5" | "none"
     property bool   favsOnly:         false
     property bool   neverPlayedOnly:  false
     property bool   onRaOnly:         false
-    readonly property bool filtered: favsOnly || neverPlayedOnly || onRaOnly || playersPick !== ""
-                                     || (genreSelected && genreSelected.length > 0)
+    readonly property int filterCount: genreSelected.length + systemsPick.length
+                                       + (playersPick !== "" ? 1 : 0) + (ratingPick !== "" ? 1 : 0)
+                                       + (favsOnly ? 1 : 0) + (neverPlayedOnly ? 1 : 0) + (onRaOnly ? 1 : 0)
+    readonly property bool filtered: filterCount > 0
+    readonly property var ratingOptions: [
+        { v: "9",    text: "Rated 9 and up" }, { v: "8", text: "Rated 8 and up" }, { v: "7", text: "Rated 7 and up" },
+        { v: "6",    text: "Rated 6 and up" }, { v: "5", text: "Rated 5 and up" }, { v: "none", text: "Not rated" }
+    ]
+    function ratingText(v) { for (var i = 0; i < ratingOptions.length; i++) if (ratingOptions[i].v === v) return ratingOptions[i].text; return ""; }
     // The system this tab shows: switches the proxy's source model.
     property int    systemIndex:       -1     // api.collections index (-1 = All)
     property var    systemOptions:     []     // [{name, index}, ...] built lazily
@@ -504,10 +513,27 @@ id: root
 
     // X in the flyout: every filter off (the sort, the search and the tab stay).
     function clearAllFilters() {
-        genreSelected = [];
-        playersPick = "";
+        genreSelected = []; systemsPick = [];
+        playersPick = ""; ratingPick = "";
         favsOnly = false; neverPlayedOnly = false; onRaOnly = false;
         gamesView.currentIndex = 0;
+    }
+    function toggleSystem(idx) {
+        var arr = systemsPick.slice(), i = arr.indexOf(idx);
+        if (i >= 0) arr.splice(i, 1); else arr.push(idx);
+        systemsPick = arr;
+    }
+    // Everything ticked, as the picks panel lists it.
+    readonly property var pickChips: {
+        var out = [];
+        for (var i = 0; i < genreSelected.length; i++) out.push(genreSelected[i]);
+        for (var j = 0; j < systemsPick.length; j++) out.push(tabName(systemsPick[j]));
+        if (playersPick === "1") out.push("Single player"); else if (playersPick === "2+") out.push("2 or more players");
+        if (ratingPick !== "") out.push(ratingText(ratingPick));
+        if (favsOnly) out.push("Favorites");
+        if (neverPlayedOnly) out.push("Never played");
+        if (onRaOnly) out.push("On RetroAchievements");
+        return out;
     }
     // Players: Pegasus gives a count ("1", "2", "1-4"); the top of a range.
     function maxPlayers(g) {
@@ -520,8 +546,19 @@ id: root
         if (!g) return false;
         if (playersPick === "1" && maxPlayers(g) > 1) return false;
         if (playersPick === "2+" && maxPlayers(g) < 2) return false;
+        if (ratingPick === "none") { if (g.rating > 0) return false; }
+        else if (ratingPick !== "" && g.rating * 10 < parseInt(ratingPick)) return false;
         if (neverPlayedOnly && g.playCount > 0) return false;
         if (onRaOnly && !cheevosData.metadataId(g)) return false;
+        if (systemsPick.length > 0) {
+            var hit = false;
+            for (var c = 0; c < g.collections.count && !hit; c++) {
+                var coll = g.collections.get(c);
+                for (var k = 0; k < systemsPick.length; k++)
+                    if (api.collections.get(systemsPick[k]) === coll) { hit = true; break; }
+            }
+            if (!hit) return false;
+        }
         return true;
     }
     function getSourceGame(srcIdx) {
@@ -569,8 +606,8 @@ id: root
             // Players, Never played, On RetroAchievements: one pass per game
             // over the source, only while one of them is on.
             ExpressionFilter {
-                enabled: playersPick !== "" || neverPlayedOnly || onRaOnly
-                expression: { var p = playersPick, n = neverPlayedOnly, r = onRaOnly; return gamePasses(index); }
+                enabled: playersPick !== "" || ratingPick !== "" || neverPlayedOnly || onRaOnly || systemsPick.length > 0
+                expression: { var p = playersPick, q = ratingPick, n = neverPlayedOnly, r = onRaOnly, sp = systemsPick; return gamePasses(index); }
             },
             // An Android system chosen: leave out duplicate Pegasus imports
             // and anything hidden from the library (theme.qml androidHideRows
@@ -905,8 +942,12 @@ id: root
     // ── Toolbar: Sort, the count, Filter, View, Search ───────────────────
     Item {
     id: toolRow
-        x: root.mainX; y: vpx(128)
-        width: parent.width - root.mainX - globalMargin; height: vpx(40)
+        // Lined up with the tiles as they rest: unselected tiles sit at
+        // hqRestScale inside their cell (box art inside its 6px margin), so
+        // the row starts and ends where those edges are.
+        readonly property real inset: gridBoxArt ? vpx(6) : gridCellW * (1 - hqRestScale) / 2
+        x: root.mainX + inset; y: vpx(128)
+        width: parent.width - root.mainX - globalMargin - inset * 2; height: vpx(40)
         z: root.sortOpen ? 40 : 7          // the drop-down hangs over the tiles
         function hot(i) { return root.zone === "tools" && root.toolIndex === i && chrome.activeFocus && !root.sortOpen; }
 
@@ -980,7 +1021,7 @@ id: root
             color: root.searching ? theme.accent : root.cardColor
             radius: vpx(4)
             RAFocus { on: toolRow.hot(3) }
-            RAIcon { anchors.centerIn: parent; size: vpx(20); source: "../assets/images/fluent/search.svg" }
+            RAIcon { anchors.centerIn: parent; size: vpx(20); source: "../assets/images/fluent/search_list.svg" }
             // A dot while a search narrows the tiles.
             Rectangle {
                 visible: root.nameFilter !== "" && !root.searching
@@ -1590,52 +1631,87 @@ id: root
     }
 
     // ── Filter: Xbox's flyout from the right ─────────────────────────────
-    // Two levels, as on the console: a list of categories (Genre ›,
-    // Players ›) and your own flags; entering a category shows its tick
-    // rows. Applies live. A toggles / enters, X clears all, B goes back,
-    // then closes and keeps.
-    property string filterPage: ""          // "" (categories) | "genre" | "players"
+    // Two levels, as on the console. Level 1: CLEAR ALL FILTERS, the
+    // categories (Genre ›, Systems ›, Players ›, Rating ›), your own flags,
+    // and SURPRISE ME. Level 2: the category's rows, styled like the
+    // console's (pills, a tick on the right), with a second panel sliding
+    // out to its left that lists everything ticked. Applies live.
+    property string filterPage: ""          // "" | "genre" | "systems" | "players" | "rating"
     readonly property var filterItems: {
+        var g = [], i;
         if (filterPage === "genre") {
-            var g = [];
-            for (var i = 0; i < genreOptions.length; i++) g.push({ kind: "genre", text: genreOptions[i] });
+            for (i = 0; i < genreOptions.length; i++) g.push({ kind: "genre", text: genreOptions[i] });
             if (g.length === 0) g.push({ kind: "note", text: "No genres in your metadata" });
+            return g;
+        }
+        if (filterPage === "systems") {
+            for (i = 0; i < sortedColl.length; i++) g.push({ kind: "system", text: tabName(sortedColl[i]), v: sortedColl[i] });
             return g;
         }
         if (filterPage === "players")
             return [{ kind: "players", text: "Single player", v: "1" }, { kind: "players", text: "2 or more players", v: "2+" }];
-        return [{ kind: "cat", page: "genre",   text: "Genre",   sub: genreSelected.length > 0 ? genreSelected.length + " selected" : "Any" },
-                { kind: "cat", page: "players", text: "Players", sub: playersPick === "1" ? "Single player" : playersPick === "2+" ? "2 or more" : "Any" },
-                { kind: "fav",   text: "Favorites" },
-                { kind: "never", text: "Never played" },
-                { kind: "ra",    text: "On RetroAchievements" }];
+        if (filterPage === "rating") {
+            for (i = 0; i < ratingOptions.length; i++) g.push({ kind: "rating", text: ratingOptions[i].text, v: ratingOptions[i].v });
+            return g;
+        }
+        g.push({ kind: "cat", page: "genre",   text: "Genre",   sub: genreSelected.length > 0 ? genreSelected.length + " selected" : "Any" });
+        if (!scoped) g.push({ kind: "cat", page: "systems", text: "Systems", sub: systemsPick.length > 0 ? systemsPick.length + " selected" : "All" });
+        g.push({ kind: "cat", page: "players", text: "Players", sub: playersPick === "1" ? "Single player" : playersPick === "2+" ? "2 or more" : "Any" },
+               { kind: "cat", page: "rating",  text: "Rating",  sub: ratingPick !== "" ? ratingText(ratingPick) : "Any" },
+               { kind: "fav",   text: "Favorites" },
+               { kind: "never", text: "Never played" },
+               { kind: "ra",    text: "On RetroAchievements" },
+               { kind: "surprise", text: "SURPRISE ME!" });
+        return g;
     }
     function filterOn(it) {
         if (it.kind === "genre")   return genreSelected.indexOf(it.text) >= 0;
+        if (it.kind === "system")  return systemsPick.indexOf(it.v) >= 0;
         if (it.kind === "players") return playersPick === it.v;
+        if (it.kind === "rating")  return ratingPick === it.v;
         if (it.kind === "fav")     return favsOnly;
         if (it.kind === "never")   return neverPlayedOnly;
         if (it.kind === "ra")      return onRaOnly;
         return false;
     }
+    // How many picks a category holds (the bubble by its title).
+    readonly property int pageCount: filterPage === "genre" ? genreSelected.length : filterPage === "systems" ? systemsPick.length
+                                   : filterPage === "players" ? (playersPick !== "" ? 1 : 0) : filterPage === "rating" ? (ratingPick !== "" ? 1 : 0) : 0
+    readonly property string filterTitle: filterPage === "genre" ? "Genre" : filterPage === "systems" ? "Systems"
+                                      : filterPage === "players" ? "Players" : filterPage === "rating" ? "Rating" : "Filters"
     function filterAccept(i) {
         var it = filterItems[i];
         if (!it || it.kind === "note") return;
         if (it.kind === "cat") { playAccept(); filterPage = it.page; filterRow = 0; return; }
+        if (it.kind === "surprise") { surpriseMe(); return; }
         playToggle();
         if (it.kind === "genre")        toggleGenre(it.text);
+        else if (it.kind === "system")  toggleSystem(it.v);
         else if (it.kind === "players") playersPick = (playersPick === it.v) ? "" : it.v;
+        else if (it.kind === "rating")  ratingPick = (ratingPick === it.v) ? "" : it.v;
         else if (it.kind === "fav")     favsOnly = !favsOnly;
         else if (it.kind === "never")   neverPlayedOnly = !neverPlayedOnly;
         else if (it.kind === "ra")      onRaOnly = !onRaOnly;
         gamesView.currentIndex = 0;
+    }
+    // Not sure what to play? A random game from what the filters leave,
+    // opened straight to its page.
+    function surpriseMe() {
+        var n = displayModel.count;
+        if (n <= 0) { playBack(); return; }
+        playAccept();
+        var pick = Math.floor(Math.random() * n);
+        filterPage = ""; filterOpen = false;
+        focusGames();
+        gamesView.currentIndex = pick;
+        Qt.callLater(function() { gamegrid.positionAtCurrent(ListView.Center); activateCurrent(); });
     }
     function filterStep(dir) {
         var n = filterItems.length, i = filterRow + dir;
         if (i < 0 || i >= n) return;
         filterRow = i; playNav();
     }
-    // LT / RT in the genre list: the previous / next first letter.
+    // LT / RT in a long list: the previous / next first letter.
     function filterJumpLetter(dir) {
         var n = filterItems.length; if (n < 2) return;
         var cur = (filterItems[filterRow].text || "").charAt(0).toUpperCase(), i = filterRow;
@@ -1657,6 +1733,7 @@ id: root
         filterOpen = false; focusGames();
     }
     function closeFilters() { playBack(); filterPage = ""; filterOpen = false; focusGames(); }
+    readonly property bool inCategory: filterPage !== ""
 
     Item {
     id: filterPanel
@@ -1666,43 +1743,114 @@ id: root
         // The dim over the page; a tap outside closes.
         Rectangle { anchors.fill: parent; color: "#000000"; opacity: 0.55
             MouseArea { anchors.fill: parent; hoverEnabled: true; onWheel: wheel.accepted = true; onClicked: closeFilters() } }
+
+        // ── The picks panel: slides out to the left of the flyout inside a
+        //    category. "N games · M filters", CLEAR ALL FILTERS, the chips.
+        Rectangle {
+        id: picksPanel
+            anchors { right: flyout.left; top: parent.top; bottom: parent.bottom }
+            width: vpx(330)
+            color: menuPal.bar
+            transform: Translate { x: inCategory ? 0 : picksPanel.width; Behavior on x { NumberAnimation { duration: animMs(200); easing.type: Easing.OutCubic } } }
+            visible: opacity > 0
+            opacity: inCategory ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: animMs(160) } }
+            MouseArea { anchors.fill: parent; hoverEnabled: true; onWheel: wheel.accepted = true }
+            Text {
+            id: picksHead
+                anchors { left: parent.left; leftMargin: vpx(30); top: parent.top; topMargin: vpx(34) }
+                text: root.groupDigits(displayModel.count) + (displayModel.count === 1 ? " game" : " games")
+                      + " · " + root.filterCount + (root.filterCount === 1 ? " filter" : " filters")
+                color: menuPal.ink; font.family: bodyFont.name; font.pixelSize: fpx(20)
+            }
+            Rectangle {
+            id: picksClear
+                anchors { left: parent.left; leftMargin: vpx(30); right: parent.right; rightMargin: vpx(30); top: picksHead.bottom; topMargin: vpx(22) }
+                height: vpx(40); radius: vpx(3)
+                color: menuPal.card
+                opacity: root.filtered ? 1 : 0.45
+                Row { anchors.centerIn: parent; spacing: vpx(8)
+                    Image { width: vpx(20); height: width; anchors.verticalCenter: parent.verticalCenter
+                            source: "../assets/images/controller/" + fpBtnArt("details") + ".png"; sourceSize: Qt.size(hrpx(40), hrpx(40)) }
+                    Text { text: "CLEAR ALL FILTERS"; color: menuPal.ink; font.family: bodyFont.name; font.pixelSize: fpx(13); font.letterSpacing: 1; anchors.verticalCenter: parent.verticalCenter } }
+                MouseArea { anchors.fill: parent; onClicked: { playToggle(); clearAllFilters(); } }
+            }
+            Flow {
+                anchors { left: parent.left; leftMargin: vpx(30); right: parent.right; rightMargin: vpx(30); top: picksClear.bottom; topMargin: vpx(22) }
+                spacing: vpx(8)
+                Repeater {
+                    model: root.pickChips
+                    delegate: Rectangle {
+                        height: vpx(32); width: chipTxt.implicitWidth + vpx(26)
+                        radius: vpx(3); color: menuPal.card
+                        Text {
+                        id: chipTxt
+                            anchors.centerIn: parent
+                            text: modelData
+                            color: menuPal.ink; font.family: bodyFont.name; font.pixelSize: fpx(14)
+                        }
+                    }
+                }
+            }
+            Text {
+                visible: root.filterCount === 0
+                anchors { left: parent.left; leftMargin: vpx(30); top: picksClear.bottom; topMargin: vpx(26) }
+                text: "Nothing picked yet"
+                color: menuPal.ink; opacity: 0.5; font.family: bodyFont.name; font.pixelSize: fpx(14)
+            }
+            Item {
+                anchors { left: parent.left; leftMargin: vpx(30); bottom: parent.bottom; bottomMargin: vpx(28) }
+                width: backRow.width; height: backRow.height
+                Row {
+                id: backRow
+                    spacing: vpx(8)
+                    Image { width: vpx(22); height: width; anchors.verticalCenter: parent.verticalCenter
+                            source: "../assets/images/controller/" + fpBtnArt("cancel") + ".png"; sourceSize: Qt.size(hrpx(44), hrpx(44)) }
+                    Text { text: "Back"; color: menuPal.ink; font.family: bodyFont.name; font.pixelSize: fpx(15); anchors.verticalCenter: parent.verticalCenter }
+                }
+                MouseArea { anchors.fill: parent; onClicked: filterBack() }
+            }
+        }
+
+        // ── The flyout: the categories, or one category's rows.
         Rectangle {
         id: flyout
             anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
             width: vpx(430)
             color: menuPal.panel
-            // Slides in from the right.
             transform: Translate { x: filterOpen ? 0 : flyout.width; Behavior on x { NumberAnimation { duration: animMs(180); easing.type: Easing.OutCubic } } }
             MouseArea { anchors.fill: parent; hoverEnabled: true; onWheel: wheel.accepted = true }
             Rectangle { anchors { left: parent.left; top: parent.top; bottom: parent.bottom } width: vpx(1); color: menuPal.edge }
 
-            // Title: "Filters", or "‹ Genre" inside a category.
+            // Title, with the category's pick count in a bubble.
             Row {
             id: flyTitle
                 anchors { left: parent.left; leftMargin: vpx(34); top: parent.top; topMargin: vpx(30) }
-                spacing: vpx(10)
-                Text {
-                    visible: filterPage !== ""
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: "‹"
-                    color: menuPal.ink; opacity: 0.6; font.family: bodyFont.name; font.pixelSize: fpx(30)
-                }
+                spacing: vpx(12)
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: filterPage === "genre" ? "Genre" : filterPage === "players" ? "Players" : "Filters"
+                    text: root.filterTitle
                     color: menuPal.ink; font.family: bodyFont.name; font.pixelSize: fpx(26)
+                }
+                Rectangle {
+                    visible: inCategory && root.pageCount > 0
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Math.max(vpx(26), bubbleTxt.implicitWidth + vpx(14)); height: vpx(22); radius: vpx(3)
+                    color: menuPal.card
+                    Text { id: bubbleTxt; anchors.centerIn: parent; text: root.pageCount; color: menuPal.ink; font.family: bodyFont.name; font.pixelSize: fpx(13) }
                 }
             }
             Text {
+                visible: !inCategory
                 anchors { left: parent.left; leftMargin: vpx(34); top: flyTitle.bottom; topMargin: vpx(4) }
                 text: root.tabName(systemIndex) + " · " + root.groupDigits(displayModel.count) + " of "
                       + root.groupDigits(systemIndex < 0 ? root.libraryTotal : api.collections.get(systemIndex).games.count) + " match"
                 color: menuPal.ink; opacity: 0.6; font.family: bodyFont.name; font.pixelSize: fpx(13)
             }
-            // Clear all filters, above the categories, as on the console.
+            // Level 1: Clear all filters, above the categories.
             Rectangle {
             id: clearBtn
-                visible: filterPage === ""
+                visible: !inCategory
                 anchors { left: parent.left; leftMargin: vpx(34); right: parent.right; rightMargin: vpx(34); top: flyTitle.bottom; topMargin: vpx(40) }
                 height: vpx(40); radius: vpx(3)
                 color: menuPal.card
@@ -1719,9 +1867,9 @@ id: root
                 // Reaches a little past the rows on every side, so the focus
                 // frame and its glow aren't clipped at the edges.
                 readonly property real pad: vpx(10)
-                anchors { left: parent.left; right: parent.right; top: filterPage === "" ? clearBtn.bottom : flyTitle.bottom; bottom: flyFoot.top }
+                anchors { left: parent.left; right: parent.right; top: inCategory ? flyTitle.bottom : clearBtn.bottom; bottom: flyFoot.top }
                 anchors.leftMargin: vpx(34) - pad; anchors.rightMargin: vpx(34) - pad
-                anchors.topMargin: filterPage === "" ? vpx(14) - pad : vpx(40) - pad
+                anchors.topMargin: (inCategory ? vpx(30) : vpx(14)) - pad
                 anchors.bottomMargin: vpx(16) - pad
                 contentHeight: flyCol.height + pad * 2
                 clip: true
@@ -1748,50 +1896,44 @@ id: root
                             readonly property var it: filterItems[index]
                             readonly property bool isNote: it.kind === "note"
                             readonly property bool isCat: it.kind === "cat"
+                            readonly property bool isSurprise: it.kind === "surprise"
                             readonly property bool cur: !isNote && index === filterRow && filterPanel.activeFocus
-                            readonly property bool on: !isNote && !isCat && root.filterOn(it)
+                            readonly property bool on: !isNote && !isCat && !isSurprise && root.filterOn(it)
                             width: flyCol.width
-                            height: isNote ? vpx(30) : vpx(44)
+                            // A gap and a line before SURPRISE ME.
+                            height: isNote ? vpx(30) : isSurprise ? vpx(44) + vpx(52) : vpx(44)
                             Text {
                                 visible: isNote
                                 anchors { left: parent.left; verticalCenter: parent.verticalCenter }
                                 text: it.text
                                 color: menuPal.ink; opacity: 0.6; font.family: bodyFont.name; font.pixelSize: fpx(14)
                             }
+                            Text {
+                                visible: isSurprise
+                                anchors { left: parent.left; top: parent.top; topMargin: vpx(22) }
+                                text: "Not sure what to play?"
+                                color: menuPal.ink; opacity: 0.7; font.family: bodyFont.name; font.pixelSize: fpx(14)
+                            }
                             Rectangle {
                                 visible: !isNote
-                                anchors.fill: parent
-                                radius: vpx(3)
+                                anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                                height: vpx(44)
+                                // Inside a category the rows are pills, as on the console.
+                                radius: inCategory ? height / 2 : vpx(3)
                                 color: menuPal.card
-                                RAFocus { on: cur }
-                                // The tick box (not on a category row).
-                                Rectangle {
-                                id: box
-                                    visible: !isCat
-                                    anchors { left: parent.left; leftMargin: vpx(14); verticalCenter: parent.verticalCenter }
-                                    width: vpx(20); height: width; radius: vpx(3)
-                                    color: on ? theme.accent : "transparent"
-                                    border.width: on ? 0 : vpx(2); border.color: menuPal.dim
-                                    Image {
-                                        visible: on
-                                        anchors.centerIn: parent
-                                        width: vpx(14); height: width
-                                        source: "../assets/images/fluent/checkmark_circle.svg"
-                                        sourceSize: Qt.size(hrpx(28), hrpx(28))
-                                        layer.enabled: root.accentIsLight
-                                        layer.effect: ColorOverlay { color: "#111111" }
-                                    }
-                                }
+                                RAFocus { on: cur; radius: inCategory ? height / 2 : vpx(4) }
                                 Text {
-                                    anchors { left: parent.left; leftMargin: isCat ? vpx(14) : vpx(46); right: catVal.left; rightMargin: vpx(10); verticalCenter: parent.verticalCenter }
+                                    anchors { left: parent.left; leftMargin: inCategory ? vpx(20) : vpx(14); right: catVal.left; rightMargin: isSurprise ? vpx(14) : vpx(10); verticalCenter: parent.verticalCenter }
+                                    horizontalAlignment: isSurprise ? Text.AlignHCenter : Text.AlignLeft
                                     elide: Text.ElideRight
                                     text: it.text
-                                    color: menuPal.ink; font.family: bodyFont.name; font.pixelSize: fpx(16)
+                                    color: menuPal.ink; font.family: bodyFont.name; font.pixelSize: isSurprise ? fpx(13) : fpx(16)
+                                    font.letterSpacing: isSurprise ? 1 : 0
                                 }
-                                // A category's current pick and its chevron.
+                                // A category's current pick and its chevron; a tick on a picked row.
                                 Text {
                                 id: catVal
-                                    anchors { right: parent.right; rightMargin: isCat ? vpx(30) : vpx(12); verticalCenter: parent.verticalCenter }
+                                    anchors { right: parent.right; rightMargin: isCat ? vpx(30) : vpx(14); verticalCenter: parent.verticalCenter }
                                     text: isCat ? it.sub : ""
                                     color: menuPal.ink; opacity: 0.6; font.family: bodyFont.name; font.pixelSize: fpx(14)
                                 }
@@ -1801,27 +1943,36 @@ id: root
                                     text: "›"
                                     color: menuPal.ink; opacity: 0.7; font.family: bodyFont.name; font.pixelSize: fpx(22)
                                 }
+                                Image {
+                                    visible: on
+                                    anchors { right: parent.right; rightMargin: vpx(16); verticalCenter: parent.verticalCenter }
+                                    width: vpx(18); height: width
+                                    source: "../assets/images/fluent/checkmark_circle.svg"
+                                    sourceSize: Qt.size(hrpx(36), hrpx(36))
+                                    layer.enabled: whiteBackground
+                                    layer.effect: ColorOverlay { color: menuPal.ink }
+                                }
                                 MouseArea { anchors.fill: parent; onClicked: { filterRow = index; root.filterAccept(index); } }
                             }
                         }
                     }
                 }
             }
-            // Its prompts, as on the console: B saves and closes (or goes
-            // back a level); LT / RT jump letters in the genre list.
+            // Prompts: B saves and closes (or goes back a level); LT / RT in long lists.
             Item {
             id: flyFoot
                 anchors { left: parent.left; leftMargin: vpx(34); right: parent.right; rightMargin: vpx(34); bottom: parent.bottom; bottomMargin: vpx(24) }
                 height: vpx(30)
                 Row {
+                    visible: !inCategory
                     anchors { left: parent.left; verticalCenter: parent.verticalCenter }
                     spacing: vpx(8)
                     Image { width: vpx(22); height: width; anchors.verticalCenter: parent.verticalCenter
                             source: "../assets/images/controller/" + fpBtnArt("cancel") + ".png"; sourceSize: Qt.size(hrpx(44), hrpx(44)) }
-                    Text { text: filterPage === "" ? "Save and close" : "Back"; color: menuPal.ink; font.family: bodyFont.name; font.pixelSize: fpx(15); anchors.verticalCenter: parent.verticalCenter }
+                    Text { text: "Save and close"; color: menuPal.ink; font.family: bodyFont.name; font.pixelSize: fpx(15); anchors.verticalCenter: parent.verticalCenter }
                 }
                 Text {
-                    visible: filterPage === "genre" && genreOptions.length > 8
+                    visible: inCategory && filterItems.length > 8
                     anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                     text: "LT / RT  jump letters"
                     color: menuPal.ink; opacity: 0.55; font.family: bodyFont.name; font.pixelSize: fpx(13)
@@ -1839,8 +1990,8 @@ id: root
             if (api.keys.isAccept(event))        { event.accepted = true; filterAccept(filterRow); }
             else if (api.keys.isCancel(event))   { event.accepted = true; filterBack(); }
             else if (api.keys.isDetails(event))  { event.accepted = true; playToggle(); clearAllFilters(); }
-            else if (api.keys.isPageUp(event))   { event.accepted = true; if (filterPage === "genre") filterJumpLetter(-1); }
-            else if (api.keys.isPageDown(event)) { event.accepted = true; if (filterPage === "genre") filterJumpLetter(1); }
+            else if (api.keys.isPageUp(event))   { event.accepted = true; if (inCategory) filterJumpLetter(-1); }
+            else if (api.keys.isPageDown(event)) { event.accepted = true; if (inCategory) filterJumpLetter(1); }
             else if (api.keys.isFilters(event) || api.keys.isPrevPage(event) || api.keys.isNextPage(event)) event.accepted = true;
         }
         // Mouse back / clickable prompts.
