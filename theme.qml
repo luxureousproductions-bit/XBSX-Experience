@@ -1346,7 +1346,7 @@ id: root
         for (var k in shelfMap) if (shelfMap[k] === status) n++;
         return n;
     }
-    readonly property var shelfNames: ({ playing: "Playing", next: "Up next", done: "Finished" })
+    readonly property var shelfNames: ({ playing: "Progressing", next: "Backlogged", done: "Completed" })
 
     // Finds the games for a list of keys in one pass over the library.
     function resolveGameKeys(keys) {

@@ -74,10 +74,10 @@ id: root
         if (returnZone === "tools") { returnZone = "grid"; focusChrome("tools"); return; }
         if (shelfEmpty) { emptyIndex = 0; focusChrome("empty"); return; }
         zone = "grid";
-        gamegrid.focus = true;
+        if (groupsGrid) groupGrid.focus = true; else gamegrid.focus = true;
         refreshHelpbar();
     }
-    readonly property bool gamesFocused: gamegrid.focus
+    readonly property bool gamesFocused: gamegrid.focus || groupGrid.focus
     // A on a grid tile. openGame() honours "Added App Launch": imports and
     // apps set to Instant launch straight away, everything else opens details.
     function activateCurrent() {
@@ -278,7 +278,7 @@ id: root
         if (b === "week") return Qt.formatDate(d, "dddd");
         return Qt.formatDate(d, "MMM d");
     }
-    readonly property var tabModel: shelfPage ? shelfTabs : historyPage ? historyTabs : tabColls
+    readonly property var tabModel: groupsPage ? [] : shelfPage ? shelfTabs : historyPage ? historyTabs : tabColls
     readonly property int tabIndex: shelfPage ? Math.max(0, shelfTabs.indexOf(shelfTab))
                                   : historyPage ? Math.max(0, historyTabs.indexOf(historyTab))
                                   : Math.max(0, tabColls.indexOf(systemIndex))
@@ -304,28 +304,130 @@ id: root
     }
 
     // ── The rail's pages: Full library, or the Games shelf ───────────────
-    property string railPage: "library"            // "library" | "games" | "history"
+    property string railPage: "library"            // "library" | "games" | "history" | "groups"
     readonly property bool shelfPage: railPage === "games"
     readonly property bool historyPage: railPage === "history"
+    readonly property bool groupsPage: railPage === "groups"
+    // Groups: the groups grid, or one group's games when one is open.
+    readonly property bool groupsGrid: groupsPage && groupKey === ""
     property int railCursor: 4
     function goRail(i) {
         var it = railItems[i];
         if (!it || !it.live) return;
-        var want = i === 0 ? "games" : i === 3 ? "history" : "library";
-        if (want === railPage) { playAccept(); settleEmpty(); return; }
+        var want = i === 0 ? "games" : i === 2 ? "groups" : i === 3 ? "history" : "library";
+        if (want === railPage) { playAccept(); groupKey = ""; settleEmpty(); return; }
         playAccept();
         if (scoped) applyScope(-1);
         if (want === "history") { countHistory(); sortField = "lastPlayed"; sortDir = Qt.DescendingOrder; }
+        if (want === "groups") { groupKey = ""; buildGroups(); }
         railPage = want;
         gamesView.currentIndex = 0;
         settleEmpty();
     }
     // With nothing on the shelf's tab, the cursor goes to the empty card's
     // buttons rather than an empty grid.
-    readonly property bool shelfEmpty: (shelfPage || historyPage) && displayModel.count === 0
+    readonly property bool shelfEmpty: (shelfPage || historyPage || (groupsPage && groupKey !== "")) && displayModel.count === 0
     property int emptyIndex: 0
     function settleEmpty() {
         if (shelfEmpty) { emptyIndex = 0; focusChrome("empty"); } else focusGames();
+    }
+
+    // ── Groups ───────────────────────────────────────────────────────────
+    // Automatic groups from your metadata (Favorites, Multiplayer, Never
+    // played, the decades) and your own, kept by the theme in one memory key,
+    // "Groups" { name: [game id, ...] }. Each tile is a 2×2 of its games.
+    property var ownGroups: api.memory.has("Groups") ? api.memory.get("Groups") : ({})
+    property int groupsEpoch: 0
+    property string groupKey: ""                 // the open group ("" = the grid)
+    property string groupName: ""
+    ListModel { id: groupModel }
+    function saveGroups(m) { ownGroups = m; groupsEpoch++; api.memory.set("Groups", m); }
+    function ownGroupNames() { var a = []; for (var k in ownGroups) a.push(k); a.sort(); return a; }
+    function inOwnGroup(name, g) { var l = ownGroups[name]; return !!l && l.indexOf(shelfId(g)) >= 0; }
+    function toggleOwnGroup(name, g) {
+        var id = shelfId(g); if (!id) return;
+        var m = {}; for (var k in ownGroups) m[k] = ownGroups[k].slice();
+        if (!m[name]) m[name] = [];
+        var i = m[name].indexOf(id);
+        if (i >= 0) m[name].splice(i, 1); else m[name].push(id);
+        saveGroups(m);
+    }
+    function newOwnGroup(name, g) {
+        name = (name || "").trim(); if (name === "") return;
+        var m = {}; for (var k in ownGroups) m[k] = ownGroups[k].slice();
+        if (!m[name]) m[name] = [];
+        if (g) { var id = shelfId(g); if (id && m[name].indexOf(id) < 0) m[name].push(id); }
+        saveGroups(m);
+    }
+    function decadeOf(g) { var y = g.releaseYear; return y > 0 ? Math.floor(y / 10) * 10 : 0; }
+    function groupHas(key, g) {
+        if (!g) return false;
+        if (key === "fav")   return !!g.favorite;
+        if (key === "multi") return maxPlayers(g) >= 2;
+        if (key === "never") return !(g.playCount > 0);
+        if (key.indexOf("decade:") === 0) return decadeOf(g) === parseInt(key.substring(7));
+        if (key.indexOf("own:") === 0) return inOwnGroup(key.substring(4), g);
+        return false;
+    }
+    // One pass over the library: every group's count and its first four pictures.
+    function buildGroups() {
+        var defs = [{ key: "fav", name: "Favorites", sub: "your favorites" },
+                    { key: "multi", name: "Multiplayer", sub: "2 or more players" },
+                    { key: "never", name: "Never played", sub: "still waiting" }];
+        var decades = {};
+        var own = ownGroupNames();
+        for (var o = 0; o < own.length; o++) defs.push({ key: "own:" + own[o], name: own[o], sub: "your group" });
+        var acc = {};
+        for (var d = 0; d < defs.length; d++) acc[defs[d].key] = { n: 0, art: [] };
+        for (var i = 0; i < api.allGames.count; i++) {
+            var g = api.allGames.get(i); if (!g) continue;
+            var dec = decadeOf(g);
+            if (dec > 0) {
+                var dk = "decade:" + dec;
+                if (!acc[dk]) { acc[dk] = { n: 0, art: [] }; decades[dk] = dec; }
+                acc[dk].n++; if (acc[dk].art.length < 4) acc[dk].art.push(tileArtOf(g));
+            }
+            for (var k = 0; k < defs.length; k++) {
+                var key = defs[k].key;
+                if (!groupHas(key, g)) continue;
+                acc[key].n++; if (acc[key].art.length < 4) acc[key].art.push(tileArtOf(g));
+            }
+        }
+        var decKeys = Object.keys(decades).sort(function(a, b) { return decades[a] - decades[b]; });
+        for (var q = 0; q < decKeys.length; q++) defs.push({ key: decKeys[q], name: "The " + decades[decKeys[q]] + "s", sub: "by release year" });
+        groupModel.clear();
+        for (var m = 0; m < defs.length; m++) {
+            var e = acc[defs[m].key]; if (!e) continue;
+            if (e.n === 0 && defs[m].key.indexOf("own:") !== 0) continue;
+            var a = e.art;
+            groupModel.append({ key: defs[m].key, name: defs[m].name, sub: defs[m].sub, count: e.n,
+                                a0: a[0] || "", a1: a[1] || "", a2: a[2] || "", a3: a[3] || "" });
+        }
+        groupModel.append({ key: "__new", name: "New group", sub: "", count: 0, a0: "", a1: "", a2: "", a3: "" });
+        if (groupGrid.currentIndex < 0 || groupGrid.currentIndex >= groupModel.count) groupGrid.currentIndex = 0;
+    }
+    function tileArtOf(g) {
+        var a = g.assets;
+        return a.boxFront || (a.screenshotList && a.screenshotList.length ? a.screenshotList[0] : "") || a.banner || "";
+    }
+    function openGroup(i) {
+        var e = groupModel.get(i); if (!e) return;
+        if (e.key === "__new") { openNameEntry(null); return; }
+        playAccept();
+        groupKey = e.key; groupName = e.name;
+        gamesView.currentIndex = 0;
+        Qt.callLater(settleEmpty);
+    }
+    function closeGroup() { playBack(); groupKey = ""; buildGroups(); focusGames(); }
+    // Naming a new group: the on-screen keyboard; the game (if any) goes in.
+    property bool naming: false
+    property string nameDraft: ""
+    property var nameFor: null
+    function openNameEntry(g) { playAccept(); nameFor = g; nameDraft = ""; naming = true; }
+    function finishName(ok) {
+        naming = false;
+        if (ok && nameDraft.trim() !== "") newOwnGroup(nameDraft, nameFor);
+        if (groupsPage) { buildGroups(); focusGames(); } else { shelfOpen = false; focusGames(); }
     }
     onShelfEmptyChanged: if (focus && !panelUp && zone === "grid" && shelfEmpty) settleEmpty()
     // Playing, from your five most-played games.
@@ -344,10 +446,13 @@ id: root
     property bool shelfOpen: false
     property int shelfPick: 0
     readonly property var shelfSheetItems: {
-        var e = shelfEpoch;
+        var e = shelfEpoch, ge = groupsEpoch;
         var st = currentGame ? shelfStatus(currentGame) : "";
-        var a = [{ v: "playing", text: "Playing" }, { v: "next", text: "Up next" }, { v: "done", text: "Finished" }];
+        var a = [{ v: "playing", text: "Progressing" }, { v: "next", text: "Add to Backlog" }, { v: "done", text: "Completed" }];
         if (st !== "") a.push({ v: "", text: "Remove from shelf" });
+        var own = ownGroupNames();
+        for (var i = 0; i < own.length; i++) a.push({ group: own[i], text: own[i], head: i === 0 });
+        a.push({ group: "__new", text: "New group\u2026", head: own.length === 0 });
         return a;
     }
     function openShelfSheet() {
@@ -361,6 +466,8 @@ id: root
     function closeShelfSheet() { playBack(); shelfOpen = false; focusGames(); }
     function pickShelf(i) {
         var it = shelfSheetItems[i]; if (!it || !currentGame) return;
+        if (it.group === "__new") { openNameEntry(currentGame); return; }
+        if (it.group) { playToggle(); toggleOwnGroup(it.group, currentGame); return; }   // stays open: tick more
         playAccept();
         setShelf(currentGame, it.v);
         shelfOpen = false;
@@ -380,12 +487,12 @@ id: root
     readonly property var railItems: [
         { name: "Games",        icon: "../assets/images/icon_games.svg", live: true },    // the drawer's controller
         { name: "Apps",         icon: "apps",    live: false },
-        { name: "Groups",       icon: "groups",  live: false },
+        { name: "Groups",       icon: "groups",  live: true },
         { name: "Play history", icon: "history", live: true },
         { name: "Full library", icon: "library", live: true },
         { name: "Manage",       icon: "manage",  live: false }
     ]
-    readonly property int railIndex: shelfPage ? 0 : historyPage ? 3 : 4
+    readonly property int railIndex: shelfPage ? 0 : groupsPage ? 2 : historyPage ? 3 : 4
     function focusChrome(z) {
         zone = z;
         chrome.forceActiveFocus();
@@ -720,6 +827,11 @@ id: root
                 enabled: shelfPage
                 expression: { var e = shelfEpoch, t = shelfTab; return shelfStatus(getSourceGame(index)) === t; }
             },
+            // One group's games.
+            ExpressionFilter {
+                enabled: groupsPage && groupKey !== ""
+                expression: { var k = groupKey, e = groupsEpoch; return groupHas(k, getSourceGame(index)); }
+            },
             // Play history: games played in this tab's span.
             ExpressionFilter {
                 enabled: historyPage
@@ -893,6 +1005,7 @@ id: root
                             visible: railRow.on
                             anchors { right: parent.right; rightMargin: vpx(30); verticalCenter: parent.verticalCenter }
                             text: index === 0 ? root.groupDigits(shelfCount("playing"))
+                                : index === 2 ? root.groupDigits(Math.max(0, groupModel.count - 1))
                                 : index === 3 ? root.groupDigits(Math.max(0, root.playedCount)) : root.groupDigits(root.libraryTotal)
                             color: railRow.ink; opacity: 0.75
                             font.family: bodyFont.name; font.pixelSize: fpx(15)
@@ -990,7 +1103,7 @@ id: root
         Text {
             visible: !scoped
             anchors { left: parent.left; verticalCenter: parent.verticalCenter }
-            text: shelfPage ? "Games" : historyPage ? "Play history" : "Full library"
+            text: shelfPage ? "Games" : historyPage ? "Play history" : groupsPage ? (groupKey !== "" ? groupName : "Groups") : "Full library"
             color: theme.text
             font.family: bodyFont.name; font.pixelSize: fpx(30)
         }
@@ -1017,6 +1130,7 @@ id: root
     // sits on an accent plate with the frame glow, as the RA rails do.
     ListView {
     id: tabRow
+        visible: !groupsPage
         readonly property real pad: vpx(12)
         x: root.mainX - pad; y: vpx(76)
         width: parent.width - root.mainX - globalMargin + pad; height: vpx(44)
@@ -1033,34 +1147,33 @@ id: root
         preferredHighlightBegin: width * 0.1
         preferredHighlightEnd: width * 0.9
         highlightMoveDuration: animMs(200)
-        // The RA tab bar's look: a pale accent pill with dark text and two
-        // soft rings while the row has focus; an underline otherwise.
-        function mixc(a, b, t) { return Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, 1); }
-        function light(t) { return mixc(root.accentC, Qt.rgba(1, 1, 1, 1), t); }
+        // The current tab sits on an accent plate with the frame glow while
+        // the row has focus (as the RA rails do), and is underlined otherwise.
         delegate: Item {
             readonly property bool on: index === root.tabIndex
             readonly property bool hot: on && root.zone === "tabs" && chrome.activeFocus
             width: tabLbl.implicitWidth + vpx(28); height: tabRow.height
-            Item {
+            Rectangle {
             id: tabPlate
-                anchors { fill: parent; topMargin: vpx(6); bottomMargin: vpx(8) }
-                visible: parent.hot
-                Rectangle { anchors.fill: parent; anchors.margins: -vpx(6); radius: vpx(9); color: tabRow.light(0.5); opacity: 0.16 }
-                Rectangle { anchors.fill: parent; anchors.margins: -vpx(3); radius: vpx(6); color: tabRow.light(0.55); opacity: 0.32 }
-                Rectangle { anchors.fill: parent; radius: vpx(4); color: tabRow.light(0.62); border.width: vpx(1); border.color: tabRow.light(0.85) }
+                anchors { fill: parent; topMargin: vpx(4); bottomMargin: vpx(6) }
+                radius: vpx(4)
+                color: theme.accent
+                opacity: parent.hot ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: animMs(120) } }
+                RAFocus { on: parent.parent.hot }
             }
             Text {
             id: tabLbl
                 anchors.centerIn: tabPlate
                 text: root.tabName(modelData)
-                color: parent.hot ? tabRow.mixc(root.accentC, Qt.rgba(0, 0, 0, 1), 0.7) : theme.text
+                color: parent.hot ? (root.accentIsLight ? "#111111" : "white") : theme.text
                 opacity: parent.on ? 1 : 0.75
-                font.family: parent.on ? titleFont.name : bodyFont.name; font.pixelSize: fpx(16)
+                font.family: bodyFont.name; font.pixelSize: fpx(16)
             }
             Rectangle {
                 visible: parent.on && !parent.hot
-                anchors { left: tabLbl.left; right: tabLbl.right; bottom: parent.bottom; bottomMargin: vpx(4) }
-                height: vpx(3); radius: vpx(1); color: tabRow.light(0.25)
+                anchors { left: tabLbl.left; right: tabLbl.right; bottom: parent.bottom; bottomMargin: vpx(2) }
+                height: vpx(3); color: theme.accent
             }
             TapHandler { onTapped: root.goTab(index, false) }
         }
@@ -1069,6 +1182,7 @@ id: root
     // ── Toolbar: Sort, the count, Filter, View, Search ───────────────────
     Item {
     id: toolRow
+        visible: !groupsGrid
         // Lined up with the tiles as they rest: unselected tiles sit at
         // hqRestScale inside their cell (box art inside its 6px margin), so
         // the row starts and ends where those edges are.
@@ -1189,6 +1303,33 @@ id: root
         }
     }
 
+    // Naming a new group.
+    Item {
+        visible: naming; z: 46
+        anchors.fill: parent
+        Rectangle { anchors.fill: parent; color: "#000000"; opacity: 0.6 }
+        Text {
+            anchors { horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: root.railW / 2; bottom: nameKb.top; bottomMargin: vpx(24) }
+            text: "Name the group"
+            color: "white"; font.family: bodyFont.name; font.pixelSize: fpx(22)
+        }
+        Loader {
+        id: nameKb
+            active: naming
+            anchors { horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: root.railW / 2; bottom: parent.bottom; bottomMargin: vpx(14) }
+            onLoaded: item.forceActiveFocus()
+            sourceComponent: Component {
+                VirtualKeyboard {
+                    text: root.nameDraft
+                    title: "New group"
+                    onTextEdited: root.nameDraft = newText
+                    onAccepted: root.finishName(true)
+                    onCancelled: root.finishName(false)
+                }
+            }
+        }
+    }
+
     // Keys for the rail, the tabs and the toolbar. Holds focus whenever the
     // cursor is on one of them (zone != "grid"); X, Y, LB and RB fall through
     // to the page's handler below.
@@ -1204,7 +1345,7 @@ id: root
                 return;
             }
             if (api.keys.isAccept(event)) { event.accepted = true; if (!event.isAutoRepeat) root.chromeAccept(); return; }
-            if (api.keys.isCancel(event)) { event.accepted = true; if (!event.isAutoRepeat) previousScreen(); return; }
+            if (api.keys.isCancel(event)) { event.accepted = true; if (!event.isAutoRepeat) { if (root.groupsPage && root.groupKey !== "") root.closeGroup(); else previousScreen(); } return; }
             var z = root.zone;
             function railStep(d) {   // the next live rail row
                 var i = root.railCursor;
@@ -1256,7 +1397,7 @@ id: root
                 }
                 Text {
                     width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-                    text: historyPage ? "Games you launch show up here, newest first." : "Press Start on any game to put it on a list. Playing is what Home will show first."
+                    text: historyPage ? "Games you launch show up here, newest first." : "Press Start on any game to put it on a list. Progressing is what Home will show first."
                     color: theme.text; opacity: 0.65; font.family: bodyFont.name; font.pixelSize: fpx(15)
                 }
                 Item { width: 1; height: vpx(10) }
@@ -1324,19 +1465,28 @@ id: root
                     delegate: Rectangle {
                         readonly property var it: root.shelfSheetItems[index]
                         readonly property bool cur: index === root.shelfPick && shelfSheet.activeFocus
-                        readonly property bool on: currentGame && it.v !== "" && shelfStatus(currentGame) === it.v
-                        width: sheetCol.width; height: vpx(44); radius: vpx(3)
-                        color: menuPal.card
-                        RAFocus { on: cur }
+                        readonly property bool on: currentGame && (it.group ? (it.group !== "__new" && inOwnGroup(it.group, currentGame))
+                                                                           : (it.v !== "" && shelfStatus(currentGame) === it.v))
+                        width: sheetCol.width; height: vpx(44) + (it.head ? vpx(30) : 0)
+                        radius: vpx(3)
+                        color: "transparent"
                         Text {
-                            anchors { left: parent.left; leftMargin: vpx(16); verticalCenter: parent.verticalCenter }
+                            visible: !!it.head
+                            anchors { left: parent.left; top: parent.top; topMargin: vpx(8) }
+                            text: "GROUPS"
+                            color: theme.accent; font.family: bodyFont.name; font.pixelSize: fpx(12); font.letterSpacing: 1; font.bold: true
+                        }
+                        Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: vpx(44); radius: vpx(3); color: menuPal.card }
+                        RAFocus { on: cur; anchors.topMargin: it.head ? vpx(30) : 0 }
+                        Text {
+                            anchors { left: parent.left; leftMargin: vpx(16); bottom: parent.bottom; bottomMargin: vpx(12) }
                             text: it.text
-                            color: menuPal.ink; opacity: it.v === "" ? 0.8 : 1
+                            color: menuPal.ink; opacity: (it.v === "" && !it.group) ? 0.8 : 1
                             font.family: bodyFont.name; font.pixelSize: fpx(16)
                         }
                         Image {
                             visible: on
-                            anchors { right: parent.right; rightMargin: vpx(14); verticalCenter: parent.verticalCenter }
+                            anchors { right: parent.right; rightMargin: vpx(14); bottom: parent.bottom; bottomMargin: vpx(13) }
                             width: vpx(18); height: width
                             source: "../assets/images/fluent/checkmark_circle.svg"
                             sourceSize: Qt.size(hrpx(36), hrpx(36))
@@ -1398,9 +1548,95 @@ id: root
     // never recycles tiles, so a held D-pad built and destroyed a row of them
     // per step. Rows recycle; their tiles only rebind. currentIndex and
     // count are still the flat GAME index and count.
+    // ── The groups grid ─────────────────────────────────────────────────
+    RowGrid {
+    id: groupGrid
+        visible: groupsGrid
+        anchors { fill: gamegrid }
+        model: groupsGrid ? groupModel : 0
+        resolve: function(i) { return groupModel.get(i); }
+        columns: 4
+        cellWidth: width / 4
+        cellHeight: cellWidth * 0.78
+        highlightMoveDuration: animMs(200)
+        tile: Component {
+            Item {
+                readonly property int flatIndex: (parent ? parent.rowIndex : 0) * 4 + index
+                readonly property var e: groupGrid.gameAt(flatIndex)
+                readonly property bool selected: flatIndex === groupGrid.currentIndex && groupGrid.focus
+                x: index * groupGrid.cellWidth
+                width: groupGrid.cellWidth; height: groupGrid.cellHeight
+                visible: !!e
+                Rectangle {
+                id: gcard
+                    anchors { fill: parent; margins: vpx(7) }
+                    radius: vpx(6); color: root.cardColor
+                    clip: true
+                    // A 2×2 of the group's games.
+                    Grid {
+                        anchors.fill: parent
+                        columns: 2; spacing: vpx(2)
+                        visible: e && e.key !== "__new"
+                        Repeater {
+                            model: 4
+                            delegate: Image {
+                                width: (gcard.width - vpx(2)) / 2; height: (gcard.height - vpx(2)) / 2
+                                source: e ? [e.a0, e.a1, e.a2, e.a3][index] : ""
+                                fillMode: Image.PreserveAspectCrop
+                                sourceSize: Qt.size(hrpx(160), hrpx(160))
+                                asynchronous: true; cache: true
+                                Rectangle { anchors.fill: parent; color: "#000000"; opacity: 0.25 }
+                            }
+                        }
+                    }
+                    // New group: a dashed card with a plus.
+                    Rectangle {
+                        visible: e && e.key === "__new"
+                        anchors { fill: parent; margins: vpx(2) }
+                        radius: vpx(5); color: "transparent"
+                        border.width: vpx(2); border.color: menuPal.divider
+                        Text { anchors.centerIn: parent; text: "+"; color: theme.text; opacity: 0.8; font.family: bodyFont.name; font.pixelSize: fpx(40) }
+                    }
+                    Rectangle {
+                        visible: e && e.key !== "__new"
+                        anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                        height: parent.height * 0.5
+                        gradient: Gradient { GradientStop { position: 0; color: "transparent" } GradientStop { position: 1; color: Qt.rgba(0, 0, 0, 0.85) } }
+                    }
+                    Text {
+                        anchors { left: parent.left; leftMargin: vpx(12); right: parent.right; rightMargin: vpx(12); bottom: gsub.top }
+                        text: e ? e.name : ""
+                        elide: Text.ElideRight
+                        color: e && e.key === "__new" ? theme.text : "white"
+                        horizontalAlignment: e && e.key === "__new" ? Text.AlignHCenter : Text.AlignLeft
+                        font.family: bodyFont.name; font.pixelSize: fpx(17)
+                    }
+                    Text {
+                    id: gsub
+                        anchors { left: parent.left; leftMargin: vpx(12); right: parent.right; bottom: parent.bottom; bottomMargin: vpx(10) }
+                        text: e ? (e.key === "__new" ? "" : e.sub + " · " + e.count) : ""
+                        color: "white"; opacity: 0.7
+                        font.family: bodyFont.name; font.pixelSize: fpx(13)
+                    }
+                }
+                Loader { active: selected; anchors.fill: gcard; sourceComponent: Component { Item { FocusFrame { anchors.fill: parent; artRadius: vpx(6) } } } }
+                TapHandler { onTapped: { if (selected) root.openGroup(flatIndex); else groupGrid.currentIndex = flatIndex; } }
+            }
+        }
+        Keys.onUpPressed:    { if (currentIndex - 4 >= 0) { currentIndex -= 4; playNav(); } else { playNav(); root.railCursor = root.railIndex; root.focusChrome("rail"); } }
+        Keys.onDownPressed:  { if (currentIndex + 4 < count) { currentIndex += 4; playNav(); } }
+        Keys.onLeftPressed:  { if (currentIndex % 4 === 0) { playNav(); root.railCursor = root.railIndex; root.focusChrome("rail"); } else { currentIndex--; playNav(); } }
+        Keys.onRightPressed: { if (currentIndex < count - 1) { currentIndex++; playNav(); } }
+        Keys.onPressed: {
+            if (event.isAutoRepeat) return;
+            if (api.keys.isAccept(event)) { event.accepted = true; root.openGroup(currentIndex); }
+        }
+    }
+
     RowGrid {
     id: gamegrid
 
+        visible: !groupsGrid
         focus: true
         anchors {
             top: toolRow.bottom; topMargin: vpx(24)
@@ -2322,7 +2558,7 @@ id: root
     // ── Input ─────────────────────────────────────────────────────────────
     // Directions live on the grid (RowGrid's Keys) and on `chrome` for the
     // rail, tabs and toolbar; the buttons are handled here for both.
-    readonly property bool panelUp: filterOpen || listPanelOpen || searching || sortOpen || shelfOpen
+    readonly property bool panelUp: filterOpen || listPanelOpen || searching || sortOpen || shelfOpen || naming
     Keys.onPressed: {
         // A — the tile's own handler opens it; this covers a tile that didn't.
         if (api.keys.isAccept(event) && !event.isAutoRepeat) {
@@ -2330,10 +2566,11 @@ id: root
             if (panelUp || !currentGame || !gamesFocused) return;
             activateCurrent();
         }
-        // B — back
+        // B — back (out of an open group first)
         if (api.keys.isCancel(event) && !event.isAutoRepeat) {
             event.accepted = true;
-            if (!panelUp) previousScreen();
+            if (panelUp) return;
+            if (groupsPage && groupKey !== "") closeGroup(); else previousScreen();
         }
         // X — Filter
         if (api.keys.isDetails(event) && !event.isAutoRepeat) {
@@ -2404,7 +2641,14 @@ id: root
     }
     function refreshHelpbar() {
         if (!focus) return;
-        currentHelpbarModel = (currentIsImportedApp && zone === "grid") ? allGamesGridAppHelpModel : allGamesGridHelpModel;
+        currentHelpbarModel = groupsGrid ? groupsHelpModel
+                            : (currentIsImportedApp && zone === "grid") ? allGamesGridAppHelpModel : allGamesGridHelpModel;
+    }
+    onGroupsGridChanged: refreshHelpbar()
+    ListModel {
+        id: groupsHelpModel
+        ListElement { name: "Back";  button: "cancel" }
+        ListElement { name: "Open";  button: "accept" }
     }
     // Only fires when crossing between an app and a normal entry, not on every
     // cursor move.
@@ -2424,7 +2668,7 @@ id: root
 
     // Start prompt beside "Apps" in the help bar: the shelf sheet.
     Row {
-        visible: gamesFocused && currentGame && !currentIsImportedApp && !hideAppsPrompt && !panelUp
+        visible: gamegrid.focus && !groupsGrid && currentGame && !currentIsImportedApp && !hideAppsPrompt && !panelUp
         anchors { left: parent.left; leftMargin: vpx(150); bottom: parent.bottom; bottomMargin: helpMargin - height }
         spacing: 10; z: 60
         TapHandler { gesturePolicy: TapHandler.WithinBounds; onTapped: openShelfSheet() }

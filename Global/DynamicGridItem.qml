@@ -527,7 +527,7 @@ id: root
                     Rectangle {
                         anchors { left: parent.left; leftMargin: vpx(8); verticalCenter: parent.verticalCenter }
                         width: vpx(7); height: width; radius: width / 2
-                        color: root.shelfLabel === "Playing" ? theme.accent : root.shelfLabel === "Finished" ? "#f5c400" : "white"
+                        color: root.shelfLabel === "Progressing" ? theme.accent : root.shelfLabel === "Completed" ? "#f5c400" : "white"
                     }
                     Text {
                     id: chipLbl
