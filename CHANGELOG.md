@@ -4,9 +4,13 @@ All notable changes to XboxOSv2, newest first. Dates are when each update was fi
 
 ---
 
-## Unreleased — seriesSX branch (build 131)
+## Unreleased — seriesSX branch (build 132)
 
 The Xbox Series dashboard redesign, page by page, branched from refresh build 63.
+
+- The header band ends right under the toolbar and the grid starts a little lower, so the top row's focus glow isn't cut off any more.
+
+## build 131
 
 - **Tabs look like the RA tab bar:** a pale accent pill with dark text and two soft rings while focused, a pale underline otherwise.
 - **Picks can be removed one at a time.** Inside a category, Left moves the cursor onto the chips; A removes the one under it, Right or B comes back to the list.

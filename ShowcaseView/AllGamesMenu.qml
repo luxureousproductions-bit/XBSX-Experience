@@ -840,7 +840,9 @@ id: root
     id: headerBand
         x: root.railW; y: 0; z: 6
         width: parent.width - root.railW
-        height: toolRow.y + toolRow.height + vpx(10)
+        // Ends right under the toolbar: the top row's focus glow reaches up
+        // past its tiles, and the band used to cut it off.
+        height: toolRow.y + toolRow.height + vpx(3)
         color: theme.main
         Rectangle { anchors.fill: parent; color: "#000000"; opacity: gridDimOpacity * surfaceShade; visible: opacity > 0 }
     }
@@ -1132,7 +1134,7 @@ id: root
 
         focus: true
         anchors {
-            top: toolRow.bottom; topMargin: vpx(18)
+            top: toolRow.bottom; topMargin: vpx(24)
             left: parent.left; leftMargin: root.mainX
             right: parent.right; rightMargin: globalMargin
             bottom: parent.bottom; bottomMargin: globalMargin + helpMargin
