@@ -524,17 +524,7 @@ id: root
         systemsPick = arr;
     }
     // Everything ticked, as the picks panel lists it.
-    readonly property var pickChips: {
-        var out = [];
-        for (var i = 0; i < genreSelected.length; i++) out.push(genreSelected[i]);
-        for (var j = 0; j < systemsPick.length; j++) out.push(tabName(systemsPick[j]));
-        if (playersPick === "1") out.push("Single player"); else if (playersPick === "2+") out.push("2 or more players");
-        if (ratingPick !== "") out.push(ratingText(ratingPick));
-        if (favsOnly) out.push("Favorites");
-        if (neverPlayedOnly) out.push("Never played");
-        if (onRaOnly) out.push("On RetroAchievements");
-        return out;
-    }
+    readonly property var pickChips: pickList.map(function(c) { return c.text; })
     // Players: Pegasus gives a count ("1", "2", "1-4"); the top of a range.
     function maxPlayers(g) {
         var p = String(g.players || "");
@@ -908,32 +898,34 @@ id: root
         preferredHighlightBegin: width * 0.1
         preferredHighlightEnd: width * 0.9
         highlightMoveDuration: animMs(200)
+        // The RA tab bar's look: a pale accent pill with dark text and two
+        // soft rings while the row has focus; an underline otherwise.
+        function mixc(a, b, t) { return Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, 1); }
+        function light(t) { return mixc(root.accentC, Qt.rgba(1, 1, 1, 1), t); }
         delegate: Item {
             readonly property bool on: index === root.tabIndex
             readonly property bool hot: on && root.zone === "tabs" && chrome.activeFocus
             width: tabLbl.implicitWidth + vpx(28); height: tabRow.height
-            Rectangle {
+            Item {
             id: tabPlate
-                anchors { fill: parent; topMargin: vpx(4); bottomMargin: vpx(6) }
-                radius: vpx(4)
-                color: theme.accent
-                opacity: parent.hot ? 1 : 0
-                Behavior on opacity { NumberAnimation { duration: animMs(120) } }
-                RAFocus { on: parent.parent.hot }
+                anchors { fill: parent; topMargin: vpx(6); bottomMargin: vpx(8) }
+                visible: parent.hot
+                Rectangle { anchors.fill: parent; anchors.margins: -vpx(6); radius: vpx(9); color: tabRow.light(0.5); opacity: 0.16 }
+                Rectangle { anchors.fill: parent; anchors.margins: -vpx(3); radius: vpx(6); color: tabRow.light(0.55); opacity: 0.32 }
+                Rectangle { anchors.fill: parent; radius: vpx(4); color: tabRow.light(0.62); border.width: vpx(1); border.color: tabRow.light(0.85) }
             }
             Text {
             id: tabLbl
                 anchors.centerIn: tabPlate
                 text: root.tabName(modelData)
-                color: parent.hot ? (root.accentIsLight ? "#111111" : "white") : theme.text
+                color: parent.hot ? tabRow.mixc(root.accentC, Qt.rgba(0, 0, 0, 1), 0.7) : theme.text
                 opacity: parent.on ? 1 : 0.75
-                font.family: bodyFont.name; font.pixelSize: fpx(16)
+                font.family: parent.on ? titleFont.name : bodyFont.name; font.pixelSize: fpx(16)
             }
-            // The underline marks the tab when the row isn't focused.
             Rectangle {
                 visible: parent.on && !parent.hot
-                anchors { left: tabLbl.left; right: tabLbl.right; bottom: parent.bottom; bottomMargin: vpx(2) }
-                height: vpx(3); color: theme.accent
+                anchors { left: tabLbl.left; right: tabLbl.right; bottom: parent.bottom; bottomMargin: vpx(4) }
+                height: vpx(3); radius: vpx(1); color: tabRow.light(0.25)
             }
             TapHandler { onTapped: root.goTab(index, false) }
         }
@@ -1725,6 +1717,7 @@ id: root
     }
     function filterBack() {
         playBack();
+        picksFocus = false;
         if (filterPage !== "") {
             var back = filterPage; filterPage = "";
             for (var i = 0; i < filterItems.length; i++) if (filterItems[i].page === back) { filterRow = i; break; }
@@ -1732,8 +1725,37 @@ id: root
         }
         filterOpen = false; focusGames();
     }
-    function closeFilters() { playBack(); filterPage = ""; filterOpen = false; focusGames(); }
+    function closeFilters() { playBack(); filterPage = ""; filterOpen = false; picksFocus = false; focusGames(); }
     readonly property bool inCategory: filterPage !== ""
+    // The picks panel can take the cursor (Left from the rows): A removes
+    // the chip under it, Right or B comes back.
+    property bool picksFocus: false
+    property int  chipIndex: 0
+    readonly property var pickList: {
+        var out = [], i;
+        for (i = 0; i < genreSelected.length; i++) out.push({ text: genreSelected[i], kind: "genre", v: genreSelected[i] });
+        for (i = 0; i < systemsPick.length; i++) out.push({ text: tabName(systemsPick[i]), kind: "system", v: systemsPick[i] });
+        if (playersPick !== "") out.push({ text: playersPick === "1" ? "Single player" : "2 or more players", kind: "players" });
+        if (ratingPick !== "") out.push({ text: ratingText(ratingPick), kind: "rating" });
+        if (favsOnly) out.push({ text: "Favorites", kind: "fav" });
+        if (neverPlayedOnly) out.push({ text: "Never played", kind: "never" });
+        if (onRaOnly) out.push({ text: "On RetroAchievements", kind: "ra" });
+        return out;
+    }
+    function removeChip(i) {
+        var c = pickList[i]; if (!c) return;
+        playToggle();
+        if (c.kind === "genre") toggleGenre(c.v);
+        else if (c.kind === "system") toggleSystem(c.v);
+        else if (c.kind === "players") playersPick = "";
+        else if (c.kind === "rating") ratingPick = "";
+        else if (c.kind === "fav") favsOnly = false;
+        else if (c.kind === "never") neverPlayedOnly = false;
+        else if (c.kind === "ra") onRaOnly = false;
+        gamesView.currentIndex = 0;
+        if (pickList.length === 0) picksFocus = false;
+        else if (chipIndex >= pickList.length) chipIndex = pickList.length - 1;
+    }
 
     Item {
     id: filterPanel
@@ -1780,15 +1802,24 @@ id: root
                 spacing: vpx(8)
                 Repeater {
                     model: root.pickChips
+                    // A chip: its name and an ×. A removes it when the cursor is here.
                     delegate: Rectangle {
-                        height: vpx(32); width: chipTxt.implicitWidth + vpx(26)
+                        readonly property bool cur: root.picksFocus && index === root.chipIndex && filterPanel.activeFocus
+                        height: vpx(32); width: chipTxt.implicitWidth + vpx(40)
                         radius: vpx(3); color: menuPal.card
+                        RAFocus { on: cur }
                         Text {
                         id: chipTxt
-                            anchors.centerIn: parent
+                            anchors { left: parent.left; leftMargin: vpx(10); verticalCenter: parent.verticalCenter }
                             text: modelData
                             color: menuPal.ink; font.family: bodyFont.name; font.pixelSize: fpx(14)
                         }
+                        Text {
+                            anchors { right: parent.right; rightMargin: vpx(10); verticalCenter: parent.verticalCenter }
+                            text: "×"
+                            color: menuPal.ink; opacity: 0.7; font.family: bodyFont.name; font.pixelSize: fpx(16)
+                        }
+                        MouseArea { anchors.fill: parent; onClicked: root.removeChip(index) }
                     }
                 }
             }
@@ -1806,9 +1837,15 @@ id: root
                     spacing: vpx(8)
                     Image { width: vpx(22); height: width; anchors.verticalCenter: parent.verticalCenter
                             source: "../assets/images/controller/" + fpBtnArt("cancel") + ".png"; sourceSize: Qt.size(hrpx(44), hrpx(44)) }
-                    Text { text: "Back"; color: menuPal.ink; font.family: bodyFont.name; font.pixelSize: fpx(15); anchors.verticalCenter: parent.verticalCenter }
+                    Text { text: root.picksFocus ? "Back to the list" : "Back"; color: menuPal.ink; font.family: bodyFont.name; font.pixelSize: fpx(15); anchors.verticalCenter: parent.verticalCenter }
                 }
                 MouseArea { anchors.fill: parent; onClicked: filterBack() }
+            }
+            Text {
+                visible: inCategory && root.pickList.length > 0 && !root.picksFocus
+                anchors { right: parent.right; rightMargin: vpx(30); bottom: parent.bottom; bottomMargin: vpx(32) }
+                text: "←  remove a pick"
+                color: menuPal.ink; opacity: 0.5; font.family: bodyFont.name; font.pixelSize: fpx(13)
             }
         }
 
@@ -1981,14 +2018,14 @@ id: root
             }
         }
 
-        Keys.onUpPressed:    filterStep(-1)
-        Keys.onDownPressed:  filterStep(1)
-        Keys.onLeftPressed:  event.accepted = true
-        Keys.onRightPressed: event.accepted = true
+        Keys.onUpPressed:    { if (picksFocus) { if (chipIndex > 0) { chipIndex--; playNav(); } } else filterStep(-1); }
+        Keys.onDownPressed:  { if (picksFocus) { if (chipIndex < pickList.length - 1) { chipIndex++; playNav(); } } else filterStep(1); }
+        Keys.onLeftPressed:  { event.accepted = true; if (inCategory && !picksFocus && pickList.length > 0) { picksFocus = true; chipIndex = 0; playNav(); } }
+        Keys.onRightPressed: { event.accepted = true; if (picksFocus) { picksFocus = false; playNav(); } }
         Keys.onPressed: {
             if (event.isAutoRepeat) return;
-            if (api.keys.isAccept(event))        { event.accepted = true; filterAccept(filterRow); }
-            else if (api.keys.isCancel(event))   { event.accepted = true; filterBack(); }
+            if (api.keys.isAccept(event))        { event.accepted = true; if (picksFocus) removeChip(chipIndex); else filterAccept(filterRow); }
+            else if (api.keys.isCancel(event))   { event.accepted = true; if (picksFocus) { picksFocus = false; playBack(); } else filterBack(); }
             else if (api.keys.isDetails(event))  { event.accepted = true; playToggle(); clearAllFilters(); }
             else if (api.keys.isPageUp(event))   { event.accepted = true; if (inCategory) filterJumpLetter(-1); }
             else if (api.keys.isPageDown(event)) { event.accepted = true; if (inCategory) filterJumpLetter(1); }

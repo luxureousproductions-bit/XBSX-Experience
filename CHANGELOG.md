@@ -4,9 +4,14 @@ All notable changes to XboxOSv2, newest first. Dates are when each update was fi
 
 ---
 
-## Unreleased — seriesSX branch (build 130)
+## Unreleased — seriesSX branch (build 131)
 
 The Xbox Series dashboard redesign, page by page, branched from refresh build 63.
+
+- **Tabs look like the RA tab bar:** a pale accent pill with dark text and two soft rings while focused, a pale underline otherwise.
+- **Picks can be removed one at a time.** Inside a category, Left moves the cursor onto the chips; A removes the one under it, Right or B comes back to the list.
+
+## build 130
 
 - **Filters, refined after the console.** Inside a category the rows are pills with the tick on the right and the pick count in a bubble by the title, and a second panel slides out to the left listing everything ticked ("734 games · 2 filters", CLEAR ALL FILTERS, the chips). Two new categories: **Systems** (on the All games tab: mix genres across the systems you tick) and **Rating** (9 and up … 5 and up, or Not rated; a filter, separate from the Rating sort). **SURPRISE ME!** at the bottom opens a random game from whatever the filters leave.
 - **Toolbar lined up with the tiles.** Resting tiles sit at 95% inside their cell (box art inside its margin), so the Sort box and the Search button now start and end on those edges instead of the cell's.
