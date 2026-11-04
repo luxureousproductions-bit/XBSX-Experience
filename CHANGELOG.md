@@ -4,9 +4,15 @@ All notable changes to XboxOSv2, newest first. Dates are when each update was fi
 
 ---
 
-## Unreleased — seriesSX branch (build 139)
+## Unreleased — seriesSX branch (build 140)
 
 The Xbox Series dashboard redesign, page by page, branched from refresh build 63.
+
+- **Manage.** The last rail row is live: Hidden games (A unhides), Missing art and Disc sets (A opens the game), Systems with their own tile layout (A sends one back to the Systems settings), RetroAchievements matched by hand (A opens the game), Your groups (A renames, X deletes), and Reset shelf and groups. Rows on the left with counts, the matching list on the right.
+- Apps has a **System** tab again alongside Other.
+- The tab glow is the accent itself and sits closer to the pill.
+
+## build 139
 
 - Switching tabs with Left / Right on Games, Apps and Play history keeps the cursor on the tab row (it used to drop to the tiles). LB / RB from the tiles still stay on the tiles.
 - Tabs take the RA tab bar's pill shape, in the full accent with its two soft rings, while focused; the current tab is in the title face with a pale underline otherwise.

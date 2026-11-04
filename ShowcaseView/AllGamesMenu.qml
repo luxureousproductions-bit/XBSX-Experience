@@ -73,6 +73,7 @@ id: root
     function focusGames() {
         if (returnZone === "tools") { returnZone = "grid"; focusChrome("tools"); return; }
         if (shelfEmpty) { emptyIndex = 0; focusChrome("empty"); return; }
+        if (managePage) { focusChrome("mrows"); return; }
         zone = "grid";
         if (groupsGrid) groupGrid.focus = true; else gamegrid.focus = true;
         refreshHelpbar();
@@ -278,7 +279,7 @@ id: root
         if (b === "week") return Qt.formatDate(d, "dddd");
         return Qt.formatDate(d, "MMM d");
     }
-    readonly property var tabModel: groupsPage ? [] : appsPage ? appTabs : shelfPage ? shelfTabs : historyPage ? historyTabs : tabColls
+    readonly property var tabModel: (groupsPage || managePage) ? [] : appsPage ? appTabs : shelfPage ? shelfTabs : historyPage ? historyTabs : tabColls
     readonly property int tabIndex: appsPage ? Math.max(0, appTabs.indexOf(appTab))
                                   : shelfPage ? Math.max(0, shelfTabs.indexOf(shelfTab))
                                   : historyPage ? Math.max(0, historyTabs.indexOf(historyTab))
@@ -314,19 +315,21 @@ id: root
     readonly property bool historyPage: railPage === "history"
     readonly property bool groupsPage: railPage === "groups"
     readonly property bool appsPage: railPage === "apps"
+    readonly property bool managePage: railPage === "manage"
     // Groups: the groups grid, or one group's games when one is open.
     readonly property bool groupsGrid: groupsPage && groupKey === ""
     property int railCursor: 4
     function goRail(i) {
         var it = railItems[i];
         if (!it || !it.live) return;
-        var want = i === 0 ? "games" : i === 1 ? "apps" : i === 2 ? "groups" : i === 3 ? "history" : "library";
+        var want = i === 0 ? "games" : i === 1 ? "apps" : i === 2 ? "groups" : i === 3 ? "history" : i === 5 ? "manage" : "library";
         if (want === railPage) { playAccept(); groupKey = ""; settleEmpty(); return; }
         playAccept();
         if (scoped) applyScope(-1);
         if (want === "history") { countHistory(); sortField = "lastPlayed"; sortDir = Qt.DescendingOrder; }
         if (want === "groups") { groupKey = ""; buildGroups(); }
         if (want === "apps") buildApps();
+        if (want === "manage") { manageRow = 0; buildManage(); }
         railPage = want;
         gamesView.currentIndex = 0;
         settleEmpty();
@@ -339,10 +342,97 @@ id: root
         if (shelfEmpty) { emptyIndex = 0; focusChrome("empty"); } else focusGames();
     }
 
+    // ── Manage ───────────────────────────────────────────────────────────
+    // Housekeeping: rows on the left, the matching list on the right.
+    property int manageRow: 0
+    property int manageIndex: 0
+    property var manageCounts: ({})
+    property var manageList: []
+    readonly property var manageRows: [
+        { key: "hidden",  name: "Hidden games",              icon: "eye",     a: "Unhide" },
+        { key: "noart",   name: "Missing art",               icon: "img",     a: "Open" },
+        { key: "layouts", name: "Systems with their own tile layout", icon: "tiles", a: "Back to Systems" },
+        { key: "ra",      name: "RetroAchievements matched by hand", icon: "trophy", a: "Open" },
+        { key: "discs",   name: "Disc sets",                 icon: "disc",    a: "Open" },
+        { key: "groups",  name: "Your groups",               icon: "groups",  a: "Rename", x: "Delete" },
+        { key: "reset",   name: "Reset shelf and groups",    icon: "history", a: "Reset" }
+    ]
+    function manageMatch(key, g) {
+        if (key === "hidden") return appLib.isLibraryHidden(drawerKeyOf(g));
+        if (key === "noart")  { var a = g.assets; return !a.boxFront && !(a.screenshotList && a.screenshotList.length) && !a.banner; }
+        if (key === "ra")     { var h = cheevosData.matchHow(g); return h === "manual" || h === "none-manual"; }
+        if (key === "discs")  return g.files && g.files.count > 1;
+        return false;
+    }
+    // One pass for every count; the lists are built when a row is picked.
+    function buildManage() {
+        var c = { hidden: 0, noart: 0, ra: 0, discs: 0, layouts: 0, groups: ownGroupNames().length, reset: 0 };
+        for (var i = 0; i < api.allGames.count; i++) {
+            var g = api.allGames.get(i); if (!g) continue;
+            if (manageMatch("hidden", g)) c.hidden++;
+            if (manageMatch("noart", g))  c.noart++;
+            if (manageMatch("ra", g))     c.ra++;
+            if (manageMatch("discs", g))  c.discs++;
+        }
+        for (var k = 0; k < api.collections.count; k++) {
+            var sn = api.collections.get(k).shortName || "";
+            if (sn && settingsStore.get(sn + " - Use theme settings", "Yes") === "No") c.layouts++;
+        }
+        manageCounts = c;
+        buildManageList();
+    }
+    function buildManageList() {
+        var key = manageRows[manageRow].key, out = [], i;
+        if (key === "layouts") {
+            for (i = 0; i < api.collections.count; i++) {
+                var col = api.collections.get(i), sn = col.shortName || "";
+                if (sn && settingsStore.get(sn + " - Use theme settings", "Yes") === "No")
+                    out.push({ text: col.name, sub: settingsStore.get(sn + " - Tile shape", "") + " · " + settingsStore.get(sn + " - Tiles per row", "") + " per row", sn: sn });
+            }
+        } else if (key === "groups") {
+            var own = ownGroupNames();
+            for (i = 0; i < own.length; i++) out.push({ text: own[i], sub: (ownGroups[own[i]] || []).length + ((ownGroups[own[i]] || []).length === 1 ? " game" : " games"), group: own[i] });
+        } else if (key === "reset") {
+            out.push({ text: "Reset the shelf", sub: shelfCount("playing") + shelfCount("next") + shelfCount("done") + " games on it", reset: "shelf" });
+            out.push({ text: "Reset your groups", sub: ownGroupNames().length + " groups", reset: "groups" });
+        } else {
+            for (i = 0; i < api.allGames.count && out.length < 400; i++) {
+                var g = api.allGames.get(i);
+                if (g && manageMatch(key, g)) out.push({ text: g.title, sub: g.collections.count > 0 ? g.collections.get(0).name : "", g: g });
+            }
+        }
+        manageList = out;
+        if (manageIndex >= out.length) manageIndex = Math.max(0, out.length - 1);
+    }
+    onManageRowChanged: if (managePage) { manageIndex = 0; buildManageList(); refreshHelpbar(); }
+    function manageAccept() {
+        var key = manageRows[manageRow].key, it = manageList[manageIndex]; if (!it) return;
+        if (key === "hidden")  { playAccept(); appLib.setHideMode(drawerKeyOf(it.g), "none"); Qt.callLater(buildManage); return; }
+        if (key === "layouts") { playAccept(); settingsStore.set(it.sn + " - Use theme settings", "Yes"); listEpoch++; settingsEpoch++; Qt.callLater(buildManage); return; }
+        if (key === "groups")  { renameFrom = it.group; openNameEntry(null); return; }
+        if (key === "reset")   {
+            playAccept();
+            if (it.reset === "shelf") { shelfMap = {}; shelfEpoch++; api.memory.set("Shelf", {}); }
+            else saveGroups({});
+            Qt.callLater(buildManage);
+            return;
+        }
+        if (it.g) { playAccept(); gameDetails(it.g); }
+    }
+    function manageSecondary() {
+        var key = manageRows[manageRow].key, it = manageList[manageIndex]; if (!it) return;
+        if (key === "groups") {
+            playToggle();
+            var m = {}; for (var k in ownGroups) if (k !== it.group) m[k] = ownGroups[k].slice();
+            saveGroups(m); Qt.callLater(buildManage);
+        }
+    }
+    property string renameFrom: ""
+
     // ── Apps ─────────────────────────────────────────────────────────────
     // Your Android apps, as the App Drawer classifies them (its rules and
     // your reclassifications, through appLib), under one tab per category.
-    readonly property var appNames: ({ all: "All apps", emulator: "Emulators", game: "Games", app: "Apps", launcher: "Launchers", tool: "Tools", other: "Other" })
+    readonly property var appNames: ({ all: "All apps", emulator: "Emulators", game: "Games", app: "Apps", launcher: "Launchers", tool: "Tools", system: "System", other: "Other" })
     property var appTabs: ["all"]
     property string appTab: "all"
     property var appCat: ({})            // game id -> category
@@ -359,14 +449,14 @@ id: root
     }
     function buildApps() {
         appsBuilt = true; appEpoch++;
-        var cat = {}, counts = { all: 0 }, order = ["all", "emulator", "game", "app", "launcher", "tool", "other"];
-        var known = ["emulator", "game", "app", "launcher", "tool"];
+        var cat = {}, counts = { all: 0 }, order = ["all", "emulator", "game", "app", "launcher", "tool", "system", "other"];
+        var known = ["emulator", "game", "app", "launcher", "tool", "system"];
         var idx = appLib.appIndex, cm = appLib.categoryMap;
         for (var i = 0; i < idx.length; i++) {
             var e = idx[i];
             if (appLib.isHidden(e.pkg) || appLib.isLibraryHidden(e.pkg)) continue;
             var c0 = cm[e.pkg] || "app";
-            cat[shelfId(e.g)] = known.indexOf(c0) >= 0 ? c0 : "other";   // system and anything new go to Other
+            cat[shelfId(e.g)] = known.indexOf(c0) >= 0 ? c0 : "other";   // anything the drawer can't place goes to Other
         }
         // Counted over the library the grid draws from, so the tabs agree with it.
         for (var j = 0; j < listAllGames.games.count; j++) {
@@ -376,7 +466,7 @@ id: root
         }
         appCat = cat; appCounts = counts;
         var tabs = [];
-        for (var k = 0; k < order.length; k++) if (counts[order[k]] > 0 || order[k] === "all" || order[k] === "other") tabs.push(order[k]);
+        for (var k = 0; k < order.length; k++) if (counts[order[k]] > 0 || order[k] === "all" || order[k] === "system" || order[k] === "other") tabs.push(order[k]);
         appTabs = tabs;
         if (tabs.indexOf(appTab) < 0) appTab = "all";
     }
@@ -477,11 +567,17 @@ id: root
     property bool naming: false
     property string nameDraft: ""
     property var nameFor: null
-    function openNameEntry(g) { playAccept(); nameFor = g; nameDraft = ""; naming = true; }
+    function openNameEntry(g) { playAccept(); nameFor = g; nameDraft = renameFrom; naming = true; }
     function finishName(ok) {
         naming = false;
-        if (ok && nameDraft.trim() !== "") newOwnGroup(nameDraft, nameFor);
-        if (groupsPage) { buildGroups(); focusGames(); } else { shelfOpen = false; focusGames(); }
+        var nm = nameDraft.trim();
+        if (ok && nm !== "" && renameFrom !== "" && nm !== renameFrom) {
+            var m = {}; for (var k in ownGroups) m[k === renameFrom ? nm : k] = ownGroups[k].slice();
+            saveGroups(m);
+        } else if (ok && nm !== "" && renameFrom === "") newOwnGroup(nm, nameFor);
+        renameFrom = "";
+        if (managePage) { buildManage(); focusChrome("mlist"); }
+        else if (groupsPage) { buildGroups(); focusGames(); } else { shelfOpen = false; focusGames(); }
     }
     onShelfEmptyChanged: if (focus && !panelUp && zone === "grid" && shelfEmpty) settleEmpty()
     // Playing, from your five most-played games.
@@ -584,9 +680,9 @@ id: root
         { name: "Groups",       icon: "groups",  live: true },
         { name: "Play history", icon: "history", live: true },
         { name: "Full library", icon: "library", live: true },
-        { name: "Manage",       icon: "manage",  live: false }
+        { name: "Manage",       icon: "manage",  live: true }
     ]
-    readonly property int railIndex: shelfPage ? 0 : appsPage ? 1 : groupsPage ? 2 : historyPage ? 3 : 4
+    readonly property int railIndex: shelfPage ? 0 : appsPage ? 1 : groupsPage ? 2 : historyPage ? 3 : managePage ? 5 : 4
     function focusChrome(z) {
         zone = z;
         chrome.forceActiveFocus();
@@ -596,6 +692,8 @@ id: root
     function chromeAccept() {
         if (zone === "rail") { if (railCursor === railIndex) { playAccept(); settleEmpty(); } else goRail(railCursor); return; }
         if (zone === "tabs") { playAccept(); settleEmpty(); return; }
+        if (zone === "mrows") { if (manageList.length > 0) { playAccept(); manageIndex = 0; zone = "mlist"; } else playBack(); return; }
+        if (zone === "mlist") { manageAccept(); return; }
         if (zone === "empty") { if (emptyIndex === 0 && shelfPage && shelfTab === "playing" && shelfCount("playing") === 0) addMostPlayed(); else goRail(4); return; }
         if (toolIndex === 0) openSort();
         else if (toolIndex === 1) { returnZone = "tools"; openFilters(); }
@@ -1116,7 +1214,7 @@ id: root
                             font.family: bodyFont.name; font.pixelSize: fpx(17)
                         }
                         Text {
-                            visible: railRow.on
+                            visible: railRow.on && index !== 5
                             anchors { right: parent.right; rightMargin: vpx(30); verticalCenter: parent.verticalCenter }
                             text: index === 0 ? root.groupDigits(shelfCount("playing"))
                                 : index === 1 ? root.groupDigits(root.appCounts.all || 0)
@@ -1218,7 +1316,7 @@ id: root
         Text {
             visible: !scoped
             anchors { left: parent.left; verticalCenter: parent.verticalCenter }
-            text: shelfPage ? "Games" : appsPage ? "Apps" : historyPage ? "Play history" : groupsPage ? (groupKey !== "" ? groupName : "Groups") : "Full library"
+            text: shelfPage ? "Games" : appsPage ? "Apps" : historyPage ? "Play history" : managePage ? "Manage" : groupsPage ? (groupKey !== "" ? groupName : "Groups") : "Full library"
             color: theme.text
             font.family: bodyFont.name; font.pixelSize: fpx(30)
         }
@@ -1245,7 +1343,7 @@ id: root
     // sits on an accent plate with the frame glow, as the RA rails do.
     ListView {
     id: tabRow
-        visible: !groupsPage
+        visible: !groupsPage && !managePage
         readonly property real pad: vpx(12)
         x: root.mainX - pad; y: vpx(76)
         width: parent.width - root.mainX - globalMargin + pad; height: vpx(44)
@@ -1276,9 +1374,9 @@ id: root
             id: tabPlate
                 anchors { fill: parent; topMargin: vpx(6); bottomMargin: vpx(8) }
                 visible: parent.hot
-                Rectangle { anchors.fill: parent; anchors.margins: -vpx(6); radius: vpx(9); color: tabRow.light(0.5); opacity: 0.16 }
-                Rectangle { anchors.fill: parent; anchors.margins: -vpx(3); radius: vpx(6); color: tabRow.light(0.55); opacity: 0.32 }
-                Rectangle { anchors.fill: parent; radius: vpx(4); color: theme.accent; border.width: vpx(1); border.color: tabRow.light(0.6) }
+                Rectangle { anchors.fill: parent; anchors.margins: -vpx(4); radius: vpx(7); color: theme.accent; opacity: 0.22 }
+                Rectangle { anchors.fill: parent; anchors.margins: -vpx(2); radius: vpx(5); color: theme.accent; opacity: 0.4 }
+                Rectangle { anchors.fill: parent; radius: vpx(4); color: theme.accent; border.width: vpx(1); border.color: tabRow.light(0.45) }
             }
             Text {
             id: tabLbl
@@ -1300,7 +1398,7 @@ id: root
     // ── Toolbar: Sort, the count, Filter, View, Search ───────────────────
     Item {
     id: toolRow
-        visible: !groupsGrid
+        visible: !groupsGrid && !managePage
         // Lined up with the tiles as they rest: unselected tiles sit at
         // hqRestScale inside their cell (box art inside its 6px margin), so
         // the row starts and ends where those edges are.
@@ -1470,24 +1568,32 @@ id: root
                 do { i += d; } while (i >= 0 && i < root.railItems.length && !root.railItems[i].live);
                 if (i >= 0 && i < root.railItems.length) { root.railCursor = i; playNav(); }
             }
+            if (api.keys.isDetails(event) && z === "mlist") { event.accepted = true; if (!event.isAutoRepeat) root.manageSecondary(); return; }
             if (event.key === Qt.Key_Up) {
                 event.accepted = true;
                 if (z === "tools") { playNav(); root.zone = "tabs"; }
                 else if (z === "rail") railStep(-1);
                 else if (z === "empty") { playNav(); root.zone = "tools"; }
+                else if (z === "mrows") { if (root.manageRow > 0) { root.manageRow--; playNav(); } }
+                else if (z === "mlist") { if (root.manageIndex > 0) { root.manageIndex--; playNav(); } }
             } else if (event.key === Qt.Key_Down) {
                 event.accepted = true;
                 if (z === "tabs") { playNav(); root.zone = "tools"; }
                 else if (z === "tools") { playNav(); root.settleEmpty(); }
                 else if (z === "rail") railStep(1);
+                else if (z === "mrows") { if (root.manageRow < root.manageRows.length - 1) { root.manageRow++; playNav(); } }
+                else if (z === "mlist") { if (root.manageIndex < root.manageList.length - 1) { root.manageIndex++; playNav(); } }
             } else if (event.key === Qt.Key_Left) {
                 event.accepted = true;
+                if (z === "mlist") { playNav(); root.zone = "mrows"; return; }
+                if (z === "mrows") { playNav(); root.railCursor = root.railIndex; root.zone = "rail"; return; }
                 if (z === "tabs") { if (root.tabIndex > 0) root.goTab(root.tabIndex - 1, false); else { playNav(); root.railCursor = root.railIndex; root.zone = "rail"; } }
                 else if (z === "tools") { playNav(); if (root.toolIndex > 0) root.toolIndex--; else { root.railCursor = root.railIndex; root.zone = "rail"; } }
                 else if (z === "empty") { if (root.emptyIndex > 0) { root.emptyIndex--; playNav(); } else { playNav(); root.railCursor = root.railIndex; root.zone = "rail"; } }
             } else if (event.key === Qt.Key_Right) {
                 event.accepted = true;
                 if (z === "rail") { playNav(); root.settleEmpty(); }
+                else if (z === "mrows") { if (root.manageList.length > 0) { playNav(); root.manageIndex = 0; root.zone = "mlist"; } }
                 else if (z === "tabs") root.goTab(root.tabIndex + 1, false);
                 else if (z === "tools" && root.toolIndex < 3) { playNav(); root.toolIndex++; }
                 else if (z === "empty" && root.emptyIndex < 1) { root.emptyIndex++; playNav(); }
@@ -1678,6 +1784,82 @@ id: root
     // never recycles tiles, so a held D-pad built and destroyed a row of them
     // per step. Rows recycle; their tiles only rebind. currentIndex and
     // count are still the flat GAME index and count.
+    // ── Manage: rows and the list ────────────────────────────────────────
+    Item {
+        visible: managePage
+        anchors { left: parent.left; leftMargin: root.mainX; right: parent.right; rightMargin: globalMargin; top: pageTitle.bottom; topMargin: vpx(26); bottom: parent.bottom; bottomMargin: helpMargin + vpx(10) }
+        z: 7
+        Column {
+        id: mrowCol
+            width: vpx(380)
+            spacing: vpx(6)
+            Repeater {
+                model: root.manageRows
+                delegate: Rectangle {
+                    readonly property bool on: index === root.manageRow
+                    readonly property bool hot: on && root.zone === "mrows" && chrome.activeFocus
+                    width: mrowCol.width; height: vpx(50); radius: vpx(3)
+                    color: hot ? theme.accent : (on ? root.railSel : root.cardColor)
+                    readonly property color ink: hot ? (root.accentIsLight ? "#111111" : "white") : theme.text
+                    RAFocus { on: hot }
+                    RAIcon { x: vpx(14); anchors.verticalCenter: parent.verticalCenter; size: vpx(20); source: "../assets/images/fluent/" + modelData.icon + ".svg"; opacity: 0.9 }
+                    Text {
+                        anchors { left: parent.left; leftMargin: vpx(46); right: mcount.left; rightMargin: vpx(8); verticalCenter: parent.verticalCenter }
+                        text: modelData.name; elide: Text.ElideRight
+                        color: parent.ink; font.family: bodyFont.name; font.pixelSize: fpx(16)
+                    }
+                    Text {
+                    id: mcount
+                        anchors { right: parent.right; rightMargin: vpx(14); verticalCenter: parent.verticalCenter }
+                        text: modelData.key === "reset" ? "" : root.groupDigits(root.manageCounts[modelData.key] || 0)
+                        color: parent.ink; opacity: 0.7; font.family: bodyFont.name; font.pixelSize: fpx(15)
+                    }
+                    TapHandler { onTapped: { root.manageRow = index; root.focusChrome("mrows"); } }
+                }
+            }
+        }
+        // The list for the row.
+        Item {
+            anchors { left: mrowCol.right; leftMargin: vpx(30); right: parent.right; top: parent.top; bottom: parent.bottom }
+            Text {
+                visible: root.manageList.length === 0
+                anchors { left: parent.left; top: parent.top; topMargin: vpx(14) }
+                text: root.manageRows[root.manageRow].key === "groups" ? "No groups yet. More Details on a game makes one." : "Nothing here"
+                color: theme.text; opacity: 0.55; font.family: bodyFont.name; font.pixelSize: fpx(15)
+            }
+            ListView {
+            id: mlistView
+                anchors.fill: parent
+                clip: true
+                model: root.manageList.length
+                currentIndex: root.manageIndex
+                spacing: vpx(6)
+                highlightMoveDuration: animMs(150)
+                highlightRangeMode: ListView.ApplyRange
+                preferredHighlightBegin: vpx(10); preferredHighlightEnd: height - vpx(10)
+                delegate: Rectangle {
+                    readonly property var it: root.manageList[index]
+                    readonly property bool hot: index === root.manageIndex && root.zone === "mlist" && chrome.activeFocus
+                    width: mlistView.width; height: vpx(50); radius: vpx(3)
+                    color: root.cardColor
+                    RAFocus { on: hot }
+                    Text {
+                        anchors { left: parent.left; leftMargin: vpx(14); right: msub.left; rightMargin: vpx(10); verticalCenter: parent.verticalCenter }
+                        text: it ? it.text : ""; elide: Text.ElideRight
+                        color: theme.text; font.family: bodyFont.name; font.pixelSize: fpx(16)
+                    }
+                    Text {
+                    id: msub
+                        anchors { right: parent.right; rightMargin: vpx(14); verticalCenter: parent.verticalCenter }
+                        text: it ? it.sub : ""
+                        color: theme.text; opacity: 0.6; font.family: bodyFont.name; font.pixelSize: fpx(13)
+                    }
+                    TapHandler { onTapped: { root.manageIndex = index; root.focusChrome("mlist"); root.manageAccept(); } }
+                }
+            }
+        }
+    }
+
     // ── The groups grid ─────────────────────────────────────────────────
     RowGrid {
     id: groupGrid
@@ -1766,7 +1948,7 @@ id: root
     RowGrid {
     id: gamegrid
 
-        visible: !groupsGrid
+        visible: !groupsGrid && !managePage
         focus: true
         anchors {
             top: toolRow.bottom; topMargin: vpx(24)
@@ -2776,10 +2958,20 @@ id: root
     }
     function refreshHelpbar() {
         if (!focus) return;
+        if (managePage) { manageHelpModel.setProperty(1, "name", zone === "mlist" ? manageRows[manageRow].a : "Select");
+                          manageHelpModel.setProperty(0, "name", (zone === "mlist" && manageRows[manageRow].x) ? manageRows[manageRow].x : "Back");
+                          manageHelpModel.setProperty(0, "button", (zone === "mlist" && manageRows[manageRow].x) ? "details" : "cancel");
+                          currentHelpbarModel = manageHelpModel; return; }
         currentHelpbarModel = groupsGrid ? groupsHelpModel
                             : (currentIsImportedApp && zone === "grid") ? allGamesGridAppHelpModel : allGamesGridHelpModel;
     }
     onGroupsGridChanged: refreshHelpbar()
+    ListModel {
+        id: manageHelpModel
+        ListElement { name: "Back";   button: "cancel" }
+        ListElement { name: "Select"; button: "accept" }
+    }
+    onZoneChanged: if (managePage) refreshHelpbar()
     ListModel {
         id: groupsHelpModel
         ListElement { name: "Back";  button: "cancel" }
