@@ -4,9 +4,15 @@ All notable changes to XboxOSv2, newest first. Dates are when each update was fi
 
 ---
 
-## Unreleased — seriesSX branch (build 138)
+## Unreleased — seriesSX branch (build 139)
 
 The Xbox Series dashboard redesign, page by page, branched from refresh build 63.
+
+- Switching tabs with Left / Right on Games, Apps and Play history keeps the cursor on the tab row (it used to drop to the tiles). LB / RB from the tiles still stay on the tiles.
+- Tabs take the RA tab bar's pill shape, in the full accent with its two soft rings, while focused; the current tab is in the title face with a pale underline otherwise.
+- Apps has an **Other** tab (system apps and anything the drawer can't place).
+
+## build 138
 
 - **App badges follow the App Drawer.** An app's tile (in Apps, Full library, anywhere) wears its drawer category's badge: the Android robot for apps, the RetroArch mark for emulators, the controller for games. The category is the drawer's (its rules plus your reclassifications), so the two never disagree. Three new plates, `cat_app`, `cat_emulator`, `cat_game`.
 - **More Details on an app** has a CATEGORY group (Emulator / Game / App / Tool / Launcher) that writes the drawer's own saved category, so a change here shows in the drawer and a change there shows here.

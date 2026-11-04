@@ -299,9 +299,11 @@ id: root
         if (wrap) i = (i + n) % n;
         if (i < 0 || i >= n || i === tabIndex) return;
         if (i > tabIndex) playTabRight(); else playTabLeft();
-        if (shelfPage) { shelfTab = shelfTabs[i]; gamesView.currentIndex = 0; settleEmpty(); return; }
-        if (historyPage) { historyTab = historyTabs[i]; gamesView.currentIndex = 0; settleEmpty(); return; }
-        if (appsPage) { appTab = appTabs[i]; gamesView.currentIndex = 0; settleEmpty(); return; }
+        // From the tab row the cursor stays on the tabs; from the tiles (LB / RB) it stays on the tiles.
+        var fromTiles = (zone === "grid" || zone === "empty");
+        if (shelfPage)   { shelfTab = shelfTabs[i];     gamesView.currentIndex = 0; if (fromTiles) settleEmpty(); return; }
+        if (historyPage) { historyTab = historyTabs[i]; gamesView.currentIndex = 0; if (fromTiles) settleEmpty(); return; }
+        if (appsPage)    { appTab = appTabs[i];         gamesView.currentIndex = 0; if (fromTiles) settleEmpty(); return; }
         if (tabColls[i] >= 0) currentCollectionIndex = tabColls[i];
         applyScope(tabColls[i]);
     }
@@ -340,7 +342,7 @@ id: root
     // ── Apps ─────────────────────────────────────────────────────────────
     // Your Android apps, as the App Drawer classifies them (its rules and
     // your reclassifications, through appLib), under one tab per category.
-    readonly property var appNames: ({ all: "All apps", emulator: "Emulators", launcher: "Launchers", app: "Apps", tool: "Tools", game: "Games", system: "System" })
+    readonly property var appNames: ({ all: "All apps", emulator: "Emulators", game: "Games", app: "Apps", launcher: "Launchers", tool: "Tools", other: "Other" })
     property var appTabs: ["all"]
     property string appTab: "all"
     property var appCat: ({})            // game id -> category
@@ -357,12 +359,14 @@ id: root
     }
     function buildApps() {
         appsBuilt = true; appEpoch++;
-        var cat = {}, counts = { all: 0 }, order = ["all", "emulator", "launcher", "app", "tool", "game", "system"];
+        var cat = {}, counts = { all: 0 }, order = ["all", "emulator", "game", "app", "launcher", "tool", "other"];
+        var known = ["emulator", "game", "app", "launcher", "tool"];
         var idx = appLib.appIndex, cm = appLib.categoryMap;
         for (var i = 0; i < idx.length; i++) {
             var e = idx[i];
             if (appLib.isHidden(e.pkg) || appLib.isLibraryHidden(e.pkg)) continue;
-            cat[shelfId(e.g)] = cm[e.pkg] || "app";
+            var c0 = cm[e.pkg] || "app";
+            cat[shelfId(e.g)] = known.indexOf(c0) >= 0 ? c0 : "other";   // system and anything new go to Other
         }
         // Counted over the library the grid draws from, so the tabs agree with it.
         for (var j = 0; j < listAllGames.games.count; j++) {
@@ -372,7 +376,7 @@ id: root
         }
         appCat = cat; appCounts = counts;
         var tabs = [];
-        for (var k = 0; k < order.length; k++) if (counts[order[k]] > 0 || order[k] === "all") tabs.push(order[k]);
+        for (var k = 0; k < order.length; k++) if (counts[order[k]] > 0 || order[k] === "all" || order[k] === "other") tabs.push(order[k]);
         appTabs = tabs;
         if (tabs.indexOf(appTab) < 0) appTab = "all";
     }
@@ -1251,6 +1255,8 @@ id: root
         interactive: false
         clip: true
         header: Item { width: tabRow.pad - vpx(7); height: 1 }
+        function mixc(a, b, t) { return Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, 1); }
+        function light(t) { return mixc(root.accentC, Qt.rgba(1, 1, 1, 1), t); }
         model: root.tabModel
         currentIndex: root.tabIndex
         // Keeps the current tab in view when there are more than fit.
@@ -1264,14 +1270,15 @@ id: root
             readonly property bool on: index === root.tabIndex
             readonly property bool hot: on && root.zone === "tabs" && chrome.activeFocus
             width: tabLbl.implicitWidth + vpx(24); height: tabRow.height
-            Rectangle {
+            // The RA tab bar's pill, in the full accent: two soft rings and
+            // the plate, while the row has focus; its underline otherwise.
+            Item {
             id: tabPlate
-                anchors { fill: parent; topMargin: vpx(4); bottomMargin: vpx(6) }
-                radius: vpx(4)
-                color: theme.accent
-                opacity: parent.hot ? 1 : 0
-                Behavior on opacity { NumberAnimation { duration: animMs(120) } }
-                RAFocus { on: parent.parent.hot }
+                anchors { fill: parent; topMargin: vpx(6); bottomMargin: vpx(8) }
+                visible: parent.hot
+                Rectangle { anchors.fill: parent; anchors.margins: -vpx(6); radius: vpx(9); color: tabRow.light(0.5); opacity: 0.16 }
+                Rectangle { anchors.fill: parent; anchors.margins: -vpx(3); radius: vpx(6); color: tabRow.light(0.55); opacity: 0.32 }
+                Rectangle { anchors.fill: parent; radius: vpx(4); color: theme.accent; border.width: vpx(1); border.color: tabRow.light(0.6) }
             }
             Text {
             id: tabLbl
@@ -1279,12 +1286,12 @@ id: root
                 text: root.tabName(modelData)
                 color: parent.hot ? (root.accentIsLight ? "#111111" : "white") : theme.text
                 opacity: parent.on ? 1 : 0.75
-                font.family: bodyFont.name; font.pixelSize: fpx(16)
+                font.family: parent.on ? titleFont.name : bodyFont.name; font.pixelSize: fpx(16)
             }
             Rectangle {
                 visible: parent.on && !parent.hot
                 anchors { left: tabLbl.left; right: tabLbl.right; bottom: parent.bottom; bottomMargin: vpx(6) }
-                height: vpx(3); color: theme.accent
+                height: vpx(3); radius: vpx(1); color: tabRow.light(0.25)
             }
             TapHandler { onTapped: root.goTab(index, false) }
         }
