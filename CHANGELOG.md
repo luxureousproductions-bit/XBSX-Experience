@@ -4,9 +4,13 @@ All notable changes to XboxOSv2, newest first. Dates are when each update was fi
 
 ---
 
-## Unreleased — seriesSX branch (build 136)
+## Unreleased — seriesSX branch (build 137)
 
 The Xbox Series dashboard redesign, page by page, branched from refresh build 63.
+
+- **Apps.** The rail's Apps row is live: your Android apps as tiles, under All apps plus a tab per category the App Drawer knows (Emulators, Launchers, Apps, Tools, Games, System), using the drawer's own rules and your reclassifications, so the two never disagree. Apps hidden in the drawer stay hidden here. Sort, Filter, View and Search as elsewhere; A launches.
+
+## build 136
 
 - The system tabs sit close together (no gap between the plates), and the underline sits where the plate does.
 - Start on a group tile no longer opens More Details (that sheet is for a game).

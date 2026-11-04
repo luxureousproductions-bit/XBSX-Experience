@@ -278,13 +278,15 @@ id: root
         if (b === "week") return Qt.formatDate(d, "dddd");
         return Qt.formatDate(d, "MMM d");
     }
-    readonly property var tabModel: groupsPage ? [] : shelfPage ? shelfTabs : historyPage ? historyTabs : tabColls
-    readonly property int tabIndex: shelfPage ? Math.max(0, shelfTabs.indexOf(shelfTab))
+    readonly property var tabModel: groupsPage ? [] : appsPage ? appTabs : shelfPage ? shelfTabs : historyPage ? historyTabs : tabColls
+    readonly property int tabIndex: appsPage ? Math.max(0, appTabs.indexOf(appTab))
+                                  : shelfPage ? Math.max(0, shelfTabs.indexOf(shelfTab))
                                   : historyPage ? Math.max(0, historyTabs.indexOf(historyTab))
                                   : Math.max(0, tabColls.indexOf(systemIndex))
     function tabName(collIdx) {
         if (shelfPage) { var e = shelfEpoch; return shelfNames[collIdx] + "  " + shelfCount(collIdx); }
         if (historyPage) return historyNames[collIdx] + "  " + historyCounts[collIdx];
+        if (appsPage) return appNames[collIdx] + "  " + (appCounts[collIdx] || 0);
         if (collIdx < 0) return "All games";
         var c = api.collections.get(collIdx);
         return c ? (c.name || c.shortName || "") : "";
@@ -299,6 +301,7 @@ id: root
         if (i > tabIndex) playTabRight(); else playTabLeft();
         if (shelfPage) { shelfTab = shelfTabs[i]; gamesView.currentIndex = 0; settleEmpty(); return; }
         if (historyPage) { historyTab = historyTabs[i]; gamesView.currentIndex = 0; settleEmpty(); return; }
+        if (appsPage) { appTab = appTabs[i]; gamesView.currentIndex = 0; settleEmpty(); return; }
         if (tabColls[i] >= 0) currentCollectionIndex = tabColls[i];
         applyScope(tabColls[i]);
     }
@@ -308,28 +311,64 @@ id: root
     readonly property bool shelfPage: railPage === "games"
     readonly property bool historyPage: railPage === "history"
     readonly property bool groupsPage: railPage === "groups"
+    readonly property bool appsPage: railPage === "apps"
     // Groups: the groups grid, or one group's games when one is open.
     readonly property bool groupsGrid: groupsPage && groupKey === ""
     property int railCursor: 4
     function goRail(i) {
         var it = railItems[i];
         if (!it || !it.live) return;
-        var want = i === 0 ? "games" : i === 2 ? "groups" : i === 3 ? "history" : "library";
+        var want = i === 0 ? "games" : i === 1 ? "apps" : i === 2 ? "groups" : i === 3 ? "history" : "library";
         if (want === railPage) { playAccept(); groupKey = ""; settleEmpty(); return; }
         playAccept();
         if (scoped) applyScope(-1);
         if (want === "history") { countHistory(); sortField = "lastPlayed"; sortDir = Qt.DescendingOrder; }
         if (want === "groups") { groupKey = ""; buildGroups(); }
+        if (want === "apps") buildApps();
         railPage = want;
         gamesView.currentIndex = 0;
         settleEmpty();
     }
     // With nothing on the shelf's tab, the cursor goes to the empty card's
     // buttons rather than an empty grid.
-    readonly property bool shelfEmpty: (shelfPage || historyPage || (groupsPage && groupKey !== "")) && displayModel.count === 0
+    readonly property bool shelfEmpty: (shelfPage || historyPage || appsPage || (groupsPage && groupKey !== "")) && displayModel.count === 0
     property int emptyIndex: 0
     function settleEmpty() {
         if (shelfEmpty) { emptyIndex = 0; focusChrome("empty"); } else focusGames();
+    }
+
+    // ── Apps ─────────────────────────────────────────────────────────────
+    // Your Android apps, as the App Drawer classifies them (its rules and
+    // your reclassifications, through appLib), under one tab per category.
+    readonly property var appNames: ({ all: "All apps", emulator: "Emulators", launcher: "Launchers", app: "Apps", tool: "Tools", game: "Games", system: "System" })
+    property var appTabs: ["all"]
+    property string appTab: "all"
+    property var appCat: ({})            // game id -> category
+    property var appCounts: ({})
+    function buildApps() {
+        var cat = {}, counts = { all: 0 }, order = ["all", "emulator", "launcher", "app", "tool", "game", "system"];
+        var idx = appLib.appIndex, cm = appLib.categoryMap;
+        for (var i = 0; i < idx.length; i++) {
+            var e = idx[i];
+            if (appLib.isHidden(e.pkg) || appLib.isLibraryHidden(e.pkg)) continue;
+            cat[shelfId(e.g)] = cm[e.pkg] || "app";
+        }
+        // Counted over the library the grid draws from, so the tabs agree with it.
+        for (var j = 0; j < listAllGames.games.count; j++) {
+            var c = cat[shelfId(listAllGames.currentGame(j))];
+            if (c === undefined) continue;
+            counts.all++; counts[c] = (counts[c] || 0) + 1;
+        }
+        appCat = cat; appCounts = counts;
+        var tabs = [];
+        for (var k = 0; k < order.length; k++) if (counts[order[k]] > 0 || order[k] === "all") tabs.push(order[k]);
+        appTabs = tabs;
+        if (tabs.indexOf(appTab) < 0) appTab = "all";
+    }
+    function appPasses(g) {
+        var c = appCat[shelfId(g)];
+        if (c === undefined) return false;
+        return appTab === "all" || c === appTab;
     }
 
     // ── Groups ───────────────────────────────────────────────────────────
@@ -486,13 +525,13 @@ id: root
     // drawn dimmed and the cursor skips them.
     readonly property var railItems: [
         { name: "Games",        icon: "../assets/images/icon_games.svg", live: true },    // the drawer's controller
-        { name: "Apps",         icon: "apps",    live: false },
+        { name: "Apps",         icon: "apps",    live: true },
         { name: "Groups",       icon: "groups",  live: true },
         { name: "Play history", icon: "history", live: true },
         { name: "Full library", icon: "library", live: true },
         { name: "Manage",       icon: "manage",  live: false }
     ]
-    readonly property int railIndex: shelfPage ? 0 : groupsPage ? 2 : historyPage ? 3 : 4
+    readonly property int railIndex: shelfPage ? 0 : appsPage ? 1 : groupsPage ? 2 : historyPage ? 3 : 4
     function focusChrome(z) {
         zone = z;
         chrome.forceActiveFocus();
@@ -827,6 +866,11 @@ id: root
                 enabled: shelfPage
                 expression: { var e = shelfEpoch, t = shelfTab; return shelfStatus(getSourceGame(index)) === t; }
             },
+            // Apps: the drawer's apps, by category tab.
+            ExpressionFilter {
+                enabled: appsPage
+                expression: { var t = appTab, m = appCat; return appPasses(getSourceGame(index)); }
+            },
             // One group's games.
             ExpressionFilter {
                 enabled: groupsPage && groupKey !== ""
@@ -1005,6 +1049,7 @@ id: root
                             visible: railRow.on
                             anchors { right: parent.right; rightMargin: vpx(30); verticalCenter: parent.verticalCenter }
                             text: index === 0 ? root.groupDigits(shelfCount("playing"))
+                                : index === 1 ? root.groupDigits(root.appCounts.all || 0)
                                 : index === 2 ? root.groupDigits(Math.max(0, groupModel.count - 1))
                                 : index === 3 ? root.groupDigits(Math.max(0, root.playedCount)) : root.groupDigits(root.libraryTotal)
                             color: railRow.ink; opacity: 0.75
@@ -1103,7 +1148,7 @@ id: root
         Text {
             visible: !scoped
             anchors { left: parent.left; verticalCenter: parent.verticalCenter }
-            text: shelfPage ? "Games" : historyPage ? "Play history" : groupsPage ? (groupKey !== "" ? groupName : "Groups") : "Full library"
+            text: shelfPage ? "Games" : appsPage ? "Apps" : historyPage ? "Play history" : groupsPage ? (groupKey !== "" ? groupName : "Groups") : "Full library"
             color: theme.text
             font.family: bodyFont.name; font.pixelSize: fpx(30)
         }
@@ -1212,7 +1257,7 @@ id: root
             elide: Text.ElideLeft
             text: (historyPage && currentGame && gamesFocused)
                   ? root.playTimeText(currentGame.playTime) + " played  ·  " + root.lastPlayedText(currentGame.lastPlayed)
-                  : root.groupDigits(displayModel.count) + (displayModel.count === 1 ? " game" : " games")
+                  : root.groupDigits(displayModel.count) + (appsPage ? (displayModel.count === 1 ? " app" : " apps") : (displayModel.count === 1 ? " game" : " games"))
                     + (root.filtered ? "  ·  Filter applied" : "")
             color: theme.text; opacity: 0.65
             font.family: bodyFont.name; font.pixelSize: fpx(15)
@@ -1391,13 +1436,13 @@ id: root
                 width: parent.width - vpx(80)
                 Text {
                     width: parent.width; horizontalAlignment: Text.AlignHCenter
-                    text: historyPage ? "Nothing played " + historyNames[root.historyTab].toLowerCase()
+                    text: appsPage ? "No apps here" : historyPage ? "Nothing played " + historyNames[root.historyTab].toLowerCase()
                         : (shelfCount("playing") + shelfCount("next") + shelfCount("done")) === 0 ? "Your shelf is empty" : "Nothing on " + shelfNames[root.shelfTab]
                     color: theme.text; font.family: bodyFont.name; font.pixelSize: fpx(24)
                 }
                 Text {
                     width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-                    text: historyPage ? "Games you launch show up here, newest first." : "Press Start on any game to put it on a list. Progressing is what Home will show first."
+                    text: appsPage ? "Apps from your Android collections show up here, sorted the way the App Drawer sorts them." : historyPage ? "Games you launch show up here, newest first." : "Press Start on any game to put it on a list. Progressing is what Home will show first."
                     color: theme.text; opacity: 0.65; font.family: bodyFont.name; font.pixelSize: fpx(15)
                 }
                 Item { width: 1; height: vpx(10) }
@@ -2587,7 +2632,7 @@ id: root
         // Start / Menu — the shelf sheet for the highlighted tile
         if (event.key === 1048587 && !event.isAutoRepeat) {
             event.accepted = true;
-            if (!panelUp && gamegrid.focus && !groupsGrid && currentGame && !currentIsImportedApp) openShelfSheet();
+            if (!panelUp && gamegrid.focus && !groupsGrid && !appsPage && currentGame && !currentIsImportedApp) openShelfSheet();
             return;
         }
         // LT / RT — previous / next letter group
@@ -2668,7 +2713,7 @@ id: root
 
     // Start prompt beside "Apps" in the help bar: the shelf sheet.
     Row {
-        visible: gamegrid.focus && !groupsGrid && currentGame && !currentIsImportedApp && !hideAppsPrompt && !panelUp
+        visible: gamegrid.focus && !groupsGrid && !appsPage && currentGame && !currentIsImportedApp && !hideAppsPrompt && !panelUp
         anchors { left: parent.left; leftMargin: vpx(150); bottom: parent.bottom; bottomMargin: helpMargin - height }
         spacing: 10; z: 60
         TapHandler { gesturePolicy: TapHandler.WithinBounds; onTapped: openShelfSheet() }
