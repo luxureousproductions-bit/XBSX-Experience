@@ -77,6 +77,8 @@ id: root
     // Empty everywhere else, and then nothing is built for it.
     property string systemLogo: ""
     property string systemBadge: ""
+    // The game's shelf list (Full library): a small chip, top right.
+    property string shelfLabel: ""
 
 
     // In order to use the retropie icons here we need to do a little collection specific hack
@@ -512,6 +514,29 @@ id: root
             anchors.fill: parent
             z: 21
             sourceComponent: Component { SystemBadge { source: root.systemBadge; fallback: root.systemLogo; atTop: root.selected; reduceMotion: root.reduceMotion } }
+        }
+
+        Loader {
+            active: root.shelfLabel !== ""
+            anchors { right: parent.right; top: parent.top; margins: vpx(6) }
+            z: 22
+            sourceComponent: Component {
+                Rectangle {
+                    width: chipLbl.implicitWidth + vpx(22); height: vpx(22); radius: height / 2
+                    color: Qt.rgba(0, 0, 0, 0.62)
+                    Rectangle {
+                        anchors { left: parent.left; leftMargin: vpx(8); verticalCenter: parent.verticalCenter }
+                        width: vpx(7); height: width; radius: width / 2
+                        color: root.shelfLabel === "Playing" ? theme.accent : root.shelfLabel === "Finished" ? "#f5c400" : "white"
+                    }
+                    Text {
+                    id: chipLbl
+                        anchors { right: parent.right; rightMargin: vpx(8); verticalCenter: parent.verticalCenter }
+                        text: root.shelfLabel
+                        color: "white"; font.family: subtitleFont.name; font.pixelSize: fpx(11); font.bold: true
+                    }
+                }
+            }
         }
 
         Rectangle {

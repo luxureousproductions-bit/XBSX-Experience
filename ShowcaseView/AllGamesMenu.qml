@@ -38,7 +38,7 @@ id: root
     // first; this is the page itself, mirroring its key handler. B is
     // left to mouseBack(), which mirrors it.
     function helpAction(button) {
-        if (filterOpen || listPanelOpen || searching || sortOpen) return false;
+        if (filterOpen || listPanelOpen || searching || sortOpen || shelfOpen) return false;
         if (button === "accept") {
             if (!gamesFocused) { chromeAccept(); return true; }
             if (currentGame) activateCurrent();
@@ -50,6 +50,7 @@ id: root
     }
 
     function mouseBack() {
+        if (shelfOpen)       { closeShelfSheet(); return; }
         if (sortOpen)        { closeSort(); return; }
         if (searching)       { closeSearch(false); return; }
         if (listPanelOpen)   { playBack(); listPanelOpen = false; focusGames(); return; }
@@ -71,6 +72,7 @@ id: root
     // set returnZone and get focus back, as on the console.
     function focusGames() {
         if (returnZone === "tools") { returnZone = "grid"; focusChrome("tools"); return; }
+        if (shelfEmpty) { emptyIndex = 0; focusChrome("empty"); return; }
         zone = "grid";
         gamegrid.focus = true;
         refreshHelpbar();
@@ -231,8 +233,13 @@ id: root
 
     // ── Tabs: All games, then one per system in Home's order ──────────────
     readonly property var tabColls: [-1].concat(sortedColl)
-    readonly property int tabIndex: Math.max(0, tabColls.indexOf(systemIndex))
+    // The shelf's tabs stand in for the systems on the Games page.
+    readonly property var shelfTabs: ["playing", "next", "done"]
+    property string shelfTab: "playing"
+    readonly property var tabModel: onShelf ? shelfTabs : tabColls
+    readonly property int tabIndex: onShelf ? Math.max(0, shelfTabs.indexOf(shelfTab)) : Math.max(0, tabColls.indexOf(systemIndex))
     function tabName(collIdx) {
+        if (onShelf) { var e = shelfEpoch; return shelfNames[collIdx] + "  " + shelfCount(collIdx); }
         if (collIdx < 0) return "All games";
         var c = api.collections.get(collIdx);
         return c ? (c.name || c.shortName || "") : "";
@@ -240,14 +247,76 @@ id: root
     // LB / RB anywhere on the page, or Left / Right on the tab row.
     // wrap: LB / RB go round; the tab row stops at its ends.
     function goTab(i, wrap) {
-        var n = tabColls.length;
+        var n = tabModel.length;
         if (n === 0) return;
         if (wrap) i = (i + n) % n;
         if (i < 0 || i >= n || i === tabIndex) return;
         if (i > tabIndex) playTabRight(); else playTabLeft();
+        if (onShelf) { shelfTab = shelfTabs[i]; gamesView.currentIndex = 0; settleEmpty(); return; }
         if (tabColls[i] >= 0) currentCollectionIndex = tabColls[i];
         applyScope(tabColls[i]);
     }
+
+    // ── The rail's pages: Full library, or the Games shelf ───────────────
+    property string railPage: "library"            // "library" | "games"
+    readonly property bool onShelf: railPage === "games"
+    property int railCursor: 4
+    function goRail(i) {
+        var it = railItems[i];
+        if (!it || !it.live) return;
+        playAccept();
+        if (i === 0 && !onShelf) { railPage = "games"; if (scoped) applyScope(-1); gamesView.currentIndex = 0; }
+        else if (i === 4 && onShelf) { railPage = "library"; gamesView.currentIndex = 0; }
+        settleEmpty();
+    }
+    // With nothing on the shelf's tab, the cursor goes to the empty card's
+    // buttons rather than an empty grid.
+    readonly property bool shelfEmpty: onShelf && displayModel.count === 0
+    property int emptyIndex: 0
+    function settleEmpty() {
+        if (shelfEmpty) { emptyIndex = 0; focusChrome("empty"); } else focusGames();
+    }
+    onShelfEmptyChanged: if (focus && !panelUp && zone === "grid" && shelfEmpty) settleEmpty()
+    // Playing, from your five most-played games.
+    function addMostPlayed() {
+        var arr = [];
+        for (var i = 0; i < api.allGames.count; i++) { var g = api.allGames.get(i); if (g && g.playCount > 0) arr.push(g); }
+        arr.sort(function(a, b) { return b.playCount - a.playCount; });
+        for (var k = 0; k < Math.min(5, arr.length); k++) setShelf(arr[k], "playing");
+        playAccept();
+        if (arr.length === 0) return;
+        shelfTab = "playing";
+        Qt.callLater(settleEmpty);
+    }
+
+    // ── The shelf sheet (Start on a tile): put the game on a list ────────
+    property bool shelfOpen: false
+    property int shelfPick: 0
+    readonly property var shelfSheetItems: {
+        var e = shelfEpoch;
+        var st = currentGame ? shelfStatus(currentGame) : "";
+        var a = [{ v: "playing", text: "Playing" }, { v: "next", text: "Up next" }, { v: "done", text: "Finished" }];
+        if (st !== "") a.push({ v: "", text: "Remove from shelf" });
+        return a;
+    }
+    function openShelfSheet() {
+        if (!currentGame) return;
+        playAccept();
+        var st = shelfStatus(currentGame), i = shelfTabs.indexOf(st);
+        shelfPick = i >= 0 ? i : 0;
+        shelfOpen = true;
+        shelfSheet.forceActiveFocus();
+    }
+    function closeShelfSheet() { playBack(); shelfOpen = false; focusGames(); }
+    function pickShelf(i) {
+        var it = shelfSheetItems[i]; if (!it || !currentGame) return;
+        playAccept();
+        setShelf(currentGame, it.v);
+        shelfOpen = false;
+        focusGames();
+        if (onShelf) Qt.callLater(settleEmpty);   // the game may have left this tab
+    }
+    function shelfLabelOf(g) { var e = shelfEpoch; if (onShelf || !g) return ""; var st = shelfStatus(g); return st ? shelfNames[st] : ""; }
 
     // ── Rail, tabs and toolbar focus ─────────────────────────────────────
     // zone: where the cursor is. "grid" is the tiles (gamegrid has focus);
@@ -258,14 +327,14 @@ id: root
     // The rail's entries. Only Full library is built so far; the rest are
     // drawn dimmed and the cursor skips them.
     readonly property var railItems: [
-        { name: "Games",        icon: "../assets/images/icon_games.svg", live: false },   // the drawer's controller
+        { name: "Games",        icon: "../assets/images/icon_games.svg", live: true },    // the drawer's controller
         { name: "Apps",         icon: "apps",    live: false },
         { name: "Groups",       icon: "groups",  live: false },
         { name: "Play history", icon: "history", live: false },
         { name: "Full library", icon: "library", live: true },
         { name: "Manage",       icon: "manage",  live: false }
     ]
-    readonly property int railIndex: 4
+    readonly property int railIndex: onShelf ? 0 : 4
     function focusChrome(z) {
         zone = z;
         chrome.forceActiveFocus();
@@ -273,7 +342,9 @@ id: root
     }
     // A on the rail, a tab or a toolbar button.
     function chromeAccept() {
-        if (zone === "rail" || zone === "tabs") { playAccept(); focusGames(); return; }
+        if (zone === "rail") { if (railCursor === railIndex) { playAccept(); settleEmpty(); } else goRail(railCursor); return; }
+        if (zone === "tabs") { playAccept(); settleEmpty(); return; }
+        if (zone === "empty") { if (emptyIndex === 0 && shelfTab === "playing" && shelfCount("playing") === 0) addMostPlayed(); else goRail(4); return; }
         if (toolIndex === 0) openSort();
         else if (toolIndex === 1) { returnZone = "tools"; openFilters(); }
         else if (toolIndex === 2) { returnZone = "tools"; openViewPanel(); }
@@ -593,6 +664,11 @@ id: root
                 value: true
                 enabled: favsOnly
             },
+            // The Games page: only the games on this shelf tab.
+            ExpressionFilter {
+                enabled: onShelf
+                expression: { var e = shelfEpoch, t = shelfTab; return shelfStatus(getSourceGame(index)) === t; }
+            },
             // Players, Never played, On RetroAchievements: one pass per game
             // over the source, only while one of them is on.
             ExpressionFilter {
@@ -735,7 +811,7 @@ id: root
                     Rectangle {
                     id: railRow
                         readonly property bool on: index === root.railIndex
-                        readonly property bool hot: on && root.zone === "rail" && chrome.activeFocus
+                        readonly property bool hot: index === root.railCursor && root.zone === "rail" && chrome.activeFocus
                         readonly property color ink: hot ? (root.accentIsLight ? "#111111" : "white") : theme.text
                         anchors.bottom: parent.bottom
                         width: parent.width; height: vpx(44)
@@ -760,11 +836,11 @@ id: root
                         Text {
                             visible: railRow.on
                             anchors { right: parent.right; rightMargin: vpx(30); verticalCenter: parent.verticalCenter }
-                            text: root.groupDigits(root.libraryTotal)
+                            text: index === 0 ? root.groupDigits(shelfCount("playing")) : root.groupDigits(root.libraryTotal)
                             color: railRow.ink; opacity: 0.75
                             font.family: bodyFont.name; font.pixelSize: fpx(15)
                         }
-                        TapHandler { enabled: modelData.live; onTapped: { playAccept(); root.focusGames(); } }
+                        TapHandler { enabled: modelData.live; onTapped: { root.railCursor = index; root.chromeAccept(); } }
                     }
                 }
             }
@@ -857,7 +933,7 @@ id: root
         Text {
             visible: !scoped
             anchors { left: parent.left; verticalCenter: parent.verticalCenter }
-            text: "Full library"
+            text: onShelf ? "Games" : "Full library"
             color: theme.text
             font.family: bodyFont.name; font.pixelSize: fpx(30)
         }
@@ -893,7 +969,7 @@ id: root
         interactive: false
         clip: true
         header: Item { width: tabRow.pad - vpx(7); height: 1 }
-        model: root.tabColls
+        model: root.tabModel
         currentIndex: root.tabIndex
         // Keeps the current tab in view when there are more than fit.
         highlightRangeMode: ListView.ApplyRange
@@ -1071,25 +1147,154 @@ id: root
             if (api.keys.isAccept(event)) { event.accepted = true; if (!event.isAutoRepeat) root.chromeAccept(); return; }
             if (api.keys.isCancel(event)) { event.accepted = true; if (!event.isAutoRepeat) previousScreen(); return; }
             var z = root.zone;
+            function railStep(d) {   // the next live rail row
+                var i = root.railCursor;
+                do { i += d; } while (i >= 0 && i < root.railItems.length && !root.railItems[i].live);
+                if (i >= 0 && i < root.railItems.length) { root.railCursor = i; playNav(); }
+            }
             if (event.key === Qt.Key_Up) {
                 event.accepted = true;
                 if (z === "tools") { playNav(); root.zone = "tabs"; }
+                else if (z === "rail") railStep(-1);
+                else if (z === "empty") { playNav(); root.zone = "tools"; }
             } else if (event.key === Qt.Key_Down) {
                 event.accepted = true;
                 if (z === "tabs") { playNav(); root.zone = "tools"; }
-                else if (z === "tools") { playNav(); root.focusGames(); }
+                else if (z === "tools") { playNav(); root.settleEmpty(); }
+                else if (z === "rail") railStep(1);
             } else if (event.key === Qt.Key_Left) {
                 event.accepted = true;
-                if (z === "tabs") { if (root.tabIndex > 0) root.goTab(root.tabIndex - 1, false); else { playNav(); root.zone = "rail"; } }
-                else if (z === "tools") { playNav(); if (root.toolIndex > 0) root.toolIndex--; else root.zone = "rail"; }
+                if (z === "tabs") { if (root.tabIndex > 0) root.goTab(root.tabIndex - 1, false); else { playNav(); root.railCursor = root.railIndex; root.zone = "rail"; } }
+                else if (z === "tools") { playNav(); if (root.toolIndex > 0) root.toolIndex--; else { root.railCursor = root.railIndex; root.zone = "rail"; } }
+                else if (z === "empty") { if (root.emptyIndex > 0) { root.emptyIndex--; playNav(); } else { playNav(); root.railCursor = root.railIndex; root.zone = "rail"; } }
             } else if (event.key === Qt.Key_Right) {
                 event.accepted = true;
-                if (z === "rail") { playNav(); root.focusGames(); }
+                if (z === "rail") { playNav(); root.settleEmpty(); }
                 else if (z === "tabs") root.goTab(root.tabIndex + 1, false);
                 else if (z === "tools" && root.toolIndex < 3) { playNav(); root.toolIndex++; }
+                else if (z === "empty" && root.emptyIndex < 1) { root.emptyIndex++; playNav(); }
             }
         }
     }
+    // ── The shelf's empty card ───────────────────────────────────────────
+    Item {
+        visible: root.shelfEmpty
+        anchors.fill: gamegrid
+        z: 7
+        Rectangle {
+            anchors { fill: parent; bottomMargin: vpx(20) }
+            radius: vpx(8); color: "transparent"
+            border.width: vpx(2); border.color: menuPal.divider
+            Column {
+                anchors.centerIn: parent
+                spacing: vpx(8)
+                width: parent.width - vpx(80)
+                Text {
+                    width: parent.width; horizontalAlignment: Text.AlignHCenter
+                    text: (shelfCount("playing") + shelfCount("next") + shelfCount("done")) === 0 ? "Your shelf is empty" : "Nothing on " + shelfNames[root.shelfTab]
+                    color: theme.text; font.family: bodyFont.name; font.pixelSize: fpx(24)
+                }
+                Text {
+                    width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
+                    text: "Press Start on any game to put it on a list. Playing is what Home will show first."
+                    color: theme.text; opacity: 0.65; font.family: bodyFont.name; font.pixelSize: fpx(15)
+                }
+                Item { width: 1; height: vpx(10) }
+                Row {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    spacing: vpx(10)
+                    Repeater {
+                    id: emptyRep
+                        model: (root.shelfTab === "playing" && shelfCount("playing") === 0) ? ["Add my 5 most played", "Browse Full library"] : ["Browse Full library"]
+                        delegate: Rectangle {
+                            readonly property bool primary: index === 0 && emptyRep.count === 2
+                            readonly property bool hot: root.zone === "empty" && chrome.activeFocus && root.emptyIndex === (emptyRep.count === 2 ? index : 1)
+                            width: emptyLbl.implicitWidth + vpx(44); height: vpx(44); radius: vpx(3)
+                            color: primary ? theme.accent : root.cardColor
+                            RAFocus { on: hot }
+                            Text {
+                            id: emptyLbl
+                                anchors.centerIn: parent
+                                text: modelData
+                                color: primary ? (root.accentIsLight ? "#111111" : "white") : theme.text
+                                font.family: bodyFont.name; font.pixelSize: fpx(16)
+                            }
+                            TapHandler { onTapped: { root.emptyIndex = (emptyRep.count === 2 ? index : 1); root.chromeAccept(); } }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // ── The shelf sheet ──────────────────────────────────────────────────
+    Item {
+    id: shelfSheet
+        visible: shelfOpen; z: 35
+        anchors.fill: parent
+        focus: shelfOpen
+        Rectangle { anchors.fill: parent; color: "#000000"; opacity: 0.55
+            MouseArea { anchors.fill: parent; hoverEnabled: true; onWheel: wheel.accepted = true; onClicked: closeShelfSheet() } }
+        Rectangle {
+            anchors.centerIn: parent
+            width: vpx(420); height: sheetCol.height + vpx(40)
+            radius: vpx(6); color: menuPal.panel
+            border.width: Math.max(1, vpx(1)); border.color: menuPal.edge
+            MouseArea { anchors.fill: parent; hoverEnabled: true; onWheel: wheel.accepted = true }
+            Column {
+            id: sheetCol
+                anchors { left: parent.left; right: parent.right; top: parent.top; margins: vpx(20) }
+                spacing: vpx(6)
+                Text {
+                    text: "Add to shelf"
+                    color: menuPal.ink; font.family: bodyFont.name; font.pixelSize: fpx(22)
+                }
+                Text {
+                    width: parent.width; elide: Text.ElideRight
+                    text: currentGame ? currentGame.title : ""
+                    color: menuPal.ink; opacity: 0.6; font.family: bodyFont.name; font.pixelSize: fpx(14)
+                }
+                Item { width: 1; height: vpx(8) }
+                Repeater {
+                    model: root.shelfSheetItems.length
+                    delegate: Rectangle {
+                        readonly property var it: root.shelfSheetItems[index]
+                        readonly property bool cur: index === root.shelfPick && shelfSheet.activeFocus
+                        readonly property bool on: currentGame && it.v !== "" && shelfStatus(currentGame) === it.v
+                        width: sheetCol.width; height: vpx(44); radius: vpx(3)
+                        color: menuPal.card
+                        RAFocus { on: cur }
+                        Text {
+                            anchors { left: parent.left; leftMargin: vpx(16); verticalCenter: parent.verticalCenter }
+                            text: it.text
+                            color: menuPal.ink; opacity: it.v === "" ? 0.8 : 1
+                            font.family: bodyFont.name; font.pixelSize: fpx(16)
+                        }
+                        Image {
+                            visible: on
+                            anchors { right: parent.right; rightMargin: vpx(14); verticalCenter: parent.verticalCenter }
+                            width: vpx(18); height: width
+                            source: "../assets/images/fluent/checkmark_circle.svg"
+                            sourceSize: Qt.size(hrpx(36), hrpx(36))
+                            layer.enabled: whiteBackground
+                            layer.effect: ColorOverlay { color: menuPal.ink }
+                        }
+                        MouseArea { anchors.fill: parent; onClicked: root.pickShelf(index) }
+                    }
+                }
+            }
+        }
+        Keys.onUpPressed:   if (shelfPick > 0) { shelfPick--; playNav(); }
+        Keys.onDownPressed: if (shelfPick < shelfSheetItems.length - 1) { shelfPick++; playNav(); }
+        Keys.onPressed: {
+            if (event.isAutoRepeat) return;
+            if (api.keys.isAccept(event))      { event.accepted = true; pickShelf(shelfPick); }
+            else if (api.keys.isCancel(event)) { event.accepted = true; closeShelfSheet(); }
+            else if (event.key === 1048587)    { event.accepted = true; closeShelfSheet(); }
+            else event.accepted = true;
+        }
+    }
+
     // ── Letter jump overlay ───────────────────────────────────────────────
     // The platform grid's: the target letter, large, over a theme-colored
     // wash that holds half a second then fades.
@@ -1233,6 +1438,7 @@ id: root
                 showLogo: tileLogo === "Yes"
                 systemLogo: root.tileSystemLogo(gameData)
                 systemBadge: root.tileSystemBadge(gameData)
+                shelfLabel: root.shelfLabelOf(gameData)
                 playVideo: gameData ? (gameData.assets.videoList.length
                            && lvVideo !== "No") : false
                 hideLogoOnVideo: gridHideLogo
@@ -1275,7 +1481,7 @@ id: root
         Keys.onLeftPressed: {
             if (gridRepeatBlocked(event)) { event.accepted = true; return; }
             if (count === 0 || currentIndex % gridColumns === 0) {
-                if (!event.isAutoRepeat) { playNav(); root.focusChrome("rail"); }
+                if (!event.isAutoRepeat) { playNav(); root.railCursor = root.railIndex; root.focusChrome("rail"); }
                 return;
             }
             playNav(); noteGridNav();
@@ -2044,7 +2250,7 @@ id: root
     // ── Input ─────────────────────────────────────────────────────────────
     // Directions live on the grid (RowGrid's Keys) and on `chrome` for the
     // rail, tabs and toolbar; the buttons are handled here for both.
-    readonly property bool panelUp: filterOpen || listPanelOpen || searching || sortOpen
+    readonly property bool panelUp: filterOpen || listPanelOpen || searching || sortOpen || shelfOpen
     Keys.onPressed: {
         // A — the tile's own handler opens it; this covers a tile that didn't.
         if (api.keys.isAccept(event) && !event.isAutoRepeat) {
@@ -2068,6 +2274,12 @@ id: root
         if (api.keys.isFilters(event) && !event.isAutoRepeat) {
             event.accepted = true;
             if (!panelUp) openSearch();
+        }
+        // Start / Menu — the shelf sheet for the highlighted tile
+        if (event.key === 1048587 && !event.isAutoRepeat) {
+            event.accepted = true;
+            if (!panelUp && gamesFocused && currentGame && !currentIsImportedApp) openShelfSheet();
+            return;
         }
         // LT / RT — previous / next letter group
         if (api.keys.isPageUp(event) && !event.isAutoRepeat) {
@@ -2136,6 +2348,20 @@ id: root
             // does, currentIsImportedApp changes and refreshes this again.
             refreshHelpbar();
         }
+    }
+
+    // Start prompt beside "Apps" in the help bar: the shelf sheet.
+    Row {
+        visible: gamesFocused && currentGame && !currentIsImportedApp && !hideAppsPrompt && !panelUp
+        anchors { left: parent.left; leftMargin: vpx(150); bottom: parent.bottom; bottomMargin: helpMargin - height }
+        spacing: 10; z: 60
+        TapHandler { gesturePolicy: TapHandler.WithinBounds; onTapped: openShelfSheet() }
+        HoverHandler { cursorShape: Qt.PointingHandCursor }
+        Item { width: vpx(30); height: vpx(30)
+            Image { anchors.centerIn: parent; width: vpx(24); height: vpx(24); fillMode: Image.PreserveAspectFit
+                    source: "../assets/images/kb_badge_start_white.svg"; sourceSize { width: Math.round(vpx(24) * 2); height: Math.round(vpx(24) * 2) } smooth: true } }
+        Text  { height: parent.height; verticalAlignment: Text.AlignVCenter; text: "Shelf"; color: theme.text
+                font.family: subtitleFont.name; font.pixelSize: fpx(16) }
     }
 
     // Status cluster (clock / battery / wifi) — the same component and the

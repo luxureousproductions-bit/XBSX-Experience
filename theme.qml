@@ -1289,6 +1289,8 @@ id: root
     function launchGame(game) {
         if (askDisc(game, "game")) return;
         launchingGame = (game !== null) ? game : currentGame;
+        // Starting an Up next game moves it to Playing.
+        if (shelfStatus(launchingGame) === "next") setShelf(launchingGame, "playing");
         launchGameScreen();
         saveCurrentState(launchingGame);
         launchDelay.restart();          // hold the splash, then launch (see launchDelay)
@@ -1322,6 +1324,29 @@ id: root
         var p = (g.files && g.files.count > 0) ? (g.files.get(0).path || "") : "";
         return { c: c, p: p, t: g.title || "" };
     }
+
+    // ── The shelf (My games & apps › Games) ───────────────────────────────
+    // Your own three lists: Playing, Up next, Finished. Kept by the theme in
+    // one memory key, "Shelf" { game id: "playing" | "next" | "done" }, so
+    // Pegasus' metadata is never touched. The id is the game's identity
+    // (system | ROM path | title), the same identity Resume uses.
+    property var shelfMap: api.memory.has("Shelf") ? api.memory.get("Shelf") : ({})
+    property int shelfEpoch: 0
+    function shelfId(g) { var k = gameKey(g); return k ? (k.c + "|" + k.p + "|" + k.t) : ""; }
+    function shelfStatus(g) { var e = shelfEpoch; var id = shelfId(g); return id && shelfMap[id] ? shelfMap[id] : ""; }
+    function setShelf(g, status) {
+        var id = shelfId(g); if (!id) return;
+        var m = {}; for (var k in shelfMap) m[k] = shelfMap[k];
+        if (status) m[id] = status; else delete m[id];
+        shelfMap = m; shelfEpoch++;
+        api.memory.set("Shelf", m);
+    }
+    function shelfCount(status) {
+        var e = shelfEpoch, n = 0;
+        for (var k in shelfMap) if (shelfMap[k] === status) n++;
+        return n;
+    }
+    readonly property var shelfNames: ({ playing: "Playing", next: "Up next", done: "Finished" })
 
     // Finds the games for a list of keys in one pass over the library.
     function resolveGameKeys(keys) {

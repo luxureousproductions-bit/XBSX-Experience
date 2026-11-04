@@ -4,9 +4,18 @@ All notable changes to XboxOSv2, newest first. Dates are when each update was fi
 
 ---
 
-## Unreleased — seriesSX branch (build 132)
+## Unreleased — seriesSX branch (build 133)
 
 The Xbox Series dashboard redesign, page by page, branched from refresh build 63.
+
+- **The Games shelf.** The rail's Games row is live: your own three lists, Playing, Up next and Finished, as tabs with counts, with the same sort, filter, view and search as Full library.
+  - **Start (Menu) on any tile** opens the shelf sheet: Playing / Up next / Finished, or Remove from shelf. The help bar shows the Start prompt beside Apps.
+  - In Full library a game on the shelf wears a small chip top-right (a green dot for Playing, white for Up next, gold for Finished).
+  - An empty tab shows a card with "Browse Full library" and, when nothing is on the shelf yet, "Add my 5 most played", which fills Playing from Pegasus' play counts.
+  - Launching an Up next game moves it to Playing.
+  - The shelf is saved by the theme (one "Shelf" entry in Pegasus' memory, keyed by system, ROM path and title, the same identity Resume uses); metadata files aren't touched. The rail can now be walked with Up / Down between Games and Full library.
+
+## build 132
 
 - The header band ends right under the toolbar and the grid starts a little lower, so the top row's focus glow isn't cut off any more.
 
