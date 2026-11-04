@@ -4,9 +4,15 @@ All notable changes to XboxOSv2, newest first. Dates are when each update was fi
 
 ---
 
-## Unreleased — seriesSX branch (build 133)
+## Unreleased — seriesSX branch (build 134)
 
 The Xbox Series dashboard redesign, page by page, branched from refresh build 63.
+
+- **Play history.** The rail's Play history row is live: games you've launched, newest first, under Today / This week / This month / Earlier tabs with counts. The toolbar shows the highlighted game's play time and when you last played it. Sort, Filter, View and Search work as in Full library.
+- The Start prompt reads "More Details" and the sheet is titled that way, with the shelf lists under a SHELF heading (room for more later).
+- Filter chips walk in every direction: Left / Right move along the row as well as Up / Down, and Right past the last chip returns to the list.
+
+## build 133
 
 - **The Games shelf.** The rail's Games row is live: your own three lists, Playing, Up next and Finished, as tabs with counts, with the same sort, filter, view and search as Full library.
   - **Start (Menu) on any tile** opens the shelf sheet: Playing / Up next / Finished, or Remove from shelf. The help bar shows the Start prompt beside Apps.

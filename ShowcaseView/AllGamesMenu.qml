@@ -236,10 +236,55 @@ id: root
     // The shelf's tabs stand in for the systems on the Games page.
     readonly property var shelfTabs: ["playing", "next", "done"]
     property string shelfTab: "playing"
-    readonly property var tabModel: onShelf ? shelfTabs : tabColls
-    readonly property int tabIndex: onShelf ? Math.max(0, shelfTabs.indexOf(shelfTab)) : Math.max(0, tabColls.indexOf(systemIndex))
+    // Play history's tabs: when you last played, newest first.
+    readonly property var historyTabs: ["today", "week", "month", "earlier"]
+    readonly property var historyNames: ({ today: "Today", week: "This week", month: "This month", earlier: "Earlier" })
+    property string historyTab: "today"
+    property var historyCounts: ({ today: 0, week: 0, month: 0, earlier: 0 })
+    function historyBucket(d) {
+        if (!d || isNaN(d.getTime())) return "";
+        var now = new Date(), start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        if (d >= start) return "today";
+        var days = Math.floor((start.getTime() - d.getTime()) / 86400000) + 1;
+        if (days <= 7) return "week";
+        if (days <= 31) return "month";
+        return "earlier";
+    }
+    // One pass over the library when the page opens.
+    function countHistory() {
+        var c = { today: 0, week: 0, month: 0, earlier: 0 };
+        for (var i = 0; i < api.allGames.count; i++) {
+            var g = api.allGames.get(i);
+            if (!g || !(g.playCount > 0)) continue;
+            var b = historyBucket(g.lastPlayed);
+            if (b) c[b]++;
+        }
+        historyCounts = c;
+        // Open on the first tab that has something.
+        for (var k = 0; k < historyTabs.length; k++) if (c[historyTabs[k]] > 0) { historyTab = historyTabs[k]; return; }
+        historyTab = "today";
+    }
+    function playTimeText(secs) {
+        secs = Math.round(secs || 0);
+        if (secs < 60) return secs + "s";
+        var m = Math.floor(secs / 60), h = Math.floor(m / 60);
+        if (h <= 0) return m + "m";
+        return h + "h " + ("0" + (m % 60)).slice(-2) + "m";
+    }
+    function lastPlayedText(d) {
+        if (!d || isNaN(d.getTime())) return "";
+        var b = historyBucket(d);
+        if (b === "today") return Qt.formatTime(d, "h:mm AP");
+        if (b === "week") return Qt.formatDate(d, "dddd");
+        return Qt.formatDate(d, "MMM d");
+    }
+    readonly property var tabModel: shelfPage ? shelfTabs : historyPage ? historyTabs : tabColls
+    readonly property int tabIndex: shelfPage ? Math.max(0, shelfTabs.indexOf(shelfTab))
+                                  : historyPage ? Math.max(0, historyTabs.indexOf(historyTab))
+                                  : Math.max(0, tabColls.indexOf(systemIndex))
     function tabName(collIdx) {
-        if (onShelf) { var e = shelfEpoch; return shelfNames[collIdx] + "  " + shelfCount(collIdx); }
+        if (shelfPage) { var e = shelfEpoch; return shelfNames[collIdx] + "  " + shelfCount(collIdx); }
+        if (historyPage) return historyNames[collIdx] + "  " + historyCounts[collIdx];
         if (collIdx < 0) return "All games";
         var c = api.collections.get(collIdx);
         return c ? (c.name || c.shortName || "") : "";
@@ -252,26 +297,32 @@ id: root
         if (wrap) i = (i + n) % n;
         if (i < 0 || i >= n || i === tabIndex) return;
         if (i > tabIndex) playTabRight(); else playTabLeft();
-        if (onShelf) { shelfTab = shelfTabs[i]; gamesView.currentIndex = 0; settleEmpty(); return; }
+        if (shelfPage) { shelfTab = shelfTabs[i]; gamesView.currentIndex = 0; settleEmpty(); return; }
+        if (historyPage) { historyTab = historyTabs[i]; gamesView.currentIndex = 0; settleEmpty(); return; }
         if (tabColls[i] >= 0) currentCollectionIndex = tabColls[i];
         applyScope(tabColls[i]);
     }
 
     // ── The rail's pages: Full library, or the Games shelf ───────────────
-    property string railPage: "library"            // "library" | "games"
-    readonly property bool onShelf: railPage === "games"
+    property string railPage: "library"            // "library" | "games" | "history"
+    readonly property bool shelfPage: railPage === "games"
+    readonly property bool historyPage: railPage === "history"
     property int railCursor: 4
     function goRail(i) {
         var it = railItems[i];
         if (!it || !it.live) return;
+        var want = i === 0 ? "games" : i === 3 ? "history" : "library";
+        if (want === railPage) { playAccept(); settleEmpty(); return; }
         playAccept();
-        if (i === 0 && !onShelf) { railPage = "games"; if (scoped) applyScope(-1); gamesView.currentIndex = 0; }
-        else if (i === 4 && onShelf) { railPage = "library"; gamesView.currentIndex = 0; }
+        if (scoped) applyScope(-1);
+        if (want === "history") { countHistory(); sortField = "lastPlayed"; sortDir = Qt.DescendingOrder; }
+        railPage = want;
+        gamesView.currentIndex = 0;
         settleEmpty();
     }
     // With nothing on the shelf's tab, the cursor goes to the empty card's
     // buttons rather than an empty grid.
-    readonly property bool shelfEmpty: onShelf && displayModel.count === 0
+    readonly property bool shelfEmpty: (shelfPage || historyPage) && displayModel.count === 0
     property int emptyIndex: 0
     function settleEmpty() {
         if (shelfEmpty) { emptyIndex = 0; focusChrome("empty"); } else focusGames();
@@ -314,9 +365,9 @@ id: root
         setShelf(currentGame, it.v);
         shelfOpen = false;
         focusGames();
-        if (onShelf) Qt.callLater(settleEmpty);   // the game may have left this tab
+        if (shelfPage) Qt.callLater(settleEmpty);   // the game may have left this tab
     }
-    function shelfLabelOf(g) { var e = shelfEpoch; if (onShelf || !g) return ""; var st = shelfStatus(g); return st ? shelfNames[st] : ""; }
+    function shelfLabelOf(g) { var e = shelfEpoch; if (shelfPage || !g) return ""; var st = shelfStatus(g); return st ? shelfNames[st] : ""; }
 
     // ── Rail, tabs and toolbar focus ─────────────────────────────────────
     // zone: where the cursor is. "grid" is the tiles (gamegrid has focus);
@@ -330,11 +381,11 @@ id: root
         { name: "Games",        icon: "../assets/images/icon_games.svg", live: true },    // the drawer's controller
         { name: "Apps",         icon: "apps",    live: false },
         { name: "Groups",       icon: "groups",  live: false },
-        { name: "Play history", icon: "history", live: false },
+        { name: "Play history", icon: "history", live: true },
         { name: "Full library", icon: "library", live: true },
         { name: "Manage",       icon: "manage",  live: false }
     ]
-    readonly property int railIndex: onShelf ? 0 : 4
+    readonly property int railIndex: shelfPage ? 0 : historyPage ? 3 : 4
     function focusChrome(z) {
         zone = z;
         chrome.forceActiveFocus();
@@ -344,7 +395,7 @@ id: root
     function chromeAccept() {
         if (zone === "rail") { if (railCursor === railIndex) { playAccept(); settleEmpty(); } else goRail(railCursor); return; }
         if (zone === "tabs") { playAccept(); settleEmpty(); return; }
-        if (zone === "empty") { if (emptyIndex === 0 && shelfTab === "playing" && shelfCount("playing") === 0) addMostPlayed(); else goRail(4); return; }
+        if (zone === "empty") { if (emptyIndex === 0 && shelfPage && shelfTab === "playing" && shelfCount("playing") === 0) addMostPlayed(); else goRail(4); return; }
         if (toolIndex === 0) openSort();
         else if (toolIndex === 1) { returnZone = "tools"; openFilters(); }
         else if (toolIndex === 2) { returnZone = "tools"; openViewPanel(); }
@@ -666,8 +717,13 @@ id: root
             },
             // The Games page: only the games on this shelf tab.
             ExpressionFilter {
-                enabled: onShelf
+                enabled: shelfPage
                 expression: { var e = shelfEpoch, t = shelfTab; return shelfStatus(getSourceGame(index)) === t; }
+            },
+            // Play history: games played in this tab's span.
+            ExpressionFilter {
+                enabled: historyPage
+                expression: { var t = historyTab; var g = getSourceGame(index); return !!g && g.playCount > 0 && historyBucket(g.lastPlayed) === t; }
             },
             // Players, Never played, On RetroAchievements: one pass per game
             // over the source, only while one of them is on.
@@ -836,7 +892,8 @@ id: root
                         Text {
                             visible: railRow.on
                             anchors { right: parent.right; rightMargin: vpx(30); verticalCenter: parent.verticalCenter }
-                            text: index === 0 ? root.groupDigits(shelfCount("playing")) : root.groupDigits(root.libraryTotal)
+                            text: index === 0 ? root.groupDigits(shelfCount("playing"))
+                                : index === 3 ? root.groupDigits(Math.max(0, root.playedCount)) : root.groupDigits(root.libraryTotal)
                             color: railRow.ink; opacity: 0.75
                             font.family: bodyFont.name; font.pixelSize: fpx(15)
                         }
@@ -933,7 +990,7 @@ id: root
         Text {
             visible: !scoped
             anchors { left: parent.left; verticalCenter: parent.verticalCenter }
-            text: onShelf ? "Games" : "Full library"
+            text: shelfPage ? "Games" : historyPage ? "Play history" : "Full library"
             color: theme.text
             font.family: bodyFont.name; font.pixelSize: fpx(30)
         }
@@ -1039,8 +1096,10 @@ id: root
             anchors { left: sortBox.right; leftMargin: vpx(16); right: filterBtn.left; rightMargin: vpx(16); verticalCenter: parent.verticalCenter }
             horizontalAlignment: Text.AlignRight
             elide: Text.ElideLeft
-            text: root.groupDigits(displayModel.count) + (displayModel.count === 1 ? " game" : " games")
-                  + (root.filtered ? "  ·  Filter applied" : "")
+            text: (historyPage && currentGame && gamesFocused)
+                  ? root.playTimeText(currentGame.playTime) + " played  ·  " + root.lastPlayedText(currentGame.lastPlayed)
+                  : root.groupDigits(displayModel.count) + (displayModel.count === 1 ? " game" : " games")
+                    + (root.filtered ? "  ·  Filter applied" : "")
             color: theme.text; opacity: 0.65
             font.family: bodyFont.name; font.pixelSize: fpx(15)
         }
@@ -1191,12 +1250,13 @@ id: root
                 width: parent.width - vpx(80)
                 Text {
                     width: parent.width; horizontalAlignment: Text.AlignHCenter
-                    text: (shelfCount("playing") + shelfCount("next") + shelfCount("done")) === 0 ? "Your shelf is empty" : "Nothing on " + shelfNames[root.shelfTab]
+                    text: historyPage ? "Nothing played " + historyNames[root.historyTab].toLowerCase()
+                        : (shelfCount("playing") + shelfCount("next") + shelfCount("done")) === 0 ? "Your shelf is empty" : "Nothing on " + shelfNames[root.shelfTab]
                     color: theme.text; font.family: bodyFont.name; font.pixelSize: fpx(24)
                 }
                 Text {
                     width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-                    text: "Press Start on any game to put it on a list. Playing is what Home will show first."
+                    text: historyPage ? "Games you launch show up here, newest first." : "Press Start on any game to put it on a list. Playing is what Home will show first."
                     color: theme.text; opacity: 0.65; font.family: bodyFont.name; font.pixelSize: fpx(15)
                 }
                 Item { width: 1; height: vpx(10) }
@@ -1205,7 +1265,7 @@ id: root
                     spacing: vpx(10)
                     Repeater {
                     id: emptyRep
-                        model: (root.shelfTab === "playing" && shelfCount("playing") === 0) ? ["Add my 5 most played", "Browse Full library"] : ["Browse Full library"]
+                        model: (shelfPage && root.shelfTab === "playing" && shelfCount("playing") === 0) ? ["Add my 5 most played", "Browse Full library"] : ["Browse Full library"]
                         delegate: Rectangle {
                             readonly property bool primary: index === 0 && emptyRep.count === 2
                             readonly property bool hot: root.zone === "empty" && chrome.activeFocus && root.emptyIndex === (emptyRep.count === 2 ? index : 1)
@@ -1246,7 +1306,7 @@ id: root
                 anchors { left: parent.left; right: parent.right; top: parent.top; margins: vpx(20) }
                 spacing: vpx(6)
                 Text {
-                    text: "Add to shelf"
+                    text: "More Details"
                     color: menuPal.ink; font.family: bodyFont.name; font.pixelSize: fpx(22)
                 }
                 Text {
@@ -1255,6 +1315,10 @@ id: root
                     color: menuPal.ink; opacity: 0.6; font.family: bodyFont.name; font.pixelSize: fpx(14)
                 }
                 Item { width: 1; height: vpx(8) }
+                Text {
+                    text: "SHELF"
+                    color: theme.accent; font.family: bodyFont.name; font.pixelSize: fpx(12); font.letterSpacing: 1; font.bold: true
+                }
                 Repeater {
                     model: root.shelfSheetItems.length
                     delegate: Rectangle {
@@ -2228,8 +2292,16 @@ id: root
 
         Keys.onUpPressed:    { if (picksFocus) { if (chipIndex > 0) { chipIndex--; playNav(); } } else filterStep(-1); }
         Keys.onDownPressed:  { if (picksFocus) { if (chipIndex < pickList.length - 1) { chipIndex++; playNav(); } } else filterStep(1); }
-        Keys.onLeftPressed:  { event.accepted = true; if (inCategory && !picksFocus && pickList.length > 0) { picksFocus = true; chipIndex = 0; playNav(); } }
-        Keys.onRightPressed: { event.accepted = true; if (picksFocus) { picksFocus = false; playNav(); } }
+        Keys.onLeftPressed: {
+            event.accepted = true;
+            if (picksFocus) { if (chipIndex > 0) { chipIndex--; playNav(); } }
+            else if (inCategory && pickList.length > 0) { picksFocus = true; chipIndex = pickList.length - 1; playNav(); }
+        }
+        Keys.onRightPressed: {
+            event.accepted = true;
+            if (!picksFocus) return;
+            if (chipIndex < pickList.length - 1) { chipIndex++; playNav(); } else { picksFocus = false; playNav(); }
+        }
         Keys.onPressed: {
             if (event.isAutoRepeat) return;
             if (api.keys.isAccept(event))        { event.accepted = true; if (picksFocus) removeChip(chipIndex); else filterAccept(filterRow); }
@@ -2360,7 +2432,7 @@ id: root
         Item { width: vpx(30); height: vpx(30)
             Image { anchors.centerIn: parent; width: vpx(24); height: vpx(24); fillMode: Image.PreserveAspectFit
                     source: "../assets/images/kb_badge_start_white.svg"; sourceSize { width: Math.round(vpx(24) * 2); height: Math.round(vpx(24) * 2) } smooth: true } }
-        Text  { height: parent.height; verticalAlignment: Text.AlignVCenter; text: "Shelf"; color: theme.text
+        Text  { height: parent.height; verticalAlignment: Text.AlignVCenter; text: "More Details"; color: theme.text
                 font.family: subtitleFont.name; font.pixelSize: fpx(16) }
     }
 
