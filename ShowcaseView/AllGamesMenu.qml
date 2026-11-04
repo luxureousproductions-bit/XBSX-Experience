@@ -1136,7 +1136,7 @@ id: root
         width: parent.width - root.mainX - globalMargin + pad; height: vpx(44)
         z: 7
         orientation: ListView.Horizontal
-        spacing: vpx(14)
+        spacing: vpx(2)
         interactive: false
         clip: true
         header: Item { width: tabRow.pad - vpx(7); height: 1 }
@@ -1152,7 +1152,7 @@ id: root
         delegate: Item {
             readonly property bool on: index === root.tabIndex
             readonly property bool hot: on && root.zone === "tabs" && chrome.activeFocus
-            width: tabLbl.implicitWidth + vpx(28); height: tabRow.height
+            width: tabLbl.implicitWidth + vpx(24); height: tabRow.height
             Rectangle {
             id: tabPlate
                 anchors { fill: parent; topMargin: vpx(4); bottomMargin: vpx(6) }
@@ -1172,7 +1172,7 @@ id: root
             }
             Rectangle {
                 visible: parent.on && !parent.hot
-                anchors { left: tabLbl.left; right: tabLbl.right; bottom: parent.bottom; bottomMargin: vpx(2) }
+                anchors { left: tabLbl.left; right: tabLbl.right; bottom: parent.bottom; bottomMargin: vpx(6) }
                 height: vpx(3); color: theme.accent
             }
             TapHandler { onTapped: root.goTab(index, false) }
@@ -2587,7 +2587,7 @@ id: root
         // Start / Menu — the shelf sheet for the highlighted tile
         if (event.key === 1048587 && !event.isAutoRepeat) {
             event.accepted = true;
-            if (!panelUp && gamesFocused && currentGame && !currentIsImportedApp) openShelfSheet();
+            if (!panelUp && gamegrid.focus && !groupsGrid && currentGame && !currentIsImportedApp) openShelfSheet();
             return;
         }
         // LT / RT — previous / next letter group

@@ -4,9 +4,14 @@ All notable changes to XboxOSv2, newest first. Dates are when each update was fi
 
 ---
 
-## Unreleased — seriesSX branch (build 135)
+## Unreleased — seriesSX branch (build 136)
 
 The Xbox Series dashboard redesign, page by page, branched from refresh build 63.
+
+- The system tabs sit close together (no gap between the plates), and the underline sits where the plate does.
+- Start on a group tile no longer opens More Details (that sheet is for a game).
+
+## build 135
 
 - **Groups.** The rail's Groups row is live. Automatic groups from your metadata (Favorites, Multiplayer, Never played, and a group per decade by release year) and your own groups, each tile a 2×2 of its games with the count. A opens a group as a grid with the usual Sort, Filter, View and Search; B comes back. **More Details** on any tile lists your groups under a GROUPS heading: A ticks the game in or out, "New group…" names a new one on the keyboard (the game goes in). The New group tile on the page does the same. Your groups are saved by the theme ("Groups" in Pegasus' memory); the automatic ones cost one pass over the library when the page opens.
 - **Shelf names:** Progressing, Backlogged ("Add to Backlog" in More Details) and Completed.
