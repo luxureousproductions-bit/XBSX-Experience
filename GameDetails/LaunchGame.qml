@@ -314,7 +314,7 @@ id: root
             right: parent.right; rightMargin: globalMargin
             bottom: parent.bottom; bottomMargin: vpx(20)
         }
-        visible: settings.HideButtonHelp === "No"
+        visible: false   // no B prompt anywhere (everyone knows B goes back)
 
         Image {
             source: "../assets/images/controller/" + cancelGlyph() + ".png"

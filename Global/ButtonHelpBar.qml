@@ -29,6 +29,7 @@ id: root
     Component {
         id: buttonhelpDelegate
         Item {
+        visible: button !== "accept" && button !== "cancel"
         width: promptRow.width
         height: promptRow.height
         opacity: promptMouse.pressed ? 0.6 : 1
@@ -74,24 +75,27 @@ id: root
     // asks for it (theme.qml: Full library).
     property bool pill: false
     Rectangle {
-        visible: root.pill && promptList.count > 0
+        visible: root.pill && promptList.width > 0
         anchors { right: parent.right; rightMargin: -vpx(14); top: parent.top; topMargin: -vpx(7) }
         width: promptList.contentWidth + vpx(28); height: vpx(44)
         radius: vpx(6)
         color: "#000000"; opacity: 0.72
     }
 
-    ListView {
+    // Right-aligned, first entry rightmost. A Row, not a ListView: A and B
+    // aren't shown (like the console, everyone knows A selects and B goes
+    // back), and a Row skips hidden prompts without leaving their spacing.
+    // Screens keep them in their models; the bar just leaves them out.
+    Row {
     id: promptList
-        anchors.fill: parent
-        // Never scrolls. An interactive ListView grabs every press over its
-        // whole area, which ate clicks meant for prompts drawn in this strip.
-        interactive: false
-        model: currentHelpbarModel
-        delegate: buttonhelpDelegate
-        orientation: ListView.Horizontal
+        anchors { right: parent.right; top: parent.top }
         layoutDirection: Qt.RightToLeft
         spacing: vpx(20)
+        readonly property real contentWidth: width
+        Repeater {
+            model: currentHelpbarModel
+            delegate: buttonhelpDelegate
+        }
     }
 
     // Standalone prompt pinned to the far left, clear of the right-aligned

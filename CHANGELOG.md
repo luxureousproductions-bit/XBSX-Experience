@@ -4,9 +4,28 @@ All notable changes to XboxOSv2, newest first. Dates are when each update was fi
 
 ---
 
-## Unreleased — seriesSX branch (build 144)
+## Unreleased — seriesSX branch (build 145)
 
 The Xbox Series dashboard redesign, page by page, branched from refresh build 63.
+
+- **Focus frames no longer cut off.** In More options, Add to a group, Customize, Manage's list and the Filter flyout, the first and last rows lost the edge of their green frame. Root cause: the frame and its glow reach about 12 px past a row (FocusFrame.reach), but these lists clip at their own edge, and the rows sat only 4–10 px inside it. Every clipped list now keeps its rows a full reach inside the clip.
+- **The Games page shows systems.** It has one tile per system, in Home's order, with the system's background art, logo and game count. App collections are left out. A opens that system's games in the normal grid, with sort, filter and search, and the title becomes the system's name. B returns to the system tiles. Full library keeps its own system tab while you're on other pages.
+- **The shelf is now three groups.**
+  - Progressing, Backlogged and Completed sit on the Groups page, still kept in the same "Shelf" memory, so nothing is lost.
+  - More options' shelf rows are gone. "Add to a group" now lists the three shelf groups with your own groups.
+  - Launching a Backlogged game still moves it to Progressing.
+  - The status chips on tiles are gone too, as on Xbox.
+- **The Groups page is laid out like Xbox.**
+  - Each group is a row: its name, then its first 10 games.
+  - A group with more than 10 games ends its row with **See all**, which opens the whole group.
+  - Your groups and the three shelf groups end with **+**. It opens the full library as a picker: A adds or removes a game (a chip marks the ones already in), Y searches, and B finishes and returns you to the "+".
+  - **New group** is the last row.
+  - Up/Down moves between groups and Left/Right along a row. A launches, X opens the Game card, and Start opens More options.
+  - Each group has an **Add to Home** button at the top right, reached with Right at the end of the row. It shows "coming soon" for now. Pinning groups to Home (Xbox allows up to 10) is planned for the Home pass.
+- **Discover** is an icon-only button.
+- **No A or B prompts anywhere.** The help bar leaves them out centrally (it's now a Row, which skips hidden prompts without leaving gaps). The same applies to the RA pages' own prompt bars, the Customize and Filter footers, the Settings pop-up and the launch screen.
+
+## build 144
 
 - **More options (Start on a tile), as on Xbox.** The pop-up now opens with the game's name in large text; the "More Details" heading is gone. Every row has an icon:
   - Game card: opens Game details for now.

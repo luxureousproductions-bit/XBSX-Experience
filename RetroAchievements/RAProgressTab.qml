@@ -915,6 +915,7 @@ id: root
         Repeater {
             model: localHelpModel
             delegate: Row {
+                visible: button !== "accept" && button !== "cancel"   // no A / B prompts (the Row skips hidden ones)
                 TapHandler { gesturePolicy: TapHandler.WithinBounds; onTapped: helpClick(button) }
                 HoverHandler { cursorShape: Qt.PointingHandCursor }
                 spacing: vpx(6)

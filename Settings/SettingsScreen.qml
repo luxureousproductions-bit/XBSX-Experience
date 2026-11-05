@@ -2560,9 +2560,10 @@ id: root
                     font.pixelSize: vpx(15)
                     wrapMode: Text.WordWrap
                 }
-                // Footer: the B glyph and "Back", drawn the same way the help
-                // bar draws its buttons, right-aligned.
+                // Footer: the B glyph and "Back". Hidden: no screen shows A or
+                // B prompts any more (everyone knows B goes back).
                 Row {
+                    visible: false
                     anchors.right: parent.right
                     spacing: vpx(6)
                     Image {
