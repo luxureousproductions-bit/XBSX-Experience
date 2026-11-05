@@ -1,4 +1,4 @@
-// XboxOSv2 – startup intro.
+// XBSX-Experience – startup intro.
 // Covers the first moments after Pegasus hands over to the theme (cold start
 // only, never when coming back from a game). Plays assets/video/intro.mp4 if
 // that file is there, otherwise shows assets/images/intro.jpg (the startup chime plays when the theme appears, as without the intro). It takes no

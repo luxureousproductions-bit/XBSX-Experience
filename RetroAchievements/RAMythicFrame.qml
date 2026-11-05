@@ -1,4 +1,4 @@
-// XboxOSv2 – RAMythicFrame.qml
+// XBSX-Experience – RAMythicFrame.qml
 // A game's art in a Mythic game's frame (100%: mastered or completed), as
 // detailed as Xbox's: the art deepening into your accent at the bottom, a
 // bright border with a fine inner line, stepped light bars up the lower

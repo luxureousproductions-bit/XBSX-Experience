@@ -1,4 +1,4 @@
-// Copyright (C) 2026 Esteban / XboxOSv2
+// Copyright (C) 2026 Esteban / XBSX-Experience
 //
 // Turns mouse-wheel notches into SELECTION steps on a list or grid.
 //

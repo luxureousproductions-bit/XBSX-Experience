@@ -1,4 +1,4 @@
-// XboxOSv2 – RAGamingTab.qml
+// XBSX-Experience – RAGamingTab.qml
 // The Gaming tab of the RetroAchievements page, after the Xbox Series
 // achievements page: a left rail, quick buttons, Sort and Filter, and every
 // game you've played as a card with its progress. Mastered games (RA's 100%

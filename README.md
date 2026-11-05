@@ -1,8 +1,12 @@
-# XboxOSv2
+# XBSX|Experience
 
-**A modern, Xbox-inspired theme for [Pegasus Frontend](https://pegasus-frontend.org), built for Android handhelds and controller-first play.**
+**An Xbox Series X|S dashboard experience for [Pegasus Frontend](https://pegasus-frontend.org), built for Android handhelds and controller-first play.**
 
-XboxOSv2 is a fork of a fork of [gameOS](https://github.com/PlayingKarrde/gameOS) — it continues the work of [XboxOS](https://github.com/alfredolvera/XboxOS) and modernizes it with a Home page modeled on the Xbox dashboard, an Xbox-guide-style app drawer, library search, full RetroAchievements integration, a Discover video mode, and a deep set of customization options.
+From [XboxOSv2](https://github.com/luxureousproductions-bit/XboxOSv2), XBSX|Experience builds even further and is turning into a theme that matches the Xbox Series console UI much more closely: My games & apps with Games, Apps, Groups, Play history and Manage, the More options menu, Xbox-style prompts and more.
+
+**It's a separate theme from XboxOSv2.** XboxOSv2 carries on in its own repository. XBSX|Experience has its own version numbers, one per major update (1.0, 1.1, …), and every pushed change has a build number (shown in Settings and printed to `lastrun.log`). The build numbers carry on from XboxOSv2's seriesSX branch, where this theme started.
+
+The lineage: [gameOS](https://github.com/PlayingKarrde/gameOS) → [XboxOS](https://github.com/alfredolvera/XboxOS) → [XboxOSv2](https://github.com/luxureousproductions-bit/XboxOSv2) → XBSX|Experience.
 
 <!-- 📷 HERO IMAGE: Home page, full width -->
 <img width="1920" height="1080" alt="1000813882" src="https://github.com/user-attachments/assets/bc4ff12a-f80e-4691-80bd-993867c2dafc" />
@@ -37,9 +41,11 @@ XboxOSv2 is a fork of a fork of [gameOS](https://github.com/PlayingKarrde/gameOS
 
 ## Installation
 
-1. Download the [latest release](https://github.com/luxureousproductions-bit/XboxOSv2/releases/latest).
-2. Extract it into your [Pegasus theme directory](https://pegasus-frontend.org/docs/user-guide/installing-themes/).
-3. Select **XboxOSv2** in Pegasus's settings and restart Pegasus.
+1. Download the theme from this repository (Code › Download ZIP, or a release when there is one).
+2. Extract it into your [Pegasus theme directory](https://pegasus-frontend.org/docs/user-guide/installing-themes/) as a folder named **`XBSX-Experience`**. Use a hyphen, not the `|`, because Windows and SD cards can't have `|` in folder names.
+3. Select **XBSX|Experience** in Pegasus's settings and restart Pegasus.
+
+> **Coming from XboxOSv2?** Pegasus keeps a theme's settings (RA sign-in, groups, favorites, layout, the drawer's categories and hides) in a file named after the theme's folder. To keep them, copy `theme_settings/<your old XboxOSv2 folder name>.json` to `theme_settings/XBSX-Experience.json` in Pegasus's config folder before you first open the new theme.
 
 > **Tip:** On older or budget devices, leave **High Quality Mode** off (it's off by default). See [Base mode vs High Quality mode](#base-mode-vs-high-quality-mode).
 
@@ -344,7 +350,7 @@ Every setting has a **More info** page — press **X** on any row for a plain-la
 
 ## Base mode vs High Quality mode
 
-XboxOSv2 runs well on low-end devices out of the box. **High Quality Mode** (Settings → General) adds extras for capable hardware:
+XBSX|Experience runs well on low-end devices out of the box. **High Quality Mode** (Settings → General) adds extras for capable hardware:
 
 - Sharper full-screen videos
 - Video previews start sooner
@@ -466,7 +472,7 @@ These are things the theme doesn't show a button prompt for. You'll also find th
 
 ## Credits
 
-XboxOSv2 is a fork of [gameOS](https://github.com/PlayingKarrde/gameOS) by the original and true UI god, **Seth Powell**, and continues the work of **XboxOS** by **Alfred Olvera**.
+XBSX|Experience grows out of XboxOSv2, a fork of [gameOS](https://github.com/PlayingKarrde/gameOS) by the original and true UI god, **Seth Powell**, and continues the work of **XboxOS** by **Alfred Olvera**.
 
 Ideas and inspiration also come from **Yan Miller's Sleipnir** theme and **MrJud's AquaFlow**, as well as community feedback.
 

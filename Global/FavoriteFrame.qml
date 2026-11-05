@@ -1,4 +1,4 @@
-// XboxOSv2 – FavoriteFrame.qml
+// XBSX-Experience – FavoriteFrame.qml
 // The frame a favorited tile wears: a lit accent border (with a brighter
 // glint along the top edge), a thin dark line inside it, and a soft glow
 // ring with Settings › Frame glow. All in your accent color. (It had two

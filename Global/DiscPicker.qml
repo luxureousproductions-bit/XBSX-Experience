@@ -1,4 +1,4 @@
-// XboxOSv2 — disc picker
+// XBSX-Experience — disc picker
 //
 // Multi-disc games ask which disc to start BEFORE the launch splash. Pegasus'
 // own question only comes once a theme calls game.launch(), which here happens

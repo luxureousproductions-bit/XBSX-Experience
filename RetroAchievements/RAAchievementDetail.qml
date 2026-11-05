@@ -1,4 +1,4 @@
-// XboxOSv2 – RAAchievementDetail.qml
+// XBSX-Experience – RAAchievementDetail.qml
 // A on an achievement: the console's achievement pop-up. Over a blurred,
 // dimmed copy of the game's art:
 //   left    the badge, big

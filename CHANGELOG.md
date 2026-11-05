@@ -1,12 +1,21 @@
 # Changelog
 
-All notable changes to XboxOSv2, newest first. Dates are when each update was finished. Updates before this one were rebuilt from the project's commit history.
+All notable changes to XBSX|Experience, newest first. Dates are when each update was finished.
+
+XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureousproductions-bit/XboxOSv2). It started as XboxOSv2's seriesSX branch, the Xbox Series dashboard redesign branched from refresh build 63, and moved into its own repository at build 150. It has its own version number per major update (theme.cfg `version`, starting at 1.0). Build numbers carry on from seriesSX. Entries below build 150 are that branch's history, kept as it was; entries from the XboxOSv2 era are under its own name.
 
 ---
 
-## Unreleased — seriesSX branch (build 149)
+## Unreleased — main (build 150) · version 1.0
 
-The Xbox Series dashboard redesign, page by page, branched from refresh build 63.
+- **Its own theme.** The seriesSX branch moved, with its full history, into this private repository as `main`, and the theme is renamed:
+  - Pegasus shows it as **XBSX|Experience** (theme.cfg). Its folder name is `XBSX-Experience`, because `|` isn't allowed in folder names on Windows or SD cards.
+  - The credits in theme.cfg and the GPL LICENSE are unchanged.
+  - The build stamp reads "XBSX|Experience build 150 (main, …)", and log lines say `[XBSX-Experience]`.
+- **Settings don't carry over by themselves.** Pegasus keeps a theme's settings per folder name. Copy `theme_settings/<old folder>.json` to `theme_settings/XBSX-Experience.json` to keep RA sign-in, groups, favorites and the drawer's choices (see README › Installation).
+- Harness: the theme folder is `XBSX-Experience`. setup.sh still fetches the test Pegasus build from XboxOSv2's public `harness-pegasus` branch (`PEGASUS_SRC` to change).
+
+## build 149
 
 - **A system tile on Home opens that system again.** Since build 147, My games & apps reopened wherever you last were. Two causes:
   - When Home asked for a system, the screen applied it but stayed on the page it was showing, such as Games with another system open.

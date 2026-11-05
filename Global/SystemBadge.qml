@@ -1,4 +1,4 @@
-// XboxOSv2 – SystemBadge.qml
+// XBSX-Experience – SystemBadge.qml
 // The game's system badge, small, in the bottom-left corner of a tile: where
 // Xbox puts its GAME PASS / EA Play marks. Full library shows it on the All
 // games tab, where the tiles mix systems; a system's own tab doesn't.

@@ -1,4 +1,4 @@
-// XboxOSv2 – RAPlayerCard.qml
+// XBSX-Experience – RAPlayerCard.qml
 // A player's card, over the Social tab (A on someone in its lists): their
 // avatar, name, whether they're online and what they're doing, their motto,
 // then points, softcore points, RetroPoints, site rank and when they joined,

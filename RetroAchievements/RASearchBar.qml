@@ -1,4 +1,4 @@
-// XboxOSv2 – RASearchBar.qml
+// XBSX-Experience – RASearchBar.qml
 // The search field that slides out of a Search button on the RA pages
 // (Gaming: games, Progress: achievements), as on the console: a white field
 // with the accent ring, and a soft accent glow around it with Settings ›

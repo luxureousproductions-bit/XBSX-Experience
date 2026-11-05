@@ -1,4 +1,4 @@
-// XboxOSv2 – RAMatchPicker.qml
+// XBSX-Experience – RAMatchPicker.qml
 // Pick the right match when title matching got it wrong or found nothing:
 // a pop-up list, best guesses first, with a search box (the theme's
 // on-screen keyboard). The host gives it the candidates and decides what a

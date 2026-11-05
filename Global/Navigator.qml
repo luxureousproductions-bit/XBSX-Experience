@@ -1,4 +1,4 @@
-// XboxOSv2 – the one owner of "which screen is showing" and the Back history.
+// XBSX-Experience – the one owner of "which screen is showing" and the Back history.
 //
 // theme.qml used to keep two bare arrays (lastState, lastGame) that a dozen
 // functions pushed to, popped from, or replaced wholesale, and most of the

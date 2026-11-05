@@ -1,4 +1,4 @@
-// XboxOSv2 – PointsGlyph.qml
+// XBSX-Experience – PointsGlyph.qml
 // The small "P in a circle" that sits beside RetroAchievements point totals,
 // where the Xbox puts its Gamerscore mark. Plain shapes: no image to load.
 

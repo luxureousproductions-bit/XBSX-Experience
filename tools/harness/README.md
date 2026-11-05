@@ -1,4 +1,4 @@
-# XboxOSv2 test harness
+# XBSX-Experience test harness
 
 Runs the theme in stock Pegasus on a virtual screen (Xvfb, 1280x720, software
 rendering), drives it like a controller, takes screenshots and logs frame
@@ -16,8 +16,8 @@ bash tools/harness/setup.sh          # builds ~/xbx-harness (HARNESS=... to chan
 ```
 
 - Installs Xvfb, ImageMagick, XTest, GStreamer and ffmpeg if missing.
-- Pegasus: **alpha16-107-g5d58223e**, x11 static. It comes from this repo's
-  `harness-pegasus` branch. Claude cloud sessions can't download GitHub release
+- Pegasus: **alpha16-107-g5d58223e**, x11 static. It comes from XboxOSv2's public
+  `harness-pegasus` branch (setup.sh fetches it; `PEGASUS_SRC` to change). Claude cloud sessions can't download GitHub release
   files, and every baseline below was measured on this exact build.
 - Fake library from `gen.py`: 4,392 games across 24 systems. Each game has
   box art and a screenshot, and every third one has a video (an 8 s test

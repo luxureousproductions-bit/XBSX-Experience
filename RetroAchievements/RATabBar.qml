@@ -1,4 +1,4 @@
-// XboxOSv2 – RATabBar.qml
+// XBSX-Experience – RATabBar.qml
 // The tabs across the top of every RetroAchievements page, as on the
 // console: plain white labels, the selected one bold with an accent line
 // under it; while the tab row itself has focus (`focused`: Up from the top

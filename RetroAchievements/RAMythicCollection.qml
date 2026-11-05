@@ -1,4 +1,4 @@
-// XboxOSv2 – RAMythicCollection.qml
+// XBSX-Experience – RAMythicCollection.qml
 // Your Mythic collection (A on a game's Mythic card): every game you've
 // taken to 100%, as art, newest first. Left: you, the Mythic star, how many
 // and what's shown. Right: the art, laid out by how many there are:

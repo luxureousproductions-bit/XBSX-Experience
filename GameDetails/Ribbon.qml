@@ -1,4 +1,4 @@
-// XboxOS-V2
+// XBSX-Experience
 // Bookmark ribbon (a tab with a notched end), used by the manual reader on
 // bookmarked pages and their thumbnails. Set the width; the height follows.
 

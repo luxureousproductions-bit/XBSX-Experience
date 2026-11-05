@@ -1,4 +1,4 @@
-// XboxOSv2 – AccentHalo.qml
+// XBSX-Experience – AccentHalo.qml
 // The "Tile Halo" glow for accent-bordered highlights of ANY shape: wide
 // rows, square tiles, menu items. Place it inside the highlight Rectangle:
 //

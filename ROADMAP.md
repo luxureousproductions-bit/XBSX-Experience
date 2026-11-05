@@ -1,4 +1,4 @@
-# XboxOSv2 – roadmap
+# XBSX-Experience – roadmap
 
 What's planned after the refresh branch, in rough order. Each item is its own
 staged build. Goal for the whole theme: look and feel like the Xbox dashboard

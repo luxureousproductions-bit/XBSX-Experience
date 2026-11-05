@@ -5,5 +5,5 @@ HARNESS=${HARNESS:-$HOME/xbx-harness}
 REPO=${REPO:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}
 T=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)   # these scripts, even when REPO is another checkout
 P=$HARNESS/pgrun
-THEME=XboxOSv2-refresh
+THEME=XBSX-Experience
 H=$P/config/themes/$THEME

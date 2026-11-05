@@ -1,4 +1,4 @@
-// Copyright (C) 2026 Esteban / XboxOSv2
+// Copyright (C) 2026 Esteban / XBSX-Experience
 //
 // "Play Something New For <System>": picks one system at random, then a
 // handful of its games at random — Recommended, but scoped to a single

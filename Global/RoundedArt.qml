@@ -1,4 +1,4 @@
-// XboxOS-V2
+// XBSX-Experience
 // Tile art with rounded corners, drawn WITHOUT an offscreen layer.
 //
 // The old way (layer.enabled + OpacityMask) renders the tile into its own

@@ -1,11 +1,11 @@
-XboxOSv2 - testing on Windows / Linux (refresh branch)
+XBSX|Experience - testing on Windows / Linux
 
 INSTALL
-1. On GitHub switch the branch to "refresh", then Code > Download ZIP and
-   extract it into your Pegasus themes folder.
-2. Rename the extracted folder to the name your old XboxOSv2 folder had.
-   Pegasus keeps theme settings per folder name, so a new name starts from
-   defaults.
+1. Code > Download ZIP (branch "main") and extract it into your Pegasus
+   themes folder as "XBSX-Experience".
+2. Pegasus keeps theme settings per folder name, so a new name starts from
+   defaults. To keep your XboxOSv2 settings, copy
+   theme_settings/<old folder>.json to theme_settings/XBSX-Experience.json.
 
 VIDEOS
 Pegasus on Windows plays video through Windows' own DirectShow, which can't
@@ -13,7 +13,7 @@ open .mp4 on a stock install. Pegasus's Windows guide recommends:
   - K-Lite Codec Pack Basic, then restart Pegasus.
 Without codecs the theme shows the game's art instead of black, and Discover
 says what to install. Each failed video is listed in lastrun.log as
-"XboxOSv2: video could not play".
+"XBSX-Experience: video could not play".
 Preview videos are OFF by default on Windows/Linux. Turn them on in
 Settings > Previews & sound (or the "All video previews" switch).
 

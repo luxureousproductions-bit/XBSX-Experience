@@ -1,4 +1,4 @@
-// XboxOSv2 – what we're running on, answered once.
+// XBSX-Experience – what we're running on, answered once.
 //
 // The OS, and which Pegasus this is: stock, or Pegasus X with its extra
 // features (api.frontendInfo, present on Pegasus X build 90+). Screens ask

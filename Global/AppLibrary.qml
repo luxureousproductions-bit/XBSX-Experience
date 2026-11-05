@@ -1,4 +1,4 @@
-// XboxOSv2 – the app drawer's data, kept apart from its screen.
+// XBSX-Experience – the app drawer's data, kept apart from its screen.
 //
 // The index of Android apps, their categories, and what you've favourited,
 // hidden or reclassified. theme.qml needs these at startup (the Home and

@@ -1,4 +1,4 @@
-// XboxOSv2 – RASocialTab.qml
+// XBSX-Experience – RASocialTab.qml
 // The Social tab of the RetroAchievements page, after the console's:
 //   header  the newest activity (who, what they unlocked, in which game) on
 //           the band, with View (that player's card) and the achievement's

@@ -1,4 +1,4 @@
-// XboxOSv2 – RAHeader.qml
+// XBSX-Experience – RAHeader.qml
 // The top of the RetroAchievements page, after the Xbox Series "Gaming" tab:
 // a band in your accent's dark shades with your profile, the tabs and three
 // stats (points, achievements, mastered games). Shared by the RA tabs.

@@ -1,4 +1,4 @@
-// XboxOSv2 – the one place theme settings are read and written.
+// XBSX-Experience – the one place theme settings are read and written.
 //
 // Pegasus rewrites the WHOLE settings file on every api.memory.set, on the UI
 // thread. Settings rows wrote two keys per left/right press (value + Index),

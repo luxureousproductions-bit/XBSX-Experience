@@ -1,4 +1,4 @@
-// XboxOSv2 – RAStatLine.qml
+// XBSX-Experience – RAStatLine.qml
 // The RA profile's stats line, alternating like the Xbox profile card:
 // "12,345 HC · 1,234 SC · 45,678 true", fading to "Rank #1,234" and back
 // every 15 seconds. Without a rank (RA hasn't returned one, or the account

@@ -1,4 +1,4 @@
-// XboxOSv2 – RAFilterDialog.qml
+// XBSX-Experience – RAFilterDialog.qml
 // The Filters pop-up on a game's achievements page, after the Xbox Series
 // one: columns of radio rows and an Apply button, over a dimmed page.
 //

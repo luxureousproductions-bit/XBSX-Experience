@@ -1,4 +1,4 @@
-// XboxOSv2 — ScrollingText
+// XBSX-Experience — ScrollingText
 //
 // Drop-in replacement for a Text that would otherwise elide. When the content
 // is wider than the space available (common at higher UI Scale settings, or

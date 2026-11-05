@@ -1,4 +1,4 @@
-// XboxOSv2 – RAFocus.qml
+// XBSX-Experience – RAFocus.qml
 // The theme's Xbox focus frame (Global/FocusFrame.qml: accent ring, see-
 // through gap, soft glow that follows Settings › Frame glow) around whatever
 // it fills, built only while `on`. The same pattern Settings and the App

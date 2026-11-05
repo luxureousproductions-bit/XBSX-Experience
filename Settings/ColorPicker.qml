@@ -1,4 +1,4 @@
-// XboxOSv2 – ColorPicker.qml
+// XBSX-Experience – ColorPicker.qml
 // Settings › Appearance › Custom color: picking a color with the controller
 // instead of typing one. Xbox's Custom color (2026) is a hex box, Match my
 // gamerpic and a preview; this keeps all three and adds a picker you move:

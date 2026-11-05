@@ -22,12 +22,12 @@ mkdir -p "$P/config/themes" "$P/results" "$HARNESS/testenv/media"
 # continuous release. Baselines below were measured on exactly this build.
 if [ ! -x "$P/pegasus-fe" ]; then
     cd "$HARNESS"
-    # Kept on this repo's `harness-pegasus` branch: Claude cloud sessions can
-    # clone/fetch but can't download GitHub release files.
+    # Kept on XboxOSv2's public `harness-pegasus` branch (PEGASUS_SRC): Claude
+    # cloud sessions can clone/fetch but can't download GitHub release files.
     # PEGASUS_ZIP=/path/to/zip skips the fetch.
     if [ -z "$PEGASUS_ZIP" ]; then
         ZIP=pegasus-fe_alpha16-107-g5d58223e_x11-static.zip
-        git -C "$REPO" fetch -q origin harness-pegasus
+        git -C "$REPO" fetch -q "${PEGASUS_SRC:-https://github.com/luxureousproductions-bit/XboxOSv2}" harness-pegasus
         git -C "$REPO" show "FETCH_HEAD:$ZIP" > "$HARNESS/$ZIP"
         PEGASUS_ZIP=$HARNESS/$ZIP
     fi

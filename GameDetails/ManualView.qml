@@ -1,4 +1,4 @@
-// XboxOS-V2
+// XBSX-Experience
 // Fullscreen game manual reader.
 //
 // Pages come from Pegasus itself: `image://pdf/<page>/<path>` renders one

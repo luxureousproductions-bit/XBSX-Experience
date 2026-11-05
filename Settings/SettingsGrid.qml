@@ -1,4 +1,4 @@
-// XboxOSv2 – a Settings page laid out as cards on a grid (Xbox 2023 style).
+// XBSX-Experience – a Settings page laid out as cards on a grid (Xbox 2023 style).
 //
 // Used where a single column of rows doesn't fit the content: Previews &
 // sound (one row per screen, one column per setting) and Library (All

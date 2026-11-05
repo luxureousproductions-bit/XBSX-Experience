@@ -1,4 +1,4 @@
-// XboxOS-V2
+// XBSX-Experience
 // Frame rate counter (Settings > Appearance > Diagnostics).
 //
 // Counts the frames the theme actually draws each second and the slowest one.

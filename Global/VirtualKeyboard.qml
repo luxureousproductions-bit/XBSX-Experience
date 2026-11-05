@@ -1,4 +1,4 @@
-// XboxOSv2 — VirtualKeyboard
+// XBSX-Experience — VirtualKeyboard
 //
 // Shared on-screen keyboard, laid out to match the official Xbox virtual
 // keyboard: a centre QWERTY grid flanked by two columns of command keys that

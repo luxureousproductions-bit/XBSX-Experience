@@ -1,4 +1,4 @@
-// XboxOSv2 – RAProgressTab.qml
+// XBSX-Experience – RAProgressTab.qml
 // One game's achievements, after the Xbox Series game Progress page. The
 // Progress tab of the RA page (AchievementsView): it takes Gaming's place
 // while a game is open, and draws its own hero with the page's tabs.

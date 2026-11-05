@@ -2248,7 +2248,7 @@ id: root
                         if (settingName === "Write diagnostics to log") {
                             playAccept();
                             var dtext = diagnosticsText();
-                            console.log("[XboxOSv2 diagnostics]\n" + dtext);
+                            console.log("[XBSX-Experience diagnostics]\n" + dtext);
                             root.openInfo("Written to lastrun.log", dtext + "\n\nSend lastrun.log (in the Pegasus folder) with your report.");
                         } else if (isTip) {
                             playToggle();

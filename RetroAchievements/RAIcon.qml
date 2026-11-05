@@ -1,4 +1,4 @@
-// XboxOSv2 – RAIcon.qml
+// XBSX-Experience – RAIcon.qml
 // A small white SVG icon (assets/images/fluent: Microsoft's Fluent UI System
 // Icons, MIT: see THIRD_PARTY_NOTICES.md) in the page's text color. Drawn as is
 // on Dark (they're white); on Light, one ColorOverlay pass turns them dark,

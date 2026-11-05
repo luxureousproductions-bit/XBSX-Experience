@@ -1,4 +1,4 @@
-// XboxOSv2 – RASortMenu.qml
+// XBSX-Experience – RASortMenu.qml
 // The sort drop-down over a sort box (Gaming tab, a game's Progress page),
 // as on the console: the orders as rows, the highlighted one with the focus
 // frame; it opens on the sort in use. The host moves `index` with its own

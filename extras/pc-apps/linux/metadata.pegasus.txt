@@ -1,4 +1,4 @@
-# XboxOSv2 — PC Apps for the App Drawer (Linux)
+# XBSX-Experience — PC Apps for the App Drawer (Linux)
 #
 # Put this folder in one of your Pegasus game folders (or add this folder in
 # Pegasus › Settings › Game directories), then restart Pegasus.

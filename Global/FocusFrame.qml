@@ -1,4 +1,4 @@
-// XboxOSv2 – Xbox-style focus frame, drawn in ONE shader pass.
+// XBSX-Experience – Xbox-style focus frame, drawn in ONE shader pass.
 //
 // Place it over a tile with anchors.fill: the tile's art rectangle. It draws
 // outward from that rectangle: a see-through gap, the accent ring, then a

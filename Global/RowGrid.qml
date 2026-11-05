@@ -1,4 +1,4 @@
-// XboxOSv2 – a grid of game tiles built as a ListView of ROWS.
+// XBSX-Experience – a grid of game tiles built as a ListView of ROWS.
 //
 // Why not a GridView: in Qt 5.15 GridView never recycles its delegates.
 // Its removeItem() releases every tile that scrolls out with NotReusable

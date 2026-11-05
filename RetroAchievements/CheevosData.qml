@@ -1,4 +1,4 @@
-// XboxOSv2 – RetroAchievements data layer
+// XBSX-Experience – RetroAchievements data layer
 // Handles all API communication with retroachievements.org and owns the
 // ListModels consumed by the RA page (AchievementsView) and its tabs.
 

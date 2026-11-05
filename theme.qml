@@ -63,7 +63,7 @@ id: root
 
     // What the Diagnostics page shows and "Write diagnostics to log" writes.
     function diagnosticsText() {
-        return "XboxOSv2 build " + BuildInfo.build + " (" + BuildInfo.branch + ", " + BuildInfo.date + ")"
+        return "XBSX|Experience build " + BuildInfo.build + " (" + BuildInfo.branch + ", " + BuildInfo.date + ")"
             + "\nFrontend: " + platform.frontendLine
             + "\nFeatures: " + platform.featureLine
             + "\nPDF manuals: " + (platform.hasPdf ? "yes" : "no") + "  |  Manual lookup: " + (platform.hasFindManual ? "native" : "theme")
@@ -443,7 +443,7 @@ id: root
     function reportVideoError(player) {
         if (!player || player.error === MediaPlayer.NoError) return;
         var src = String(player.source);
-        console.warn("XboxOSv2: video could not play (" + player.errorString + "): " + src);
+        console.warn("XBSX-Experience: video could not play (" + player.errorString + "): " + src);
         if (platform.isAndroid || src === "" || videoFailedSources[src]) return;
         var m = videoFailedSources;
         m[src] = true;
@@ -2085,7 +2085,7 @@ id: root
     Component.onCompleted: { 
         // First line in lastrun.log from the theme: which build, and which
         // Pegasus features it found. Stock Pegasus shows "stock".
-        console.log("[XboxOSv2] build " + BuildInfo.build + " (" + BuildInfo.branch + ", " + BuildInfo.date + ")"
+        console.log("[XBSX-Experience] build " + BuildInfo.build + " (" + BuildInfo.branch + ", " + BuildInfo.date + ")"
             + " | frontend: " + platform.frontendLine
             + " | pdf: " + (platform.hasPdf ? "yes" : "no")
             + " | findManual: " + (platform.hasFindManual ? "yes" : "no")

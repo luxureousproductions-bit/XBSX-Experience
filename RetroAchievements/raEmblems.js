@@ -1,4 +1,4 @@
-// XboxOSv2 – raEmblems.js
+// XBSX-Experience – raEmblems.js
 // The three RetroAchievements header emblems (points medallion, achievements
 // hexagon, Mythic star), drawn as SVG text from your accent color, so any
 // preset or custom accent gets matching metal and gem shades. RAHeader.qml

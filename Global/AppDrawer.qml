@@ -1,4 +1,4 @@
-// XboxOSv2 — AppDrawer
+// XBSX-Experience — AppDrawer
 //
 // Left slide-out app list, modelled on the Xbox guide: a square icon with the
 // app name to its right, a dark panel over a dimming scrim, and an accent

@@ -1,4 +1,4 @@
-// XboxOSv2 – AchievementsView.qml
+// XBSX-Experience – AchievementsView.qml
 // The RetroAchievements page, after the console's profile: tabs Welcome
 // (RAWelcomeTab), Social (RASocialTab) and Gaming (RAGamingTab). While a
 // game is open its Progress tab (RAProgressTab) takes Gaming's place, as on

@@ -1,4 +1,4 @@
-// XboxOS-V2
+// XBSX-Experience
 // The face of a nav button (Home, Library and Game details headers), as on the
 // Xbox: at rest a faint round pill with an OUTLINE icon; focused, it grows a
 // little and becomes a near-black disc with the FILLED icon, inside a thin

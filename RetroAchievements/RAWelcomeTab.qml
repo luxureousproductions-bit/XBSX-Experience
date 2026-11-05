@@ -1,4 +1,4 @@
-// XboxOSv2 – RAWelcomeTab.qml
+// XBSX-Experience – RAWelcomeTab.qml
 // The Welcome tab of the RetroAchievements page, after the console's
 // profile Welcome: your name and points, your username big, what you're
 // playing and your motto, rank / following / followers / member since, a

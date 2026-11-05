@@ -1,4 +1,4 @@
-// XboxOSv2 – RAMythicTile.qml
+// XBSX-Experience – RAMythicTile.qml
 // One game's art in the Mythic collection (RAMythicCollection): cropped to
 // a box shape, a thin light accent edge with a soft glow, and the title on
 // a dark fade when there's no art. Big tiles get a wider edge and glow.

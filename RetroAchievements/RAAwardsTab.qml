@@ -1,4 +1,4 @@
-// XboxOSv2 – RAAwardsTab.qml
+// XBSX-Experience – RAAwardsTab.qml
 // The Awards tab of the RetroAchievements page: your trophy case, newest
 // first, as tiles. The rail on the left filters by kind, with counts.
 // Each tile is a photo: your fanart for the game when it's in your library,

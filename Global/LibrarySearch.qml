@@ -1,4 +1,4 @@
-// XboxOSv2 – LibrarySearch.qml
+// XBSX-Experience – LibrarySearch.qml
 // Shared library search overlay: on-screen keyboard, query box, committed
 // results page (box art, RA progress, system badge, LT/RT letter jumps).
 // Lifted from AchievementsView so the RA page and the global search (Home

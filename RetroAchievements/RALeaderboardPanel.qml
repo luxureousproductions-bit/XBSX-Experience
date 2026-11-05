@@ -1,4 +1,4 @@
-// XboxOSv2 – RALeaderboardPanel.qml
+// XBSX-Experience – RALeaderboardPanel.qml
 // One leaderboard's top 100, over the Gaming tab's Leaderboards view (A on a
 // leaderboard).
 // Your row is in the accent; when you're outside the top 100 it's added at
