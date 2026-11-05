@@ -82,6 +82,16 @@ id: root
     // ── Credential check (Settings → Retro Achievements) ─────────────────
     // verifyState: "idle" | "empty" | "checking" | "ok" | "bad" | "neterr"
     property string verifyState: "idle"
+    // Why the last RA request failed ("" after one succeeds).
+    property string netNote: ""
+    // How games are matched to RA, for Settings › Retro Achievements: on
+    // Pegasus X by the match it saves on each game (ROM hash); on stock
+    // Pegasus by title, against each system's RA game list, which downloads
+    // the first time you open one of that system's games.
+    readonly property string matchNote: { var e = listsEpoch;
+        return pegasusXMatch ? "Matching: Pegasus X matches each game by its ROM and saves it."
+             : "Matching: by title, against each system's RetroAchievements list (" + Object.keys(_lists).length
+               + " downloaded this session; a system's list downloads when you first open one of its games). Unmatched? Pick the game by hand on its achievements page."; }
     property string verifyName:  ""
     function verify() {
         var u = api.memory.has("RA Username") ? ("" + api.memory.get("RA Username")) : "";
@@ -112,6 +122,7 @@ id: root
                 }
             } else if (xhr.status === 0) {
                 verifyState = "neterr";
+                netNote = "Couldn't reach retroachievements.org: no connection, or this Pegasus build can't make HTTPS requests.";
             } else {
                 verifyState = "bad"; verifyName = "";
             }
@@ -195,6 +206,45 @@ id: root
         "cps1":          27,  "cps2":          27,  "cps3":          27,
         "fbneo":         27
     })
+    // A collection's RA console. Pegasus X users mostly have the usual short
+    // names; stock Pegasus collections often don't (ES-DE folders, hand-made
+    // metadata: "SNES", "Super Nintendo", "sega-genesis"). So the short name
+    // and the collection's name are tried with case and punctuation dropped,
+    // then as a few full system names.
+    readonly property var consoleNames: ({
+        "supernintendo": "snes", "supernintendoentertainmentsystem": "snes", "nintendosnes": "snes",
+        "nintendoentertainmentsystem": "nes", "nintendones": "nes", "nintendofamicom": "nes",
+        "nintendofamicomdisksystem": "fds",
+        "nintendogameboy": "gb", "nintendogameboycolor": "gbc", "nintendogameboyadvance": "gba",
+        "nintendods": "nds", "nintendodsi": "dsi", "nintendovirtualboy": "virtualboy",
+        "nintendopokemonmini": "pokemini", "nintendogamecube": "gc", "nintendowii": "wii",
+        "segagenesis": "genesis", "segamegadrive": "genesis", "genesismegadrive": "genesis",
+        "segamastersystem": "sms", "segagamegear": "gamegear", "segasaturn": "saturn",
+        "segadreamcast": "dreamcast", "segasg1000": "sg1000", "segamegacd": "segacd",
+        "sonyplaystation": "psx", "playstation1": "psx", "ps": "psx",
+        "sonyplaystation2": "ps2", "playstationportable": "psp", "sonypsp": "psp", "sonyplaystationportable": "psp",
+        "turbografx16": "pce", "turbografx": "pce", "necpcengine": "pce", "necturbografx16": "pce",
+        "neogeopocketcolor": "ngpc", "snkneogeopocket": "ngp", "snkneogeocd": "neogeocd",
+        "atari2600vcs": "atari2600", "atarivcs": "atari2600",
+        "bandaiwonderswan": "wonderswan", "bandaiwonderswancolor": "wsc",
+        "commodore": "c64", "mamearcade": "arcade", "finalburnneo": "fbneo"
+    })
+    function consoleIdOfName(n) {
+        var k = (n || "").toLowerCase();
+        if (consoleMappings[k]) return consoleMappings[k];
+        k = k.replace(/[^a-z0-9]/g, "");
+        if (k === "") return 0;
+        if (consoleMappings[k]) return consoleMappings[k];
+        var alias = consoleNames[k];
+        return alias ? (consoleMappings[alias] || 0) : 0;
+    }
+    function consoleIdOfColl(c) { return c ? (consoleIdOfName(c.shortName) || consoleIdOfName(c.name)) : 0; }
+    // From a short name, else the game's own (first) collection.
+    function consoleIdOf(shortName, game) {
+        var id = consoleIdOfName(shortName);
+        if (id) return id;
+        return (game && game.collections && game.collections.count > 0) ? consoleIdOfColl(game.collections.get(0)) : 0;
+    }
 
     // ── Formatted strings for UI headers ─────────────────────────────────
     // Adds thousands separators (e.g. 12345 -> "12,345").
@@ -403,6 +453,7 @@ id: root
             }
             root._pump();
             if (xhr.status === 200) {
+                netNote = "";
                 try {
                     handler(JSON.parse(xhr.responseText));
                 } catch(e) {
@@ -411,6 +462,7 @@ id: root
                 }
             } else if (xhr.status === 0) {
                 statusText = "No network connection";
+                netNote = "Couldn't reach retroachievements.org (" + job.api + "): no connection, or this Pegasus build can't make HTTPS requests.";
                 if (errorHandler) errorHandler();
             } else if (xhr.status === 401) {
                 statusText = "Invalid credentials — check Settings";
@@ -1031,6 +1083,7 @@ id: root
             .replace(/[\u00df-\u00ff]/g,       function(c) { return fold[c] || c; })
             .replace(/&/g,                     " and ")
             .replace(/\s*\([^)]*\)\s*/g,       " ")
+            .replace(/\s*\[[^\]]*\]\s*/g,     " ")     // [!], [b1], [T+Eng]: filename tags
             .replace(/[^a-z0-9 ]/g,            " ")
             .replace(/\s+/g,                   " ")
             .trim();
@@ -1196,9 +1249,8 @@ id: root
 
             // Prefer the copy whose collection maps to this RA console.
             for (var c = 0; c < g.collections.count; c++) {
-                var sn = (g.collections.get(c).shortName || "").toLowerCase();
-                var mappedId = consoleMappings[sn] || 0;
-                if (mappedId > 0 && mappedId === (consoleMappings[wantConsole] || -1))
+                var mappedId = consoleIdOfColl(g.collections.get(c));
+                if (mappedId > 0 && mappedId === (consoleIdOfName(wantConsole) || -1))
                     return g;
             }
         }
@@ -1371,7 +1423,7 @@ id: root
             if (titleKey(entry.Title) === normTitle) return entry.GameID;
         }
 
-        var consoleID = consoleMappings[(shortName || "").toLowerCase()] || 0;
+        var consoleID = consoleIdOf(shortName, game);
         if (!consoleID) return 0;
         var list = _listFor(consoleID);
         if (!list) return -1;
@@ -1387,9 +1439,9 @@ id: root
     // Downloads a console's list in the background when it's missing or
     // older than a day, so the button can appear. One download per console
     // at a time; failures are silent (the button just stays hidden).
-    function prefetchList(shortName) {
+    function prefetchList(shortName, game) {
         if (!hasCredentials()) return;
-        var consoleID = consoleMappings[(shortName || "").toLowerCase()] || 0;
+        var consoleID = consoleIdOf(shortName, game);
         if (!consoleID || _fetching[consoleID]) return;
         var cacheKey  = "raList_" + consoleID;
         var cacheTime = "raListTime_" + consoleID;
@@ -1441,7 +1493,7 @@ id: root
         }
 
 
-        var consoleID = consoleMappings[shortName.toLowerCase()] || 0;
+        var consoleID = consoleIdOf(shortName, game);
 
         // Fast path: check recently-played model (no network call)
         if (raRecentGames.count > 0) {

@@ -239,7 +239,7 @@ id: root
     function refreshRa() {
         if (!extrasWanted) return;
         raGameId = cheevosData.quickGameId(game.title, collectionShortName, game);
-        if (raGameId < 0) cheevosData.prefetchList(collectionShortName);
+        if (raGameId < 0) cheevosData.prefetchList(collectionShortName, game);
     }
 
     Connections {

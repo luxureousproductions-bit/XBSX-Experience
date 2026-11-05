@@ -1108,7 +1108,7 @@ id: root
             for (var c = 0; c < g.collections.count; c++) {
                 var col = g.collections.get(c);
                 if (c === 0) sys = col.name || col.shortName || "";
-                if (cid > 0 && cheevosData.consoleMappings[(col.shortName || "").toLowerCase()] === cid) { onConsole = true; sys = col.name || col.shortName; }
+                if (cid > 0 && cheevosData.consoleIdOfColl(col) === cid) { onConsole = true; sys = col.name || col.shortName; }
             }
             var it = cheevosData.pickItem(g.title || "", sys, i);
             all.push(it);
@@ -1134,7 +1134,7 @@ id: root
     // The theme's own list of the console's RA games.
     function themeRaList(g) {
         var sn = (g.collections.count > 0) ? (g.collections.get(0).shortName || "").toLowerCase() : "";
-        var cid = cheevosData.consoleMappings[sn] || det.ConsoleID || 0;
+        var cid = cheevosData.consoleIdOf(sn, g) || det.ConsoleID || 0;
         if (!cid) { matchPicker.setItems([]); return; }
         cheevosData.withList(cid, function(list) {
             if (!matchPicker.visible || pickerMode !== "ra") return;

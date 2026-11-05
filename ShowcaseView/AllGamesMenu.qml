@@ -77,7 +77,7 @@ id: root
     function focusGames() {
         if (returnZone === "tools") { returnZone = "grid"; focusChrome("tools"); return; }
         if (shelfEmpty) { emptyIndex = 0; focusChrome("empty"); return; }
-        if (managePage) { focusChrome("mrows"); return; }
+        if (managePage) { focusChrome(manageOpen && manageList.length > 0 ? "mlist" : "mrows"); return; }
         zone = "grid";
         if (groupsGrid) { groupGrid.focus = true; groupGrid.syncGame(); }
         else if (gamesSystems) { sysGrid.focus = true; currentGame = null; }
@@ -388,31 +388,63 @@ id: root
     property int manageIndex: 0
     property var manageCounts: ({})
     property var manageList: []
+    // Xbox's Manage page: big panels, two to a row, under "Manage" and
+    // "Settings". A opens a panel's own page (its list); B comes back.
+    // Customize games & apps opens the layout panel directly.
     readonly property var manageRows: [
-        { key: "hidden",  name: "Hidden games",              icon: "eye",     a: "Unhide" },
-        { key: "noart",   name: "Missing art",               icon: "img",     a: "Open" },
-        { key: "layouts", name: "Systems with their own tile layout", icon: "tiles", a: "Back to Systems" },
-        { key: "ra",      name: "RetroAchievements matched by hand", icon: "trophy", a: "Open" },
-        { key: "discs",   name: "Disc sets",                 icon: "disc",    a: "Open" },
-        { key: "groups",  name: "Your groups",               icon: "groups",  a: "Rename", x: "Delete" },
-        { key: "reset",   name: "Reset shelf and groups",    icon: "history", a: "Reset" }
+        { key: "hidden",  sec: "Manage",   name: "Hidden games",              icon: "eye",     a: "Unhide" },
+        { key: "noart",   sec: "Manage",   name: "Missing art",               icon: "img",     a: "Open" },
+        { key: "ra",      sec: "Manage",   name: "RetroAchievements matched by hand", icon: "trophy", a: "Open" },
+        { key: "groups",  sec: "Manage",   name: "Your groups",               icon: "groups",  a: "Rename", x: "Delete" },
+        { key: "custom",  sec: "Settings", name: "Customize games & apps",    icon: "settings" },
+        { key: "layouts", sec: "Settings", name: "Systems with their own tile layout", icon: "tiles", a: "Back to Systems" },
+        { key: "reset",   sec: "Settings", name: "Reset groups",              icon: "history", a: "Reset" }
     ]
+    readonly property var manageSecs: ["Manage", "Settings"]
+    // A panel's place: its section, row and column (two columns), and its
+    // row counted down the whole page, for Up / Down.
+    function managePos(i) {
+        var sec = manageRows[i].sec, li = 0, rowBase = 0;
+        for (var k = 0; k < i; k++) if (manageRows[k].sec === sec) li++;
+        for (var s2 = 0; s2 < manageSecs.length && manageSecs[s2] !== sec; s2++) {
+            var n = 0; for (k = 0; k < manageRows.length; k++) if (manageRows[k].sec === manageSecs[s2]) n++;
+            rowBase += Math.ceil(n / 2);
+        }
+        return { sec: sec, li: li, col: li % 2, row: rowBase + Math.floor(li / 2) };
+    }
+    function manageAt(row, col) {
+        for (var i = 0; i < manageRows.length; i++) { var p = managePos(i); if (p.row === row && p.col === col) return i; }
+        return -1;
+    }
+    function manageMove(dr, dc) {
+        var p = managePos(manageRow), t;
+        if (dc !== 0) { t = manageAt(p.row, p.col + dc); if (t < 0) return false; manageRow = t; return true; }
+        t = manageAt(p.row + dr, p.col); if (t < 0) t = manageAt(p.row + dr, 0);
+        if (t < 0) return false;
+        manageRow = t; return true;
+    }
+    property bool manageOpen: false          // a panel's own page is showing
+    function openManagePanel() {
+        var r = manageRows[manageRow];
+        if (r.key === "custom") { returnZone = "grid"; openViewPanel(); return; }
+        playAccept(); manageIndex = 0; manageOpen = true; buildManageList();
+        if (manageList.length > 0) zone = "mlist";
+    }
+    function closeManagePanel() { playBack(); manageOpen = false; focusChrome("mrows"); }
     function manageMatch(key, g) {
         if (key === "hidden") return appLib.isLibraryHidden(drawerKeyOf(g));
         if (key === "noart")  { var a = g.assets; return !a.boxFront && !(a.screenshotList && a.screenshotList.length) && !a.banner; }
         if (key === "ra")     { var h = cheevosData.matchHow(g); return h === "manual" || h === "none-manual"; }
-        if (key === "discs")  return g.files && g.files.count > 1;
         return false;
     }
     // One pass for every count; the lists are built when a row is picked.
     function buildManage() {
-        var c = { hidden: 0, noart: 0, ra: 0, discs: 0, layouts: 0, groups: ownGroupNames().length, reset: 0 };
+        var c = { hidden: 0, noart: 0, ra: 0, layouts: 0, groups: ownGroupNames().length, reset: 0 };
         for (var i = 0; i < api.allGames.count; i++) {
             var g = api.allGames.get(i); if (!g) continue;
             if (manageMatch("hidden", g)) c.hidden++;
             if (manageMatch("noart", g))  c.noart++;
             if (manageMatch("ra", g))     c.ra++;
-            if (manageMatch("discs", g))  c.discs++;
         }
         for (var k = 0; k < api.collections.count; k++) {
             var sn = api.collections.get(k).shortName || "";
@@ -433,7 +465,7 @@ id: root
             var own = ownGroupNames();
             for (i = 0; i < own.length; i++) out.push({ text: own[i], sub: (ownGroups[own[i]] || []).length + ((ownGroups[own[i]] || []).length === 1 ? " game" : " games"), group: own[i] });
         } else if (key === "reset") {
-            out.push({ text: "Reset the shelf", sub: shelfCount("playing") + shelfCount("next") + shelfCount("done") + " games on it", reset: "shelf" });
+            out.push({ text: "Reset Progressing, Backlogged and Completed", sub: shelfCount("playing") + shelfCount("next") + shelfCount("done") + " games in them", reset: "shelf" });
             out.push({ text: "Reset your groups", sub: ownGroupNames().length + " groups", reset: "groups" });
         } else {
             for (i = 0; i < api.allGames.count && out.length < 400; i++) {
@@ -444,7 +476,7 @@ id: root
         manageList = out;
         if (manageIndex >= out.length) manageIndex = Math.max(0, out.length - 1);
     }
-    onManageRowChanged: if (managePage) { manageIndex = 0; buildManageList(); refreshHelpbar(); }
+    onManageRowChanged: if (managePage) { manageIndex = 0; if (manageOpen) buildManageList(); refreshHelpbar(); }
     function manageAccept() {
         var key = manageRows[manageRow].key, it = manageList[manageIndex]; if (!it) return;
         if (key === "hidden")  { playAccept(); appLib.setHideMode(drawerKeyOf(it.g), "none"); Qt.callLater(buildManage); return; }
@@ -904,7 +936,7 @@ id: root
         if (want === "groups") { groupKey = ""; if (!groupsFresh || groupsBuiltAt !== groupsEpoch || groupsBuiltShelf !== shelfEpoch) buildGroups(); }
         if (want === "games" && sysModel.count === 0) buildSysModel();
         if (want === "apps" && !appsBuilt) buildApps();
-        if (want === "manage") { manageRow = 0; buildManage(); }
+        if (want === "manage") { manageRow = 0; manageOpen = false; buildManage(); }
         railPage = want;
         pageHold = false;
         // Play history sorts by last played; leaving it puts your sort back.
@@ -937,7 +969,7 @@ id: root
     function chromeAccept() {
         if (zone === "rail") { if (railCursor === railIndex) { playAccept(); settleEmpty(); } else goRail(railCursor); return; }
         if (zone === "tabs") { playAccept(); settleEmpty(); return; }
-        if (zone === "mrows") { if (manageList.length > 0) { playAccept(); manageIndex = 0; zone = "mlist"; } else playBack(); return; }
+        if (zone === "mrows") { if (manageOpen && manageList.length > 0) { playAccept(); zone = "mlist"; } else if (!manageOpen) openManagePanel(); return; }
         if (zone === "mlist") { manageAccept(); return; }
         if (zone === "empty") { goRail(4); return; }
         if (toolIndex === 0) openSort();
@@ -1950,7 +1982,7 @@ id: root
                 return;
             }
             if (api.keys.isAccept(event)) { event.accepted = true; if (!event.isAutoRepeat) root.chromeAccept(); return; }
-            if (api.keys.isCancel(event)) { event.accepted = true; if (!event.isAutoRepeat) { if (root.groupsPage && root.groupKey !== "") root.closeGroup(); else previousScreen(); } return; }
+            if (api.keys.isCancel(event)) { event.accepted = true; if (!event.isAutoRepeat) { if (root.managePage && root.manageOpen) root.closeManagePanel(); else if (root.groupsPage && root.groupKey !== "") root.closeGroup(); else previousScreen(); } return; }
             var z = root.zone;
             function railStep(d) {   // the next live rail row; its page shows at once (not Manage / Settings)
                 var i = root.railCursor;
@@ -1963,19 +1995,19 @@ id: root
                 if (z === "tools") { playNav(); root.zone = "tabs"; }
                 else if (z === "rail") railStep(-1);
                 else if (z === "empty") { playNav(); root.zone = "tools"; }
-                else if (z === "mrows") { if (root.manageRow > 0) { root.manageRow--; playNav(); } }
+                else if (z === "mrows") { if (root.manageMove(-1, 0)) playNav(); }
                 else if (z === "mlist") { if (root.manageIndex > 0) { root.manageIndex--; playNav(); } }
             } else if (event.key === Qt.Key_Down) {
                 event.accepted = true;
                 if (z === "tabs") { playNav(); root.zone = "tools"; }
                 else if (z === "tools") { playNav(); root.settleEmpty(); }
                 else if (z === "rail") railStep(1);
-                else if (z === "mrows") { if (root.manageRow < root.manageRows.length - 1) { root.manageRow++; playNav(); } }
+                else if (z === "mrows") { if (root.manageMove(1, 0)) playNav(); }
                 else if (z === "mlist") { if (root.manageIndex < root.manageList.length - 1) { root.manageIndex++; playNav(); } }
             } else if (event.key === Qt.Key_Left) {
                 event.accepted = true;
-                if (z === "mlist") { playNav(); root.zone = "mrows"; return; }
-                if (z === "mrows") { playNav(); root.railCursor = root.railIndex; root.zone = "rail"; return; }
+                if (z === "mlist") { playNav(); root.railCursor = root.railIndex; root.zone = "rail"; return; }
+                if (z === "mrows") { playNav(); if (!root.manageOpen && root.manageMove(0, -1)) return; root.railCursor = root.railIndex; root.zone = "rail"; return; }
                 if (z === "tabs") { if (root.tabIndex > 0) root.goTab(root.tabIndex - 1, false); else { playNav(); root.railCursor = root.railIndex; root.zone = "rail"; } }
                 else if (z === "tools") { playNav(); if (root.toolIndex > 0) { root.toolIndex--; if (root.toolIndex === 3) root.toolIndex = 2; if (root.toolIndex === 1 && !discoverBtn.visible) root.toolIndex = 0; } else { root.railCursor = root.railIndex; root.zone = "rail"; } }
                 else if (z === "empty") { if (root.emptyIndex > 0) { root.emptyIndex--; playNav(); } else { playNav(); root.railCursor = root.railIndex; root.zone = "rail"; } }
@@ -1983,7 +2015,7 @@ id: root
                 event.accepted = true;
                 if (z === "tools" && root.toolIndex === 0 && !discoverBtn.visible) { playNav(); root.toolIndex = 2; return; }
                 if (z === "rail") { playNav(); root.settleEmpty(); }
-                else if (z === "mrows") { if (root.manageList.length > 0) { playNav(); root.manageIndex = 0; root.zone = "mlist"; } }
+                else if (z === "mrows") { if (!root.manageOpen) { if (root.manageMove(0, 1)) playNav(); } else if (root.manageList.length > 0) { playNav(); root.zone = "mlist"; } }
                 else if (z === "tabs") root.goTab(root.tabIndex + 1, false);
                 else if (z === "tools" && root.toolIndex < 4) { playNav(); root.toolIndex++; if (root.toolIndex === 3) root.toolIndex = 4; }
                 else if (z === "empty" && root.emptyIndex < 1) { root.emptyIndex++; playNav(); }
@@ -2291,58 +2323,95 @@ id: root
     // never recycles tiles, so a held D-pad built and destroyed a row of them
     // per step. Rows recycle; their tiles only rebind. currentIndex and
     // count are still the flat GAME index and count.
-    // ── Manage: rows and the list ────────────────────────────────────────
+    // ── Manage: Xbox's panels, then a panel's own page ───────────────────
     Item {
+    id: managePane
         visible: managePage
-        anchors { left: parent.left; leftMargin: root.mainX; right: parent.right; rightMargin: globalMargin; top: pageTitle.bottom; topMargin: vpx(30); bottom: parent.bottom; bottomMargin: helpMargin + vpx(10) }
+        anchors { left: parent.left; leftMargin: root.mainX; right: parent.right; rightMargin: globalMargin; top: pageTitle.bottom; topMargin: vpx(22); bottom: parent.bottom; bottomMargin: helpMargin + vpx(10) }
         z: 7
+        readonly property real gap: vpx(10)
+        readonly property real panelW: (width - gap) / 2
+        readonly property real panelH: vpx(80)
+        // The panels, under their section names.
         Column {
-        id: mrowCol
-            width: vpx(380)
+            visible: !root.manageOpen
+            width: parent.width
             spacing: vpx(6)
             Repeater {
-                model: root.manageRows
-                delegate: Rectangle {
-                    readonly property bool on: index === root.manageRow
-                    readonly property bool hot: on && root.zone === "mrows" && chrome.activeFocus
-                    width: mrowCol.width; height: vpx(50); radius: vpx(3)
-                    color: on ? root.railSel : root.cardColor
-                    readonly property color ink: theme.text
-                    RAFocus { on: hot }
-                    RAIcon { x: vpx(14); anchors.verticalCenter: parent.verticalCenter; size: vpx(20); source: "../assets/images/fluent/" + modelData.icon + ".svg"; opacity: 0.9 }
+                model: root.manageSecs
+                delegate: Column {
+                    readonly property string secName: modelData
+                    width: managePane.width
+                    spacing: vpx(12)
                     Text {
-                        anchors { left: parent.left; leftMargin: vpx(46); right: mcount.left; rightMargin: vpx(8); verticalCenter: parent.verticalCenter }
-                        text: modelData.name; elide: Text.ElideRight
-                        color: parent.ink; font.family: bodyFont.name; font.pixelSize: fpx(16)
+                        visible: index > 0          // the page title already says "Manage"
+                        topPadding: vpx(18)
+                        text: secName
+                        color: theme.text; font.family: bodyFont.name; font.pixelSize: fpx(24)
                     }
-                    Text {
-                    id: mcount
-                        anchors { right: parent.right; rightMargin: vpx(14); verticalCenter: parent.verticalCenter }
-                        text: modelData.key === "reset" ? "" : root.groupDigits(root.manageCounts[modelData.key] || 0)
-                        color: parent.ink; opacity: 0.7; font.family: bodyFont.name; font.pixelSize: fpx(15)
+                    Grid {
+                        columns: 2
+                        columnSpacing: managePane.gap; rowSpacing: managePane.gap
+                        Repeater {
+                            model: root.manageRows.length
+                            delegate: Rectangle {
+                                readonly property var r: root.manageRows[index]
+                                readonly property bool hot: index === root.manageRow && root.zone === "mrows" && chrome.activeFocus
+                                visible: r.sec === secName
+                                width: managePane.panelW; height: managePane.panelH
+                                radius: vpx(3)
+                                color: hot ? (menuPal.light ? "#FFFFFF" : "#3C3C3C") : root.cardColor
+                                // The icon on its own darker square, as on the console.
+                                Rectangle {
+                                    width: parent.height; height: parent.height
+                                    radius: vpx(3)
+                                    color: Qt.rgba(0, 0, 0, menuPal.light ? 0.08 : 0.22)
+                                    RAIcon { anchors.centerIn: parent; size: vpx(30); source: "../assets/images/fluent/" + r.icon + ".svg" }
+                                }
+                                Text {
+                                    anchors { left: parent.left; leftMargin: parent.height + vpx(16); right: mval.left; rightMargin: vpx(12); verticalCenter: parent.verticalCenter }
+                                    text: r.name; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
+                                    color: theme.text; font.family: bodyFont.name; font.pixelSize: fpx(17)
+                                }
+                                Text {
+                                id: mval
+                                    anchors { right: parent.right; rightMargin: vpx(20); verticalCenter: parent.verticalCenter }
+                                    text: (r.key === "reset" || r.key === "custom") ? "" : root.groupDigits(root.manageCounts[r.key] || 0)
+                                    color: theme.text; font.family: bodyFont.name; font.pixelSize: fpx(17)
+                                }
+                                RAFocus { on: hot }
+                                TapHandler { onTapped: { root.manageRow = index; root.focusChrome("mrows"); root.openManagePanel(); } }
+                            }
+                        }
                     }
-                    TapHandler { onTapped: { root.manageRow = index; root.focusChrome("mrows"); } }
                 }
             }
         }
-        // The list for the row.
+        // A panel's page: its name, then its list.
         Item {
-            anchors { left: mrowCol.right; leftMargin: vpx(30); right: parent.right; top: parent.top; bottom: parent.bottom }
+            visible: root.manageOpen
+            anchors.fill: parent
+            Text {
+            id: mpageTitle
+                text: root.manageRows[root.manageRow].name
+                color: theme.text; font.family: bodyFont.name; font.pixelSize: fpx(22)
+            }
             Text {
                 visible: root.manageList.length === 0
-                anchors { left: parent.left; top: parent.top; topMargin: vpx(14) }
-                text: root.manageRows[root.manageRow].key === "groups" ? "No groups yet. More Details on a game makes one." : "Nothing here"
+                anchors { left: parent.left; top: mpageTitle.bottom; topMargin: vpx(18) }
+                text: root.manageRows[root.manageRow].key === "groups" ? "No groups yet. More options on a game makes one." : "Nothing here"
                 color: theme.text; opacity: 0.55; font.family: bodyFont.name; font.pixelSize: fpx(15)
             }
             ListView {
             id: mlistView
                 // Room on every side for the focus frame and its glow (FocusFrame.reach).
                 readonly property real pad: vpx(13)
-                anchors { fill: parent; leftMargin: -pad; rightMargin: -pad; topMargin: -pad; bottomMargin: -pad }
+                anchors { left: parent.left; right: parent.right; top: mpageTitle.bottom; bottom: parent.bottom
+                          leftMargin: -pad; rightMargin: -pad; topMargin: vpx(14) - pad; bottomMargin: -pad }
                 clip: true
                 header: Item { width: 1; height: mlistView.pad }
                 footer: Item { width: 1; height: mlistView.pad }
-                model: root.manageList.length
+                model: root.manageOpen ? root.manageList.length : 0
                 currentIndex: root.manageIndex
                 spacing: vpx(6)
                 highlightMoveDuration: animMs(150)
@@ -2353,7 +2422,7 @@ id: root
                     readonly property bool hot: index === root.manageIndex && root.zone === "mlist" && chrome.activeFocus
                     x: mlistView.pad
                     width: mlistView.width - mlistView.pad * 2; height: vpx(50); radius: vpx(3)
-                    color: root.cardColor
+                    color: hot ? (menuPal.light ? "#FFFFFF" : "#3C3C3C") : root.cardColor
                     RAFocus { on: hot }
                     Text {
                         anchors { left: parent.left; leftMargin: vpx(14); right: msub.left; rightMargin: vpx(10); verticalCenter: parent.verticalCenter }

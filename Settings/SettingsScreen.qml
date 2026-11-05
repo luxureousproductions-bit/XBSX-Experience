@@ -1868,7 +1868,7 @@ id: root
         wrapMode: Text.WordWrap
         font.family: subtitleFont.name
         font.pixelSize: spx(18)
-        opacity: (cheevosData.verifyState === "idle") ? 0 : 1
+        opacity: 1
         color: cheevosData.verifyState === "ok"  ? "#5fd36b"
              : cheevosData.verifyState === "bad" ? "#e06c6c"
              : settingsTextColor
@@ -1878,6 +1878,20 @@ id: root
             : cheevosData.verifyState === "neterr"   ? "No network connection \u2014 try again"
             : cheevosData.verifyState === "empty"    ? "Enter your username and API key above"
             : ""
+    }
+    // Below the credential line: how games are matched, and why the last
+    // request failed (stock Pegasus matches by title, which needs the
+    // network; Pegasus X matches by ROM).
+    Text {
+        z: 2
+        visible: raVerifyBanner.visible
+        anchors { left: raVerifyBanner.left; right: raVerifyBanner.right; bottom: raVerifyBanner.top; bottomMargin: vpx(8) }
+        wrapMode: Text.WordWrap
+        font.family: subtitleFont.name
+        font.pixelSize: spx(15)
+        color: cheevosData.netNote !== "" ? "#e0a96c" : settingsTextColor
+        opacity: 0.85
+        text: cheevosData.netNote !== "" ? cheevosData.netNote + "\n" + cheevosData.matchNote : cheevosData.matchNote
     }
 
     ListView {

@@ -4,9 +4,24 @@ All notable changes to XboxOSv2, newest first. Dates are when each update was fi
 
 ---
 
-## Unreleased — seriesSX branch (build 145)
+## Unreleased — seriesSX branch (build 146)
 
 The Xbox Series dashboard redesign, page by page, branched from refresh build 63.
+
+- **The Manage page is laid out like Xbox.**
+  - Big panels sit two to a row, each with its icon on a darker square, the name, and its count on the right.
+  - Under **Manage**: Hidden games, Missing art, RetroAchievements matched by hand, and Your groups.
+  - Under **Settings**: Customize games & apps (opens the layout panel), Systems with their own tile layout, and Reset groups (Progressing / Backlogged / Completed, or your own groups).
+  - A opens a panel's own page, which shows its title and list. B returns to the panels.
+  - **Disc sets** is removed, including its counter and icon. Launching multi-disc games still asks which disc to use.
+- **RetroAchievements on stock Pegasus.**
+  - The theme's RA code takes the same path on Pegasus FE and Pegasus X; a harness check with the same seeded list matched the same game in both.
+  - The difference is how games get matched. Pegasus X matches each game by its ROM and saves the result on the game. Stock Pegasus matches by title against each system's RA list, which has to download from retroachievements.org first. So on FE nothing matches when that download can't happen, or when the collection's short name isn't one the theme knows.
+  - The theme now also recognizes systems by their collection name, case and punctuation aside ("SNES", "Super Nintendo", "sega-genesis", "PlayStation Portable"…).
+  - Title matching ignores `[!]` / `[b1]` / `[T+Eng]` filename tags as well as `(USA)`.
+  - Settings › Retro Achievements now explains how matching works on your frontend, and why the last RA request failed, for example no connection or a Pegasus build that can't make HTTPS requests.
+
+## build 145
 
 - **Focus frames no longer cut off.** In More options, Add to a group, Customize, Manage's list and the Filter flyout, the first and last rows lost the edge of their green frame. Root cause: the frame and its glow reach about 12 px past a row (FocusFrame.reach), but these lists clip at their own edge, and the rows sat only 4–10 px inside it. Every clipped list now keeps its rows a full reach inside the clip.
 - **The Games page shows systems.** It has one tile per system, in Home's order, with the system's background art, logo and game count. App collections are left out. A opens that system's games in the normal grid, with sort, filter and search, and the title becomes the system's name. B returns to the system tiles. Full library keeps its own system tab while you're on other pages.
