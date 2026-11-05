@@ -227,6 +227,12 @@ id: root
         }
         var want = libraryScopePending;
         libraryScopePending = -2;
+        // Asked for from Home (a system tile, the Library button): open Full
+        // library on that, fresh. The page you were last on is only for
+        // coming back from Game details or a game. This screen may still be
+        // alive (fading out) when Home asks, so leave whatever page it shows.
+        libPageState = null;
+        if (railPage !== "library") { railCursor = 4; showRail(4); }
         applyScope(want);
     }
     // Rebuilds the grid's tiles on a scope change. Recycled tiles (reuseItems)

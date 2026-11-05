@@ -4,9 +4,17 @@ All notable changes to XboxOSv2, newest first. Dates are when each update was fi
 
 ---
 
-## Unreleased — seriesSX branch (build 148)
+## Unreleased — seriesSX branch (build 149)
 
 The Xbox Series dashboard redesign, page by page, branched from refresh build 63.
+
+- **A system tile on Home opens that system again.** Since build 147, My games & apps reopened wherever you last were. Two causes:
+  - When Home asked for a system, the screen applied it but stayed on the page it was showing, such as Games with another system open.
+  - The saved spot was kept and could come back later.
+
+  Now a system tile or the Library button opens Full library on what you chose, and clears the saved spot. Coming back from Game details or a game still lands exactly where you were.
+
+## build 148
 
 - **Groups:** game tiles are square again, as on Xbox, and the fanart is cropped to fill the square. The fanart now loads at its own shape, so the crop no longer depends on a fixed 16:9 size.
 
