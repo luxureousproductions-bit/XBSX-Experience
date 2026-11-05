@@ -582,18 +582,61 @@ id: root
     property int groupsBuiltAt: -1
     property bool groupsFresh: false             // false again after a game is played
     property string groupName: ""
-    // The Games page's tiles: a system each, in Home's order.
+    // The Games page's tiles: a system each. Sort and Filter are its own
+    // (kept in memory); "Home order" is Home's system row.
     ListModel { id: sysModel }
+    readonly property var sysSortNames: ["Home order", "A\u2013Z", "Most games", "Recently played", "Manufacturer"]
+    readonly property var sysFilterNames: ["All systems", "Systems you've played"]
+    property int sysSort: 0
+    property int sysFilter: 0
+    function loadSysPrefs() {
+        var m = api.memory.has("Games systems") ? api.memory.get("Games systems") : null;
+        if (m) { sysSort = Math.max(0, Math.min(sysSortNames.length - 1, m.sort || 0)); sysFilter = Math.max(0, Math.min(sysFilterNames.length - 1, m.filter || 0)); }
+    }
+    function saveSysPrefs() { api.memory.set("Games systems", { sort: sysSort, filter: sysFilter }); }
+    // Newest play per system, from the played games only (a C++ filter):
+    // a few hundred games, not the library. Rebuilt with Play history's.
+    property var sysLast: null
+    function buildSysLast() {
+        var idxOf = {};
+        for (var c = 0; c < api.collections.count; c++) idxOf[api.collections.get(c).shortName] = c;
+        var m = {};
+        for (var i = 0; i < playedGames.count; i++) {
+            var g = api.allGames.get(playedGames.mapToSource(i));
+            if (!g || !g.lastPlayed) continue;
+            var t = g.lastPlayed.getTime(); if (!(t > 0)) continue;
+            for (var k = 0; k < g.collections.count; k++) {
+                var ci = idxOf[g.collections.get(k).shortName];
+                if (ci !== undefined && !(m[ci] >= t)) m[ci] = t;
+            }
+        }
+        sysLast = m;
+    }
     function buildSysModel() {
-        sysModel.clear();
+        var needLast = sysSort === 3 || sysFilter === 1;
+        if (needLast && (!sysLast || !histFresh)) buildSysLast();
+        var items = [];
         for (var i = 0; i < sortedColl.length; i++) {
             var c = api.collections.get(sortedColl[i]); if (!c) continue;
             // Apps aren't games: the drawer's collections and your app ones
             // stay off (Home's row may show them, by its own settings).
             if (isDrawerCollection(c) || isAndroidAppsCollection(c)) continue;
-            sysModel.append({ idx: sortedColl[i], name: c.name || c.shortName || "", count: c.games ? c.games.count : 0 });
+            var last = sysLast ? (sysLast[sortedColl[i]] || 0) : 0;
+            if (sysFilter === 1 && last === 0) continue;
+            items.push({ idx: sortedColl[i], name: c.name || c.shortName || "", count: c.games ? c.games.count : 0,
+                         home: i, last: last, maker: Utils.systemMaker(c.shortName) || "~" });
         }
-        if (sysGrid.currentIndex < 0 || sysGrid.currentIndex >= sysModel.count) sysGrid.currentIndex = 0;
+        function alpha(a, b) { var x = a.name.toLowerCase(), y = b.name.toLowerCase(); return x < y ? -1 : (x > y ? 1 : 0); }
+        if (sysSort === 1) items.sort(alpha);
+        else if (sysSort === 2) items.sort(function(a, b) { return b.count - a.count || alpha(a, b); });
+        else if (sysSort === 3) items.sort(function(a, b) { return b.last - a.last || a.home - b.home; });
+        else if (sysSort === 4) items.sort(function(a, b) { return a.maker < b.maker ? -1 : (a.maker > b.maker ? 1 : a.home - b.home); });
+        var keep = sysModel.count > 0 && sysGrid.currentIndex >= 0 ? sysModel.get(sysGrid.currentIndex).idx : -1;
+        sysModel.clear();
+        for (var j = 0; j < items.length; j++) sysModel.append({ idx: items[j].idx, name: items[j].name, count: items[j].count });
+        var at = 0;
+        for (j = 0; j < items.length; j++) if (items[j].idx === keep) { at = j; break; }
+        sysGrid.currentIndex = items.length ? at : 0;
     }
     function saveGroups(m) { ownGroups = m; groupsEpoch++; api.memory.set("Groups", m); }
     function ownGroupNames() { var a = []; for (var k in ownGroups) a.push(k); a.sort(); return a; }
@@ -625,69 +668,51 @@ id: root
         return false;
     }
     // The groups you fill yourself: yours, and the three shelf groups.
-    function groupEditable(key) { return key.indexOf("own:") === 0 || key.indexOf("shelf:") === 0; }
+    function groupEditable(key) { return key === "fav" || key.indexOf("own:") === 0 || key.indexOf("shelf:") === 0; }
     function toggleGroup(key, g) {
         if (!g) return;
+        if (key === "fav") { g.favorite = !g.favorite; return; }
         if (key.indexOf("own:") === 0) toggleOwnGroup(key.substring(4), g);
         else if (key.indexOf("shelf:") === 0) { var st = key.substring(6); setShelf(g, shelfStatus(g) === st ? "" : st); }
     }
     // The Groups page, as on the console: a row per group, its first ten
-    // games, then a "+" (your groups) to add more. One pass over the library
-    // for the automatic groups; yours and the shelf's come from their ids.
+    // games, "See all" past ten, then "+" to add more.
+    // For now the page shows Favorites only (Esteban's call). The shelf's
+    // three groups, your own and the automatic ones stay in memory and in
+    // More options › Add to a group; they just aren't rows here. pageGroups
+    // lists the keys the page shows, so bringing them back is one line.
     property var groupSecs: []
     property int groupsBuiltShelf: -1
     readonly property int groupMax: 10
+    readonly property var pageGroups: ["fav"]
+    // Favorites, in C++ (a role filter): no pass over the library.
+    SortFilterProxyModel {
+    id: favGames
+        sourceModel: api.allGames
+        filters: ValueFilter { roleName: "favorite"; value: true }
+        sorters: RoleSorter { roleName: "sortBy" }
+    }
     function buildGroups() {
-        var defs = [{ key: "fav", name: "Favorites" },
-                    { key: "shelf:playing", name: shelfNames.playing },
-                    { key: "shelf:next", name: shelfNames.next },
-                    { key: "shelf:done", name: shelfNames.done }];
-        var own = ownGroupNames();
-        for (var o = 0; o < own.length; o++) defs.push({ key: "own:" + own[o], name: own[o] });
-        defs.push({ key: "multi", name: "Multiplayer" }, { key: "never", name: "Never played" });
-        var acc = {}, decades = {};
-        for (var d = 0; d < defs.length; d++) acc[defs[d].key] = { n: 0, rows: [] };
-        // Yours and the shelf's: from their ids.
-        var ids = idRows();
-        function addIds(key, list) { var e = acc[key]; for (var j = 0; j < list.length; j++) { var r = ids[list[j]]; if (r === undefined) continue; e.n++; if (e.rows.length < groupMax) e.rows.push(r); } }
-        for (o = 0; o < own.length; o++) addIds("own:" + own[o], ownGroups[own[o]] || []);
-        var sm = shelfMap, sl = { playing: [], next: [], done: [] };
-        for (var id in sm) if (sl[sm[id]]) sl[sm[id]].push(id);
-        for (var st in sl) addIds("shelf:" + st, sl[st]);
-        // The automatic ones: one pass.
-        var fa = acc.fav, mu = acc.multi, ne = acc.never;
-        for (var i = 0; i < api.allGames.count; i++) {
-            var g = api.allGames.get(i); if (!g) continue;
-            if (g.favorite) { fa.n++; if (fa.rows.length < groupMax) fa.rows.push(i); }
-            if (maxPlayers(g) >= 2) { mu.n++; if (mu.rows.length < groupMax) mu.rows.push(i); }
-            if (!(g.playCount > 0)) { ne.n++; if (ne.rows.length < groupMax) ne.rows.push(i); }
-            var dec = decadeOf(g);
-            if (dec > 0) {
-                var dk = "decade:" + dec;
-                if (!acc[dk]) { acc[dk] = { n: 0, rows: [] }; decades[dk] = dec; }
-                acc[dk].n++; if (acc[dk].rows.length < groupMax) acc[dk].rows.push(i);
+        var out = [];
+        for (var p = 0; p < pageGroups.length; p++) {
+            var key = pageGroups[p];
+            if (key === "fav") {
+                var rows = [], n = favGames.count;
+                for (var i = 0; i < Math.min(n, groupMax); i++) rows.push(favGames.mapToSource(i));
+                out.push({ key: "fav", name: "Favorites", count: n, rows: rows, canAdd: true, more: n > groupMax });
             }
         }
-        var decKeys = Object.keys(decades).sort(function(a, b) { return decades[a] - decades[b]; });
-        for (var q = 0; q < decKeys.length; q++) defs.push({ key: decKeys[q], name: "The " + decades[decKeys[q]] + "s" });
-        var out = [];
-        for (var m = 0; m < defs.length; m++) {
-            var e = acc[defs[m].key]; if (!e) continue;
-            var edit = groupEditable(defs[m].key);
-            if (e.n === 0 && !edit) continue;     // empty automatic groups stay out; yours show their "+"
-            out.push({ key: defs[m].key, name: defs[m].name, count: e.n, rows: e.rows, canAdd: edit, more: e.n > e.rows.length });
-        }
-        out.push({ key: "__new", name: "New group", count: 0, rows: [], canAdd: true, more: false });
         groupsBuiltAt = groupsEpoch; groupsBuiltShelf = shelfEpoch; groupsFresh = true;
         groupSecs = out;
-        groupCount = out.length - 1;
+        groupCount = out.length;
         if (groupGrid.currentIndex < 0 || groupGrid.currentIndex >= out.length) groupGrid.currentIndex = 0;
         groupGrid.clampCol();
     }
     property int groupCount: 0
+    // Group tiles: fanart, else box art, else a screenshot (the logo goes on top).
     function tileArtOf(g) {
         var a = g.assets;
-        return a.boxFront || (a.screenshotList && a.screenshotList.length ? a.screenshotList[0] : "") || a.banner || "";
+        return a.background || a.boxFront || (a.screenshotList && a.screenshotList.length ? a.screenshotList[0] : "") || a.banner || "";
     }
     function openGroup(i) {
         var e = groupSecs[i]; if (!e) return;
@@ -721,6 +746,7 @@ id: root
         if (pickFrom) {
             var f = pickFrom; pickFrom = null;
             Qt.callLater(function() {
+                groupGrid.onHeader = false;
                 groupGrid.currentIndex = Math.min(f.i, groupGrid.count - 1);
                 // Back on the group's "+" (it moved right by what you added).
                 var a = groupGrid.slots(groupGrid.currentIndex);
@@ -933,7 +959,7 @@ id: root
         var leavingHistory = historyPage;
         pageHold = true;
         if (want === "history") { if (!histFresh) countHistory(); else openHistoryTab(); }
-        if (want === "groups") { groupKey = ""; if (!groupsFresh || groupsBuiltAt !== groupsEpoch || groupsBuiltShelf !== shelfEpoch) buildGroups(); }
+        if (want === "groups") { groupKey = ""; buildGroups(); }   // cheap: Favorites' first ten, from a C++ filter
         if (want === "games" && sysModel.count === 0) buildSysModel();
         if (want === "apps" && !appsBuilt) buildApps();
         if (want === "manage") { manageRow = 0; manageOpen = false; buildManage(); }
@@ -974,7 +1000,7 @@ id: root
         if (zone === "empty") { goRail(4); return; }
         if (toolIndex === 0) openSort();
         else if (toolIndex === 1) { playAccept(); discoverScreen(scopedColl); }
-        else if (toolIndex === 2) { returnZone = "tools"; openFilters(); }
+        else if (toolIndex === 2) { if (gamesSystems) openSysFilter(); else { returnZone = "tools"; openFilters(); } }
         else if (toolIndex === 3) { returnZone = "tools"; openViewPanel(); }
         else openSearch();
     }
@@ -991,8 +1017,12 @@ id: root
         { name: "Rating",          field: "rating",      dir: Qt.DescendingOrder },
         { name: "Release date",    field: "releaseYear", dir: Qt.DescendingOrder }
     ]
-    readonly property var sortNames: sortOpts.map(function(o) { return o.name; })
+    // On the Games page's systems the drop-down sorts (or filters) systems.
+    property string sortKind: "sort"          // "sort" | "sysfilter"
+    readonly property var sortNames: gamesSystems ? (sortKind === "sysfilter" ? sysFilterNames : sysSortNames)
+                                                  : sortOpts.map(function(o) { return o.name; })
     readonly property int sortIndex: {
+        if (gamesSystems) return sortKind === "sysfilter" ? sysFilter : sysSort;
         for (var i = 0; i < sortOpts.length; i++)
             if (sortOpts[i].field === sortField && sortOpts[i].dir === sortDir) return i;
         return -1;
@@ -1001,12 +1031,28 @@ id: root
     property int sortPick: 0
     function openSort() {
         playAccept();
+        sortKind = "sort";
         sortPick = Math.max(0, sortIndex);
         sortOpen = true;
         chrome.forceActiveFocus();
     }
     function closeSort() { playBack(); sortOpen = false; }
+    function openSysFilter() {
+        playAccept();
+        sortKind = "sysfilter";
+        sortPick = sysFilter;
+        sortOpen = true;
+        chrome.forceActiveFocus();
+    }
     function pickSort(i) {
+        if (gamesSystems) {
+            playAccept();
+            if (sortKind === "sysfilter") sysFilter = i; else sysSort = i;
+            sortOpen = false;
+            saveSysPrefs();
+            buildSysModel();
+            return;
+        }
         var o = sortOpts[i];
         playAccept();
         sortField = o.field; sortDir = o.dir;
@@ -1477,9 +1523,56 @@ id: root
         jumpLand(0);
     }
 
+    // ── Where you were (kept across Game details and a game) ─────────────
+    // This screen is unloaded while Game details shows (the Loader drops it
+    // at opacity 0) and rebuilt on return. It used to come back on Full
+    // library because only the Library's scope and tile index were kept;
+    // the page, an opened system or group, the tab and the row were lost.
+    function snapshotPage() {
+        return {
+            page: railPage,
+            sys: shelfPage ? systemIndex : -1,
+            sysIdx: sysGrid.currentIndex,
+            groupKey: groupKey, groupName: groupName,
+            gRow: groupGrid.currentIndex, gCol: groupGrid.col,
+            appTab: appTab, histTab: historyTab,
+            idx: gamesView.currentIndex
+        };
+    }
+    Component.onDestruction: libPageState = snapshotPage()
+    function restorePage(st) {
+        var map = { games: 0, apps: 1, groups: 2, history: 3, manage: 5 };
+        if (!st || map[st.page] === undefined) return;
+        var i = map[st.page];
+        railCursor = i;
+        showRail(i);
+        if (st.page === "games") {
+            if (st.sys >= 0) setSys(st.sys);
+            else if (st.sysIdx >= 0 && st.sysIdx < sysModel.count) sysGrid.currentIndex = st.sysIdx;
+        } else if (st.page === "apps") {
+            if (appTabs.indexOf(st.appTab) >= 0) appTab = st.appTab;
+        } else if (st.page === "history") {
+            if (historyTabs.indexOf(st.histTab) >= 0) historyTab = st.histTab;
+        } else if (st.page === "groups") {
+            if (st.groupKey) { pageHold = true; groupKey = st.groupKey; groupName = st.groupName || ""; pageHold = false; }
+            else {
+                groupGrid.onHeader = false;
+                groupGrid.currentIndex = Math.max(0, Math.min(st.gRow || 0, groupGrid.count - 1));
+                groupGrid.col = st.gCol || 0;
+                groupGrid.clampCol();
+            }
+        }
+        storedAllGamesIndex = st.idx || 0;
+    }
+
     Component.onCompleted: {
+        // Back from Game details or a game (nothing asked for): reopen the
+        // page you were on. Coming in from Home asks for a scope: start fresh.
+        var returning = libraryScopePending === -2;
         applyPendingScope();    // Home system tile / Library button / return from a game
+        loadSysPrefs();         // the Games page's own sort and filter
         buildSysModel();        // the Games page's system tiles (and the rail's count)
+        if (returning && libPageState) { restorePage(libPageState); Qt.callLater(focusGames); }
         // Grid mode's bar reads "Select" (A opens details); it used to start
         // on the list bar ("Launch") whatever the view.
         currentHelpbarModel     = allGamesGridHelpModel;
@@ -1713,7 +1806,7 @@ id: root
         // Ends right under the toolbar: the top row's focus glow reaches up
         // past its tiles, and the band used to cut it off.
         // Groups and the Games page's systems have no toolbar: just the title.
-        height: (groupsGrid || gamesSystems) ? pageTitle.y + pageTitle.height + vpx(6) : toolRow.y + toolRow.height + vpx(3)
+        height: groupsGrid ? pageTitle.y + pageTitle.height + vpx(6) : toolRow.y + toolRow.height + vpx(3)
         color: theme.main
         Rectangle { anchors.fill: parent; color: "#000000"; opacity: gridDimOpacity * surfaceShade; visible: opacity > 0 }
     }
@@ -1811,7 +1904,7 @@ id: root
     // ── Toolbar: Sort, the count, Filter, View, Search ───────────────────
     Item {
     id: toolRow
-        visible: !groupsGrid && !managePage && !gamesSystems
+        visible: !groupsGrid && !managePage
         // Lined up with the tiles as they rest: unselected tiles sit at
         // hqRestScale inside their cell (box art inside its 6px margin), so
         // the row starts and ends where those edges are.
@@ -1828,7 +1921,7 @@ id: root
             RAFocus { on: toolRow.hot(0) }
             Text {
                 anchors { left: parent.left; leftMargin: vpx(14); verticalCenter: parent.verticalCenter }
-                text: root.sortIndex >= 0 ? root.sortNames[root.sortIndex] : "Sort"
+                text: gamesSystems ? root.sysSortNames[root.sysSort] : (root.sortIndex >= 0 ? root.sortNames[root.sortIndex] : "Sort")
                 color: theme.text; font.family: bodyFont.name; font.pixelSize: fpx(16)
             }
             RAIcon { anchors { right: parent.right; rightMargin: vpx(13); verticalCenter: parent.verticalCenter } source: "../assets/images/fluent/chevron_down.svg" }
@@ -1856,7 +1949,8 @@ id: root
             anchors { left: discoverBtn.right; leftMargin: vpx(16); right: filterBtn.left; rightMargin: vpx(16); verticalCenter: parent.verticalCenter }
             horizontalAlignment: Text.AlignRight
             elide: Text.ElideLeft
-            text: (historyPage && currentGame && gamesFocused)
+            text: gamesSystems ? root.groupDigits(sysModel.count) + (sysModel.count === 1 ? " system" : " systems") + (root.sysFilter > 0 ? "  \u00b7  Filter applied" : "")
+                  : (historyPage && currentGame && gamesFocused)
                   ? root.playTimeText(currentGame.playTime) + " played  ·  " + root.lastPlayedText(currentGame.lastPlayed)
                   : root.groupDigits(displayModel.count) + (appsPage ? (displayModel.count === 1 ? " app" : " apps") : (displayModel.count === 1 ? " game" : " games"))
                     + (root.filtered ? "  ·  Filter applied" : "")
@@ -1877,7 +1971,7 @@ id: root
                 Text { text: "Filter"; color: theme.text; font.family: bodyFont.name; font.pixelSize: fpx(16) }
             }
             Rectangle {
-                visible: root.filtered
+                visible: gamesSystems ? root.sysFilter > 0 : root.filtered
                 anchors { right: parent.right; top: parent.top; margins: vpx(6) }
                 width: vpx(8); height: width; radius: width / 2; color: theme.accent
             }
@@ -1897,7 +1991,8 @@ id: root
         Rectangle {
         id: searchBtn
             anchors.right: parent.right
-            width: parent.height; height: parent.height
+            visible: !gamesSystems                  // no search over systems
+            width: visible ? parent.height : 0; height: parent.height
             color: root.searching ? theme.accent : root.cardColor
             radius: vpx(4)
             RAFocus { on: toolRow.hot(4) }
@@ -1912,7 +2007,7 @@ id: root
         }
         RASortMenu {
             visible: root.sortOpen
-            x: sortBox.x; y: 0
+            x: root.sortKind === "sysfilter" ? filterBtn.x + filterBtn.width - width : sortBox.x; y: 0
             width: sortBox.width
             names: root.sortNames
             index: root.sortPick
@@ -1975,7 +2070,7 @@ id: root
         Keys.onPressed: {
             if (root.sortOpen) {
                 if (event.key === Qt.Key_Up)        { event.accepted = true; if (root.sortPick > 0) { root.sortPick--; playNav(); } }
-                else if (event.key === Qt.Key_Down) { event.accepted = true; if (root.sortPick < root.sortOpts.length - 1) { root.sortPick++; playNav(); } }
+                else if (event.key === Qt.Key_Down) { event.accepted = true; if (root.sortPick < root.sortNames.length - 1) { root.sortPick++; playNav(); } }
                 else if (api.keys.isAccept(event))  { event.accepted = true; if (!event.isAutoRepeat) root.pickSort(root.sortPick); }
                 else if (api.keys.isCancel(event))  { event.accepted = true; if (!event.isAutoRepeat) root.closeSort(); }
                 else if (event.key === Qt.Key_Left || event.key === Qt.Key_Right) event.accepted = true;
@@ -2017,7 +2112,7 @@ id: root
                 if (z === "rail") { playNav(); root.settleEmpty(); }
                 else if (z === "mrows") { if (!root.manageOpen) { if (root.manageMove(0, 1)) playNav(); } else if (root.manageList.length > 0) { playNav(); root.zone = "mlist"; } }
                 else if (z === "tabs") root.goTab(root.tabIndex + 1, false);
-                else if (z === "tools" && root.toolIndex < 4) { playNav(); root.toolIndex++; if (root.toolIndex === 3) root.toolIndex = 4; }
+                else if (z === "tools" && root.toolIndex < 4 && !(root.gamesSystems && root.toolIndex >= 2)) { playNav(); root.toolIndex++; if (root.toolIndex === 3) root.toolIndex = 4; }
                 else if (z === "empty" && root.emptyIndex < 1) { root.emptyIndex++; playNav(); }
             }
         }
@@ -2442,10 +2537,15 @@ id: root
     }
 
     // ── Groups: a row per group (Xbox's Groups page) ─────────────────────
-    // The group's name over its first ten games; then "See all" when it has
-    // more, "+" on the ones you fill (yours and the shelf's three), and the
-    // Add to Home button, which Right reaches at the end of the row.
-    // Up / Down move between groups, Left / Right along one.
+    // The group's name and its Add to Home button on a header line, its
+    // first ten games below, then "See all" when it has more and "+" to add.
+    // Up from a row goes to its header button; Down from the button goes
+    // back into the row. Down from a row goes to the next group's row, Up
+    // from a header to the previous group's row. Left / Right move along.
+    Connections {
+        target: favGames
+        function onCountChanged() { if (root.groupsPage && root.groupKey === "") root.buildGroups(); }
+    }
     ListView {
     id: groupGrid
         visible: groupsGrid
@@ -2456,8 +2556,10 @@ id: root
             bottom: parent.bottom; bottomMargin: globalMargin + helpMargin
         }
         readonly property real pad: vpx(14)              // room for the focus frame (FocusFrame.reach)
-        readonly property real tile: vpx(128)
+        readonly property real tileH: vpx(124)
+        readonly property real tileW: tileH * 16 / 9      // fanart is wide
         readonly property real gap: vpx(10)
+        readonly property real cornerR: vpx(6)            // the tiles' and their frame's corners (as Full library)
         clip: true
         interactive: false
         model: groupsGrid ? root.groupSecs.length : 0
@@ -2466,17 +2568,17 @@ id: root
         highlightRangeMode: ListView.ApplyRange
         preferredHighlightBegin: vpx(4); preferredHighlightEnd: height - vpx(4)
         property int col: 0
-        // What sits at (group, col): a game, "more", "add" or "home".
+        property bool onHeader: false                     // on the group's Add to Home button
+        // What sits at (group, col): a game, "more" or "add".
         function slots(i) {
             var e = root.groupSecs[i]; if (!e) return [];
             var a = [];
             for (var k = 0; k < e.rows.length; k++) a.push({ t: "game", row: e.rows[k] });
             if (e.more) a.push({ t: "more" });
             if (e.canAdd) a.push({ t: "add" });
-            if (e.key !== "__new") a.push({ t: "home" });
             return a;
         }
-        function cur() { var a = slots(currentIndex); return a[Math.max(0, Math.min(col, a.length - 1))]; }
+        function cur() { var a = slots(currentIndex); return onHeader ? { t: "home" } : a[Math.max(0, Math.min(col, a.length - 1))]; }
         function clampCol() { var n = slots(currentIndex).length; col = Math.max(0, Math.min(col, n - 1)); syncGame(); }
         function syncGame() {
             if (!root.groupsGrid) return;
@@ -2488,21 +2590,12 @@ id: root
             var e = root.groupSecs[currentIndex], c = cur(); if (!e || !c) return;
             if (c.t === "game") { var g = api.allGames.get(c.row); if (g) launchGame(g); }
             else if (c.t === "more") root.openGroup(currentIndex);
-            else if (c.t === "add") { if (e.key === "__new") root.openNameEntry(null); else root.startPick(e.key, e.name); }
+            else if (c.t === "add") root.startPick(e.key, e.name);
             // Add to Home for groups is planned for the Home pass (Xbox lets
             // you pin up to 10 groups); not wired yet.
             else if (c.t === "home") { playAccept(); root.showToast("Add to Home is coming soon"); }
         }
-        // Moving to another group keeps the column, but lands on its tiles,
-        // not its Add to Home button (unless that's where you were).
-        property bool onHome: false
-        onColChanged: { var c = cur(); onHome = !!c && c.t === "home"; }
-        onCurrentIndexChanged: {
-            var a = slots(currentIndex), last = a.length - 1;
-            if (onHome) col = last;
-            else col = Math.max(0, Math.min(col, a.length && a[last].t === "home" ? last - 1 : last));
-            syncGame();
-        }
+        onCurrentIndexChanged: clampCol()
         delegate: Item {
         id: sec
             readonly property var e: root.groupSecs[index]
@@ -2510,7 +2603,7 @@ id: root
             readonly property var sl: groupGrid.slots(index)
             readonly property bool here: index === groupGrid.currentIndex && groupGrid.activeFocus
             width: groupGrid.width
-            height: vpx(44) + groupGrid.tile + groupGrid.pad * 2
+            height: vpx(50) + groupGrid.tileH + groupGrid.pad * 2
             Text {
                 x: groupGrid.pad; y: groupGrid.pad
                 width: parent.width - x - vpx(80)
@@ -2518,22 +2611,21 @@ id: root
                 elide: Text.ElideRight
                 color: theme.text; font.family: bodyFont.name; font.pixelSize: fpx(20)
             }
-            // Add to Home, top right of the group.
+            // Add to Home, on the header line, right.
             Rectangle {
             id: homeBtn
-                visible: e && e.key !== "__new"
-                readonly property bool hot: sec.here && groupGrid.cur() && groupGrid.cur().t === "home"
+                readonly property bool hot: sec.here && groupGrid.onHeader
                 anchors { right: parent.right; rightMargin: groupGrid.pad; top: parent.top; topMargin: groupGrid.pad - vpx(4) }
                 width: vpx(38); height: width; radius: vpx(4)
                 color: hot ? (menuPal.light ? "#FFFFFF" : "#474747") : root.cardColor
                 RAFocus { on: homeBtn.hot }
                 RAIcon { anchors.centerIn: parent; size: vpx(20); source: root.fluentDir + "home_add.svg" }
-                TapHandler { onTapped: { groupGrid.currentIndex = index; groupGrid.col = sec.sl.length - 1; groupGrid.accept(); } }
+                TapHandler { onTapped: { groupGrid.currentIndex = index; groupGrid.onHeader = true; groupGrid.accept(); } }
             }
             ListView {
             id: secRow
-                x: 0; y: vpx(44)
-                width: parent.width; height: groupGrid.tile + groupGrid.pad * 2
+                x: 0; y: vpx(50)
+                width: parent.width; height: groupGrid.tileH + groupGrid.pad * 2
                 orientation: ListView.Horizontal
                 interactive: false
                 clip: true
@@ -2547,33 +2639,64 @@ id: root
                 delegate: Item {
                     readonly property var it: sec.sl[index]
                     readonly property var g: it && it.t === "game" ? api.allGames.get(it.row) : null
-                    readonly property bool hot: sec.here && index === groupGrid.col
-                    visible: !!it && it.t !== "home"
-                    width: visible ? groupGrid.tile : 0; height: groupGrid.tile
+                    readonly property bool hot: sec.here && !groupGrid.onHeader && index === groupGrid.col
+                    // "See all" and "+" are square, the games wide (fanart).
+                    width: it && it.t === "game" ? groupGrid.tileW : groupGrid.tileH
+                    height: groupGrid.tileH
                     y: groupGrid.pad
                     Rectangle {
                     id: gtile
                         anchors.fill: parent
-                        radius: vpx(4); color: root.cardColor
-                        clip: true
+                        radius: groupGrid.cornerR; color: root.cardColor
+                        // Fanart (else box art, else a screenshot), its corners
+                        // rounded in one pass like Full library's tiles.
                         Image {
                         id: gart
                             anchors.fill: parent
-                            visible: !!g
+                            visible: false
                             source: g ? root.tileArtOf(g) : ""
                             fillMode: Image.PreserveAspectCrop
-                            sourceSize: Qt.size(hrpx(256), hrpx(256))
+                            sourceSize: Qt.size(hrpx(360), hrpx(204))
+                            asynchronous: true; cache: true; smooth: true
+                        }
+                        RoundedArt {
+                        id: gartFx
+                            anchors.fill: parent
+                            source: gart
+                            crop: true
+                            radius: groupGrid.cornerR
+                            visible: !!g && gart.status === Image.Ready && !failed
+                        }
+                        Image {
+                            anchors.fill: parent
+                            visible: !!g && gart.status === Image.Ready && gartFx.failed
+                            source: gart.source; fillMode: Image.PreserveAspectCrop
+                            sourceSize: gart.sourceSize; asynchronous: true; cache: true
+                        }
+                        // A light shade so the logo reads on bright fanart.
+                        Rectangle {
+                            anchors.fill: parent; radius: groupGrid.cornerR
+                            visible: !!g && glogo.status === Image.Ready
+                            color: "#000000"; opacity: hot ? 0.12 : 0.28
+                        }
+                        Image {
+                        id: glogo
+                            anchors { fill: parent; margins: parent.height * 0.16 }
+                            source: g ? Utils.logo(g) : ""
+                            fillMode: Image.PreserveAspectFit
+                            sourceSize: Qt.size(hrpx(280), hrpx(140))
                             asynchronous: true; cache: true; smooth: true
                         }
                         Text {
-                            visible: !!g && gart.status !== Image.Ready
+                            visible: !!g && (glogo.source == "" || glogo.status === Image.Error)
                             anchors { fill: parent; margins: vpx(10) }
                             text: g ? g.title : ""
                             wrapMode: Text.WordWrap; elide: Text.ElideRight
-                            verticalAlignment: Text.AlignBottom
-                            color: theme.text; font.family: bodyFont.name; font.pixelSize: fpx(14)
+                            horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+                            color: "white"; style: Text.Outline; styleColor: "#66000000"
+                            font.family: bodyFont.name; font.pixelSize: fpx(15); font.bold: true
                         }
-                        // "+": add games (your groups and the shelf's).
+                        // "+": add games.
                         Text {
                             visible: it && it.t === "add"
                             anchors.centerIn: parent
@@ -2588,15 +2711,23 @@ id: root
                             Text { anchors.horizontalCenter: parent.horizontalCenter; text: sec.e ? sec.e.count + " games" : ""; color: theme.text; opacity: 0.6; font.family: bodyFont.name; font.pixelSize: fpx(13) }
                         }
                     }
-                    Loader { active: hot; anchors.fill: gtile; sourceComponent: Component { Item { FocusFrame { anchors.fill: parent; artRadius: vpx(4) } } } }
-                    TapHandler { onTapped: { if (hot) groupGrid.accept(); else { groupGrid.forceActiveFocus(); root.zone = "grid"; groupGrid.currentIndex = sec.secIndex; groupGrid.col = index; groupGrid.syncGame(); } } }
+                    Loader { active: hot; anchors.fill: gtile; sourceComponent: Component { Item { FocusFrame { anchors.fill: parent; artRadius: groupGrid.cornerR } } } }
+                    TapHandler { onTapped: { if (hot) groupGrid.accept(); else { groupGrid.forceActiveFocus(); root.zone = "grid"; groupGrid.onHeader = false; groupGrid.currentIndex = sec.secIndex; groupGrid.col = index; groupGrid.syncGame(); } } }
                 }
             }
         }
-        Keys.onUpPressed:    { if (currentIndex > 0) { currentIndex--; playNav(); } else { playNav(); root.railCursor = root.railIndex; root.focusChrome("rail"); } }
-        Keys.onDownPressed:  { if (currentIndex < count - 1) { currentIndex++; playNav(); } }
-        Keys.onLeftPressed:  { if (col > 0) { col--; playNav(); syncGame(); } else { playNav(); root.railCursor = root.railIndex; root.focusChrome("rail"); } }
-        Keys.onRightPressed: { if (col < slots(currentIndex).length - 1) { col++; playNav(); syncGame(); } }
+        function toRail() { playNav(); root.railCursor = root.railIndex; root.focusChrome("rail"); }
+        Keys.onUpPressed: {
+            if (!onHeader) { onHeader = true; playNav(); syncGame(); }
+            else if (currentIndex > 0) { onHeader = false; currentIndex--; playNav(); syncGame(); }
+            else toRail();
+        }
+        Keys.onDownPressed: {
+            if (onHeader) { onHeader = false; playNav(); syncGame(); }
+            else if (currentIndex < count - 1) { currentIndex++; playNav(); syncGame(); }
+        }
+        Keys.onLeftPressed:  { if (onHeader) toRail(); else if (col > 0) { col--; playNav(); syncGame(); } else toRail(); }
+        Keys.onRightPressed: { if (!onHeader && col < slots(currentIndex).length - 1) { col++; playNav(); syncGame(); } }
         Keys.onPressed: {
             if (event.isAutoRepeat) return;
             if (api.keys.isAccept(event)) { event.accepted = true; accept(); }
@@ -2604,24 +2735,30 @@ id: root
     }
 
     // ── Games: a tile per system ─────────────────────────────────────────
+    // The same tiles as Home's system row: square, Home's size and corners,
+    // the system's background and logo; its name on a bar while focused.
     RowGrid {
     id: sysGrid
         visible: gamesSystems
         anchors {
-            top: pageTitle.bottom; topMargin: vpx(22)
-            left: parent.left; leftMargin: root.mainX
-            right: parent.right; rightMargin: globalMargin
+            top: toolRow.bottom; topMargin: vpx(24)
+            left: parent.left; leftMargin: root.mainX - gap / 2
+            right: parent.right; rightMargin: globalMargin - gap / 2
             bottom: parent.bottom; bottomMargin: globalMargin + helpMargin
         }
+        // Home: (screen width - margins) / 7.62, corners vpx(6).
+        readonly property real tileSz: (root.width - globalMargin * 2) / 7.62
+        readonly property real gap: vpx(16)
+        readonly property real cornerR: vpx(6)
         model: gamesSystems ? sysModel : 0
         resolve: function(i) { return sysModel.get(i); }
-        columns: 5
-        cellWidth: width / 5
-        cellHeight: cellWidth * 0.62
+        columns: Math.max(1, Math.floor(width / (tileSz + gap)))
+        cellWidth: tileSz + gap
+        cellHeight: tileSz + gap
         highlightMoveDuration: animMs(200)
         tile: Component {
             Item {
-                readonly property int flatIndex: (parent ? parent.rowIndex : 0) * 5 + index
+                readonly property int flatIndex: (parent ? parent.rowIndex : 0) * sysGrid.columns + index
                 readonly property var e: sysGrid.gameAt(flatIndex)
                 readonly property var coll: e ? api.collections.get(e.idx) : null
                 readonly property bool selected: flatIndex === sysGrid.currentIndex && sysGrid.focus
@@ -2630,61 +2767,102 @@ id: root
                 visible: !!e
                 Rectangle {
                 id: scard
-                    anchors { fill: parent; margins: vpx(6) }
-                    radius: vpx(4); color: theme.secondary
-                    clip: true
-                    // The system's background art (as Home's system row).
+                    anchors { fill: parent; margins: sysGrid.gap / 2 }
+                    radius: sysGrid.cornerR
+                    color: selected ? theme.accent : theme.secondary
+                    border.width: vpx(1); border.color: "#19FFFFFF"
+                    // The system's background art (as Home's system row),
+                    // rounded in one pass.
                     Image {
                     id: sbg
                         anchors.fill: parent
+                        visible: false
                         property string basePath: coll ? "../assets/images/systembackground/" + Utils.processPlatformName(coll.shortName) : ""
                         property var exts: [".webp", ".png", ".jpg", ".jpeg"]
                         property int extIdx: 0
                         onBasePathChanged: extIdx = 0
                         onStatusChanged: if (status === Image.Error && extIdx < exts.length - 1) extIdx++
+                        // Pegasus X: a collection's own background wins (as on Home).
                         readonly property string customBg: (coll && coll.assets && coll.assets.background) ? coll.assets.background : ""
                         source: customBg !== "" ? customBg : (basePath !== "" ? basePath + exts[extIdx] : "")
                         fillMode: Image.PreserveAspectCrop
-                        sourceSize: Qt.size(hrpx(320), hrpx(200))
+                        sourceSize: Qt.size(hrpx(256), hrpx(256))
                         asynchronous: true; cache: true; smooth: true
-                        opacity: status === Image.Ready ? (selected ? 0.9 : 0.55) : 0
+                    }
+                    RoundedArt {
+                    id: sbgFx
+                        anchors.fill: parent
+                        source: sbg
+                        crop: true
+                        radius: sysGrid.cornerR
+                        opacity: selected ? 0.9 : 0.6
+                        visible: sbg.status === Image.Ready && !failed
+                    }
+                    Image {
+                        anchors.fill: parent
+                        visible: sbg.status === Image.Ready && sbgFx.failed
+                        source: sbg.source; fillMode: Image.PreserveAspectCrop
+                        sourceSize: sbg.sourceSize; asynchronous: true; cache: true
+                        opacity: sbgFx.opacity
                     }
                     Image {
                     id: slogo
-                        anchors { fill: parent; margins: vpx(18); bottomMargin: vpx(30) }
+                        anchors { fill: parent; margins: parent.width * 0.12; bottomMargin: parent.width * 0.12 + (selected ? nameBar.height * 0.6 : 0) }
                         source: coll ? systemLogoSource(coll) : ""
                         fillMode: Image.PreserveAspectFit
-                        sourceSize: Qt.size(hrpx(320), hrpx(160))
+                        sourceSize: Qt.size(hrpx(256), hrpx(256))
                         asynchronous: true; cache: true; smooth: true
                     }
                     Text {
                         visible: slogo.status === Image.Error || slogo.source == ""
-                        anchors { fill: parent; margins: vpx(12); bottomMargin: vpx(30) }
+                        anchors { fill: parent; margins: vpx(12) }
                         text: e ? e.name : ""
                         wrapMode: Text.WordWrap; elide: Text.ElideRight
                         horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
                         color: "white"; font.family: bodyFont.name; font.pixelSize: fpx(16)
                     }
-                    Rectangle {
+                    // The name bar, on focus only (as Full library's tiles):
+                    // a square band and a clipped rounded strip, so its
+                    // bottom corners follow the tile's with no mask.
+                    Item {
+                    id: nameBar
+                        visible: selected
                         anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-                        height: vpx(28)
-                        color: "#99000000"
+                        height: Math.max(vpx(32), nameText.contentHeight + vpx(14))
+                        Rectangle {
+                            anchors { left: parent.left; right: parent.right; top: parent.top }
+                            height: parent.height - sysGrid.cornerR
+                            color: "#99000000"
+                        }
+                        Item {
+                            clip: true
+                            anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                            height: sysGrid.cornerR
+                            Rectangle {
+                                anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                                height: sysGrid.cornerR * 2; radius: sysGrid.cornerR
+                                color: "#99000000"
+                            }
+                        }
                         Text {
-                            anchors { left: parent.left; leftMargin: vpx(10); right: parent.right; rightMargin: vpx(10); verticalCenter: parent.verticalCenter }
-                            text: e ? e.count + (e.count === 1 ? " game" : " games") : ""
+                        id: nameText
+                            anchors { left: parent.left; leftMargin: vpx(8); right: parent.right; rightMargin: vpx(8); verticalCenter: parent.verticalCenter }
+                            text: e ? e.name : ""
                             elide: Text.ElideRight
-                            color: "white"; font.family: bodyFont.name; font.pixelSize: fpx(13)
+                            color: "white"; font.family: subtitleFont.name; font.bold: true
+                            font.pixelSize: Math.max(fpx(13), scard.width * 0.075)
                         }
                     }
                 }
-                Loader { active: selected; anchors.fill: scard; sourceComponent: Component { Item { FocusFrame { anchors.fill: parent; artRadius: vpx(4) } } } }
+                Loader { active: selected; anchors.fill: scard; sourceComponent: Component { Item { FocusFrame { anchors.fill: parent; artRadius: sysGrid.cornerR } } } }
                 TapHandler { onTapped: { if (selected) root.openGamesSystem(flatIndex); else sysGrid.currentIndex = flatIndex; } }
             }
         }
-        Keys.onUpPressed:    { if (currentIndex - 5 >= 0) { currentIndex -= 5; playNav(); } else { playNav(); root.railCursor = root.railIndex; root.focusChrome("rail"); } }
-        Keys.onDownPressed:  { if (currentIndex + 5 < count) { currentIndex += 5; playNav(); } else if (Math.floor(currentIndex / 5) < Math.floor((count - 1) / 5)) { currentIndex = count - 1; playNav(); } }
-        Keys.onLeftPressed:  { if (currentIndex % 5 === 0) { playNav(); root.railCursor = root.railIndex; root.focusChrome("rail"); } else { currentIndex--; playNav(); } }
-        Keys.onRightPressed: { if (currentIndex < count - 1) { currentIndex++; playNav(); } }
+        readonly property int cols: columns
+        Keys.onUpPressed:    { if (currentIndex - cols >= 0) { currentIndex -= cols; playNav(); } else { playNav(); root.toolIndex = 0; root.focusChrome("tools"); } }
+        Keys.onDownPressed:  { if (currentIndex + cols < count) { currentIndex += cols; playNav(); } else if (Math.floor(currentIndex / cols) < Math.floor((count - 1) / cols)) { currentIndex = count - 1; playNav(); } }
+        Keys.onLeftPressed:  { if (currentIndex % cols === 0) { playNav(); root.railCursor = root.railIndex; root.focusChrome("rail"); } else { currentIndex--; playNav(); } }
+        Keys.onRightPressed: { if (currentIndex < count - 1 && (currentIndex + 1) % cols !== 0) { currentIndex++; playNav(); } }
         Keys.onPressed: {
             if (event.isAutoRepeat) return;
             if (api.keys.isAccept(event)) { event.accepted = true; root.openGamesSystem(currentIndex); }

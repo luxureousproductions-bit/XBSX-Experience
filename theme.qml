@@ -1168,6 +1168,10 @@ id: root
     property int storedCollectionIndex: 0
     property int storedCollectionGameIndex: 0
     property int storedAllGamesIndex: 0
+    // Where My games & apps was (its page, opened system or group, tab and
+    // tile). That screen is unloaded behind Game details and rebuilt on
+    // return; it reads this back so it opens where you left it.
+    property var libPageState: null
     // Keeps GameView alive after first visit so returning from Settings never shows a blank page.
     // Set to true by gameviewloader.onLoaded; never reset, so the component is only created once.
     property bool gameviewLoaded: false
@@ -1409,6 +1413,7 @@ id: root
             homePrimary: storedHomePrimaryIndex,
             libScope: libraryScope,
             libIndex: storedAllGamesIndex,
+            libPage: (allgamesloader.item && allgamesloader.item.snapshotPage) ? allgamesloader.item.snapshotPage() : libPageState,
             homeSecondary: storedHomeSecondaryIndex,
             collectionGame: storedCollectionGameIndex,
             fromDrawer: !!fromDrawer
@@ -1438,6 +1443,7 @@ id: root
         currentCollectionIndex    = r.collection || 0;
         storedCollectionGameIndex = r.collectionGame || 0;
         if (r.libIndex !== undefined) storedAllGamesIndex = r.libIndex;
+        if (r.libPage) libPageState = r.libPage;
         if (r.libScope !== undefined && r.libScope !== -2) libraryScope = r.libScope;
         if (games[0]) currentGame = games[0];
 

@@ -4,9 +4,32 @@ All notable changes to XboxOSv2, newest first. Dates are when each update was fi
 
 ---
 
-## Unreleased — seriesSX branch (build 146)
+## Unreleased — seriesSX branch (build 147)
 
 The Xbox Series dashboard redesign, page by page, branched from refresh build 63.
+
+- **Groups shows Favorites only, for now.** The page has one row: Favorites' first ten games, then "See all" when there are more, then "+".
+  - "+" opens the library as a picker, where A toggles a game's favorite.
+  - The shelf groups (Progressing / Backlogged / Completed), your own groups and the automatic ones are only off the page. Their data is untouched, and More options › Add to a group still lists them.
+  - Favorites now comes from a C++ role filter rather than a pass over the library, so opening Groups costs ~40 ms.
+- **Group tiles** show fanart with the game's logo over it, falling back to box art and then a screenshot. Their corners are rounded at 6 px to fit the focus frame, like Full library's tiles, drawn by RoundedArt in one pass.
+- **Groups navigation.** Add to Home sits on the group's header line:
+  - Up from the row goes to it; Down goes back into the row, on the same tile.
+  - Down from a row goes to the next group's row; Up from a header goes to the previous group's row.
+  - Right at the end of a row no longer jumps to the button.
+  - Add to Home for groups is still planned for the Home pass, and only shows "coming soon".
+- **Games page systems** use the same tiles as Home's system row: Home's size and 6 px corners, the system's background and logo, and the system's name on a bar only while focused. The game count is gone.
+  - New toolbar with **Sort**: Home order, A–Z, Most games, Recently played, Manufacturer.
+  - New **Filter**: All systems or Systems you've played.
+  - Both are saved in memory ("Games systems").
+  - Recently played and the filter read only the played games (a C++ filter), not the library.
+  - Inside an opened system, the usual Sort, Discover, Filter and Search toolbar is there.
+- **Back from Game details, or from a game, you land where you were.**
+  - Root cause: My games & apps is unloaded while Game details shows (its Loader drops it at opacity 0) and rebuilt on return. Only the Library's system and tile index were kept, so the rebuilt screen always opened on Full library.
+  - Fix: it now saves its page, opened system or group, Apps / Play history tab, Groups row and column, and tile when it closes. It reopens there, and the same state goes into the Resume record for a cold return from a game.
+  - Coming in from Home (Library button or a system tile) still starts fresh.
+
+## build 146
 
 - **The Manage page is laid out like Xbox.**
   - Big panels sit two to a row, each with its icon on a darker square, the name, and its count on the right.
