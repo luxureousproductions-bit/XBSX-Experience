@@ -4,9 +4,35 @@ All notable changes to XboxOSv2, newest first. Dates are when each update was fi
 
 ---
 
-## Unreleased — seriesSX branch (build 143)
+## Unreleased — seriesSX branch (build 144)
 
 The Xbox Series dashboard redesign, page by page, branched from refresh build 63.
+
+- **More options (Start on a tile), as on Xbox.** The pop-up now opens with the game's name in large text; the "More Details" heading is gone. Every row has an icon:
+  - Game card: opens Game details for now.
+  - Add to a group ›: your groups, then New group.
+  - Add to Home: says "coming soon".
+  - Progressing / Add to Backlog / Completed (and Remove from shelf).
+  - Category ›: apps only.
+  - Remove, or Restore if the game is already hidden.
+  - Customize games & apps, under a rule.
+
+  The panel is dark with no plates under the rows, and the row you're on gets a lighter plate with a green frame. Pages ("Add to a group", "Category") open inside the same pop-up; B or Left steps back out.
+- **Remove = hide, with Xbox's confirmation.** A full-width band reads "You're about to remove <title>", and CANCEL starts focused.
+  - A game: REMOVE hides it from the library; Filter › Hidden brings it back.
+  - An app: Remove from library / from App drawer / from both.
+
+  The old Hide rows are gone from the pop-up.
+- **Customize games & apps** opens the layout panel, which used to be the toolbar's View button (now removed). Games, Apps and Play history each keep their own layout (`<page> page - <row>`), starting from Full library's. Full library keeps the Settings-linked rows.
+- **Rail.**
+  - Signed in to RetroAchievements, the top shows your RA name and avatar (an initial until the avatar loads) in place of "My games & apps".
+  - Rows sit on Xbox's 48 px pitch with 40 px plates, and start lower under the name.
+  - The Played block moves up, clear of the bottom, where Xbox shows All storage.
+- **Books icon.** Full library (rail) and My games & apps (Home nav, App drawer) use a shorter, wider three-spine glyph like Xbox's. The outline and filled versions were redrawn.
+- **Prompt pill.** Full library's prompts sit on one dark rounded pill (`ButtonHelpBar.pill`). On a tile they read Launch · Game card · More options · Search · Back.
+- **Home.** A on a row tile opens details again (`openGame()`, which follows Added App Launch), and X is Refresh again, as before build 143. The hero's A still resumes its game, and B still goes to Pegasus' menu. In Game details' own rows, X is favorite as before.
+
+## build 143
 
 - **A launches, X opens details.** On Home (the rows and the hero) and in Full library, A starts any game or app straight away. X opens its Game details page; game cards will replace it later. In Game details' own rows, X still toggles favorite. Search results still follow "Added App Launch".
 - **Full library:** X on a tile opens details. Filter is on the toolbar, and X still opens it from the toolbar row. The help bar on a tile reads Launch · Details · More Details (Start) · Search · Back. The Apps prompt is gone from this page, and the Played block sits in its corner.

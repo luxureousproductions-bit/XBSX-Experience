@@ -2475,6 +2475,7 @@ id: root
         leftPromptIcon: "../assets/images/icon_select.svg"
         // The RetroAchievements page draws its prompts lower; Apps follows.
         leftPromptNudge: root.state === "achievementsscreen" ? vpx(12) : 0
+        pill: root.state === "allgamesscreen"
         promptColor: helpPromptColor
     }
 

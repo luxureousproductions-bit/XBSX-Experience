@@ -1193,7 +1193,6 @@ id: root
         }
 
         HorizontalCollection {
-            detailsOnX: false
         id: media
             ownScreen: "gameviewscreen"
 
@@ -1233,7 +1232,6 @@ id: root
         // --- BEGIN: More by Publisher/Developer (More section only) ---
         // Falls back to "More Recommended Games" when no publisher/developer results exist.
         HorizontalCollection {
-            detailsOnX: false
         id: list1
             ownScreen: "gameviewscreen"
             // "More like this" rows have their own preview settings
@@ -1276,7 +1274,6 @@ id: root
 
         // --- BEGIN: More by Genre (Option B: genre token controlled by setting) ---
         HorizontalCollection {
-            detailsOnX: false
         id: list2
             ownScreen: "gameviewscreen"
             // "More like this" rows have their own preview settings

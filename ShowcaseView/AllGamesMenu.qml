@@ -38,19 +38,21 @@ id: root
     // first; this is the page itself, mirroring its key handler. B is
     // left to mouseBack(), which mirrors it.
     function helpAction(button) {
-        if (filterOpen || listPanelOpen || searching || sortOpen || shelfOpen) return false;
+        if (filterOpen || listPanelOpen || searching || sortOpen || shelfOpen || removeOpen) return false;
         if (button === "accept") {
             if (!gamesFocused) { chromeAccept(); return true; }
             if (currentGame) activateCurrent();
             return true;
         }
-        if (button === "details") { openFilters(); return true; }
+        if (button === "details") { if (gamesFocused && !groupsGrid && currentGame) detailsCurrent(); else openFilters(); return true; }
+        if (button === "menu")    { if (gamesFocused && currentGame) openShelfSheet(); return true; }
         if (button === "filters") { openSearch(); return true; }
         return false;
     }
 
     function mouseBack() {
-        if (shelfOpen)       { closeShelfSheet(); return; }
+        if (removeOpen)      { closeRemove(); return; }
+        if (shelfOpen)       { sheetBack(); return; }
         if (sortOpen)        { closeSort(); return; }
         if (searching)       { closeSearch(false); return; }
         if (listPanelOpen)   { playBack(); listPanelOpen = false; focusGames(); return; }
@@ -167,13 +169,22 @@ id: root
         var e = listEpoch;
         return sysOwn() ? settingsStore.get(sysKey + " - " + row, systemsValue) : systemsValue;
     }
-    // All Games
-    readonly property string allStyle:    lv("AllGames Tile Style",      settings.AllGamesTileStyle)
-    readonly property string allRatio:    lv("AllGames Tile Ratio",      settings.AllGamesTileRatio)
-    readonly property string allArt:      lv("AllGames Tile Art",        settings.AllGamesTileArt)
-    readonly property string allLogo:     lv("AllGames Tile Logo",       settings.AllGamesTileLogo)
-    readonly property string allColumns:  lv("AllGames Items per row",   settings.AllGamesColumns)
-    readonly property string allTitles:   lv("AllGames Tile titles")
+    // All Games. Games, Apps and Play history each keep their own layout
+    // (Customize games & apps on that page): "<page> page - <row>", which
+    // starts out as whatever Full library uses.
+    readonly property string pagePrefix: scoped ? "" : shelfPage ? "Games page - " : appsPage ? "Apps page - " : historyPage ? "History page - " : ""
+    readonly property string pageName: shelfPage ? "Games" : appsPage ? "Apps" : historyPage ? "Play history" : "Full library"
+    function pageKey(allKey, label) { return pagePrefix !== "" ? pagePrefix + label : allKey; }
+    function pv(allKey, label, fallback) {
+        var e = listEpoch, base = settingsStore.get(allKey, fallback);
+        return pagePrefix !== "" ? settingsStore.get(pagePrefix + label, base) : base;
+    }
+    readonly property string allStyle:    pv("AllGames Tile Style",      "Tile shape",    settings.AllGamesTileStyle)
+    readonly property string allRatio:    pv("AllGames Tile Ratio",      "Tile ratio",    settings.AllGamesTileRatio)
+    readonly property string allArt:      pv("AllGames Tile Art",        "Tile art",      settings.AllGamesTileArt)
+    readonly property string allLogo:     pv("AllGames Tile Logo",       "Logo on tile",  settings.AllGamesTileLogo)
+    readonly property string allColumns:  pv("AllGames Items per row",   "Tiles per row", settings.AllGamesColumns)
+    readonly property string allTitles:   pv("AllGames Tile titles",     "Tile titles")
     readonly property string allPreview:  lv("AllGames Video preview")
     readonly property string allSound:    lv("All games menu video audio")
     readonly property string allGridHide: lv("AllGames Grid hide logo on video")
@@ -648,48 +659,78 @@ id: root
     function appKeyOf(g) { return appLib.packageOf(g) || drawerKeyOf(g); }
     function isPcGameEntry(g) { return onDesktop && !!g && g.collections && g.collections.count > 0 && isPcGamesCollection(g.collections.get(0)); }
     readonly property bool sheetIsApp: currentGame ? (appCatOf(currentGame) !== undefined && !isPcGameEntry(currentGame)) : false
+    // Xbox's More options: the game's name, then Game card, Add to a group,
+    // Add to Home, our shelf, Remove, and (under a rule) Customize games &
+    // apps. "Add to a group" and an app's Category open a page of their own
+    // in the same pop-up (sheetPage); B steps back out of it.
+    property string sheetPage: ""          // "" (main) | "groups" | "category"
+    readonly property string fluentDir: "../assets/images/fluent/"
     readonly property var shelfSheetItems: {
-        var e = shelfEpoch, ge = groupsEpoch, ae = appEpoch, he = hiddenEpoch;
+        var e = shelfEpoch, ge = groupsEpoch, ae = appEpoch, he = hiddenEpoch, sp = sheetPage;
         var a = [], i;
         if (!currentGame) return a;
+        if (sp === "groups") {
+            var own = ownGroupNames();
+            for (i = 0; i < own.length; i++) a.push({ group: own[i], text: own[i], icon: fluentDir + "groups.svg" });
+            a.push({ group: "__new", text: "New group\u2026", icon: fluentDir + "add.svg" });
+            return a;
+        }
+        if (sp === "category") {
+            for (i = 0; i < appCategories.length; i++) a.push({ cat: appCategories[i].v, text: appCategories[i].text, icon: fluentDir + "tag.svg" });
+            if (appLib.savedCategories[appKeyOf(currentGame)] !== undefined) a.push({ cat: "__auto", text: "Reset to automatic", icon: fluentDir + "arrow_undo.svg" });
+            return a;
+        }
+        a.push({ act: "card",   text: "Game card",      icon: "../assets/images/icon_games.svg" });
+        a.push({ act: "groups", text: "Add to a group", icon: fluentDir + "add.svg", sub: true });
+        a.push({ act: "home",   text: "Add to Home",    icon: fluentDir + "home_add.svg" });
         if (!sheetIsApp) {
             var st = shelfStatus(currentGame);
-            a.push({ v: "playing", text: "Progressing", head: "SHELF" }, { v: "next", text: "Add to Backlog" }, { v: "done", text: "Completed" });
-            if (st !== "") a.push({ v: "", text: "Remove from shelf" });
-            var own = ownGroupNames();
-            for (i = 0; i < own.length; i++) a.push({ group: own[i], text: own[i], head: i === 0 ? "GROUPS" : "" });
-            a.push({ group: "__new", text: "New group\u2026", head: own.length === 0 ? "GROUPS" : "" });
+            a.push({ v: "playing", text: "Progressing",    icon: fluentDir + "play_circle.svg" },
+                   { v: "next",    text: "Add to Backlog", icon: fluentDir + "bookmark.svg" },
+                   { v: "done",    text: "Completed",      icon: fluentDir + "trophy.svg" });
+            if (st !== "") a.push({ v: "", text: "Remove from shelf", icon: fluentDir + "subtract_circle.svg" });
         } else {
-            // An app: its drawer category (the drawer follows).
-            for (i = 0; i < appCategories.length; i++) a.push({ cat: appCategories[i].v, text: appCategories[i].text, head: i === 0 ? "CATEGORY" : "" });
-            if (appLib.savedCategories[appKeyOf(currentGame)] !== undefined) a.push({ cat: "__auto", text: "Reset to automatic" });
+            var c = appCatOf(currentGame);
+            a.push({ act: "category", text: "Category", icon: fluentDir + "tag.svg", sub: true, value: c !== undefined ? catLabel(c) : "" });
         }
-        // Hide, where the drawer keeps it; apps can hide from the drawer too.
-        var key = drawerKeyOf(currentGame), mode = appLib.hideMode(key);
-        if (sheetIsApp) {
-            a.push({ hide: "library", text: "Hide from library", head: "HIDE" }, { hide: "drawer", text: "Hide from App drawer" }, { hide: "both", text: "Hide from both" });
-        } else {
-            a.push({ hide: "library", text: "Hide from library", head: "HIDE" });
-        }
-        if (mode !== "none") a.push({ hide: "none", text: "Unhide" });
+        // Remove is the hide; a hidden one (Filter › Hidden) shows Restore.
+        if (appLib.hideMode(drawerKeyOf(currentGame)) !== "none") a.push({ act: "restore", text: "Restore", icon: fluentDir + "arrow_undo.svg" });
+        else a.push({ act: "remove", text: "Remove", icon: fluentDir + "dismiss.svg" });
+        a.push({ act: "custom", text: "Customize games & apps", icon: fluentDir + "settings.svg", rule: true });
         return a;
     }
+    function catLabel(c) { for (var i = 0; i < appCategories.length; i++) if (appCategories[i].v === c) return appCategories[i].text; return appNames[c] || ""; }
     function sheetOn(it) {
-        if (!currentGame) return false;
+        if (!currentGame || !it) return false;
         if (it.group) return it.group !== "__new" && inOwnGroup(it.group, currentGame);
         if (it.cat) return it.cat !== "__auto" && appCatOf(currentGame) === it.cat;
-        if (it.hide !== undefined) return it.hide !== "none" && appLib.hideMode(drawerKeyOf(currentGame)) === it.hide;
+        if (it.act) return false;
         return it.v !== "" && shelfStatus(currentGame) === it.v;
     }
     function openShelfSheet() {
         if (!currentGame) return;
         playAccept();
+        sheetPage = "";
         shelfPick = 0;
-        for (var i = 0; i < shelfSheetItems.length; i++) if (sheetOn(shelfSheetItems[i])) { shelfPick = i; break; }
         shelfOpen = true;
         shelfSheet.forceActiveFocus();
     }
-    function closeShelfSheet() { playBack(); shelfOpen = false; focusGames(); }
+    function openSheetPage(pg) {
+        playAccept();
+        sheetPage = pg;
+        shelfPick = 0;
+        for (var i = 0; i < shelfSheetItems.length; i++) if (sheetOn(shelfSheetItems[i])) { shelfPick = i; break; }
+    }
+    // B: out of a page to the main list, else closed.
+    function sheetBack() {
+        if (sheetPage !== "") {
+            var from = sheetPage; playBack(); sheetPage = "";
+            for (var i = 0; i < shelfSheetItems.length; i++) if (shelfSheetItems[i].act === from) { shelfPick = i; break; }
+            return;
+        }
+        closeShelfSheet();
+    }
+    function closeShelfSheet() { playBack(); shelfOpen = false; sheetPage = ""; focusGames(); }
     function pickShelf(i) {
         var it = shelfSheetItems[i]; if (!it || !currentGame) return;
         if (it.group === "__new") { openNameEntry(currentGame); return; }
@@ -700,20 +741,60 @@ id: root
             else appLib.setCategory(appKeyOf(currentGame), it.cat);
             return;
         }
-        if (it.hide !== undefined) {
+        if (it.act === "groups" || it.act === "category") { openSheetPage(it.act); return; }
+        if (it.act === "card") { var g0 = currentGame; shelfOpen = false; sheetPage = ""; playAccept(); gameDetails(g0); return; }
+        if (it.act === "home") { playAccept(); showToast("Add to Home is coming soon"); return; }
+        if (it.act === "remove") { shelfOpen = false; openRemove(currentGame); return; }
+        if (it.act === "restore") {
             playAccept();
-            var g = currentGame;
-            appLib.setHideMode(drawerKeyOf(g), it.hide);
-            shelfOpen = false;
-            focusGames();
+            appLib.setHideMode(drawerKeyOf(currentGame), "none");
+            shelfOpen = false; focusGames();
             return;
         }
+        if (it.act === "custom") { shelfOpen = false; returnZone = "grid"; openViewPanel(); return; }
         playAccept();
         setShelf(currentGame, it.v);
         shelfOpen = false;
         focusGames();
         if (shelfPage) Qt.callLater(settleEmpty);   // the game may have left this tab
     }
+
+    // ── Remove (Xbox's confirmation): the hide ───────────────────────────
+    // A game: REMOVE hides it from the library (Filter › Hidden brings it
+    // back). An app: from the library, the App drawer, or both. CANCEL is
+    // where the cursor starts, as on the console.
+    property bool removeOpen: false
+    property var removeGame: null
+    property int removePick: 0
+    readonly property bool removeIsApp: !!removeGame && appCatOf(removeGame) !== undefined && !isPcGameEntry(removeGame)
+    readonly property var removeOpts: removeIsApp
+        ? [{ mode: "library", text: "REMOVE FROM LIBRARY" }, { mode: "drawer", text: "REMOVE FROM APP DRAWER" },
+           { mode: "both", text: "REMOVE FROM BOTH" }, { mode: "", text: "CANCEL" }]
+        : [{ mode: "library", text: "REMOVE" }, { mode: "", text: "CANCEL" }]
+    function openRemove(g) {
+        playAccept();
+        removeGame = g;
+        removePick = removeOpts.length - 1;
+        removeOpen = true;
+        currentHelpbarModel = null;
+        removeDlg.forceActiveFocus();
+    }
+    function closeRemove() { playBack(); removeOpen = false; removeGame = null; focusGames(); }
+    function pickRemove(i) {
+        var o = removeOpts[i]; if (!o) return;
+        if (o.mode === "") { closeRemove(); return; }
+        playAccept();
+        appLib.setHideMode(drawerKeyOf(removeGame), o.mode);
+        removeOpen = false; removeGame = null;
+        focusGames();
+        Qt.callLater(syncCurrentGame);
+        Qt.callLater(settleEmpty);
+    }
+
+    // A line of text that rises at the bottom for a moment.
+    property string toastText: ""
+    function showToast(t) { toastText = t; toastTimer.restart(); }
+    Timer { id: toastTimer; interval: 2200; onTriggered: root.toastText = "" }
     function shelfLabelOf(g) { var e = shelfEpoch; if (shelfPage || !g) return ""; var st = shelfStatus(g); return st ? shelfNames[st] : ""; }
 
     // ── Rail, tabs and toolbar focus ─────────────────────────────────────
@@ -721,7 +802,7 @@ id: root
     // the others are drawn by `chrome` below, which takes focus for them.
     property string zone: "grid"            // rail | tabs | tools | grid
     property string returnZone: "grid"      // where a toolbar panel hands back to
-    property int toolIndex: 0               // 0 Sort, 1 Discover, 2 Filter, 3 View, 4 Search
+    property int toolIndex: 0               // 0 Sort, 1 Discover, 2 Filter, (3 View: removed), 4 Search
     // The rail's entries. Only Full library is built so far; the rest are
     // drawn dimmed and the cursor skips them.
     readonly property var railItems: [
@@ -1340,21 +1421,66 @@ id: root
         // A shade deeper than the page, as on the console.
         Rectangle { anchors.fill: parent; color: "#000000"; opacity: whiteBackground ? 0.05 : 0.3 }
 
-        Text {
-            x: vpx(40); y: vpx(34)
-            text: "My games & apps"
-            color: theme.text; opacity: 0.8
-            font.family: bodyFont.name; font.pixelSize: fpx(17)
+        // Who's here, where Xbox shows your gamertag: the RetroAchievements
+        // name and avatar when signed in, otherwise "My games & apps".
+        readonly property bool raIn: cheevosData.raUserName !== ""
+        Row {
+        id: railHead
+            x: vpx(40); height: vpx(36)
+            anchors.verticalCenter: parent.top; anchors.verticalCenterOffset: vpx(44)   // level with the page title
+            spacing: vpx(12)
+            Item {
+                visible: railPane.raIn
+                width: vpx(34); height: width
+                anchors.verticalCenter: parent.verticalCenter
+                // An initial until the avatar comes in (or offline).
+                Rectangle {
+                    anchors.fill: parent; radius: width / 2
+                    color: theme.accent
+                    visible: railAvatar.status !== Image.Ready
+                    Text {
+                        anchors.centerIn: parent
+                        text: cheevosData.raUserName.charAt(0).toUpperCase()
+                        color: root.accentIsLight ? "#111111" : "white"
+                        font.family: bodyFont.name; font.pixelSize: fpx(16)
+                    }
+                }
+                Image {
+                id: railAvatar
+                    anchors.fill: parent
+                    source: railPane.raIn ? cheevosData.avatarUrl : ""
+                    fillMode: Image.PreserveAspectCrop
+                    smooth: true; asynchronous: true
+                    sourceSize { width: hrpx(68); height: hrpx(68) }
+                    visible: status === Image.Ready
+                    layer.enabled: visible
+                    layer.smooth: true
+                    layer.effect: OpacityMask {
+                        maskSource: Rectangle { width: railAvatar.width; height: railAvatar.height; radius: width / 2 }
+                    }
+                }
+            }
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                width: root.railW - vpx(70) - (railPane.raIn ? vpx(46) : 0)
+                elide: Text.ElideRight
+                text: railPane.raIn ? cheevosData.raUserName : "My games & apps"
+                color: theme.text; opacity: 0.8
+                font.family: bodyFont.name; font.pixelSize: fpx(17)
+            }
         }
+        // Xbox's proportions: the rows start well clear of the name and sit
+        // a little further apart than a plain list (a 48 px pitch at 720p,
+        // a 40 px plate in each).
         Column {
-            y: vpx(86); width: parent.width
+            y: vpx(99); width: parent.width
             Repeater {
                 model: root.railItems
                 // As on the RA pages: an accent plate while the rail has
                 // focus, a grey plate with an accent edge otherwise.
                 delegate: Item {
                     width: railPane.width
-                    height: vpx(44) + (index === 5 ? vpx(29) : 0)    // Manage and Settings sit under a divider
+                    height: vpx(48) + (index === 5 ? vpx(30) : 0)    // Manage and Settings sit under a divider
                     Rectangle {
                         visible: index === 5
                         x: vpx(30); width: parent.width - vpx(60); y: vpx(14)
@@ -1365,8 +1491,8 @@ id: root
                         readonly property bool on: index === root.railIndex
                         readonly property bool hot: index === root.railCursor && root.zone === "rail" && chrome.activeFocus
                         readonly property color ink: hot ? (root.accentIsLight ? "#111111" : "white") : theme.text
-                        anchors.bottom: parent.bottom
-                        width: parent.width; height: vpx(44)
+                        anchors.bottom: parent.bottom; anchors.bottomMargin: vpx(4)
+                        width: parent.width; height: vpx(40)
                         color: hot ? theme.accent : (on ? root.railSel : "transparent")
                         opacity: modelData.live ? 1 : 0.4
                         Rectangle {
@@ -1403,8 +1529,9 @@ id: root
 
         // Where Xbox shows storage: how much of the library you've played.
         Item {
-            // In the help bar's band: Full library has no Apps prompt there.
-            anchors { left: parent.left; leftMargin: vpx(40); right: parent.right; rightMargin: vpx(30); bottom: parent.bottom; bottomMargin: Math.max(vpx(10), (helpMargin - height) / 2) }
+            // Where Xbox puts All storage: clear of the bottom edge, a little
+            // above the prompts' line (its center ~73 px up at 720p).
+            anchors { left: parent.left; leftMargin: vpx(40); right: parent.right; rightMargin: vpx(30); bottom: parent.bottom; bottomMargin: vpx(44) }
             height: vpx(58)
             visible: root.playedCount >= 0 && root.libraryTotal > 0
             Column {
@@ -1625,7 +1752,7 @@ id: root
         }
         Rectangle {
         id: filterBtn
-            anchors { right: viewBtn.left; rightMargin: vpx(10) }
+            anchors { right: searchBar.left; rightMargin: searchBar.width > 0 ? vpx(10) : 0 }
             width: filterLbl.implicitWidth + vpx(30); height: parent.height
             color: root.cardColor; radius: vpx(4)
             RAFocus { on: toolRow.hot(2) }
@@ -1643,17 +1770,8 @@ id: root
             }
             TapHandler { onTapped: { root.focusChrome("tools"); root.toolIndex = 2; root.chromeAccept(); } }
         }
-        // View: the tile settings (shape, ratio, per row, art, logo, titles)
-        // for this tab, the panel Y used to open.
-        Rectangle {
-        id: viewBtn
-            anchors { right: searchBar.left; rightMargin: searchBar.width > 0 ? vpx(10) : 0 }
-            width: parent.height; height: parent.height
-            color: root.cardColor; radius: vpx(4)
-            RAFocus { on: toolRow.hot(3) }
-            RAIcon { anchors.centerIn: parent; size: vpx(20); source: "../assets/images/fluent/apps.svg" }
-            TapHandler { onTapped: { root.focusChrome("tools"); root.toolIndex = 3; root.chromeAccept(); } }
-        }
+        // View left the toolbar, as on the console: More options ›
+        // Customize games & apps opens the layout panel.
         RASearchBar {
         id: searchBar
             anchors { right: searchBtn.left; rightMargin: vpx(10); verticalCenter: parent.verticalCenter }
@@ -1661,7 +1779,7 @@ id: root
             open: root.searching
             query: root.nameFilter
             placeholder: "Search your library"
-            maxWidth: Math.min(vpx(520), toolRow.width - sortBox.width - filterBtn.width - viewBtn.width - searchBtn.width - vpx(60))
+            maxWidth: Math.min(vpx(520), toolRow.width - sortBox.width - filterBtn.width - searchBtn.width - vpx(60))
         }
         Rectangle {
         id: searchBtn
@@ -1778,7 +1896,7 @@ id: root
                 if (z === "mlist") { playNav(); root.zone = "mrows"; return; }
                 if (z === "mrows") { playNav(); root.railCursor = root.railIndex; root.zone = "rail"; return; }
                 if (z === "tabs") { if (root.tabIndex > 0) root.goTab(root.tabIndex - 1, false); else { playNav(); root.railCursor = root.railIndex; root.zone = "rail"; } }
-                else if (z === "tools") { playNav(); if (root.toolIndex > 0) { root.toolIndex--; if (root.toolIndex === 1 && !discoverBtn.visible) root.toolIndex = 0; } else { root.railCursor = root.railIndex; root.zone = "rail"; } }
+                else if (z === "tools") { playNav(); if (root.toolIndex > 0) { root.toolIndex--; if (root.toolIndex === 3) root.toolIndex = 2; if (root.toolIndex === 1 && !discoverBtn.visible) root.toolIndex = 0; } else { root.railCursor = root.railIndex; root.zone = "rail"; } }
                 else if (z === "empty") { if (root.emptyIndex > 0) { root.emptyIndex--; playNav(); } else { playNav(); root.railCursor = root.railIndex; root.zone = "rail"; } }
             } else if (event.key === Qt.Key_Right) {
                 event.accepted = true;
@@ -1786,7 +1904,7 @@ id: root
                 if (z === "rail") { playNav(); root.settleEmpty(); }
                 else if (z === "mrows") { if (root.manageList.length > 0) { playNav(); root.manageIndex = 0; root.zone = "mlist"; } }
                 else if (z === "tabs") root.goTab(root.tabIndex + 1, false);
-                else if (z === "tools" && root.toolIndex < 4) { playNav(); root.toolIndex++; }
+                else if (z === "tools" && root.toolIndex < 4) { playNav(); root.toolIndex++; if (root.toolIndex === 3) root.toolIndex = 4; }
                 else if (z === "empty" && root.emptyIndex < 1) { root.emptyIndex++; playNav(); }
             }
         }
@@ -1843,7 +1961,10 @@ id: root
         }
     }
 
-    // ── The shelf sheet ──────────────────────────────────────────────────
+    // ── More options (Start on a tile) ───────────────────────────────────
+    // Xbox's pop-up: a dark card, the game's name large at the top, a row
+    // per action with its icon, a green frame on the row you're on, a rule
+    // above Customize. No plates under the rows, as on the console.
     Item {
     id: shelfSheet
         visible: shelfOpen; z: 35
@@ -1852,15 +1973,15 @@ id: root
         Rectangle { anchors.fill: parent; color: "#000000"; opacity: 0.55
             MouseArea { anchors.fill: parent; hoverEnabled: true; onWheel: wheel.accepted = true; onClicked: closeShelfSheet() } }
         Rectangle {
+        id: sheetCard
             anchors.centerIn: parent
-            width: vpx(420); height: Math.min(parent.height - vpx(80), sheetCol.height + vpx(40))
-            radius: vpx(6); color: menuPal.panel
+            width: vpx(330); height: Math.min(parent.height - vpx(80), sheetCol.height + vpx(30))
+            radius: vpx(8); color: menuPal.light ? "#F2F2F2" : "#2C2C2C"
             border.width: Math.max(1, vpx(1)); border.color: menuPal.edge
             MouseArea { anchors.fill: parent; hoverEnabled: true; onWheel: wheel.accepted = true }
             Flickable {
             id: sheetFlick
-                anchors { fill: parent; margins: vpx(20) }
-                anchors.leftMargin: vpx(12); anchors.rightMargin: vpx(12)
+                anchors { fill: parent; topMargin: vpx(18); bottomMargin: vpx(12); leftMargin: vpx(10); rightMargin: vpx(10) }
                 contentHeight: sheetCol.height
                 clip: true; interactive: false
                 Behavior on contentY { NumberAnimation { duration: animMs(120) } }
@@ -1872,54 +1993,86 @@ id: root
                 }
                 readonly property int watchRow: root.shelfPick
                 onWatchRowChanged: keepRowVisible()
+                readonly property string watchPage: root.sheetPage
+                onWatchPageChanged: contentY = 0
             Column {
             id: sheetCol
-                x: vpx(8); width: parent.width - vpx(16)
-                spacing: vpx(6)
+                x: vpx(4); width: parent.width - vpx(8)
+                spacing: vpx(4)
+                // The name, large, as on the console; on a page, the page's
+                // name with the game under it.
                 Text {
-                    text: "More Details"
-                    color: menuPal.ink; font.family: bodyFont.name; font.pixelSize: fpx(22)
+                    x: vpx(14); width: parent.width - vpx(28); elide: Text.ElideRight
+                    text: root.sheetPage === "groups" ? "Add to a group"
+                        : root.sheetPage === "category" ? "Category"
+                        : (currentGame ? currentGame.title : "")
+                    color: menuPal.ink; font.family: bodyFont.name; font.pixelSize: fpx(24)
                 }
                 Text {
-                    width: parent.width; elide: Text.ElideRight
+                    visible: root.sheetPage !== ""
+                    x: vpx(14); width: parent.width - vpx(28); elide: Text.ElideRight
                     text: currentGame ? currentGame.title : ""
-                    color: menuPal.ink; opacity: 0.6; font.family: bodyFont.name; font.pixelSize: fpx(14)
+                    color: menuPal.dim; font.family: bodyFont.name; font.pixelSize: fpx(14)
                 }
-                Item { width: 1; height: vpx(2) }
+                Item { width: 1; height: vpx(8) }
                 Repeater {
                 id: sheetRep
                     model: root.shelfSheetItems.length
-                    delegate: Rectangle {
+                    delegate: Item {
                         readonly property var it: root.shelfSheetItems[index]
                         readonly property bool cur: index === root.shelfPick && shelfSheet.activeFocus
                         readonly property bool on: root.sheetOn(it)
-                        width: sheetCol.width; height: vpx(44) + (it.head ? vpx(30) : 0)
-                        radius: vpx(3)
-                        color: "transparent"
-                        Text {
-                            visible: !!it.head
-                            anchors { left: parent.left; top: parent.top; topMargin: vpx(8) }
-                            text: it.head || ""
-                            color: theme.accent; font.family: bodyFont.name; font.pixelSize: fpx(12); font.letterSpacing: 1; font.bold: true
+                        width: sheetCol.width; height: vpx(44) + (it.rule ? vpx(17) : 0)
+                        // The rule above Customize.
+                        Rectangle {
+                            visible: !!it.rule
+                            anchors { left: parent.left; right: parent.right; top: parent.top; topMargin: vpx(8); leftMargin: vpx(8); rightMargin: vpx(8) }
+                            height: Math.max(1, vpx(1)); color: menuPal.ink; opacity: 0.12
                         }
-                        Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: vpx(44); radius: vpx(3); color: menuPal.card }
-                        RAFocus { on: cur; anchors.topMargin: it.head ? vpx(30) : 0 }
-                        Text {
-                            anchors { left: parent.left; leftMargin: vpx(16); bottom: parent.bottom; bottomMargin: vpx(12) }
-                            text: it.text
-                            color: menuPal.ink; opacity: (it.v === "" && !it.group && !it.cat && it.hide === undefined) || it.hide === "none" ? 0.8 : 1
-                            font.family: bodyFont.name; font.pixelSize: fpx(16)
+                        Rectangle {
+                        id: rowPlate
+                            anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                            height: vpx(44); radius: vpx(3)
+                            color: cur ? (menuPal.light ? "#FFFFFF" : "#474747") : "transparent"
+                            RAFocus { on: cur }
+                            RAIcon {
+                                x: vpx(14); anchors.verticalCenter: parent.verticalCenter
+                                size: vpx(20)
+                                source: it.icon || ""
+                            }
+                            Text {
+                                x: vpx(48); anchors.verticalCenter: parent.verticalCenter
+                                width: parent.width - x - (sideText.visible ? sideText.width + vpx(24) : vpx(44))
+                                elide: Text.ElideRight
+                                text: it.text
+                                color: menuPal.ink; font.family: bodyFont.name; font.pixelSize: fpx(16)
+                            }
+                            // A page row: what it's set to, and a chevron.
+                            Text {
+                            id: sideText
+                                visible: !!it.sub && (it.value || "") !== ""
+                                anchors { right: chev.left; rightMargin: vpx(6); verticalCenter: parent.verticalCenter }
+                                text: it.value || ""
+                                color: menuPal.dim; font.family: bodyFont.name; font.pixelSize: fpx(14)
+                            }
+                            RAIcon {
+                            id: chev
+                                visible: !!it.sub
+                                anchors { right: parent.right; rightMargin: vpx(12); verticalCenter: parent.verticalCenter }
+                                size: vpx(16); rotation: -90
+                                source: root.fluentDir + "chevron_down.svg"
+                            }
+                            Image {
+                                visible: on
+                                anchors { right: parent.right; rightMargin: vpx(14); verticalCenter: parent.verticalCenter }
+                                width: vpx(18); height: width
+                                source: root.fluentDir + "checkmark_circle.svg"
+                                sourceSize: Qt.size(hrpx(36), hrpx(36))
+                                layer.enabled: whiteBackground
+                                layer.effect: ColorOverlay { color: menuPal.ink }
+                            }
                         }
-                        Image {
-                            visible: on
-                            anchors { right: parent.right; rightMargin: vpx(14); bottom: parent.bottom; bottomMargin: vpx(13) }
-                            width: vpx(18); height: width
-                            source: "../assets/images/fluent/checkmark_circle.svg"
-                            sourceSize: Qt.size(hrpx(36), hrpx(36))
-                            layer.enabled: whiteBackground
-                            layer.effect: ColorOverlay { color: menuPal.ink }
-                        }
-                        MouseArea { anchors.fill: parent; onClicked: root.pickShelf(index) }
+                        MouseArea { anchors.fill: rowPlate; onClicked: { root.shelfPick = index; root.pickShelf(index); } }
                     }
                 }
             }
@@ -1927,12 +2080,90 @@ id: root
         }
         Keys.onUpPressed:   if (shelfPick > 0) { shelfPick--; playNav(); }
         Keys.onDownPressed: if (shelfPick < shelfSheetItems.length - 1) { shelfPick++; playNav(); }
+        Keys.onRightPressed: { var it = shelfSheetItems[shelfPick]; if (it && it.sub) pickShelf(shelfPick); }
+        Keys.onLeftPressed:  if (sheetPage !== "") sheetBack()
         Keys.onPressed: {
             if (event.isAutoRepeat) return;
             if (api.keys.isAccept(event))      { event.accepted = true; pickShelf(shelfPick); }
-            else if (api.keys.isCancel(event)) { event.accepted = true; closeShelfSheet(); }
+            else if (api.keys.isCancel(event)) { event.accepted = true; sheetBack(); }
             else if (event.key === 1048587)    { event.accepted = true; closeShelfSheet(); }
-            else event.accepted = true;
+            else if (event.key !== Qt.Key_Left && event.key !== Qt.Key_Right && event.key !== Qt.Key_Up && event.key !== Qt.Key_Down) event.accepted = true;
+        }
+    }
+
+    // ── Remove: Xbox's confirmation, full width ──────────────────────────
+    Item {
+    id: removeDlg
+        visible: removeOpen; z: 36
+        anchors.fill: parent
+        focus: removeOpen
+        Rectangle { anchors.fill: parent; color: "#000000"; opacity: 0.6
+            MouseArea { anchors.fill: parent; hoverEnabled: true; onWheel: wheel.accepted = true; onClicked: closeRemove() } }
+        Rectangle {
+            x: 0; width: parent.width
+            y: vpx(90); height: parent.height - vpx(180)
+            color: menuPal.light ? "#F2F2F2" : "#262626"
+            MouseArea { anchors.fill: parent; hoverEnabled: true; onWheel: wheel.accepted = true }
+            Text {
+            id: removeTitle
+                x: vpx(92); y: vpx(58); width: parent.width - vpx(184)
+                text: "You're about to remove " + (removeGame ? removeGame.title : "")
+                elide: Text.ElideRight
+                color: menuPal.ink; font.family: bodyFont.name; font.pixelSize: fpx(36)
+            }
+            Text {
+                x: removeTitle.x; anchors { top: removeTitle.bottom; topMargin: vpx(14) }
+                width: removeTitle.width; wrapMode: Text.WordWrap
+                text: removeIsApp ? "Choose where it goes. You can bring it back from Filter \u203A Hidden, or the App drawer's Hide options."
+                                  : "It leaves your library. You can bring it back from Filter \u203A Hidden."
+                color: menuPal.ink; opacity: 0.85; font.family: bodyFont.name; font.pixelSize: fpx(16)
+            }
+            Row {
+                x: removeTitle.x; anchors { bottom: parent.bottom; bottomMargin: vpx(52) }
+                spacing: vpx(8)
+                Repeater {
+                    model: root.removeOpts.length
+                    delegate: Rectangle {
+                        readonly property bool cur: index === root.removePick && removeDlg.activeFocus
+                        width: Math.max(vpx(200), btnText.implicitWidth + vpx(56)); height: vpx(62)
+                        color: cur ? (menuPal.light ? "#FFFFFF" : "#3C3C3C") : (menuPal.light ? "#E2E2E2" : "#333333")
+                        RAFocus { on: cur }
+                        Text {
+                        id: btnText
+                            anchors.centerIn: parent
+                            text: root.removeOpts[index].text
+                            color: menuPal.ink; font.family: bodyFont.name; font.pixelSize: fpx(15); font.bold: true
+                        }
+                        MouseArea { anchors.fill: parent; onClicked: { root.removePick = index; root.pickRemove(index); } }
+                    }
+                }
+            }
+        }
+        Keys.onLeftPressed:  if (removePick > 0) { removePick--; playNav(); }
+        Keys.onRightPressed: if (removePick < removeOpts.length - 1) { removePick++; playNav(); }
+        Keys.onPressed: {
+            if (event.isAutoRepeat) return;
+            if (api.keys.isAccept(event))      { event.accepted = true; pickRemove(removePick); }
+            else if (api.keys.isCancel(event)) { event.accepted = true; closeRemove(); }
+            else if (event.key !== Qt.Key_Left && event.key !== Qt.Key_Right) event.accepted = true;
+        }
+    }
+
+    // ── Toast ─────────────────────────────────────────────────────────────
+    Rectangle {
+        z: 37
+        visible: opacity > 0
+        opacity: root.toastText !== "" ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: animMs(160) } }
+        anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: helpMargin + vpx(16) }
+        width: toastLbl.implicitWidth + vpx(36); height: vpx(40); radius: vpx(4)
+        color: menuPal.light ? "#FFFFFF" : "#2C2C2C"
+        border.width: Math.max(1, vpx(1)); border.color: menuPal.edge
+        Text {
+        id: toastLbl
+            anchors.centerIn: parent
+            text: root.toastText
+            color: menuPal.ink; font.family: bodyFont.name; font.pixelSize: fpx(15)
         }
     }
 
@@ -2334,13 +2565,16 @@ id: root
     // index lookup below maps back into Settings' order.
     readonly property string ratioOrder: "0.66,0.67,0.68,0.69,0.70,0.71,0.72,0.73,0.74,0.75,0.76,0.77,0.78,0.79,0.80,0.81,0.82,0.83,0.84,0.85,0.86,0.87,0.88,0.89,0.90,0.91,0.92,0.93,0.94,0.95,0.96,0.97,0.98,0.99,0.25,0.26,0.27,0.28,0.29,0.30,0.31,0.32,0.33,0.34,0.35,0.36,0.37,0.38,0.39,0.40,0.41,0.42,0.43,0.44,0.45,0.46,0.47,0.48,0.49,0.50,0.51,0.52,0.53,0.54,0.55,0.56,0.57,0.58,0.59,0.60,0.61,0.62,0.63,0.64,0.65"
     readonly property var ratioOpts: { var a = []; for (var i = 25; i <= 99; i++) a.push("0." + i); return a; }
+    // A page of its own (Games, Apps, Play history) writes its own keys,
+    // which have no Settings row (order null).
+    readonly property bool pageOwn: pagePrefix !== ""
     readonly property var gridRows: [
-        { key: "AllGames Tile Style",     label: "Tile shape",    opts: tileShapes, order: "Wide,Tall,Square,Box Art,3D Box", dflt: allStyle },
-        { key: "AllGames Tile Ratio",     label: "Tile ratio",    opts: ratioOpts, order: ratioOrder, dflt: allRatio },
-        { key: "AllGames Items per row",  label: "Tiles per row", opts: ["3","4","5","6","7","8"], order: "3,4,5,6,7,8", dflt: allColumns },
-        { key: "AllGames Tile Art",       label: "Tile art",      opts: ["Fanart","Screenshot","Boxfront"], order: "Fanart,Screenshot,Boxfront", dflt: allArt },
-        { key: "AllGames Tile Logo",      label: "Logo on tile",  opts: ["Yes","No"], order: "Yes,No", dflt: allLogo },
-        { key: "AllGames Tile titles",    label: "Tile titles",   opts: ["On focus","Always","Never"], order: "On focus,Always,Never", dflt: allTitles }
+        { key: pageKey("AllGames Tile Style", "Tile shape"),        label: "Tile shape",    opts: tileShapes, order: pageOwn ? null : "Wide,Tall,Square,Box Art,3D Box", dflt: allStyle },
+        { key: pageKey("AllGames Tile Ratio", "Tile ratio"),        label: "Tile ratio",    opts: ratioOpts, order: pageOwn ? null : ratioOrder, dflt: allRatio },
+        { key: pageKey("AllGames Items per row", "Tiles per row"),  label: "Tiles per row", opts: ["3","4","5","6","7","8"], order: pageOwn ? null : "3,4,5,6,7,8", dflt: allColumns },
+        { key: pageKey("AllGames Tile Art", "Tile art"),            label: "Tile art",      opts: ["Fanart","Screenshot","Boxfront"], order: pageOwn ? null : "Fanart,Screenshot,Boxfront", dflt: allArt },
+        { key: pageKey("AllGames Tile Logo", "Logo on tile"),       label: "Logo on tile",  opts: ["Yes","No"], order: pageOwn ? null : "Yes,No", dflt: allLogo },
+        { key: pageKey("AllGames Tile titles", "Tile titles"),      label: "Tile titles",   opts: ["On focus","Always","Never"], order: pageOwn ? null : "On focus,Always,Never", dflt: allTitles }
     ]
     // A system. Row 0 says whether it follows Systems or has its own; the
     // rest show what it uses either way (`sys` is the per-system row name,
@@ -2378,9 +2612,9 @@ id: root
             var prev = rowValue(scoped ? sysKey + " - Video preview" : "AllGames Video preview");
             if (prev === "No") return true;
             if (label === "Hide logo while it plays"
-                && rowValue(scoped ? sysKey + " - Show logo on tile" : "AllGames Tile Logo") === "No") return true;
+                && rowValue(scoped ? sysKey + " - Show logo on tile" : pageKey("AllGames Tile Logo", "Logo on tile")) === "No") return true;
         }
-        var shape = rowValue(scoped ? sysKey + " - Tile shape" : "AllGames Tile Style");
+        var shape = rowValue(scoped ? sysKey + " - Tile shape" : pageKey("AllGames Tile Style", "Tile shape"));
         if (label === "Tile art" || label === "Logo on tile") return shape === "Box Art" || shape === "3D Box";
         if (label === "Tile ratio") return shape === "Square";
         return false;
@@ -2419,7 +2653,7 @@ id: root
         } else {
             panelWrite(r.key, v, r.order);
             // Same rule as Settings: box-front art already carries the name.
-            if (r.key === "AllGames Tile Art" && v === "Boxfront") panelWrite("AllGames Tile Logo", "No", "Yes,No");
+            if (r.label === "Tile art" && v === "Boxfront") panelWrite(pageKey("AllGames Tile Logo", "Logo on tile"), "No", pageOwn ? null : "Yes,No");
         }
         listEpoch++; settingsEpoch++; playNav();
     }
@@ -2459,7 +2693,7 @@ id: root
                 Row {
                     spacing: vpx(12)
                     Text {
-                        text: scopedColl ? scopedColl.name : "All Games"; color: menuPal.ink
+                        text: scopedColl ? scopedColl.name : root.pageName; color: menuPal.ink
                         font.family: titleFont.name; font.pixelSize: vpx(26); font.bold: true
                     }
                     // A system: does it follow Systems or have its own?
@@ -2483,7 +2717,8 @@ id: root
                     text: { var e = listEpoch;
                             return scoped ? (sysOwn() ? "These change " + (scopedColl ? scopedColl.name : "this system") + " only."
                                                       : "Showing what Systems uses. Change any row to give " + (scopedColl ? scopedColl.name : "this system") + " its own settings.")
-                                          : "These change All Games only. Systems keep their own."; }
+                                          : pageOwn ? "These change " + root.pageName + " only. It starts out like Full library."
+                                          : "These change Full library only. Systems, Games, Apps and Play history keep their own."; }
                     color: menuPal.dim; font.family: subtitleFont.name; font.pixelSize: vpx(13.5)
                     wrapMode: Text.WordWrap
                 }
@@ -3071,7 +3306,7 @@ id: root
     // ── Input ─────────────────────────────────────────────────────────────
     // Directions live on the grid (RowGrid's Keys) and on `chrome` for the
     // rail, tabs and toolbar; the buttons are handled here for both.
-    readonly property bool panelUp: filterOpen || listPanelOpen || searching || sortOpen || shelfOpen || naming
+    readonly property bool panelUp: filterOpen || listPanelOpen || searching || sortOpen || shelfOpen || removeOpen || naming
     Keys.onPressed: {
         // A — the tile's own handler opens it; this covers a tile that didn't.
         if (api.keys.isAccept(event) && !event.isAutoRepeat) {
@@ -3133,8 +3368,8 @@ id: root
         id: allGamesTileHelpModel
         ListElement { name: "Back";         button: "cancel"  }
         ListElement { name: "Search";       button: "filters" }
-        ListElement { name: "More Details"; button: "menu"    }
-        ListElement { name: "Details";      button: "details" }
+        ListElement { name: "More options"; button: "menu"    }
+        ListElement { name: "Game card";    button: "details" }
         ListElement { name: "Launch";       button: "accept"  }
     }
 

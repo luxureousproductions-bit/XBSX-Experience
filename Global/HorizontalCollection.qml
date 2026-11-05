@@ -58,9 +58,6 @@ id: root
             source: neighbourBg(+1) }
     // Set by the hosting screen ("showcasescreen", "gameviewscreen").
     property string ownScreen: ""
-    // X on a tile opens its details (Home). Game details turns it off: X
-    // there toggles the open game's favorite.
-    property bool detailsOnX: true
     // Preview settings for this row, from its host: Home rows use Home's,
     // Game details' rows their own (Settings > Previews & sound).
     property bool previewOn:       settings.AllowThumbVideo === "Yes"
@@ -186,7 +183,7 @@ id: root
                 onActivated: {
                     if (selected) {
                         activateSelected();
-                        launchGame(search.currentGame(currentIndex));   // A launches, game or app
+                        openGame(search.currentGame(currentIndex));
                     } else {
                         activate(index);
                         collectionList.currentIndex = index;
@@ -218,7 +215,7 @@ id: root
                 onActivate: {
                     if (selected) {
                         activateSelected();
-                        launchGame(search.currentGame(currentIndex));   // A launches, game or app
+                        openGame(search.currentGame(currentIndex));
                     } else {
                         activate(index);
                         collectionList.currentIndex = index;
@@ -246,14 +243,6 @@ id: root
             }
         }
 
-        // X on a tile: its details page (a game card later). Refresh,
-        // X's old job, stays on the nav bar.
-        Keys.onPressed: {
-            if (root.detailsOnX && api.keys.isDetails(event) && !event.isAutoRepeat && collectionList.count > 0) {
-                var g = search.currentGame(collectionList.currentIndex);
-                if (g) { event.accepted = true; playAccept(); gameDetails(g); }
-            }
-        }
         Keys.onLeftPressed: {
             playNav(); noteHeld(event);
             collectionList.decrementCurrentIndex();

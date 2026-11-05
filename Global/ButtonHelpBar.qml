@@ -69,7 +69,20 @@ id: root
         }
     }
 
+    // Xbox's prompt pill (My games & apps): the right-hand prompts on one
+    // dark rounded plate, so they read over tiles. Off unless the screen
+    // asks for it (theme.qml: Full library).
+    property bool pill: false
+    Rectangle {
+        visible: root.pill && promptList.count > 0
+        anchors { right: parent.right; rightMargin: -vpx(14); top: parent.top; topMargin: -vpx(7) }
+        width: promptList.contentWidth + vpx(28); height: vpx(44)
+        radius: vpx(6)
+        color: "#000000"; opacity: 0.72
+    }
+
     ListView {
+    id: promptList
         anchors.fill: parent
         // Never scrolls. An interactive ListView grabs every press over its
         // whole area, which ate clicks meant for prompts drawn in this strip.

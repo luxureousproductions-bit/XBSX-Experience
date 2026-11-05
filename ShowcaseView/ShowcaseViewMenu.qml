@@ -1570,12 +1570,6 @@ id: root
                     event.accepted = true;
                     activateCurrent();
                 }
-                // X on the hero: the resume game's details page
-                if (api.keys.isDetails(event) && !event.isAutoRepeat && currentIndex <= 0 && resumeGame) {
-                    event.accepted = true;
-                    playAccept();
-                    gameDetails(resumeGame);
-                }
             }
             // A on the system row: the hero resumes its game, a system opens.
             function activateCurrent() {
@@ -2060,7 +2054,7 @@ id: root
             icon: ""
         }
         ListElement {
-            name: "Details"
+            name: "Refresh"
             button: "details"
             icon: ""
         }
