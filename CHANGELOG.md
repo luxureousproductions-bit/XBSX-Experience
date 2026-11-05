@@ -1,0 +1,1356 @@
+# Changelog
+
+All notable changes to XboxOSv2, newest first. Dates are when each update was finished. Updates before this one were rebuilt from the project's commit history.
+
+---
+
+## Unreleased — seriesSX branch (build 149)
+
+The Xbox Series dashboard redesign, page by page, branched from refresh build 63.
+
+- **A system tile on Home opens that system again.** Since build 147, My games & apps reopened wherever you last were. Two causes:
+  - When Home asked for a system, the screen applied it but stayed on the page it was showing, such as Games with another system open.
+  - The saved spot was kept and could come back later.
+
+  Now a system tile or the Library button opens Full library on what you chose, and clears the saved spot. Coming back from Game details or a game still lands exactly where you were.
+
+## build 148
+
+- **Groups:** game tiles are square again, as on Xbox, and the fanart is cropped to fill the square. The fanart now loads at its own shape, so the crop no longer depends on a fixed 16:9 size.
+
+## build 147
+
+- **Groups shows Favorites only, for now.** The page has one row: Favorites' first ten games, then "See all" when there are more, then "+".
+  - "+" opens the library as a picker, where A toggles a game's favorite.
+  - The shelf groups (Progressing / Backlogged / Completed), your own groups and the automatic ones are only off the page. Their data is untouched, and More options › Add to a group still lists them.
+  - Favorites now comes from a C++ role filter rather than a pass over the library, so opening Groups costs ~40 ms.
+- **Group tiles** show fanart with the game's logo over it, falling back to box art and then a screenshot. Their corners are rounded at 6 px to fit the focus frame, like Full library's tiles, drawn by RoundedArt in one pass.
+- **Groups navigation.** Add to Home sits on the group's header line:
+  - Up from the row goes to it; Down goes back into the row, on the same tile.
+  - Down from a row goes to the next group's row; Up from a header goes to the previous group's row.
+  - Right at the end of a row no longer jumps to the button.
+  - Add to Home for groups is still planned for the Home pass, and only shows "coming soon".
+- **Games page systems** use the same tiles as Home's system row: Home's size and 6 px corners, the system's background and logo, and the system's name on a bar only while focused. The game count is gone.
+  - New toolbar with **Sort**: Home order, A–Z, Most games, Recently played, Manufacturer.
+  - New **Filter**: All systems or Systems you've played.
+  - Both are saved in memory ("Games systems").
+  - Recently played and the filter read only the played games (a C++ filter), not the library.
+  - Inside an opened system, the usual Sort, Discover, Filter and Search toolbar is there.
+- **Back from Game details, or from a game, you land where you were.**
+  - Root cause: My games & apps is unloaded while Game details shows (its Loader drops it at opacity 0) and rebuilt on return. Only the Library's system and tile index were kept, so the rebuilt screen always opened on Full library.
+  - Fix: it now saves its page, opened system or group, Apps / Play history tab, Groups row and column, and tile when it closes. It reopens there, and the same state goes into the Resume record for a cold return from a game.
+  - Coming in from Home (Library button or a system tile) still starts fresh.
+
+## build 146
+
+- **The Manage page is laid out like Xbox.**
+  - Big panels sit two to a row, each with its icon on a darker square, the name, and its count on the right.
+  - Under **Manage**: Hidden games, Missing art, RetroAchievements matched by hand, and Your groups.
+  - Under **Settings**: Customize games & apps (opens the layout panel), Systems with their own tile layout, and Reset groups (Progressing / Backlogged / Completed, or your own groups).
+  - A opens a panel's own page, which shows its title and list. B returns to the panels.
+  - **Disc sets** is removed, including its counter and icon. Launching multi-disc games still asks which disc to use.
+- **RetroAchievements on stock Pegasus.**
+  - The theme's RA code takes the same path on Pegasus FE and Pegasus X; a harness check with the same seeded list matched the same game in both.
+  - The difference is how games get matched. Pegasus X matches each game by its ROM and saves the result on the game. Stock Pegasus matches by title against each system's RA list, which has to download from retroachievements.org first. So on FE nothing matches when that download can't happen, or when the collection's short name isn't one the theme knows.
+  - The theme now also recognizes systems by their collection name, case and punctuation aside ("SNES", "Super Nintendo", "sega-genesis", "PlayStation Portable"…).
+  - Title matching ignores `[!]` / `[b1]` / `[T+Eng]` filename tags as well as `(USA)`.
+  - Settings › Retro Achievements now explains how matching works on your frontend, and why the last RA request failed, for example no connection or a Pegasus build that can't make HTTPS requests.
+
+## build 145
+
+- **Focus frames no longer cut off.** In More options, Add to a group, Customize, Manage's list and the Filter flyout, the first and last rows lost the edge of their green frame. Root cause: the frame and its glow reach about 12 px past a row (FocusFrame.reach), but these lists clip at their own edge, and the rows sat only 4–10 px inside it. Every clipped list now keeps its rows a full reach inside the clip.
+- **The Games page shows systems.** It has one tile per system, in Home's order, with the system's background art, logo and game count. App collections are left out. A opens that system's games in the normal grid, with sort, filter and search, and the title becomes the system's name. B returns to the system tiles. Full library keeps its own system tab while you're on other pages.
+- **The shelf is now three groups.**
+  - Progressing, Backlogged and Completed sit on the Groups page, still kept in the same "Shelf" memory, so nothing is lost.
+  - More options' shelf rows are gone. "Add to a group" now lists the three shelf groups with your own groups.
+  - Launching a Backlogged game still moves it to Progressing.
+  - The status chips on tiles are gone too, as on Xbox.
+- **The Groups page is laid out like Xbox.**
+  - Each group is a row: its name, then its first 10 games.
+  - A group with more than 10 games ends its row with **See all**, which opens the whole group.
+  - Your groups and the three shelf groups end with **+**. It opens the full library as a picker: A adds or removes a game (a chip marks the ones already in), Y searches, and B finishes and returns you to the "+".
+  - **New group** is the last row.
+  - Up/Down moves between groups and Left/Right along a row. A launches, X opens the Game card, and Start opens More options.
+  - Each group has an **Add to Home** button at the top right, reached with Right at the end of the row. It shows "coming soon" for now. Pinning groups to Home (Xbox allows up to 10) is planned for the Home pass.
+- **Discover** is an icon-only button.
+- **No A or B prompts anywhere.** The help bar leaves them out centrally (it's now a Row, which skips hidden prompts without leaving gaps). The same applies to the RA pages' own prompt bars, the Customize and Filter footers, the Settings pop-up and the launch screen.
+
+## build 144
+
+- **More options (Start on a tile), as on Xbox.** The pop-up now opens with the game's name in large text; the "More Details" heading is gone. Every row has an icon:
+  - Game card: opens Game details for now.
+  - Add to a group ›: your groups, then New group.
+  - Add to Home: says "coming soon".
+  - Progressing / Add to Backlog / Completed (and Remove from shelf).
+  - Category ›: apps only.
+  - Remove, or Restore if the game is already hidden.
+  - Customize games & apps, under a rule.
+
+  The panel is dark with no plates under the rows, and the row you're on gets a lighter plate with a green frame. Pages ("Add to a group", "Category") open inside the same pop-up; B or Left steps back out.
+- **Remove = hide, with Xbox's confirmation.** A full-width band reads "You're about to remove <title>", and CANCEL starts focused.
+  - A game: REMOVE hides it from the library; Filter › Hidden brings it back.
+  - An app: Remove from library / from App drawer / from both.
+
+  The old Hide rows are gone from the pop-up.
+- **Customize games & apps** opens the layout panel, which used to be the toolbar's View button (now removed). Games, Apps and Play history each keep their own layout (`<page> page - <row>`), starting from Full library's. Full library keeps the Settings-linked rows.
+- **Rail.**
+  - Signed in to RetroAchievements, the top shows your RA name and avatar (an initial until the avatar loads) in place of "My games & apps".
+  - Rows sit on Xbox's 48 px pitch with 40 px plates, and start lower under the name.
+  - The Played block moves up, clear of the bottom, where Xbox shows All storage.
+- **Books icon.** Full library (rail) and My games & apps (Home nav, App drawer) use a shorter, wider three-spine glyph like Xbox's. The outline and filled versions were redrawn.
+- **Prompt pill.** Full library's prompts sit on one dark rounded pill (`ButtonHelpBar.pill`). On a tile they read Launch · Game card · More options · Search · Back.
+- **Home.** A on a row tile opens details again (`openGame()`, which follows Added App Launch), and X is Refresh again, as before build 143. The hero's A still resumes its game, and B still goes to Pegasus' menu. In Game details' own rows, X is favorite as before.
+
+## build 143
+
+- **A launches, X opens details.** On Home (the rows and the hero) and in Full library, A starts any game or app straight away. X opens its Game details page; game cards will replace it later. In Game details' own rows, X still toggles favorite. Search results still follow "Added App Launch".
+- **Full library:** X on a tile opens details. Filter is on the toolbar, and X still opens it from the toolbar row. The help bar on a tile reads Launch · Details · More Details (Start) · Search · Back. The Apps prompt is gone from this page, and the Played block sits in its corner.
+- **Home: B goes to Pegasus.** B is no longer Discover: Pegasus opens its own menu. Discover is on the nav bar. The help bar drops the Discover prompt, and X reads Details. X still refreshes the lists when the nav bar is focused.
+
+## build 142
+
+- **The rail switches at once.** Moving onto Games, Apps, Groups, Play history or Full library shows that page straight away, with no pause. Manage and Settings open only on A.
+- **Page switches are fast.** Each page used to run a JavaScript check on every game in the library, about 4,400 of them, at roughly 0.2 ms each. That cost up to 2 s per switch on the harness, because Pegasus' SortFilterProxyModel runs every enabled ExpressionFilter on every row, even rows another filter has already rejected. Pages now filter in two steps:
+  - C++ role filters pick a few candidates: titles on the tab, playCount, favorite, players or releaseYear.
+  - The exact check then runs on those candidates only.
+
+  The Groups grid and Manage show an empty list, so passing through them doesn't re-sort the library. Play history sorts only its own games and gives your sort back when you leave. A game-id index is built once, in slices after Home loads. Measured on the harness: Play history 14–40 ms, Games ≈10 ms, Apps 30–100 ms. Before: 200–2,300 ms.
+- **Apps follow the drawer's hide rule.**
+  - "Hide from library" removes an app from Full library and Home only. It stays on the Apps page and in the drawer.
+  - "Hide from App drawer" removes it from the drawer only.
+  - "Hide from both" removes it everywhere.
+  - Drawer-hidden apps keep their app badge and app sheet in Full library.
+  - The Apps page and its counts update as soon as you hide or unhide.
+- **Apps sheet categories match the drawer's tabs.** On Android the sheet offers Game, Emulator, System and Other; on PC it offers Game, Emulator, Launcher, App and Tool. It also has **Reset to automatic**. An app can no longer be moved to a category with no drawer tab. On PC, System and Other show only when they have apps.
+- **PC:** apps and drawer games keep their own system logo and badge, not the Android one. PC games added to the drawer keep the game sheet (Shelf, Groups). Library hides now apply on their system tab too. Power entries stay off the Apps page.
+- **Home:** the Favorites row leaves out hidden apps and duplicate imports, like the other rows. "Hide apps" also covers your androidapps collection.
+- **Your own Android entry beats the import** even when it uses an `android:` file of its own. Your collection's category rule applies to it.
+- Harness: `androidrun.sh` runs the theme as Android, either Pegasus FE or Pegasus X, with a fake import and your own app and game collections.
+
+## build 141
+
+- **Discover** button on the toolbar, beside Sort: opens Discover for the system on the tab (everything, on All games). It hides while the search field is out.
+- **The rail follows the cursor:** resting on Games, Apps, Groups, Play history, Full library or Manage shows that page, as on the console; A steps in. **Settings** sits under Manage.
+- **Manage:** the rows show the accent frame only (as in Settings) and the list has room for its glow.
+- **More Details showed the previous page's game.** Switching page or tab left the tile index at 0, so nothing re-assigned the highlighted game. It is re-read whenever the list changes under the cursor.
+
+## build 140
+
+- **Manage.** The last rail row is live: Hidden games (A unhides), Missing art and Disc sets (A opens the game), Systems with their own tile layout (A sends one back to the Systems settings), RetroAchievements matched by hand (A opens the game), Your groups (A renames, X deletes), and Reset shelf and groups. Rows on the left with counts, the matching list on the right.
+- Apps has a **System** tab again alongside Other.
+- The tab glow is the accent itself and sits closer to the pill.
+
+## build 139
+
+- Switching tabs with Left / Right on Games, Apps and Play history keeps the cursor on the tab row (it used to drop to the tiles). LB / RB from the tiles still stay on the tiles.
+- Tabs take the RA tab bar's pill shape, in the full accent with its two soft rings, while focused; the current tab is in the title face with a pale underline otherwise.
+- Apps has an **Other** tab (system apps and anything the drawer can't place).
+
+## build 138
+
+- **App badges follow the App Drawer.** An app's tile (in Apps, Full library, anywhere) wears its drawer category's badge: the Android robot for apps, the RetroArch mark for emulators, the controller for games. The category is the drawer's (its rules plus your reclassifications), so the two never disagree. Three new plates, `cat_app`, `cat_emulator`, `cat_game`.
+- **More Details on an app** has a CATEGORY group (Emulator / Game / App / Tool / Launcher) that writes the drawer's own saved category, so a change here shows in the drawer and a change there shows here.
+- **Hide, from More Details, for every game:** Hide from library; apps also get Hide from App drawer and Hide from both; Unhide when hidden. Stored where the drawer already keeps it (`appdrawer.libraryhidden` / `appdrawer.hidden`, keyed by package, or file path for a ROM).
+- **Filter › Hidden** shows what you've hidden from the library, so it can be unhidden.
+- More Details scrolls when it's taller than the screen.
+
+## build 137
+
+- **Apps.** The rail's Apps row is live: your Android apps as tiles, under All apps plus a tab per category the App Drawer knows (Emulators, Launchers, Apps, Tools, Games, System), using the drawer's own rules and your reclassifications, so the two never disagree. Apps hidden in the drawer stay hidden here. Sort, Filter, View and Search as elsewhere; A launches.
+
+## build 136
+
+- The system tabs sit close together (no gap between the plates), and the underline sits where the plate does.
+- Start on a group tile no longer opens More Details (that sheet is for a game).
+
+## build 135
+
+- **Groups.** The rail's Groups row is live. Automatic groups from your metadata (Favorites, Multiplayer, Never played, and a group per decade by release year) and your own groups, each tile a 2×2 of its games with the count. A opens a group as a grid with the usual Sort, Filter, View and Search; B comes back. **More Details** on any tile lists your groups under a GROUPS heading: A ticks the game in or out, "New group…" names a new one on the keyboard (the game goes in). The New group tile on the page does the same. Your groups are saved by the theme ("Groups" in Pegasus' memory); the automatic ones cost one pass over the library when the page opens.
+- **Shelf names:** Progressing, Backlogged ("Add to Backlog" in More Details) and Completed.
+- The system tabs are back to the solid accent plate with the frame glow (build 127's look).
+
+## build 134
+
+- **Play history.** The rail's Play history row is live: games you've launched, newest first, under Today / This week / This month / Earlier tabs with counts. The toolbar shows the highlighted game's play time and when you last played it. Sort, Filter, View and Search work as in Full library.
+- The Start prompt reads "More Details" and the sheet is titled that way, with the shelf lists under a SHELF heading (room for more later).
+- Filter chips walk in every direction: Left / Right move along the row as well as Up / Down, and Right past the last chip returns to the list.
+
+## build 133
+
+- **The Games shelf.** The rail's Games row is live: your own three lists, Playing, Up next and Finished, as tabs with counts, with the same sort, filter, view and search as Full library.
+  - **Start (Menu) on any tile** opens the shelf sheet: Playing / Up next / Finished, or Remove from shelf. The help bar shows the Start prompt beside Apps.
+  - In Full library a game on the shelf wears a small chip top-right (a green dot for Playing, white for Up next, gold for Finished).
+  - An empty tab shows a card with "Browse Full library" and, when nothing is on the shelf yet, "Add my 5 most played", which fills Playing from Pegasus' play counts.
+  - Launching an Up next game moves it to Playing.
+  - The shelf is saved by the theme (one "Shelf" entry in Pegasus' memory, keyed by system, ROM path and title, the same identity Resume uses); metadata files aren't touched. The rail can now be walked with Up / Down between Games and Full library.
+
+## build 132
+
+- The header band ends right under the toolbar and the grid starts a little lower, so the top row's focus glow isn't cut off any more.
+
+## build 131
+
+- **Tabs look like the RA tab bar:** a pale accent pill with dark text and two soft rings while focused, a pale underline otherwise.
+- **Picks can be removed one at a time.** Inside a category, Left moves the cursor onto the chips; A removes the one under it, Right or B comes back to the list.
+
+## build 130
+
+- **Filters, refined after the console.** Inside a category the rows are pills with the tick on the right and the pick count in a bubble by the title, and a second panel slides out to the left listing everything ticked ("734 games · 2 filters", CLEAR ALL FILTERS, the chips). Two new categories: **Systems** (on the All games tab: mix genres across the systems you tick) and **Rating** (9 and up … 5 and up, or Not rated; a filter, separate from the Rating sort). **SURPRISE ME!** at the bottom opens a random game from whatever the filters leave.
+- **Toolbar lined up with the tiles.** Resting tiles sit at 95% inside their cell (box art inside its margin), so the Sort box and the Search button now start and end on those edges instead of the cell's.
+- **Search glyph.** Every search button uses the console's "search in a list" mark (a card with lines and a magnifier).
+
+## build 129
+
+- The rail's Games row uses the drawer's controller icon. The Android games badge is its own logo again (build 126 had put the controller there by mistake); the emulator collections keep the RetroArch badge.
+- **Favorite frame without the sparkles.** The focus frame overlapped them on the highlighted tile; the lit border, glint and glow stay.
+
+## build 128
+
+- **System badges, third pass.** Marks are scaled once from the full-size logo and lightly sharpened, so thin strokes survive at tile size. Re-cropped for detail: SNES / SFC are the four-button emblem with a side label, Game Gear its discs, Genesis the band alone, Lynx, X68000, Intellivision, SuperGrafx and WonderSwan trimmed to what reads at 30 px. Light plates are dimmed (#d8d8d8) with a fine edge so they read as plates, not holes.
+
+## build 127
+
+- **Tabs, done properly.** The current tab sits on an accent plate with the frame glow while the tab row has focus (as the RA rails do) and is underlined otherwise. On a system's tab the title becomes that system's logo. No more clipped frames.
+- **Filters, Xbox style.** Two levels, like the console: "CLEAR ALL FILTERS" up top, then Genre › and Players › (each shows its current pick), and the Favorites / Never played / On RetroAchievements ticks. A enters a category; inside, A ticks, LT / RT jump by first letter through the genres, B goes back; B again saves and closes. Nothing is clipped at the edges any more.
+
+## build 126
+
+- **Filter, Xbox style.** X (or the Filter button) slides a flyout in from the right over the dimmed tiles: tick rows in three groups, Genre (every genre in your metadata), Players (Single player / 2 or more) and Mine (Favorites, Never played, On RetroAchievements). It applies live as you tick; A toggles, X clears all, B closes and keeps. The old centred panel with Name, System and the sort rows is gone: Search, the tabs and the Sort drop-down cover those now.
+- **Returning from Game details lands on the tile.** The page used to open at the top and jump to the stored tile on the first move. It now scrolls to it as soon as the rows exist.
+- **Android badges.** The emulator/app collections use the drawer's RetroArch icon and Android games the drawer's controller icon, instead of the robot.
+
+## build 125
+
+- **System badge moves on focus.** On the focused tile the badge fades out of the bottom-left corner and in at the top-left, leaving the corner to the name bar (a cross-fade of two copies of the same cached plate; nothing animates its layout).
+
+## build 124
+
+- **Full library fixes from the device.** The header is a solid band now, so rows scrolling up pass under the title, tabs and toolbar instead of over them. The system badge stays put on the focused tile (the name bar starts after it) rather than fading out, and Box Art / 3D Box tiles don't get one, since the box carries its own branding. The tab row is a little taller and wider so the focus frame around the current tab draws whole; it used to be clipped to two stray vertical lines.
+
+## build 123
+
+- **System badges, polished.** Every mark now sits whole inside its plate with even padding (the NES badge is the complete Nintendo oval, no "NES" text; nothing is cropped through any more, and the generator checks that). Text labels are gone wherever the emblem alone says which system it is (GameCube, Saturn, Switch, TurboGrafx, Apple II…); only shared emblems keep a small label (the Atari numbers, SFC, Neo Geo). Emblems fill 70% of a compact plate and wordmarks 60% of a pill, centred on the mark itself. Plates flip light or dark for contrast, and a few forced plates get a one-pixel outline.
+
+## build 122
+
+- **System badges.** The system mark on Full library's All games tiles is now a curated badge, Xbox GAME PASS / EA Play style: a solid rounded plate in the system's own color with its emblem (the 3D N, the Dreamcast swirl, the GameCube cube…) or, for wordmark-only systems, a wide pill. One per logo in `assets/images/logospng` (136), in `assets/images/sysbadge/`, built from those logos by the new `tools/make_sysbadges.py` (Pillow; re-run it after changing the MAP table). A system with no badge falls back to its plain logo over a dark corner. Badges size to a quarter of the tile's height.
+
+## build 121
+
+- **Full library.** All Games is now Xbox's My games & apps › Full library:
+  - A rail on the left: Games, Apps, Groups, Play history, Full library, Manage. Only Full library works yet; the others are dimmed and skipped until they're built. At the bottom, where Xbox shows storage, a ring shows how much of your library you've played.
+  - Tabs: All games, then one per system in Home's order. LB / RB switch tabs from anywhere on the page (they wrap); Left / Right on the tab row switch too. Opening a system from Home lands on its tab.
+  - Toolbar: a Sort drop-down (A–Z, Z–A, Last played, Most played, Rating, Release date), the game count, Filter, View (the tile settings that Y used to open) and Search.
+  - Search sits at the right end and slides out leftward, as on the RA pages; Filter and View slide along with it. The keyboard rises from the bottom and the tiles narrow as you type. Y opens it from anywhere. Typed text is matched as text: a "(" or "+" in a name no longer breaks the filter.
+  - Every tile on the All games tab carries its system's logo, small and in full color in the bottom-left corner (the name bar takes that corner on the focused tile). New Global/SystemBadge.qml, built only where it's shown.
+  - Up from the top row goes to the toolbar; Left from a row's first tile goes to the rail. Panels opened from the toolbar hand focus back to their button.
+  - The list view, its preview panel and the old header with the nav icons are gone (about 900 lines). Settings › Library loses View, Blurred background, Scanlines, "List: hide" and "LB/RB on a system"; the tile rows are never greyed for being in list view any more.
+- Home's nav label reads "Full library", like the page.
+
+## build 120
+
+- **Spelling.** One RoundedArt shader comment said "colour"; now "color", like the rest of the theme.
+
+## build 119
+
+- **Progress badges: smoother widescreen sides.** The stretched sides of each badge are now a soft 9-tap vertical average of the edge column, darkening up to 35% toward the outer edge, so busy badges no longer streak into hard stripes and the badge itself reads as the subject. Same single pass in RoundedArt.
+- **Progress header blur without the hitch.** The header art used to animate its blur radius as it folded, re-blurring every frame (a 49 ms frame in the harness). It is now blurred once, on the first fold, into a cached copy that cross-fades in and out with the fold. Folding holds 60 fps (worst frame 11 ms in the harness).
+- **Cleanup.** Removed AchievementsView's unused `lastPlayedText()` and RASortMenu's unused `current` property (and the two places that set it).
+
+## build 118
+
+- **Progress art: the badge itself, widescreen.** Each achievement card's picture is the RA badge, "widescreen patch" style: whole and crisp at the card's full height in the middle of a 16:9 panel, with the columns just inside its edges stretched outward to fill the sides (sampled 2.5 px in, so a thin rim isn't what fills them). Nothing is warped or blurred. Flush left and rounded with the card; locked ones are RA's grey badge with a lock. Replaces build 117's game pictures with the badge inset. Drawn by RoundedArt's new `stretchEdges` mode in the same single pass, no extra cost.
+
+## build 117
+
+- **Gaming: Fanart + logo is the default now**, and the logo sits in the bottom-left corner (top-left on a Mythic tile, whose bottom is the star and laurels), over a soft dark wash. One fixed spot for every game: choosing the calmest corner of each picture would mean reading its pixels per card. Box art is still in Settings › Retro Achievements.
+- **Progress header folds like Gaming's:** while searching and once you scroll past the first couple of achievements; it unfolds at the top. The header's art blurs as it folds (no blur pass while it's open).
+- **Progress art, wide as on the console:** RA has no wide art for achievements (badges are small squares), so each card shows the game's own pictures, 16:9, the card's full height, flush left and rounded with the card: your fanart and screenshots (and title screen, banner) when the game's in your library, then RA's in-game and title shots, a different one card by card. The achievement's badge is set into the bottom-left corner. Locked ones: the picture dimmed, RA's grey badge and a lock. No blurred background.
+
+## build 116
+
+- **Gaming page art: Box art or Fanart + logo** (Settings › Retro Achievements › Game art on the Gaming page). Fanart + logo shows your fanart (else screenshot), centred, with the game's logo top centre over a soft dark wash so it reads on bright art; a game with no fanart falls back to box art, one not in your library to RA's icon. Box art stays the default. Mythic tiles keep their frame either way.
+- Test harness: the fake RA server's newest games are now nine library games (one mastered), so library art shows on several cards; test logos are generated for them.
+
+## build 115
+
+- **RetroAchievements uses the match Pegasus X saves (Pegasus X build 2202+).** Pegasus X now matches far more games (PS2 especially: by name when RA doesn't list a disc's hash, II/2, &/and, alternative titles) and keeps picks made by hand; the result is on each game (game.extra "ra-id", "ra-match", ...).
+  - **Read first:** a game's RA page reads its "ra-id" before anything else. An ID opens that RA game straight away, with no search and no picker; "0" shows "Not on RetroAchievements" (and that you marked it so, when you did) with no picker, and says to change it in Pegasus X's Library. Only a game Pegasus X hasn't checked yet falls back to the theme's own name search (the not-found screen then says "Not checked by Pegasus X yet"). Before, the theme's own saved pairs came first and Pegasus X's ID second.
+  - **Picks are saved in Pegasus X:** a game picked with the theme's picker (Press A on the not-found screen, or Find in your library) is saved through Pegasus X (`Internal.settings.raSetMatch`, with the title, achievements and points), so it sticks, and every later Pegasus X scan keeps it. Guarded, so stock Pegasus still works and keeps the theme's own pairs as before.
+  - **Pegasus X's list in the picker:** on Pegasus X the picker shows Pegasus X's own list and ranking (`raLoadList` / `raListReady` / `raCandidates`), the same as its Library's picker; the theme's list if that fails.
+  - **Live:** the RA page and Game details' RA button follow game.extra, so a match picked in Pegasus X's Library shows as soon as you're back in the theme, no reload.
+
+## build 114
+
+- **Gaming tiles back to full size, a little wider:** the card's full height and 1.12x as wide (build 113's 3:4 shape was too small). Box art is cropped from the top, where its title is; RA's icons stay centred. RoundedArt can now crop from any height (`cropY`, 0.5 = centre as before), with no change for the tiles that don't ask.
+
+## build 113
+
+- **Gaming shows your box art:** when a game is in your library, its card shows your box art (front, else poster) in a box-art shape (3:4, the card's full height); otherwise RA's icon in the same shape.
+- **Mythic tiles are rounded all round:** a Mythic game's art is now a tile of its own, rounded at every corner (it looked cut off on the right), with the picture inset inside the border and rounded too. Other games keep the art flush with the card, rounded on the left.
+- **More detail in the Mythic frame:** fine light and dark lines either side of the border, brackets with diamond studs inside the top corners, diamond caps on the side bars and a shared foot under them, specks of light in the accent band, a berry at each laurel tip, and the star's short rays and sparkles. The frame now fits any shape (box art or square icons).
+
+## build 112
+
+- **The Mythic frame, as detailed as Xbox's** (Gaming, on every 100% game: mastered or completed). One overlay over the art, in your accent: the art deepens into the accent at the bottom; a bright border with a fine light line inside it (rounded on the left, square on the right, so it's one with the card); stepped light bars up both lower sides; laurel branches running out either side of the bottom centre; the header's faceted Mythic star, with its back star and a glow, over them; and a glowing sparkle in each bottom corner. Drawn as one SVG (raEmblems.js `mythicFrameArt`), rendered once at the card's size and shared by every Mythic card. Original shapes, not Xbox's artwork.
+
+## build 111
+
+- **Bigger game and achievement pictures, one with the card (Gaming and Progress).** The picture is now the card's full height (cards grew from 124 to 150), flush with the card's left edge, its left corners rounded with the card's and its right corners square where it meets the panel, as on the console. No blurred background (build 110's wide panel is gone). Rounded in the picture's own draw (RoundedArt), no extra layer.
+- **Mythic frame fits the new art:** the rim is drawn inside the picture now, so nothing hangs off the card, and it's square on the right like the picture; the star and sparkles sit inside it as before. The outer glow is gone (the mastered card's accent warmth carries it).
+
+## build 110
+
+- **RA search bar stops at the sort-direction button.** On Gaming it was a fixed 440 px wide, so on narrower screens it slid over the ascending / descending button; it now grows only as far as the space after that button (and the game count it covers is hidden while you search).
+- **Search glows like a focused tile:** the open search field has your accent ring with a soft accent glow around it, on with Settings › Frame glow (RASearchBar.qml, shared by Gaming and Progress).
+- **Search on Progress:** a Search button after Filter (Right from Filter reaches it). The bar slides out, the header folds up to the title strip, and the keyboard comes up with the first matching achievement names as suggestions; the list narrows to names and descriptions that match. A or B puts the keyboard away and keeps the search (the count line shows it, and the Search button keeps a dot); opening another game starts without one.
+- **Achievement art, as on the console:** each card's picture is now a wide panel the card's full height, flush left with its left corners rounded: the badge blown up and dimmed across the panel, and the badge itself, crisp, full height in the middle.
+- **Mythic frame star:** the seal with laurel sprigs on the bottom edge is replaced by the detailed Mythic star from the header (faceted lit / shaded arms, bevelled inset star, back star, cut diamond, sparkles), smaller and inside the frame at the bottom.
+
+## build 109
+
+- **Fix: after closing All Games, the stick and A could do nothing on Home** (touch, Y, X, B, Start and Select still worked). Root cause: Home re-picks its rows when it gets focus back (Recommended, the hero), and a rebuilt row destroys the tile that held focus. Focus then stopped at Home's own root, which handles Y, X, B and LB/RB itself, but not the stick or A, which belong to the rows and tiles. Two guards now: once the screen transition has finished (not during it), Home checks that the nav bar or the current row really has focus and puts it back on the grid if not; and if a stick / A press ever reaches Home's root unhandled with nothing focused, that press puts focus back on the current row, so the next one works. Each recovery logs `[home] focus re-seated on row N` in lastrun.log.
+
+## build 108
+
+- **Favorite frame, simplified, and it no longer hides video previews.** Root cause: a tile's video preview plays *behind* the tile while its art fades out, and build 107's frame drew its rim and glow as filled shapes back there, covering the video. The frame is now outlines only, nothing inside the art: a lit accent border with a brighter glint along the top, a thin dark inner line, a soft glow ring (Frame glow), and two sparkles on the border, upper left and lower right. The crest and the side rails are gone.
+- **Settings rows change like Xbox's:** A on a row starts changing it (the arrows light up in your accent, the card deepens), Left / Right change the value, A or B finish. Outside that, Left / Right no longer change anything by accident; Left goes back to the page list. The prompts say Change, then Done / Back. The grid pages already worked this way.
+- **Settings follows Background dimming and Bottom fade:** the area below the header is dimmed (with the soft shadow under the header) and the bottom of the page fades into the background under the prompts, like the Library and RA pages. Both settings' descriptions say so.
+
+## build 107
+
+- **Favorites wear a new frame ("Sovereign")**, on Home rows and the library grid: a lit accent rim (brightest at the top) with a thin dark line inside, light rails up both sides, and a crest on the top edge (a metal-edged shield with a cut gem, swept wings either side), with a soft glow when Settings › Frame glow is on. It replaces the 2px accent border and the accent glow. All in your accent color; on Light the rails are a deeper accent so they don't vanish. Settings › Favorite tile accent still turns it off. Built only for favorite tiles (flat shapes and one SVG, no blur).
+- **Light means light menus, as on Xbox.** With Background color › Light, the App Drawer, the All Games / system Y panel, the filters panel, the on-screen keyboard (with dark glyphs), library search, the disc picker, the Settings page's cards and info panel, and the color picker are near-white with dark text. One shared palette (theme.qml `menuPal`) so they all match; Dark is unchanged.
+- **Black text no longer looks smudged on Light.** Root cause: effects meant for white text stayed on when the text turned black. The nav labels (Home, Discover, RetroAchievements…) drew a 70% black outline round the letters, and row titles ("More games by…") a heavy black drop shadow; on black text both turned into a blur. Both now apply only to light text. Library tiles' fallback titles keep a dark outline in Light too (it was the light background color, which washed the white text out).
+
+## build 106
+
+- **Custom color is picked, not typed.** Settings › Appearance › Custom color opens a picker:
+  - **Color:** Left / Right slides round the colors (hold to sweep).
+  - **Shade:** seven, light to deep. **Richness:** five, vivid to grey.
+  - **Match my RA avatar** and **Match a game's art** (Left / Right picks one of your last 10 games) read the picture and offer its five strongest colors as chips.
+  - **Enter a hex code** still opens the keyboard, for anyone who has a code; it goes back into the picker to preview first.
+  - A **live preview** shows the pick on a header, a focused tile and a button, with the mid and dark shades made from it. A (or Apply) saves it and picks Custom; B leaves without changing anything.
+- **"Color" everywhere:** the theme's text, comments and docs spell it the American way ("Not a color", and so on).
+
+## build 105
+
+- **Social, redone after the console's.** The band shows the newest activity big: who, "unlocked **Achievement** in Game", a **View** button (that player's card) and the achievement's badge faint on the right. The rail is now **Activity feed, Friends, Following, Followers, Leaderboard, Top 10 worldwide**.
+  - **Activity feed:** the last 7 days of unlocks by you and up to 40 people you follow, newest first, as cards two to a row: avatar and name, how long ago, the badge, points and title, and the game (softcore unlocks say so). A opens that player's card. It's read the first time you open Social (one request per person), and again after a refresh.
+  - **Friends** (people you follow who follow you back), **Following** and **Followers** are listed by name.
+  - **Leaderboard** holds what used to sit on the band: your rank among the people you follow, who's next up, your site rank, then everyone by points.
+  - Keys: Up from the top of the feed or a list reaches View, Up again the tab row.
+- **Subsets diagnostic:** opening a game's Progress now logs `[RA] subsets for "<title>" (key …, console …, N games listed): K found`, to find why a known subset shows greyed (RA's console lists do include subsets, so it isn't that).
+- Test harness: the fake RA server answers GetUserRecentAchievements.
+
+## build 104
+
+- **The tab row is a place you can be**, as on the console: Up from the very top of any tab (Welcome's awards or first button, the top of Social's or Awards' lists and rails, Gaming's quick buttons or rail, Progress's Mythic card or rail) moves focus onto the tabs, and the selected tab becomes the lit pill with a soft glow. Left / Right switch tabs as you go, Down or A goes back into the tab where you were, B leaves as anywhere else. Back in a tab, the selected tab shows the accent line again.
+
+## build 103
+
+- **Progress hero:** Points, Achievements and Overall progress sit lower, centred on the Mythic card; the card is a near-solid grey with no glow of its own; long game titles wrap onto a second line.
+- **The Mythic card is selectable** (Up from the toolbar, or from the top row of Stats): it wears the focus frame (with glow, per Settings › Tiles › Frame glow) only then, and A opens your **Mythic collection**: you, the Mythic star, how many, and the art of every game you've taken to 100%, newest first, laid out by count: up to 25 as big tiles five to a row; up to about 80 the five newest big and the rest small beneath; more, all small, as many as fit. Art is your box art when the game is in your library, else RA's icon. A or B closes it.
+- **Welcome:** the left column is spread out like the console's. **Friends** (people you follow who follow you back: RA has no friends as such, and this is its nearest thing) replaces Rank, which stays in the header. The award strip shows **RA's badges first**, its site awards (Achievement Unlocks / Points Yield, Patreon Supporter, Certified Legend) and event awards, then your newest game awards; a site award without an image shows a ribbon, and the awards panel describes the Yield awards in words ("Earned 20,000 points").
+- Test harness: the fake RA server gives two site awards (one without an image).
+
+## build 102
+
+- **On-screen keyboards: X and Y use the help prompts' button images** (delete and space), so they match the prompts and follow your controller layout, on every keyboard in the theme.
+- **Home search: the keyboard shows suggestions too**: the first four titles in your library matching what you've typed (those starting with it first), worked out a moment after you stop typing. Picking one searches for it straight away.
+- **One set of prompts across the RA page**: X is Refresh on every tab (it was Y on Welcome, Social and Gaming, X on Progress), and A always reads "Select" (no more Reverse, Filters, Details, View, Profile, Apply, Match or Buttons). The achievement pop-up no longer shows LB / RB prompts (they still step through the achievements).
+- **Fixed: Select didn't open the App Drawer over the achievement pop-up** (nor over Filters, the top 100, a player card or the match picker). Root cause: those pop-ups mark every key as handled, so Select never reached the theme, which opens the drawer only for keys nobody took. They now let Select through.
+- The achievement pop-up's **Launch game** uses the controller icon (the App Drawer's Games icon), and its achievement list marks the diamond by the rarity tiers like the cards (Very and Ultra Rare).
+- **Gaming: Mythic games wear a Mythic frame**, after the console's: a brighter rim, a four-point star on the bottom edge with laurel sprigs running out to the corners, and a sparkle in each bottom corner, all in your accent (original shapes, raEmblems.js mythicSeal / sparkle). Removed the old star image it replaces (assets/images/ra/ra_star.svg).
+
+## build 101
+
+- **Gaming search: the keyboard sits near the bottom**, as on the console, with the search bar and the first results above it (the header folds up while you search).
+- **Suggestions above the keys**, as on the console: as you type, the matching titles from your list (as many as fit, in the list's order) appear in the strip above the keyboard. Up from the top row of keys moves into the strip, Left / Right choose, A fills the search with that title, Down goes back to the keys; a tap picks too. The console moves this with the right stick, but Pegasus doesn't pass the right stick to themes, so it's the d-pad here. Any screen using the shared keyboard can offer suggestions the same way (VirtualKeyboard.suggestions).
+
+## build 100
+
+- **Sort menus sit higher**: centred on the sort box, as on the console (on Gaming it reaches up over the quick buttons).
+- **Fixed: no glow on the sort menu's focus frame.** Root cause: the frame's glow reaches past its row, and the rows drawn after it painted over it. The focused row is now drawn above its neighbours, so the glow shows, and it follows Settings › Tiles › Frame glow like every other frame.
+
+## build 99
+
+- **Gaming's sort menu matches the console's**: Last played, Name, Completion percentage, **Total points** (in Gamerscore's place), Achievements unlocked, in that order. The menu opens over the sort box, opens on the sort in use, and has no accent line beside it (also on the Progress page's sort menu).
+- Total points sorts by the hardcore points you have in each game (softcore breaks ties). RA's game list has no points, so the first time you pick it they're read from your recently played list, 50 games a request (CheevosData.loadGamePoints), then kept for the visit.
+
+## build 98
+
+- **B on Progress goes back to Gaming**: the game closes and Gaming takes its place again, where you left it in the list (a second B leaves RA). The exception: opened from a game's details page (its trophy button), B goes straight back to the details page. B on Welcome, Social and Gaming still leaves RA; on Awards it goes back to Welcome. The mouse's back button does the same.
+
+## build 97
+
+- **Welcome:** a Twitch icon under your stats, where the console shows its linked accounts (for looks for now; it isn't focusable). Your image, cut out to white on transparent (assets/images/twitch.png).
+- **Fixed: "Hide button help" didn't hide the RA page's prompts**, nor the Progress page's, the library search results' or the Library side panel's. Root cause: those draw their own prompt rows instead of using the shared bar, and none checked the setting. They do now. (The manual's zoom control, a settings card's action and the settings panel's Back are part of their controls and stay.)
+
+## build 96
+
+- **Rarity tiers are back**: Ultra Rare (under 5%), Very Rare (under 15%), Rare (under 30%), Uncommon (under 55%) and Common, each in its color, on every achievement card and in the achievement pop-up, with the diamond on Very and Ultra Rare. Root cause: build 78's redesign followed the console's Progress page, which only marks "rare" (under 10%), and replaced the old five-tier label with that. The Filters pop-up's Rare now means any rare tier (under 30%), Common the rest.
+- **Gaming Filters: a Sets column with "Has subsets".** It finds the games you've played that RA has a subset for (and the subsets you've played themselves) by reading the RA game list of each console you've played, the first time you pick it (one request per console; lists are kept a day).
+- The log now notes how many subsets each console's RA list has ("[RA] list 5: 812 games, 3 subsets"), to check whether RA still lists subsets as games of their own.
+
+## build 95
+
+- **Welcome:** your latest awards are two rows of five (the ten newest); the "Latest awards" label and the "Member since" figure are gone.
+- **Gaming: the header folds up**, sliding from the full band with your stats to the slim tab strip, while you search, while a search narrows the list, and once you scroll past the first game (or leaderboard); back at the top it slides down again. This is what the console does as you move down its list.
+- **Social: A on a player opens their card**: avatar (with a dot when they're online), what they're doing, their motto, points, softcore points, RetroPoints, site rank and when they joined, and their three most recent games with progress. One request per card. Tapping the selected row opens it too; A or B closes. The A prompt on Social's lists says "Profile".
+- Fixed: the page's prompts could show the tab you just left (Gaming showed Social's "Profile"). Root cause: the prompts are rebuilt the moment the tab changes, before each tab's "shown" state has caught up, so they read the old tab. They now go by the tab's name.
+- Test harness: the fake RA server gives other players summaries of their own (points, rank, motto, recent games).
+
+## build 94
+
+- **RetroAchievements is one page.** A game's achievements are now its **Progress** tab, which takes Gaming's place while a game is open (Welcome / Social / Progress), as on the console. Opened from Gaming, Welcome's awards or the Awards page, or straight from a game's details page (its trophy button), with the other tabs there as usual. LB / RB move between the tabs; **B leaves RA from any tab** (back to Home, or to the game's details page). Welcome's Recently played and Search games close the game and bring Gaming back.
+- Opened from a game's details page, Progress first finds the game on RA ("Checking RetroAchievements…"); when nothing matches it says so, and A lets you pick its RA game from that console's list (the same picker as Change match).
+- Faster between a game and the rest of RA: the page stays loaded, only the Progress tab loads and unloads, instead of swapping whole screens.
+- Your game list (RA's biggest request) now loads only when Gaming or Awards is shown, so going straight to a game from its details page asks RA for less.
+- Removed: the separate game page and RA lookup screens (GameAchievementsView.qml became RAProgressTab.qml; RAGameEntryView.qml is gone), their two screen loaders and the navigation functions and flags that tied the three screens together, the RA-search return path (nothing opens the RA search any more), and the RA logo only the lookup screen used.
+- Gaming search: the keyboard no longer has a "Search games" title (the search bar already says it).
+- Test harness: one test game carries a banner and an x-ra-id (harness library only).
+
+## build 93
+
+- **Progress page: the top image is the game's banner**, then its fanart, then a screenshot (RA's in-game shot when the game isn't in your library). Banners are wide, made for a strip like this one.
+
+## build 92
+
+- **Game details media carousel: a banner's label now says "Banner"**, not "Screenshot". Root cause: the label is worked out from the file's path, and no rule matched a banner, so it fell through to the last one ("Screenshot"). The game's own banner asset is now recognised first (any file name), then "banner" in the path.
+- **Awards is under Welcome**, not Social: Welcome's Awards button opens it with Welcome underlined, and B goes back to Welcome. Social is back to Following / Followers / Top 10 worldwide.
+- Progress page: Y no longer cycles the sort (the sort drop-down does that); its "Sort" prompt is gone.
+
+## build 91
+
+- **Fixed: the Gaming tab could come up empty.** Root cause: build 90 added four requests (profile, following, followers, top 10) to the burst the RA page fires when it opens, about eight at once. RetroAchievements' web API turns bursts away ("429 Too Many Requests"), more so when another app on the same account is also calling it (Pegasus X's RA scan). When the library request was refused, Gaming stayed empty until the next visit. RA requests now go through a queue, three at a time with the library first, and a refused one waits and retries (1, 2, 4, 8 s) instead of failing. Tested with a fake server that turns every request away once.
+- **Fixed: no focus frame on a game's achievement list after a trip to the rail.** Root cause: passing over Stats on the rail pointed focus at the Stats tiles; coming back to Achievements and pressing Right left it there, on tiles that aren't shown in the list view, so nothing on screen had the frame (and Down moved an invisible cursor). Going back into the list now always focuses the list.
+- Fixed: the A "Details" prompt was missing on a game's page until you moved; it now appears as soon as the achievements arrive.
+- **Tabs, as on the console:** plain labels with an accent line under the selected one (RATabBar), on every RA page. The RA page's tabs are **Welcome / Social / Gaming**; Search and Awards are no longer tabs, and X no longer opens the library search there.
+- **Awards** is a page under Social: the last entry on Social's rail shows a card for it (A opens it), Welcome's Awards button opens it too, and B goes back to Social.
+- **A game's page is now "Progress"**, with **Welcome / Progress / Social** across the top centre (LB / RB or a tap go to those tabs). The box art beside the title is smaller.
+- **Gaming toolbar:** the sort is a drop-down (Last played, Completion, Title, Achievements unlocked) with no "Sort:" label, and a direction button to its right (each sort starts in its natural direction). On the right: "Filter applied" (only when a filter is on), **Filter** (a pop-up: Status and Mode columns) and **Search**, which slides a search bar out with the on-screen keyboard under it; the list narrows as you type, and the Search button keeps a dot while a search is on. Welcome's "Search games" goes straight there.
+- **Progress page toolbar** matches: the sort drop-down, a direction button, "Filter applied" and Filter. The Filters pop-up has column headings (Set / Status / Type). LB / RB now switch tabs instead of stepping the status filter.
+- **Welcome: your awards open a side panel** (after the console's Badge showcase) over the page: every award, newest first, with the game, its console, the kind (Mastered, Completed, Beaten, softcore) and the date. A on one opens that game's progress; tapping a badge in the strip opens the panel on it.
+- Shared pieces: RATabBar (the tabs), RASortMenu (the sort drop-down); RAFilterDialog takes any page's columns.
+- Test harness: the fake RA server can turn every request away once (FAKE_RA_REFUSE=1).
+
+## build 90
+
+- **Welcome tab** (it replaces Recent), after the console's profile Welcome. Over your accent, bright to dark: your name and points, your username big, what you're playing now and your motto, your rank / following / followers / member since, and a strip of your latest awards; your avatar in a circle in the middle; and a column of buttons on the right (Recently played, Awards with your count, Search games, Refresh, RA settings). The RA page opens on Welcome from Home and the App Drawer; a game's own page still opens straight to its progress, and backing out of a game returns to the tab you came from. The header shrinks to a slim strip on this tab.
+- **Social tab, as a points leaderboard of people.** On the header band: your rank among the people you follow, who's next up and how far ahead, and your site rank. Below, a rail (Following, Followers, Top 10 worldwide) and the ranked list with avatars and hardcore points; your own row is in the accent and is always in Following and Followers.
+- **Leaderboards moved to the Gaming tab** (rail: Achievements, Leaderboards), and off every game's page (back to Achievements / Stats). Your games, most recent first; A on one lists its leaderboards with the #1 and your score and rank; A on a leaderboard opens its top 100 (LB / RB: top / you); B steps back out. The prompts follow along (View, then Top / You / Close).
+- **Achievement pop-up:** the badge is now the card's height and sits flush against its left edge, so the two read as one piece (the card's left corners are square where they meet). On 16:9 it's cropped evenly at the sides to fit. Badges are scaled without smoothing, so RA's 64 px pixel art stays crisp.
+- The top-100 box sits clear of the button prompts.
+- Test harness: the fake RA server serves profiles (motto, what you're playing), who you follow and who follows you, and the top 10.
+
+## build 89
+
+- **Achievement pop-up** (A on an achievement), after the console's: over a blurred, dimmed copy of the game's art, the badge big on the left; in the middle the game, the achievement and its points (a diamond when rare), its description, locked or when you unlocked it (hardcore / softcore), how many players have it and its type (progression, win condition, missable, subset, unofficial), then **Launch game** (or **Find in your library** when it isn't matched) and **Change match**; on the right the game's tracker: points and achievements as rings, the Mythic card and the achievement list. Moving in the list (or LB / RB) changes the middle card. Icons are Fluent icons (controller, link, search, lock, check, flag, diamond).
+- **Launch game and Change match moved into that pop-up**, off the top of the page, as on the console.
+- Fixed (process): the balance check was being run without file names, which checks nothing; every QML and JS file has now been checked (all balanced) and it's run with the files from here on.
+
+## build 88
+
+- **Leaderboards on a game's page** (rail: Achievements, Leaderboards, Stats). Every leaderboard of the game as a card: its name and description, the #1 entry, and **your** score and rank (or "No entry yet"). A opens the top 100 over the page, opening on your row (in the accent; when you're further down it's added at the end), with LB / RB to jump to the top or to you. Two requests when Leaderboards opens, one when a leaderboard does.
+- **Stats tiles at the console's size:** two columns of big tiles (title, a large value, a line under it) that you move through with the cursor and that scroll, instead of three columns of small ones.
+- RA game page: a **Mythic** game's fanart is at **60%** (others stay at 50%).
+- Fixed: the game page could read the old view for a moment when you changed it on the rail (so Leaderboards wouldn't load); it now goes by the rail position itself.
+- Fluent icons are decoded at twice their drawn size, so the bigger ones stay sharp.
+- Test harness: the fake RA server serves leaderboards (GetGameLeaderboards, GetUserGameLeaderboards, GetLeaderboardEntries).
+
+## build 87
+
+- **Fixed (for real this time): the system tiles flashing when you go up to the strip.** Build 86's change didn't touch the cause. Measured on your recording: the strip glides down, jumps back to where it started for one frame, then carries on. Measured in the harness: switching the page into "glide" mode moved it ~40 px the wrong way before the glide began. Root cause: Home's page list snaps to whole rows (for the wheel and touch), and changing how it follows focus makes it re-snap; on a fast screen that snap landed a frame into the glide. Row snapping is now off while the glide runs and back on when it lands. Build 86's one-step Up is kept.
+
+## build 86
+
+- **Fixed: the system tiles flashing when you go up from a row to the strip.** Root cause: as the page glides down to the strip, one frame was drawn back at the starting position (measured in a screen recording: the strip moved down smoothly, then jumped back once, then carried on), which reads as every tile flashing. Up only switched the page to "glide" mode before changing rows when you were on the row right below the strip; from any other row, or across a hidden row, it stepped one row at a time in "follow the focused row" mode, and the list started its own scroll before the glide took over. Up now works out the destination first, switches to glide mode, and goes straight there.
+- RA game page: the fanart behind the top is at **50%** (was 30%).
+
+## build 85
+
+- **Fixed: the Home background running one step behind and flashing between rows and the system tiles.** Root cause: the background only fades once its picture has finished decoding, and a big one (a system background, especially with High Quality Mode's 1.1 s fade) could finish *after* you'd already moved on. It was faded in anyway (the previous item's art behind the new one), then a second full fade went to the right picture. A picture that arrives after you've moved on is now dropped, and the current one fades in straight away.
+- **Fixed: App Drawer icons popping in on the first open of each session.** Root cause: since the drawer started being built on first open (to speed up startup), its icon pre-loader ran in the same moment as the rows, so icons decoded while the drawer slid in. The drawer is now built in the background from 7 s after start, at the first moment you've been idle for 1.5 s, so the icons are decoded before you open it (opening it sooner still builds it at once). Startup is unchanged, and the one-off build frame doesn't land mid-scroll.
+
+## build 84
+
+- **Works with Pegasus X's RetroAchievements matching.** Pegasus X hashes your ROMs the way RA does and writes the result into your metadata as `x-ra-id`, which the theme uses as the match everywhere (Game details' RA button, Launch game, box art and fanart on the achievements page, the Awards photos). When Pegasus X found a ROM isn't on RA (`x-ra-id: 0`), the theme no longer guesses by title, so the game gets no RA button and isn't paired with a look-alike. Without Pegasus X, title matching works as before.
+- A match you pick in the theme (Change match / Find in your library) now beats the metadata ID, so the picker always wins over an older or title-based match.
+
+## build 83
+
+- **Tell the theme which RA game a game is, two ways.** Both beat title matching, in both directions (Game details' RA button, and Launch game / box art / fanart on the achievements page and the Awards photos):
+  - **In your metadata:** add `x-retroachievements: <RA game ID>` to a game in its `metadata.pegasus.txt` (the number in the game's retroachievements.org address). `x-ra-id` works too.
+  - **In the theme:** on a game's achievements page, **Find in your library** (when it isn't matched) or the **Change match** button (link icon, right of Launch game) opens a picker: a list with the best guesses on top, and a search box with the on-screen keyboard (Y). Opened from your game (its details or RA Search), it picks the RA game; opened from the RA page, it picks which of your games this is. The pair is remembered in the theme's settings.
+- **Filters pop-up, Set column** (RA's version of the console's Original / Add-on): **All** (base set plus subsets), **Base set**, **Subsets** and **Unofficial**. Subsets ("[Subset - Bonus]" and the like) are found in the console's RA game list and loaded after the base set, with your progress, each card tagged with its subset; the page's numbers and the Mythic card stay the base set's, as RA's mastery does. Unofficial achievements load only when you pick that filter (one request) and always show locked, since they can't be earned. Achievement types moved to a third column.
+- Fixed: after closing the Filters pop-up, keys kept going to the hidden pop-up (B didn't leave the page).
+- Test harness: the fake RA server serves console game lists with subsets and unofficial achievements (GetGameList, GetGameExtended).
+
+## build 82
+
+- **Games whose title is spelled a little differently on RA now match your library.** The theme pairs your games with RA by title, and a space or an accent was enough to miss: RA's "~Hack~ Pokémon **FireRed**: Rocket Edition" never matched "Pokémon **Fire Red**: Rocket Edition", so that game had no RA button on Game details and its achievements page said "Not in your library". Titles now match ignoring spaces, accents ("Pokemon" = "Pokémon") and "&" vs "and". This fixes the details-page RA button, the Launch game button, box art and fanart on the achievements page, the Awards photos and the progress bars in Search.
+- **Game achievements top, rearranged:** box art and title top left, with the **Mythic Achievement** card under them, as on the console. Until a game is 100% the card shows a **locked wreath** (a padlock in a laurel wreath, in greys) with your achievement count, percent and a bar; at 100% it shows the Mythic star with how and when.
+- **Filters pop-up** (A on Filter), after the Xbox one: two columns of radio buttons and Apply. Left is RA's achievement types (All, Progression, Win condition, Missable); right is All, Locked, Unlocked, **Rare** (under 10% of players) and **Common**. Nothing changes until Apply; B closes it. The Filter box shows what's on (e.g. "Filter: Locked · Missable"); LB/RB still step through the right column.
+- Test harness: with `FAKE_RA_LIB`, the mastered fake game is titled the RA way ("~Hack~ SkyRally 87" for "Sky Rally 87") to exercise the matching.
+
+## build 81
+
+- **Awards tiles are photos.** Each tile is filled by your fanart for the game when it's in your library (else its screenshot or box art), or RA's game icon cropped to fill it when it isn't (those are small, so they look softer). The name and award sit on a dark fade at the bottom, white in both themes. Mythic tiles get an accent rim and the Mythic star in the corner; beaten ones keep the flag.
+
+## build 80
+
+- **Game achievements page, revised.** Top left is now the game's **box art** (yours when the game is in your library, else RA's), as big as the top allows in its own shape. The fanart behind it is at **30%** over near-black, and only a **100% (Mythic) game** gets the accent background and fade; that card now reads **Mythic Achievement**. A **Launch game** button sits under the stats (Up from Sort / Filter, or Right from the rail on Stats); it says "Not in your library" and is greyed out when there's no copy to launch. A on an achievement no longer launches the game, and the A prompt only shows where A does something (Launch, Change, Select).
+- **Achievement art** is the badge itself, clear, at the card's full height; the blurred blow-up behind it is gone.
+- RA header: **Mythic Achievements** instead of Mythic Games.
+- Looking up your copy of an RA game uses a title index built once (instead of one pass over the library per lookup); box art, fanart, Launch and the Pegasus stats all share that lookup.
+- Test harness: the fake RA server serves box art, and `FAKE_RA_LIB=<testenv/lib>` gives two of its games titles from the fake library (one mastered) so in-library paths can be checked.
+
+## build 79
+
+- **Stats for each game** (left from the achievement list, then down to Stats on the rail): tiles with **time played, times launched and last played** (from Pegasus, when the game is in your library), points (hardcore and softcore), RetroPoints, unlocked in hardcore, your rarest unlock, first and latest unlock, your award and when, how many people play it, and **your rank** among them (one RA request, only when Stats opens). The rail works like the Settings page list: an accent plate while you're on it, Up/Down switch views straight away, Right goes back to the list.
+
+## build 78
+
+- **A game's achievements page, redesigned after the Xbox Series game Progress page.** The top shows your fanart for the game (when you came from its details page; otherwise RA's in-game screenshot), dimmed and fading into your accent, with the game's art and title, a **Path to Mythic** card (achievements to go and a bar, or the full Mythic star with how and when once it's 100%), and Points, Achievements and Overall progress. Below: a rail, Sort (Default, Points, Rarity, Date unlocked) and Filter (All, Unlocked, Locked, **Missable**), then every achievement as a card with **wide art** (the badge on a soft blow-up of its own colors), name, description, how many players have it, when you unlocked it and in which mode, and its points with a diamond when it's rare (under 10%). Locked ones use RA's grey badge with a lock. Focus is the accent frame. Same buttons as before: A launches the game if it's in your library, X refreshes, Y sorts, LB/RB filter, B goes back.
+- Test harness: the fake RA server also serves each game's achievements and stand-in badges and screenshots, so RA pages show pictures in cloud sessions.
+
+## build 77
+
+- **Mythic star:** the four smaller points behind the main star are longer and thicker.
+- **Awards rail** focuses like the Settings page list instead of with the accent frame: an accent plate while you're on the rail, a grey plate with an accent edge while you're in the tiles.
+
+## build 76
+
+- **Detailed RA header emblems**, drawn from your accent color so every preset and custom color gets its own metal and gem shades: **Total Points** is a scalloped medallion with an engraved ring, studs, a cut-gem coin and a raised P; **Total Achievements** a gem-cut hexagon with rivets, shaded facets and a glossy trophy in laurels; **Mythic Games** a thick bevelled four-point star with a cut diamond, a slimmer star behind it, rays and sparkles. Original designs (RetroAchievements/raEmblems.js), drawn as SVG once per accent; opening the RA page costs the same as before.
+- **The selected tab glows** softly in your accent, as on the console.
+
+## build 75
+
+- **RA pages focus like the rest of the theme:** the Xbox frame in your accent (rounded, with a soft glow that follows Settings › Frame glow) instead of a white box, on the game cards, award tiles, quick buttons, Sort, Filter and the Awards rail. Cards and tiles have rounded corners.
+- **Mythic now means 100%, as on the Xbox.** A game you've completed in softcore (RA "Completed") gets the Mythic frame and accent fade too, not only hardcore "Mastered" games. The label still says which. The header stat is now **Mythic Games** (with how many are in hardcore), and the quick button, Filter and Awards rail say Mythic.
+- **Awards: the left column's focus frame was cut off.** Root cause: the grid is clipped (so tiles don't slide over the header) but had no inner padding on the left, so the frame's ring and glow, which draw outside the tile, were clipped. Every side now has padding the size of the frame.
+- **Gaming list:** the focused card stays in the top slot while scrolling (no sliver of the card above), and both lists stop above the button prompts instead of running under them.
+
+## build 74
+
+- **RetroAchievements redesign, step 5 of 5: icons.** Sort gets a proper dropdown chevron, Filter its funnel icon, and beaten games a flag (on the Gaming cards and the Awards tiles). They're Microsoft's Fluent UI System Icons, the family Xbox's own menus are drawn in (MIT licence, credited in THIRD_PARTY_NOTICES.md); white on Dark, dark on Light. The header's mastery star, achievements hexagon and points mark are original shapes drawn for the theme, not Xbox's artwork.
+
+## build 73
+
+- **RetroAchievements redesign, step 4 of 5: the Awards tab** (tabs are now Recent · Gaming · Awards · Search). Your trophy case, newest first: each award as a tile with the game's icon, name, the kind of award and its date; mastered games keep the Mythic-style frame. The rail filters by kind with counts: All awards, Mastered, Beaten, Completed, Events & site. Left from the first column reaches the rail, Up/Down there change the filter, Right goes back; A opens the game's achievements.
+- **Gaming and Awards lists no longer slide over the header or the Sort row when scrolled** (they're clipped, with room left for the focus outline and the frame's glow).
+
+## build 72
+
+- **RetroAchievements redesign, step 3 of 5: the Gaming tab** (the RA page now opens on it; tabs are Recent · Gaming · Search). Every game you've played as a card: RA icon, name, system, achievements unlocked, a big percentage and a progress bar, with MASTERED / COMPLETED / BEATEN labels. **Mastered games wear a Mythic-style frame** in your accent (light rim, soft glow, star seal) and their card warms toward the accent, as on the Xbox. Above the list: quick buttons (**Closest to mastery**, **Recently unlocked**, **Mastered**), **Sort** (Recent, Completion, Title, Unlocked) and **Filter** (All, In progress, Mastered, Beaten, Completed); A changes them, Up/Down move between rows. Cards show achievements rather than points: RA's completion list has no per-game points without one request per game. Left rail: Achievements; Followed users comes in its own step.
+- **RA pages on Light:** the dimming layer is kept to 40% there too (as the Library got in build 69), so the page stays light.
+
+## build 71
+
+- **RetroAchievements redesign, step 2 of 5: the header**, after the Xbox Series Gaming tab. A band in your accent's dark shades (the ones Xbox pairs with each color) with your avatar, name and points top left, the tabs in the middle and three stats: **Total Points** with a bar to the next 5,000-point milestone and your rank, **Total Achievements** out of everything in the games you've played, and **Mastered Games** (RA's 100% in hardcore, Xbox's "Mythic") with your beaten and completed counts. LB/RB change tabs; for now they're Recent and Search (Search opens the RA search, like X). Gaming and Awards arrive in the next steps. Y (Refresh) reloads the new totals too.
+
+## build 70
+
+- **RetroAchievements redesign, step 1 of 5: the data** (nothing new on screen yet). The first time you open the RA page, the theme now also loads every game you've played with your progress and award level (RA's completion list, 500 games per request), and your award counts: mastered, completed, beaten, events. These feed the Gaming and Awards tabs in the next steps. Loaded once per session, not at startup.
+- **Test harness: a fake RetroAchievements server** (`tools/harness/fake_ra.py`, 620 games, every award kind), so the RA pages can be tested in cloud sessions. The theme's API address is one property now (`apiBase`) for this.
+
+## build 69
+
+- **Bottom fades fade into your background, not black.** Root cause: `theme.main` is stored as text, so the fades in the Library, Game details and the three RetroAchievements pages built their color from channels that don't exist and drew black on every background. Barely visible on Dark; a black smear on Light. They use a real color now (`mainA()` in theme.qml), the same fix as the accent tints in build 62.
+- **Light polish:**
+  - **Library list:** unselected names are readable (60% instead of 28%), and the dimming and the list column's darker strip are kept to 40% strength, so the page stays light instead of turning mid-grey.
+  - **Game details:** the round buttons beside Play game sit on a dark see-through disc, and the row titles ("Media" and the rest) turn dark.
+  - Still dark on Light, to restyle later: the Filters pop-up and the App Drawer.
+
+## build 68
+
+- **Merged refresh build 64** (the NavPill nav buttons, below). refresh takes no more changes; everything continues here.
+
+## build 67
+
+- **Background is Dark or Light, like the Xbox** (Settings › Appearance). Dark is the dashboard's own surface, #1F1F1F; Light is #F2F2F2. The other 31 backgrounds are gone: on first start White becomes Light and every other one becomes Dark. The default is Dark (was Black).
+
+## build 66
+
+- **Custom accent color** (Settings › Appearance › Custom color): type any hex code on the on-screen keyboard (107C10, #EB4910, or 3 digits like #1C1). Saving it switches the accent to Custom, as on the Xbox. A code that isn't a color is refused with a short message and nothing changes. Its darker shades are worked out the way Xbox's presets are: same hue, lightness ×0.68 and ×0.39.
+
+## build 65
+
+- **Accent colors are now Xbox's own 21 presets**, in Xbox's order, with the exact values the console uses (Xbox Green, Ocean Blue, Azure, Cobalt, Purple, Orchid, Magenta, Crimson, Red, Orange, Brown, Steel, Lime, Teal, Sea Teal, Flame, Pink, Graphite, Khaki, Sage, Gray; Xbox shows them unnamed, so the names are ours). Each comes with the darker shades Xbox pairs it with, for headers and toasts in later pages. The default is Xbox Green (was Lime).
+- **Your old accent carries over** to the closest preset on first start (e.g. Indigo → Purple, Sky Blue → Ocean Blue). Names in both lists keep their name.
+- **Video glyph on Game details media tiles** is filled with the accent directly. Root cause it had to change: it was one solid PNG per color name (66 files in assets/images/colorspng), which can't follow new or custom colors. Those files are gone.
+
+## build 64
+
+- **"Startup chime" is now "Achievement/Welcome Toast"** (Settings › Previews & sound), the sound's real name. Only the label changed: your on/off choice is kept. The card spans two columns so the longer name fits.
+
+## refresh branch (build 64), merged into seriesSX build 68
+
+- **Nav icons go from outline to filled, as on the Xbox:** in every nav bar (Home, Library, Game details) the library, RetroAchievements, settings and home icons are outlines at rest and fill in white when focused. The App Drawer's RetroAchievements and settings tiles do the same. Discover and Search stay outlines, as on the Xbox.
+- **New home icon:** an outline house (filled when focused), also in the App Drawer's Home row.
+- **Focus ring:** a thin accent ring with a hair of dark gap before the black disc. Its glow now follows Settings › Frame glow (off = a plain ring).
+- One shared component draws every nav button now (Global/NavPill.qml), so the three bars can't drift apart. Measured against build 63 with the test harness: no performance change.
+
+## refresh branch (build 63)
+
+- **Test harness in the repo** (`tools/harness/`, no theme change): the setup, scripts, standard performance scenario, an A/B compare script and the build 63 baseline, so later work can be checked against the performance gains of the refresh. Pegasus for it lives on the `harness-pegasus` branch.
+
+- **Home nav buttons restyled to match the Xbox:** each icon sits in a faint, see-through dark pill and stays white. The focused one grows a little and becomes a near-black disc with a glowing ring in your accent color, its name underneath.
+
+## build 62
+
+- **Home nav buttons in round pills:** each sits in its own round pill; the focused one filled with the accent color (restyled in build 63).
+- **App Drawer icons no longer pop in on Windows / Linux.** Root cause: build 58 made PC icons *fit* instead of crop, but the pre-loader that decodes every icon once at startup still asked for *crop*. Qt keys its image cache on the fill mode, so the rows never found the pre-decoded icons and decoded each one when it appeared. The pre-loader now asks for the same thing the rows do. No extra cost; Android was never affected.
+- **Accent tints fixed:** theme.accent is stored as text, so every "accent at X% opacity" drew with undefined channels — the Settings rail glow, the drawer's letter tiles and three All Games panel tints. They now use a real color (`accentA()` in theme.qml). The Settings rail's dark text on light accents (e.g. Lime) works for the same reason.
+
+## build 61
+
+- **App drawer source (Windows / Linux):** Settings › System › "App drawer source" picks which collection fills the App Drawer. **Auto** (default) is the "PC Apps" collection, as before; or pick any of your collections by name if yours is called something else. The chosen one is kept off the system row by "Hide PC Apps system tile". If the chosen collection disappears, the drawer goes back to Auto. This finishes the PC App Drawer plan.
+
+## build 60
+
+- **Power entries stay out of the library (PC):** Sleep, Restart, Shut down and the rest (genre Power) only live behind the drawer's Power tile now. They no longer show in the Home hero (after you used Sleep it took the hero), Home rows, All Games or the PC Apps page.
+- **"Hide Android Games System Tile" is gone on Windows / Linux**, where it did nothing; "PC games in the App Drawer" takes its place.
+- **App drawer blur is its own setting** (Settings › General, off by default, on Android and PC): it used to come only with High Quality Mode. With High Quality Mode on, the blur is drawn sharper; without it, at half size.
+- **Settings follows UI Scale:** the text grows with it and the rows a little less, straight away (no reload).
+- **Settings follows your background color** instead of a locked charcoal, straight away. The cards stay dark; on White and Silver the title, the page list, the clock and the button prompts turn dark.
+
+## build 59
+
+### App Drawer on Windows / Linux (part 3)
+- **PC games in the App Drawer (optional, off by default):** Settings › System › "PC games in the App Drawer" adds your Steam, GOG and Lutris imports, Playnite's PC collections, and collections of your own with a PC shortname (steam, gog, epic, heroic, lutris, pc, windows, linux) to the drawer's **Games** tab. The row only exists on Windows / Linux.
+- **No Discover tile in the drawer on a PC.** The Hidden tile stays.
+- **Icon set for the starter files:** every starter entry now has its own icon (generic glyphs on category colors: blue tools, grey power, purple launchers, green emulators, orange apps; no brand logos). The icons ship in each folder's `icons/`, so copy the whole folder.
+- **PC Apps system tile** has its own logo and background art.
+- Android is unchanged.
+
+## build 58
+
+### App Drawer: mouse (part 2 of the PC drawer)
+- **Hover** picks an app, a nav row (Home, My games & apps) or a tile in the bottom bar; the **wheel** steps through the app list; **click** launches.
+- **Right-click an app** opens its quick menu (as Start does); right-click again, or the mouse Back button, closes the innermost thing first — the Hide panel, then the quick menu, then the drawer.
+- **Wide art on a PC** (Steam headers and the like) sits whole on the icon plate instead of being cropped to its middle. Android icons are unchanged.
+
+## build 57
+
+### App Drawer on Windows / Linux (part 1)
+- **On a PC the drawer reads a collection called "PC Apps"** (shortname `pcapps`) instead of Android's apps, and keeps it off the system row the same way (Settings › System › "Hide PC Apps system tile").
+- **PC tabs:** All · Favorites · Games · Emulators · Launchers · Apps · Tools, with new Launchers, Apps and Tools icons. Each entry's **genre** picks its tab (Game, Emulator, Launcher, App, Tool); the quick menu's "Move to…" offers the PC tabs.
+- **Power tile:** entries with the genre **Power** sit behind a new tile at the foot of the drawer, which pops out like the guide's power menu (Sleep, Restart, Shut down, then the rest).
+- **Starter files** in `extras/pc-apps/` for Windows and for Linux: File Explorer / Files, Task Manager, Settings and the four power entries switched on; common launchers, emulators and apps ready to switch on by deleting a `#`. Apps open without Pegasus waiting for them to close. See extras/pc-apps/README.md.
+- Android is unchanged.
+
+## build 56
+
+- **Media viewer sound:** a video opened full screen from Game details' media row now has its own Sound setting (Settings › Previews & sound › Media viewer). Like Discover it always plays; Preview sound Off at the top mutes it too. It used to always play with sound.
+
+## build 55
+
+### Previews & sound, simplified
+- **One short table:** Preview and Sound for Home rows, Library, Game details and More like this, plus Discover's sound. About half as many settings as before.
+- **The switches at the top now show what they do.** With **Video previews** off, the table is replaced by one line saying previews are off everywhere (your choices are kept). With **Preview sound** off, the Sound column goes. A screen whose preview is off shows "—" for its sound instead of a greyed "On". (Before, the rows kept showing their own saved values, greyed, which read as if the switches did nothing.)
+- **Library is one choice** for All Games and every system. Preview and Sound are gone from each system's Y panel and from All Games' (a system that had its own now follows Library).
+- **"While it plays" settings moved to where they apply:** Library › While a preview plays (Grid: hide logo, List: hide), Home rows › Hide logo, Game details › More like this › Hide logo.
+
+## build 54
+
+- **Frame glow is honoured everywhere:** the focus ring on Settings rows and grid cards, the Y panels and the App Drawer's menus, and the page list's accent plate, now glow only when Settings › Appearance › Frame glow is on (they always glowed before).
+
+## build 53
+
+### PC fixes from Windows testing
+- **Settings › Library and Previews & sound: mouse hover and wheel work.** Two causes. The wheel went to the page's hidden list (its wheel helper sat over the same area and still took the wheel on the grid pages). Hover picked a card without moving focus off the page list, so nothing showed, and Qt delivers "entered" before the theme's pointer tracker updates, so the first check saw a stale time and ignored the hover. Hover and the wheel now move focus into the grid, and the hover check also runs as the pointer moves inside a card.
+- The same hover fix for Settings list rows (which now get picked by hover too), the Y panel, the drawer's quick menu, Game details' media row and the Achievements lists.
+- **All Games list view: the Start "More Details" prompt is clickable.**
+
+## build 52
+
+### Xbox proportions
+- **Settings** measured against the Xbox's own: the page list is a quarter of the screen, its rows 64 px tall at 1080p with the text 108 px in (the cog and "Settings" line up with it); the page title sits just past the divider and the settings column is the Xbox's two-card width (Previews & sound gets more room for its five columns). Rows and grid cards are a touch shorter, with the Xbox's wider gaps.
+- **Y panels** (All Games, each system) narrowed to the Xbox pop-up width, 64 px rows.
+
+### App drawer menus behave like the guide's
+- The quick menu now **pops out beside the drawer**, level with the app it acts on, sliding out from behind it — instead of a box in the middle of the screen. Its **Hide** options cascade out to the right of the Hide row. Both use the green focus ring, a lighter dim, and the guide's row height. Mouse hover picks a row.
+- Keyboard: the **Menu** key opens the quick menu (Start on a controller).
+
+## build 51
+
+### Mouse wheel
+- A quick spin plays the navigation sound once instead of on every notch (every list, grid and Settings), and Home snaps between rows while the wheel spins instead of queueing one slide per notch.
+
+### Testing notes
+- **TESTING-windows.txt** brought up to date for the refresh branch: install, codecs, PC defaults, Ctrl+F, keyboard and mouse controls, and what to send back.
+
+## build 50
+
+### Windows / Linux: big screens and speed
+- **1440p and 4K:** single images (logos, icons, Retro Achievements badges, Game details art) decode sharper in step with the screen; background blurs (Game details, the launch screen, All Games, the App Drawer backdrop) render at 1080p size and scale up — the same look for a quarter of the GPU memory at 4K. System tiles and the Home background decode for a 1080p screen in normal mode and for the real screen in High Quality Mode. Per-tile art is deliberately not grown. Android is untouched (the scale is exactly 1 there).
+- **Snappier with a mouse or keyboard:** selection animations (tile grow and fades, row and grid slides, the system strip) run at half length on PC.
+- **Fast tapping counts as racing on PC:** presses closer than a quarter second get the same light drawing as holding the D-pad on Home rows (no tile animations, art fills in when you stop).
+- **Ctrl+F** toggles the frame rate counter (the same switch as Settings › System).
+- **Retro Achievements:** a game's filter tabs (All / Earned / Locked) and sort chips are clickable.
+
+## build 49
+
+### Windows / Linux: videos
+- **Every video player stops before it's destroyed** (changing screen, a row rebuilding, or Pegasus unloading the theme to start a game). Destroying a playing video is what the Windows media backend crashes on.
+- **When videos can't play** (no codecs — Pegasus's Windows notes recommend the K-Lite Codec Pack, Basic): every failure is written to lastrun.log, and once two different files have failed the theme stops trying — previews, the Game details video and the carousel video fall back to art. **Discover** shows the game's art instead of black, with a one-line hint about the codec pack. Never applies on Android.
+- **Game details** only fades its picture once the video is really showing frames (it used to fade after a fixed second, leaving black when the video never started).
+- Videos are recognised in any common format and capitals: .MP4, .mkv, .avi, .mov, .m4v, .wmv and more.
+
+### The hero follows launches on every platform
+- On Windows/Linux, Pegasus only records "last played" once a game closes (and not during a library scan), so the hero box could show an older game. The theme now notes each launch itself and the hero uses it when it's newer — unless Home is hiding that game.
+
+## build 48
+
+### Y panels, Xbox 2023 style
+- All Games' and each system's Y panel are redrawn to match Settings: a charcoal card with a hairline edge (no colored outline, as on the Xbox), the same setting cards with the green focus ring, values in bold between ‹ ›, On/Off for Yes/No, and accent group names (Previews, Preview panel).
+- A system's panel shows a tag beside its name — **OWN SETTINGS** or **FOLLOWS SYSTEMS** — and its first row explains the choice. **X Back to Systems** appears when the system has its own settings.
+- The panel fits its rows (scrolling inside when there are more than fit), and its prompts — Back to Systems, All settings, Back — are clickable. Mouse: hover picks a row, clicking it changes it.
+
+## build 47
+
+### A system's Y panel matches All Games'
+- In **list view** the panel shows the list rows — View, Preview, Sound, *While it plays, hide*, Blurred background, Scanlines — and in **grid view** the grid rows, with *Hide logo while it plays*. It used to show the grid rows in both views and grey them out in a list.
+- *While it plays, hide* and *Hide logo while it plays* can now be set per system (they follow Systems until the system has its own settings).
+
+## build 46
+
+### Diagnostics, one panel
+- Settings › System › Diagnostics is a single read-only panel — theme build, frontend, features, display, library — instead of five rows whose More info repeated the same line. Frame rate counter and Write diagnostics to log sit under it; the cursor steps over the panel.
+
+## build 45
+
+### Previews & sound: straight columns
+- The "—" and "Always" placeholders can be focused now, so Up/Down/Left/Right move through every column in straight lines instead of skipping to whatever card was nearest. They have nothing to change; the help bar shows just Back on them.
+
+### Mouse and keyboard on the grid pages
+- Keyboard: Enter starts and finishes changing a value, the arrow keys change it, Esc finishes (or leaves the page when not changing).
+- Mouse: clicking the ‹ arrow of the focused setting steps back, anywhere else on it steps forward; the mouse Back / right button finishes changing before it leaves the page.
+
+## build 44
+
+### Settings rail, Xbox style
+- The page list runs from the screen's edge to a divider line. **While you're on the list**, the selected page is a solid accent plate with a soft glow (dark text on light accents like Lime). **While you're inside a page**, it's a grey plate with an accent edge against the divider. Icons removed, as on the Xbox.
+
+### Changing values on the grid pages (Library, Previews & sound)
+- **A on a setting starts changing it:** the ‹ › arrows light up and Left/Right change the value. **A or B** finishes; Up/Down finish and move on. Outside that, the D-pad only moves between settings. RB / LB still change the focused value directly. The help bar shows *Change* on a setting and *Done* while changing.
+
+## build 43
+
+### Settings grid pages: steady navigation
+- **A or RB no longer throws the focus back to the first card.** The Library page rebuilds its cards when a saved value changes (it lists the systems with their own settings), and every rebuild reset the focus to All Games › View. The focus now stays on the same setting.
+- **Left/Right and Up/Down move like a table.** The grid used to pick the nearest card by on-screen distance, which around the wide cards (Volume, Startup chime, All preview sound) chose odd targets and could refuse Right. Now Left/Right go to the next card in the row, and Up/Down go to the next row, staying in the column you're in — passing a wide card and coming back returns you to the same column. Where a row has nothing in your column ("—"), Up/Down land on the nearest card in that row.
+
+## build 42
+
+### Clickable button prompts (Windows / Linux, and touch)
+- **Every prompt in the help bar does what its button does when clicked or tapped** — on Home, All Games and each system, Game details (with the media viewer and the manual), Discover, Settings (list and grid pages), Retro Achievements, and the search results. **Apps** opens the App Drawer.
+- The prompts the panels draw themselves are clickable too: Sorting & Filters (and its genre and system lists), the Y panel, the search results and the Retro Achievements pages.
+- How it works: a click travels the same way the key does — from whatever has focus up through the screen — so the tile under the cursor takes A, an open panel takes its own buttons, and the page takes the rest. A click on B that nothing else claims goes through the same path as the mouse Back button.
+
+### Esc on Home opens the Pegasus menu (Windows / Linux)
+- On Home, **Esc** now reaches Pegasus's own menu (themes, settings, quit) instead of opening Discover — a keyboard had no other way there but F1. A controller's B (and Backspace) still opens Discover. Android is unchanged.
+
+### Previews & sound: master switches
+- New **Everywhere** row at the top of Settings › Previews & sound: **All video previews** and **All preview sound**. Off stops (or mutes) every screen at once without touching each screen's own choice, so On brings them all back. Discover always plays its video; *All preview sound* mutes it too.
+
+## build 41
+
+### Settings, in the Xbox look
+- **New layout:** a rail of pages with icons on the left; the page's title and a one-line summary on the right; every setting is a card — name on the left, value on the right between ‹ ›, On/Off in place of Yes/No — framed with the same focus ring as the tiles. Section names are small accent capitals.
+- **Library** and **Previews & sound** are laid out as grids, as in the mockups: All Games beside Systems on Library; one row per screen with Preview, Sound, Grid: hide logo and List: hide columns on Previews & sound ("—" where a screen has no such setting). Move with the D-pad in any direction; A or RB changes a value, LB steps back, X shows More info, B or Left at the edge returns to the rail.
+- Library lists the systems that have their own settings; X on one sends it back to following Systems.
+- Right on the rail now enters the page, as A does.
+
+### Banner
+- **Background art** on Game details (and the launch screen) can be **Banner**; a game with no banner shows its fanart.
+- **Media carousel › Banner** — banners used to be added to the carousel always; now it's a switch (on by default).
+
+### Fixes found on the way
+- A settings grid cell's value read through a function named `valueOf`, which every JavaScript object already has — QML called that instead and every value came back blank. Renamed.
+- Scrolling a settings grid lagged one move behind (it read the focused cell before it was updated), so the bottom row could sit off-screen.
+
+## build 40
+
+### All Games and every system, set separately
+- **All Games has its own View, tiles and titles; Systems is the default for every system** (Settings › Library). Changing All Games to list or grid no longer changes every system.
+- **A system follows Systems or has its own settings.** Y on a system opens that system's panel: the top row says *Follow Systems* or *Its own*; while following, it shows what Systems uses, and changing any row gives the system its own settings, starting from what it showed. X in that panel sends it back to following Systems. The **Per-system overrides** switch and **Same as All view** are gone — Y on a system can no longer change every system.
+- Y on All Games changes All Games only.
+
+### Previews & sound, one page
+- New **Settings › Previews & sound**: Preview, Sound and what hides while a preview plays, for each screen — Home rows, Library · All Games, Library · Systems (each system can have its own Preview and Sound), Game details background, Game details "More like this" rows, and Discover — plus menu sounds, volume and the startup chime. Replaces the rows spread over Tiles, Library, Game details and Audio.
+- **Grids:** a tile's art always fades away under its preview; the choice is whether the logo goes too (**Hide logo while it plays**). The Library grid used to follow Home's row; it has its own now, for All Games and for Systems.
+- **List view:** the screenshot always gives way to the preview; **hide while it plays** is None, Box art, Logo or Both (was two separate rows).
+- Game details' "More like this" rows have their own Preview, Sound and Hide logo (they used to follow Home's, silently).
+
+### Titles
+- Home: **System row titles** (the system row, hero tile included) and **Collection row titles**, on Settings › Home.
+- Library: **Tile titles** for All Games and for Systems, and per system.
+
+### Settings pages
+- New order: General, Appearance, Home, Home rows, Library, Game details (with the Media carousel items), Previews & sound, Retro Achievements, System (with Diagnostics), Tips & Tricks. Same look for now; the Xbox-style restyle is next.
+
+### Sound
+- Menu sounds and the startup chime re-mastered: +3 dB below ~150 Hz, −3 dB above ~5 kHz, same peak level.
+
+### Updating
+- Settings move over once (schema 2): every new setting starts from what the screen showed before — Systems takes the old View and System-view tiles (or the All view's, if "Same as All view" was on), the Library's titles take Home's, Systems and "More like this" previews take what they followed, and the two list hide rows become one choice. Per-system settings that were switched off by the old master switch stay off.
+
+## Build 39
+
+### Windows / Linux, part 1 (ported from the windows-wip branch, re-done on the refresh)
+- **Mouse hover only follows the mouse.** Hover selects tiles, but a list scrolled by keys, wheel or a held D-pad moves tiles under a pointer that's sitting still, and Qt reports that as the pointer "entering" them — the selection jumped to whatever passed under the cursor, mid-scroll. Hover now counts only when the pointer itself moved in the last 300 ms (one watcher on the whole theme that doesn't take hover from anything). Applies to game tiles, Home system tiles, the Game details media strip and the RA lists.
+- **Hover works in the Library grid.** The tiles played their nav sound on hover but the grid never moved the selection.
+- **The wheel and hover stop at the screen you're on.** Every full-screen page now swallows the wheel as well as clicks, and overlays (app drawer and its menu, the Library's Y panel and filter panel, Settings' keyboard and info box, search) block hover and wheel for what's behind them. Hidden screens take no mouse input at all (`enabled: shown` on every screen), so tiles behind Settings stopped lighting up and playing sounds.
+- **The wheel steps the Library's Y-panel rows.**
+- **Desktop defaults** (only for settings you've never changed): video previews off on Windows and Linux (many PCs lack the codecs; a failed preview is a black box), mouse hover on, startup chime off; menu sounds off on Windows. Android keeps every default it had. The defaults live in one place now, so Settings and the theme can't disagree about them.
+- Fixed: on a keyboard-only setup (no controller bound), help-bar prompts lost their icon and threw an error; they now show the default controller glyph. The help bar no longer swallows clicks over its whole strip, and its text no longer sits on a circular height binding.
+- Fixed (Linux): system logos and backgrounds weren't found when a collection's shortname had capitals (Linux file names are case-sensitive).
+- Already in place, so not ported: previews pause while Pegasus's own menu is open (the playback owner already follows the theme's focus).
+
+## Build 38
+
+### Less work before the theme appears
+- Home's random rows (publisher, developer, two genres) were picked by four separate passes, each first copying the whole library into a JS array — four copies of ~4,400 games before the first frame. Now one pass, reading each game in place (`Utils.homePools`). Returning from a game restores the saved picks without any pass at all. The four old helpers are gone.
+- The library search and its on-screen keyboard (about 1,500 lines of QML) are built 5 s after start, when their index warm-up began anyway, or the moment search is first opened — no longer before the first frame.
+- The RA username / API-key keyboard in Settings is built only while it is open, not on every visit to Settings.
+- Home rows: the genre rows normalised the wanted genre for every one of ~4,400 games on each re-filter; now once. Jump Back In and Most Played skip their per-game genre check when neither Hide option is on (the default).
+
+### Home rows recycle their tiles
+- The Home rows now recycle tiles that scroll off (as the Library grid's rows do) instead of destroying and rebuilding them, and while Left/Right is held tiles skip their animations and take their art once they've kept their game for 100 ms, like the Library grid.
+
+## Build 37
+
+### Images decoded at the size they're shown
+- Game details media strip: each thumbnail was decoded at the file's full size (a 1080p–4K screenshot or fanart is 8–33 MB of texture) for a ~300 px tile. Now 1.5x the tile. The film-glyph images only load on video tiles.
+- Home system strip: logos decoded at the grown tile's size instead of 512 px; the hero art and hero logo likewise. A custom `background.png` is decoded at screen size (a 4K one was a 33 MB texture).
+- Home system strip: the hero tile's block (art, rounding shader, logo, title bar) is only built for the hero. Every system tile used to carry it invisibly.
+
+### Effects drawn once, not every frame
+- 16 blurs and drop shadows (Home nav buttons, row titles, Game details buttons and logo, the background blurs on Game details and the Library list, the launch screen, app-icon shadows) now cache their result. Without it they re-ran their blur passes on every frame the screen redrew — continuous on Home while the dynamic background, a marquee or a video is moving.
+- Library list: the screenshot is rounded in one shader pass (as the tiles are) instead of an offscreen layer plus mask on every art change. The scanlines overlay no longer keeps an offscreen layer while scanlines are off.
+
+On the test machine: Game details at rest 42 → 60 fps; leaving it 55 → 60 fps; memory at the end of the standard run 646 → 533 MB.
+
+## Build 36
+
+### One focus frame
+- The Xbox-style frame is now the only tile frame, and its ring is 0.5 px thicker (3 px; 2.7 px on the box-art tiles, which grow 1.1x on focus, so they read the same). **Settings > Tiles > Tile frame** is gone, and with it the Classic accent border, the Classic halo image on selected tiles and system tiles, and `Global/ItemBorder.qml`.
+- **Tile Halo** is now labelled **Frame glow** (same setting, same saved value): the soft glow outside the frame.
+- **Highlight animation** is gone. It only ever pulsed the Classic frame.
+- Favourite tiles keep their accent edge and soft glow.
+
+### Featured box removed
+- The large featured tile on Home (Favorites / Discover videos / fanart slideshow) and its three settings are gone, along with `Global/FavoritesHeader.qml`. Home rows are plain rows again: Left/Right wrap end to end, and moving between rows lands on the nearest column with no carousel slot in the way.
+- Also removes what it cost at rest: a full-resolution fanart decode every 8 seconds for the slideshow, a video drawn through an offscreen mask for Discover mode, and the "row preview yields to the box" bookkeeping. Discover always starts on a random video now (it used to resume the box's).
+
+### Cleanup
+- Saved values for the removed rows, and two keys no row ever used (`Featured collection`, `AllGames Match Platform`), are cleared from the settings file once at startup.
+- Game details and the launch screen read a "random background" option that never existed; they always showed the first screenshot/fanart, and still do, without the dead branch.
+- Removed orphans: `Global/HeaderBar.qml` (unused since the Platform page went), `Global/GridSpacer.qml` and the details page's unused sizing box, and two images only HeaderBar used.
+- Fixed: the mouse Back button on Discover threw an error instead of going back.
+- Help texts no longer mention the Platform page or the Featured box.
+
+## Build 35
+
+### Fanart while fast-scrolling the grid
+- Tiles no longer stay blank for the whole hold. A tile that keeps the same game for 100 ms while its row is on screen takes its art mid-race; the grid's rows only change game at the screen edges, so art fills in about a row behind the cursor. Tiles that flash past at the edge, and look-ahead rows off screen, never ask, so there is no request-then-cancel. Logos still wait for the release. (Test machine, 10 steps a second: 60 fps throughout, ~40 art loads a second.)
+
+### Work nobody sees, removed
+- **Game details no longer follows the Library cursor while hidden.** It stays loaded after the first visit, and was bound to the current game, so every step through the Library re-ran the hidden page: two 4,400-game walks, the media list, a full-screen fanart decode. It now follows only while it is the screen and catches up when shown. On the test machine the Library race after visiting details went from ~41 to ~55–58 fps. This is also most of why the list felt heavier after the refresh.
+- The full-screen media viewer decodes nothing until it is opened (it was decoding 1–3 full-screen images per game change, unseen).
+- A Home row set to None held the whole library: `max: 0` became `IndexFilter { maximumIndex: -1 }`, which means "up to the last row". The hidden row built tiles and decoded art over all 4,400 games. It now has no source at all.
+- One Wi-Fi check for the whole theme, only while the theme is in front and the indicator is shown. Each status bar ran its own 30-second request, on hidden screens too and with the indicator off.
+- The library and Home hide lists skip their 4,400-game walk when there is nothing to hide (always on desktop).
+
+### Library list
+- Held keys are frame-paced like the grid's, so the list stops when you let go instead of draining queued repeats.
+- While racing, the preview art and the header system logo follow the cursor four times a second instead of freezing for the whole hold. The video still waits for the race to end.
+
+## Build 34
+
+### No video preview is warmed while scrolling (the Odin stall)
+- Build 33's log from the Odin 2 showed the grid at 4–9 fps with 160–250 ms frames during a hold, and twice the UI thread froze for 2–3 s — with no tiles being built any more. The cause is the preview video. In HQ the highlight starts **warming** the preview after 300 ms on a tile (play at 1.5 s, decoder warm-up 1.2 s ahead). One slow step past 300 ms creates the Video for a tile the cursor is already leaving; the next step tears it down. On Android a MediaPlayer built and released on the UI thread — reading from the SD card — is a 100–300 ms stall, which trips the warm-up again on the next tile, and so on until the key is released. It also explains why turning video previews off made scrolling smooth.
+- The highlight now has a `racing` flag from its host: no preview is warmed or created while a key is held (Library grid, Library list and the Home rows), and the normal rest-then-play resumes when the race ends. The list view's preview art (backdrop, screenshot, box, logo) likewise waits for the race to end instead of swapping on every slow step.
+
+## Build 33
+
+### Library grid rebuilt on recycled rows (the fast-scroll fix, properly)
+- The grid was a Qt GridView, and in Pegasus's Qt (5.15) a GridView **never recycles its tiles** — `reuseItems` is accepted and ignored (its `removeItem()` releases every tile as NotReusable). So a held D-pad built a full row of tiles on every step and destroyed the row that left: each tile is several images, texts, loaders and a shader, and the destroyed ones piled up until the JavaScript engine paused to collect them. That is why scrolling got slower the longer the key was held (58 → 23 → 6 fps on the Odin 2 in the build 32 video) — and why build 32's art hold-off made it look worse: with nothing left to show, the per-step rebuild was all that remained.
+- The grid is now a ListView of **rows** (`Global/RowGrid.qml`), which does recycle: a row that scrolls out comes back in at the other edge with a new index, and its tiles only rebind. During a 12-second race on the test machine, 69 tiles are built in total and none destroyed (build 32: ~125 built and destroyed per second), 60 fps throughout with a worst frame of 22–34 ms, and no art decoded until the scroll stops. The flat game index, Back, letter jumps, the wheel, the restore, the highlight video, per-system tiles and the box-art style are unchanged on the outside.
+- A tile's art now follows a game it is **given** (`artGame`) rather than a binding on its model data, so a recycled tile can never request a decode that is cancelled a moment later.
+- While the grid races, a passing tile is a dark card with its name bar instead of a blank, and the bar stays up until that tile's art has decoded. No extra text layout: the bar's title was always set.
+- The imported-app treatment (blurred icon backdrop, two offscreen layers, three images) is only built for imported apps; every ROM tile used to carry it invisibly.
+
+### Diagnostics
+- With the frame-rate counter on, the counter also writes its once-a-second reading (`[perf] hh:mm:ss fps N worst M`) to `lastrun.log`, so a stutter in a report can be read against what the log says was happening.
+
+## Build 32
+
+### Fast scrolling with logos on
+- Tiles created while the grid races are meant to hold off loading their art and logo until the scroll stops. That only ever worked for recycled tiles: a brand-new tile requested its images before the hold-off kicked in, then cancelled them. With logos on, a 6-second race requested about 700 logos it never showed. New tiles now hold off from their first instant. On the test machine the race went from about 42 fps / 90 ms stalls to about 56 fps / 55 ms, close to logos-off.
+- The game title that a tile shows in place of a missing logo was being laid out for every passing tile even when invisible (outlined, wrapped text is the most expensive thing a tile draws). It now only exists when it's about to be shown, and never during a fast scroll.
+
+## Build 31
+
+### Smaller download
+- Removed about 2.2 MB of files nothing used: four unused fonts, an unused 1.2 MB Xbox logo, three old scanline images, the keyboard key images (80 files), an unused CRT shader and two stray icons. Nothing on screen changes.
+
+### Checks on every push
+- The repo now runs its own checks on GitHub for every push and pull request (`.github/workflows/checks.yml`): bracket balance, duplicate properties, the scope check and an asset check that every image or font the code names exists. The scripts live in `tools/` so they can be run locally too.
+
+## Build 30
+
+### New: Settings → Diagnostics
+- Shows the theme build, which Pegasus you're on (stock or Pegasus X, with its features), your display and UI scale, HQ mode, tile frame and library size. **A** on any row opens the full list.
+- **Write diagnostics to log** writes those lines to `lastrun.log`, so a tester can send one file with a report.
+- The **Frame rate counter** switch moved here from Tiles.
+
+### Under the hood
+- One `Platform` object answers "which OS, which Pegasus, which features" for the whole theme, in place of checks scattered through the code.
+
+## Build 29
+
+### Old Platform page removed
+- The separate Platform page (and its **Library screen: Separate** option) is gone; the Library is the one screen for All Games and every system. About 1,600 lines of QML removed. Your Platform page settings live on as **Tiles – System view**, and per-system overrides are untouched.
+- Settings help text and tips now talk about the Library instead of the Platform page.
+
+## Build 28
+
+### Fixed
+- Back from Game details now returns to the system you were browsing, not to All. The Library screen is unloaded while hidden to save memory, and the rebuilt one forgot its system.
+- Stepping between systems with different **Tiles per row** no longer leaves old-sized tiles overlapping the new grid. The grid now rebuilds its tiles on a system change, after the new system's games are sorted.
+- Coming back from a game now restores the system too, even when the game was launched from Game details.
+
+## Build 27
+
+### Settings → Library
+- The **Platform page** and **All Games menu** sections are now one **Library** section, grouped by what you see: **Layout** (Library screen, View, LB/RB on a system), **Video**, **Tiles – All view** and **Tiles – System view**. Same settings underneath, so nothing you've set changes.
+- **Same as All view** (System view) makes systems use the All view's tile settings. It replaces the old **Match Platform page**, which pointed the other way.
+- **View** can now be set per system: with **Per-system overrides** on, Y while viewing a system has a **View** row (List/Grid) alongside its tile rows. A system can be a list while All is a grid.
+- Tips updated for the merged Library.
+
+### Fixed
+- Changing a system's View from its Y panel no longer drops focus out of the panel (Back then left the Library).
+- LB/RB between a list-view system and a grid-view system no longer loses focus.
+
+## Build 26
+
+### One Library screen (All Games + Platform page)
+- Opening a system from Home now lands on All Games scoped to that system: same screen, same filters, list and grid views and quick settings. **Settings → Platform page → Library screen** switches between **Merged** (new, default) and **Separate** (the old Platform page).
+- Scoped to a system, the tiles follow the **Platform page** settings, with that system's own **per-system tile settings** on top when that option is on, exactly as before. The All view keeps the All Games settings.
+- **Y** on a scoped view opens that system's own tile settings (or the Platform page's when per-system settings are off). Changes apply as you make them.
+- **LB/RB** on a scoped view step to the previous/next system in Home's order (when LB/RB Function is Cycle Platforms). The **Library** button and nav icon always show All.
+- **Discover** from a scoped view is scoped to that system, as on the Platform page.
+- Coming back from a game returns to the same system and row.
+
+### Fixed
+- In grid view the button bar now reads **A Select** from the start; it used to show the list view's **A Launch** until something refreshed it.
+
+## Build 25
+
+### RetroAchievements: Back from a game's achievements
+- Opened from **Game details** (the RA button): one Back now returns straight to the details page. Before, it went to the RA overview first.
+- Opened from the RA overview (after entering RA from Home, the Platform page or the app drawer): Back returns to the overview, and a second Back leaves RA, as before. Picks from RA Search still return to the search results.
+
+### Fixed
+- Two errors the WiFi indicator could log when a screen closed while its connection check was still running.
+
+## Build 24
+
+### App drawer built on first open
+- The drawer's screen (about 1,700 lines of QML) is now created the first time you open it, instead of at startup, and kept from then on. Memory after startup is about 90 MB lower on the test machine (about 490 MB → 400 MB).
+- The drawer's data (the app list, categories, favourites, hidden apps) still loads at startup, in a new `Global/AppLibrary.qml`, because Home and the library use it to know what to hide. Everything you've favourited, hidden or re-categorised is unchanged.
+
+## Build 23
+
+### Under the hood: one place for screen changes
+- Every screen change and the Back history now go through one component (`Global/Navigator.qml`). Before, a dozen functions in `theme.qml` each pushed, popped or rewrote two bare lists in slightly different ways, which is where most Back oddities came from. Nothing should look different; Back and returning from a game use the same code paths as before, just in one place. Saved return info from builds 2–22 still restores.
+
+## Build 22
+
+### Fixed
+- **Tile Halo** works again. In Xbox mode it switches the frame's glow on or off (the ring stays). In Classic it switches the halo image. It now applies straight away instead of after a reload.
+
+## Build 21
+
+### Fixed
+- **3D Box tiles:** the glow on the selected box no longer draws a blocky accent patch beside it. 3D renders often include nearly see-through pixels (a soft drop shadow, leftover transparency). The glow traced those too, and the tighter Xbox glow made them solid. The glow now follows only the box itself, and the box's own shadow is kept. This also fixes a faint version of the same patch in **Classic**.
+
+## Build 20
+
+### Xbox tile frame
+- The ring is 0.5 px thicker everywhere.
+- **Box Art tiles:** small corners and the same gap, ring and glow, sized for the box's 1.1x focus zoom so the ring matches the other tiles.
+- **3D Box tiles:** the glow that traces the box's outline is thinner and tighter.
+- The favorite outline follows the smaller corners.
+
+## Build 19
+
+### Xbox tile frame everywhere
+- **Settings → Tiles → Tile frame** now applies to the whole theme: the Platform page, All Games, the Home rows, the "more like this" rows in Game details, and the system and hero tiles on the Home strip. It still switches live, and **Classic** is unchanged.
+- In Xbox mode, the system and hero tiles use the same small corners, gap, ring and glow, in place of the thick accent border, the glow image and the animated highlight.
+- The All Games video preview now stops at the bottom of the tile when titles are set to **Always**, like the Platform page.
+- Box Art and 3D Box tiles keep their own look for now.
+- Fixed an error the video preview could log when a row changed.
+
+## Build 18
+
+### Pegasus X: 3D boxes and manuals
+- On Pegasus X (build 2124+), the theme uses Pegasus X's own list of a game's 3D box renders. Any folder spelling now counts ("3D Boxes", "3d_box", "box-3d" and so on), for the 3D Box tiles, the All Games box panel, the media carousel and its "3D Box" label. The flat cover is the first box art that isn't 3D. On stock Pegasus the file-name check works as before.
+- Manuals: Pegasus X tells the theme which PDF belongs to each game (x-manual, media/manual(s) in any case, media/<game>/manual.pdf, ES-DE's manuals folder). The theme's own search is still the fallback.
+
+## Build 17
+
+### New: Xbox-style tile frame (Platform page, trial)
+- **Settings → Tiles → Tile frame (Platform page)**: **Classic** (unchanged) or **Xbox**. It applies straight away, so you can switch back and forth to compare.
+- **Xbox:** small rounded corners on the art, a thin see-through gap, a thin accent ring and a short soft glow, like the Xbox dashboard's focus frame. The video preview fills the art area and gets the same rounded corners.
+- **Built to stay fast:** the frame is drawn in one step, and only on the selected tile. The art uses the same one-step rounding as before, and the video adds one extra layer only while a preview plays. It replaces the old glow image on that page.
+- The video preview now fades in as the art fades out, so its edge no longer shows a moment before the transition. It also stops at the bottom of the tile when titles are set to **Always**.
+- For now only the Platform page uses it. Home, All Games and the system tiles follow once the look is settled.
+
+## Build 14
+
+### Faster hand-off from Pegasus
+- Pegasus's loading screen now disappears about 2 seconds sooner (about 5.2 s → 3.2 s on the test machine). Pegasus keeps its screen up until the theme has finished building, and the theme was building all of Home first, including its game rows, which sort and filter the whole library.
+- With the startup intro on, Home now builds behind the intro, and the intro stays up until Home is ready (at least 1.5 seconds, never more than 15), then fades into it.
+- With the intro off, or when coming back from a game, nothing changes: Home is ready before the theme appears.
+
+## Build 13
+
+### New: Startup intro
+- When Pegasus starts with XboxOSv2, an Xbox intro covers the moment Pegasus hands over to the theme, then fades into Home. It never plays when you come back from a game.
+- To use your own intro video, put it at `assets/video/intro.mp4` in the theme folder. Without one, the intro shows a still image (`assets/images/intro.jpg`) for a few seconds. The startup chime plays once, as the intro fades into Home.
+- Turn it off in **Settings → Advanced → Startup intro**.
+
+### Startup chime
+- The chime now plays as the theme appears (or, with the intro on, as the intro fades into Home). Before, it started when the theme finished loading, while Pegasus's own loading screen was still showing.
+
+### Home
+- The hero tile (your last-played game) now gets its rounded corners without a mask, like the system tiles in build 7. It looks the same.
+
+## Build 7
+
+### Home system strip
+- System tile backgrounds now get their rounded corners in a single drawing step, instead of a mask that kept two hidden copies of the image on every tile. They look the same. If a device's graphics can't run that step, the tile shows the background without rounded corners instead of nothing.
+
+## Build 6
+
+### Home system strip
+- The name bar on the selected system tile now gets its rounded bottom corners from simple shapes, instead of a mask that built two hidden off-screen images every time you moved to a new tile. It looks the same.
+
+## Build 5
+
+### Home system strip
+- Each step along the system strip decoded that system's background image twice at full resolution: once only to check the file exists, then again to show it. The check now uses a tiny thumbnail, so each step does one full decode instead of two. Backgrounds look the same.
+
+## Build 4
+
+### Home rows
+- What Home hides (hidden apps, hidden emulators, hidden titles, duplicate imports) is now worked out once for the whole library, instead of separately by each of the seven Home rows for every game. Rows rebuild faster at startup and when you change a Hide option.
+
+## Build 3
+
+### Settings
+- Settings are now saved once you stop changing them, instead of on every press. Holding left or right to scroll through a row's options used to rewrite the whole settings file about 100 times; now it's about 5. Changes still apply immediately.
+- Saving is guaranteed before anything that could end the session: launching a game, leaving Settings, or Pegasus going to the background.
+- All screens now share one list of default values. Two places disagreed with the Settings page:
+  - On a fresh install, the featured box behaved as **Favorites** while Settings said **Fanart Slideshow**. It now follows Settings.
+  - Some locked rows on the Settings page assumed the wrong default tile shape.
+- Settings shows the actual default for every row on a fresh install, not just the first option in the list.
+- Fixed an error the Settings page wrote to the log for every row.
+
+## Build 2
+
+### Coming back from a game
+- The theme now remembers where you were by the game itself (system, ROM file and title), not by its position in the library. A rescan, a late SD card or an import can no longer bring you back to the wrong game. If the game is gone, you land on Home instead of an empty details page.
+- Launching now saves one setting instead of ten. Pegasus rewrites the whole settings file on every save, so this was ten full rewrites right before the game started.
+- With instant return (Pegasus X), the any-button return or a cancelled launch, the return info is now cleared. Before, it stayed saved, and the next cold start (even days later) jumped back to that old screen.
+- A failed launch (no launch command, app not installed) now leaves the splash right away instead of waiting for a button press.
+- Games you'd stepped through before launching (Back history) now come back correctly. They used to be saved in a form that couldn't be restored.
+
+### Smaller settings file
+- RetroAchievements system lists are saved in a compact form, keeping only games that have achievements. A full list could be several MB, and it made every setting change slower. Lists saved by older builds are shrunk the first time they're used.
+- The Home screen's random rows save one setting instead of four.
+
+## Build 1
+
+### Game details
+- The **RetroAchievements** button only shows when the game has achievements, the same way the **Manual** button only shows when a manual exists. It also hides when RA isn't set up in Settings.
+- Manuals are looked up only when Game details opens, and once per game. Before, the lookup ran in the background on every move on the Home screen.
+
+### Fixes
+- All Games now returns to the row you were on, as intended. An error had been stopping that code from running.
+- The Filters panel dims the rows you're not on and bolds the one you are on, as designed.
+- The Home featured video retries if it fails to start. The retry had never worked.
+- Fixed about 60 errors per Home scroll that were written to `lastrun.log`.
+
+### Performance
+- System logos are resized to fit how big they're shown (5.9 MB → 3.2 MB), and the platform page logo loads without blocking.
+- Tile art is smoothed when scaled down, which looks cleaner and costs no extra time.
+- The Home screen stops animating behind other screens.
+- The `lastrun.log` collection dump is off by default.
+
+### Logging
+- The first theme line in `lastrun.log` now shows the theme build number and which Pegasus features were found (Pegasus X or stock, PDF, manual lookup), plus the OS, resolution and HQ mode.
+
+## October 13, 2026 — Search & App Drawer update
+
+### New: Library Search
+- Search your whole library from the new **Search** button on the Home page (between RetroAchievements and Settings) or the **Search** tile in the app drawer.
+- Picking a result opens that game's details page, and **B** takes you back to your results.
+- The search screen is titled **Search Library**; the RetroAchievements version is titled **RA Search**.
+
+### RetroAchievements
+- RA Search is faster and more responsive, and **B** after opening a game now returns you to your results.
+- Your RA stats line now swaps smoothly between your **points** and your **rank** every 15 seconds, like the Xbox profile card. It appears on every RA page (overview, game achievements, and the "no achievements" page) and on the Home page when RA is set as the logo.
+
+### App Drawer Rework
+The app drawer has been rebuilt to work more like the Xbox guide.
+
+**What shows up in it**
+- Apps from Pegasus's **Android app import**.
+- Your own entries in a collection named **Android** or with the shortname `android` — these merge with the Pegasus import into one list.
+- Your Android games, in a collection with the shortname `androidgames`.
+- If the same app is both imported by Pegasus and in your own collection, it only appears once, and your entry takes priority.
+
+**Layout**
+- Always shows exactly **4 apps** at a time, with larger icons.
+- Apps are sorted into tabs (Games, Emulators, System, Other). Move any app to another tab from its quick menu (**Start**), or reset it to automatic.
+- New **Search** tile next to Settings.
+
+**Hiding apps**
+- One **Hide** option in the quick menu opens a small panel with three choices:
+  - **App drawer only** — hidden in the drawer, still shown in your library
+  - **Library only** — hidden from your library, still shown in the drawer
+  - **Both** — hidden everywhere
+
+**Launching**
+- Anything opened from the drawer **launches instantly**.
+- In your library, Android games follow the **Added App Launch** setting.
+
+**Tile Halo**
+- With **Tile Halo** on, every highlight in the drawer gets the accent glow.
+
+### Hide Apps & Emulators
+- **Hide emulators** now works for Pegasus-imported emulators too — anything in the drawer's **Emulators** tab counts, as well as entries with the genre `Emulator`.
+- **Hide apps** and **Hide emulators** are separate, and Android games are never hidden along with apps.
+- Changes apply **right away** — no theme reload needed, including the hero tile on the Home page.
+
+### Android System Tiles
+- Android tiles are pinned to the front of the system row: **Android → Android Apps → Android Games**.
+- New setting: **Hide Android Games System Tile** (off by default).
+
+### Duplicate Cleanup
+- If an app or game is in both the Pegasus import and your own collection, the duplicate no longer shows on the Home page, in All Games, or on the Android platform page.
+
+### Fixes & Polish
+- Media carousel videos start quickly again, and the highlight no longer distorts the thumbnail.
+- The game details header bar now fades in when you reach the first "More games" row instead of the media carousel.
+- Fixed a blue flash on the previously highlighted item when moving through the app drawer with Tile Halo on.
+- Fixed crashes on Windows.
+- "More info" help text reworded throughout Settings.
+
+### ⚠️ Heads up
+- The custom background file is now **lowercase**: `assets/images/backgrounds/background.png`. If you use your own background named `Background.png`, rename it to lowercase. When updating, delete the old `Background.png` first.
+
+---
+
+## October 2, 2026 — Readability polish
+
+- New **Bottom fade** setting: how strongly the last row fades out above the button prompts on the Platform page, All Games, Game details and the RetroAchievements pages.
+- New **Grid background dimming** setting (Sept 27): slightly darkens the area below the header on those same pages so tiles and text stand out.
+
+---
+
+## September 19, 2026 — All Games grid & per-system tiles
+
+### All Games
+- New **Grid view** for the All Games menu, alongside the original List view.
+- The grid has its own tile shape, ratio, art, logo and tiles-per-row, or turn on **Match Platform** to mirror the Platform page.
+
+### Platform page
+- **Per-system tile settings:** press **Y** on a Platform page to give that system its own tile shape, ratio, art, logo, tiles per row and titles.
+
+### Home page
+- New **System** row type: "Play something new" from a randomly picked system. Two System rows always pick different systems.
+- New **System tile titles** setting: show system names on focus, always, or never.
+
+### Settings
+- Settings pages are now grouped under section headers (Layout, Background, Titles, Appearance and more).
+
+### Mouse
+- The mouse wheel now moves the selection through lists and grids instead of drifting the view.
+
+---
+
+## September 12, 2026 — High Quality Mode
+
+- New **High Quality Mode** for capable devices: sharper full-screen video, faster video previews, crisper art and icons, smoother transitions, and a blurred backdrop behind the app drawer. Off by default, so low-end devices keep running smoothly.
+- New **Dynamic Background**: a slow, gentle zoom and drift on the Home page background.
+- New **Screenshot Fallback**: games without fanart can show a screenshot as the Home background instead.
+- New **Added App Launch** setting: apps and Android games you added yourself can launch instantly or open their details page first.
+- New **LB/RB Function** setting for the Platform page: cycle systems, or step along the nav bar.
+
+---
+
+## September 1, 2026 — App Drawer
+
+*(built August 18 – September 1)*
+
+- New **App drawer**, opened with **Select** from anywhere and modeled on the Xbox guide.
+- Shows your Pegasus-imported Android apps and your own app entries, sorted into tabs.
+- Quick menu to favorite, hide, or move apps between tabs.
+- New **Hide Android System Tile** setting (Aug 26), since the drawer now holds those apps.
+- Every setting now has a **More info** page (Aug 25): press **X** on a setting to see what it does.
+
+---
+
+## August 17, 2026 — On-screen keyboard & UI scale
+
+- New controller-friendly **on-screen keyboard**, used for searching and for entering your RetroAchievements login.
+- New **UI Scale** setting (Aug 12) to enlarge text for handheld screens.
+- Long text such as genres or titles now scrolls once to reveal itself instead of being cut off.
+
+---
+
+## August 14, 2026 — Featured box
+
+*(built August 6 – August 14)*
+
+- New **Featured box** on the Home page, pinned to the collection row of your choice.
+- Shows your **Favorites**, a **Fanart slideshow**, or **Discover videos** that carry straight into the Discover page.
+- New **Favorited Tile Accent**: a colored edge on favorited games so they stand out.
+- "Favorite Games" renamed to **My Favorites**.
+
+---
+
+## June 18, 2026 — Tile size options
+
+- Every Home collection row now has its own **tile size** (Small / Medium / Large) and exact **tile ratio**.
+- Platform page tiles get an exact **tile ratio** too, replacing the old fixed Wide/Tall ratios.
+- More **Launch screen delay** choices.
+
+---
+
+## June 13, 2026 — Status bar, mouse & touch
+
+- Clock, battery and Wi-Fi now appear consistently on every page and follow the same settings everywhere.
+- Mouse and touchscreen fixes throughout the theme.
+- New **Randomize System Tile Fanart** (Jun 10): the background behind a system tile is picked at random from that system's games.
+
+---
+
+## June 7, 2026 — Home page redesign
+
+*(built May 19 – June 7)*
+
+### Home page
+- Redesigned Home page modeled on the Xbox dashboard.
+- New **system row** with a large **hero tile** for your last-played game, and **system background art** behind the page as you move along the row (May 27).
+- New **Hero box art** setting: fanart, box front or screenshot.
+- New **System sort** setting (Jun 2): alphabetical, release year, manufacturer, and more.
+- New **Profile corner** (May 29): two Xbox logo styles, or your **RetroAchievements profile**, optionally tinted to your accent color with **Logo Color Match**.
+- Home background controls: **Showcase Background Art**, **Background Opacity**, and **Custom Background** using your own image (May 20).
+- **Tile Halo** (Jun 7): a soft accent glow around the highlighted tile.
+- New **Gradient** color options.
+
+### Sounds
+- New **menu sounds** with a volume setting, and a **startup chime** (May 29–30).
+- Separate video audio settings for Home tiles, Discover, Game details and All Games.
+
+### Platform page
+- New **Grid art** (fanart, screenshot or box front) and **Grid Game Logo** settings (Jun 1).
+
+### Other
+- New **Launch screen delay** setting (Jun 5).
+- Collection rows renamed: **Most Popular**, **Games We Picked For You**.
+
+---
+
+## May 22, 2026 — Full Library (All Games menu)
+
+- New **All Games** menu (originally "Full Library"): your whole library in one scrolling list with a preview panel.
+- Filters, sorting, and video previews with optional blur and scanlines (May 31).
+
+---
+
+## May 17, 2026 — Discover
+
+- The random video mode (added May 3) became the **Discover** page: full-screen game videos that auto-advance, with launch, details and hide-info controls. Opened with **B** on the Home page.
+- **Clock, battery and Wi-Fi** settings (May 16).
+- RetroAchievements screens get their own status bar (May 15).
+
+---
+
+## May 9, 2026 — Settings & look refresh
+
+- Settings options standardized to **Yes / No**.
+- New **color layout** options (May 7).
+- Load-time optimizations for older Android devices (May 6).
+- Updated the theme to Qt 5.15 throughout.
+
+---
+
+## May 4, 2026 — RetroAchievements
+
+*(built May 1 – May 4)*
+
+- **RetroAchievements integration**: sign in with your username and API key in Settings.
+- **Overview** of your recently played games with achievement progress.
+- **Per-game achievements** page, opened from the trophy button on any game's details page.
+- Smarter title matching (handles "The" suffixes and prefers official entries over hacks), plus more supported consoles, including PS2 and PSP.
+- New **random video mode** on the Home page (May 3), which later became Discover.
+- **Wi-Fi and battery** indicators on the Home page (May 4).
+
+---
+
+## April 29, 2026 — More lists & genres
+
+*(built April 22 – April 29)*
+
+- New **More by Publisher / Developer** row on Game details, falling back to recommended games when there's nothing else.
+- New **More by Genre Display** setting (Apr 28): match on the full genre, the main genre, or the subgenre.
+- Genres split correctly on `/` or `,`, with or without spaces.
+- Apps and emulators show an **Open** button instead of **Play game**.
+- Performance passes for faster loading and smoother transitions on lower-end hardware (Apr 25–26).
+- New **Omit genre: Application / Emulator from Showcase** settings (Apr 24).
+
+---
+
+## April 20, 2026 — XboxOS-V2
+
+- The theme is renamed **XboxOS-V2** (version 2.0).
+- **Search by genre** on the Platform page, including subgenres.
+- **Publisher, developer and release date** on Game details.
+- New **3D Box** tile shape on the Platform page.
+- **Refresh** (X) reshuffles the Home rows, and your random rows are remembered between sessions.
+- New **Showcase Art** setting: fanart or screenshot on Home tiles.
+
+---
+
+## April 15, 2026 — Media carousel controls (v1.2)
+
+- Turn each **media carousel** type on or off: video, screenshots, title screen, fanart, 2D box, 3D box, back of box, cartridge, miximage and logo.
+- New **Box Art** style setting: 2D, 3D or Miximage.
+- New **Game Counter** toggle.
+- Preview videos now play when highlighted in the media carousel (Apr 13).
+
+---
+
+## April 9, 2026 — First fork update (v1.0)
+
+- Added **3D box, miximage, title screen, back of box and cartridge** media to Game details.
+- New Home row types: **Top by Developer** and **Top by Genre 2**.
+- Added a **6th** Home collection row.
+- Fanart priority fixes on the Home page.
+
+---
+
+## Origins
+
+- **2018 – 2020:** [gameOS](https://github.com/PlayingKarrde/gameOS) by **Seth Powell**.
+- **November 2020 – January 2021:** **XboxOS V1** by **Alfred Olvera**.
+- **April 2026:** XboxOSv2 development begins, by Esteban (MisterE88).

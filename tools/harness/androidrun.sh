@@ -1,0 +1,99 @@
+#!/bin/bash
+# usage: androidrun.sh <label> <fe|x> '<settings json>' <xkeys tokens...>
+#
+# Runs the theme as if on an Android handheld, with the Android fixture
+# (testenv/androidfake: a Pegasus-style "Android" import collection, plus
+# your own "Android Apps" and "Android Games" collections that duplicate
+# some of its titles). Only the harness's COPY of the theme is patched:
+#   - Global/Platform.qml reports os "android"
+#   - mode x: it also reports Pegasus X (frontendInfo), so Pegasus X paths run
+# The repo itself is never touched. Leaves results/<label>/ like drawerrun.sh,
+# plus apps.log: any "[apps]" lines the theme logged (add a console.log to the
+# harness copy to dump how app entries resolved).
+. "$(dirname "$0")/env.sh"
+L=$1; MODE=$2; J=$3; shift 3
+mkdir -p $P/results/$L; cd $P; ./stop.sh >/dev/null 2>&1
+sed -i "s#general.theme: .*#general.theme: themes/$THEME/#" config/settings.txt
+PF=config/themes/$THEME/Global/Platform.qml
+cp $PF $HARNESS/Platform.qml.keep
+sed -i 's#readonly property string os: Qt.platform.os#readonly property string os: "android"#' $PF
+if [ "$MODE" = "x" ]; then
+  sed -i 's#readonly property var  frontendInfo: .*#readonly property var  frontendInfo: ({ name: "Pegasus X", version: "harness", build: 9999, features: [] })#' $PF
+fi
+# The fixture, made on first use.
+AF=$HARNESS/testenv/androidfake
+if [ ! -f $AF/import/metadata.pegasus.txt ]; then
+  mkdir -p $AF/import $AF/myapps $AF/mygames
+  cat > $AF/import/metadata.pegasus.txt <<'META'
+collection: Android
+shortname: android
+
+game: RetroArch
+file: android:com.retroarch
+
+game: DraStic
+file: android:com.dsemu.drastic
+
+game: PPSSPP
+file: android:org.ppsspp.ppsspp
+
+game: YouTube
+file: android:com.google.android.youtube
+
+game: Settings
+file: android:com.android.settings
+
+game: Files
+file: android:com.google.android.documentsui
+
+game: Steam Link
+file: android:com.valvesoftware.steamlink
+
+game: Daijisho
+file: android:com.magneticchen.daijishou
+
+game: Stardew Valley
+file: android:com.chucklefish.stardewvalley
+
+game: Minecraft
+file: android:com.mojang.minecraftpe
+META
+  cat > $AF/myapps/metadata.pegasus.txt <<'META'
+collection: Android Apps
+shortname: androidapps
+
+game: RetroArch
+file: android:com.retroarch
+genre: Emulator
+tag: Emulator
+
+game: Moonlight
+file: android:com.limelight
+genre: Application
+tag: Application
+META
+  cat > $AF/mygames/metadata.pegasus.txt <<'META'
+collection: Android Games
+shortname: androidgames
+
+game: Stardew Valley
+file: android:com.chucklefish.stardewvalley
+genre: RPG
+tag: Game
+
+game: Dead Cells
+file: android:com.playdigious.deadcells.mobile
+genre: Action
+tag: Game
+META
+fi
+cp config/game_dirs.txt $HARNESS/game_dirs.keep
+printf "%s\n%s\n%s\n" $HARNESS/testenv/androidfake/import $HARNESS/testenv/androidfake/myapps $HARNESS/testenv/androidfake/mygames >> config/game_dirs.txt
+rm -f config/theme_settings/*.json; echo "$J" > config/theme_settings/$THEME.json
+RES=${RES:-1280x720} ./start.sh >/dev/null
+for i in $(seq 1 120); do grep -aq "\[perf\]" run.out 2>/dev/null && break; sleep 0.25; done
+DISPLAY=:99 SHOTS=$P/results/$L python3 -I $T/xkeys.py wait:3500 "$@" > results/$L/actions.log
+cp run.out results/$L/run.out; ./stop.sh >/dev/null
+cp $HARNESS/game_dirs.keep config/game_dirs.txt; cp $HARNESS/Platform.qml.keep $PF
+grep -a "\[apps\]" results/$L/run.out | sed 's/.*\[apps\] //' > results/$L/apps.log
+grep -aiE 'qml|error|warn|TypeError|ReferenceError' results/$L/run.out | grep -v "perf\|\[apps\]\|onFoo\|ALSA\|XDG\|Pulse\|pw.conf\|GStreamer" | sort | uniq -c | sort -rn | head -15
