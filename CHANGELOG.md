@@ -4,9 +4,13 @@ All notable changes to XboxOSv2, newest first. Dates are when each update was fi
 
 ---
 
-## Unreleased — seriesSX branch (build 147)
+## Unreleased — seriesSX branch (build 148)
 
 The Xbox Series dashboard redesign, page by page, branched from refresh build 63.
+
+- **Groups:** game tiles are square again, as on Xbox, and the fanart is cropped to fill the square. The fanart now loads at its own shape, so the crop no longer depends on a fixed 16:9 size.
+
+## build 147
 
 - **Groups shows Favorites only, for now.** The page has one row: Favorites' first ten games, then "See all" when there are more, then "+".
   - "+" opens the library as a picker, where A toggles a game's favorite.

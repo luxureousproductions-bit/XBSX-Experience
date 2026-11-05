@@ -2557,7 +2557,7 @@ id: root
         }
         readonly property real pad: vpx(14)              // room for the focus frame (FocusFrame.reach)
         readonly property real tileH: vpx(124)
-        readonly property real tileW: tileH * 16 / 9      // fanart is wide
+        readonly property real tileW: tileH               // square, as on Xbox; the fanart is cropped to fit
         readonly property real gap: vpx(10)
         readonly property real cornerR: vpx(6)            // the tiles' and their frame's corners (as Full library)
         clip: true
@@ -2640,8 +2640,8 @@ id: root
                     readonly property var it: sec.sl[index]
                     readonly property var g: it && it.t === "game" ? api.allGames.get(it.row) : null
                     readonly property bool hot: sec.here && !groupGrid.onHeader && index === groupGrid.col
-                    // "See all" and "+" are square, the games wide (fanart).
-                    width: it && it.t === "game" ? groupGrid.tileW : groupGrid.tileH
+                    // Square, games included (their fanart is cropped).
+                    width: groupGrid.tileW
                     height: groupGrid.tileH
                     y: groupGrid.pad
                     Rectangle {
@@ -2656,7 +2656,10 @@ id: root
                             visible: false
                             source: g ? root.tileArtOf(g) : ""
                             fillMode: Image.PreserveAspectCrop
-                            sourceSize: Qt.size(hrpx(360), hrpx(204))
+                            // Height only: the art keeps its own shape and the
+                            // square tile crops it (a fixed 16:9 size left a
+                            // black band under it).
+                            sourceSize.height: hrpx(250)
                             asynchronous: true; cache: true; smooth: true
                         }
                         RoundedArt {
