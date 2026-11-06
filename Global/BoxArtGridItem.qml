@@ -340,7 +340,6 @@ id: root
                     banner: root.artArmed && root.gameData && root.gameData.assets ? (root.gameData.assets.banner || "") : ""
                     title: root.gameData ? root.gameData.title : ""
                     radius: root.artRadius
-                    iconPx: hqMode ? 384 : 256
                 }
             }
         }

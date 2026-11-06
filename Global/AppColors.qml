@@ -2,8 +2,11 @@
 // The plate color behind an app's icon, as on Xbox, where an app tile is its
 // brand color with the logo centred on it.
 //
-// Worked out ONCE per icon and kept: a 24x24 Canvas draws the icon, reads
-// its pixels and finds
+// Worked out ONCE per icon and kept: a probe Image loads the icon with the
+// theme-wide request (appIconPx, Fit: the SAME cache entry the tiles and the
+// drawer use, so this costs no extra decode, and on Android no extra round
+// trip through Pegasus' icon provider), grabToImage shrinks it to 24x24, and
+// a Canvas reads those pixels and finds
 //   - the icon's own background: the commonest color in a ring just inside
 //     its edge (an Android icon is a circle or squircle on its brand color).
 //     When that ring is one flat color, the plate takes it and the tile can
@@ -12,19 +15,21 @@
 //     icon's commonest opaque color, darkened enough for white text, and
 //     the whole icon is shown on it.
 // Results are cached in memory and saved to api.memory ("App colors"), so a
-// restart has them all at once. Icons are measured one at a time, a frame
-// apart, and only when a tile asks; tiles show a neutral plate until then.
+// restart has them all at once. Icons are measured one at a time and only
+// when a tile asks; tiles show a neutral plate until then.
 // A tile reads plateOf(src) and binds to `version` to hear about new ones.
+//
+// (It used to Canvas.loadImage() each icon: that is its own cache entry, so
+// every app was fetched and decoded a second time, at full size.)
 
 import QtQuick 2.15
 
 Item {
 id: svc
+    // Off screen, but visible and opaque: grabToImage renders the probe
+    // through its own opacity, and a Canvas only paints inside a window.
+    x: -4096; y: -4096
     width: 24; height: 24
-    // Drawn offscreen but in the scene: a Canvas only paints while it's part
-    // of a visible window. Never seen (opacity 0, behind everything).
-    opacity: 0
-    z: -1000
 
     property int version: 0
     // src -> { c: "#rrggbb", u: bool (uniform background), light: bool }
@@ -62,9 +67,8 @@ id: svc
         onTriggered: {
             if (svc.current !== "" || svc.queue.length === 0) return;
             svc.current = svc.queue.shift();
-            if (cv.isImageLoaded(svc.current)) cv.requestPaint();
-            else cv.loadImage(svc.current);
             watchdog.restart();
+            if (probe.source == svc.current) probe.sample(); else probe.source = svc.current;
         }
     }
     // An icon that never loads (bad path, provider error) is given the
@@ -75,6 +79,36 @@ id: svc
         onTriggered: if (svc.current !== "") svc.finish(svc.current, null)
     }
 
+    // The icon, loaded exactly as the tiles load it.
+    Image {
+    id: probe
+        width: 24; height: 24
+        sourceSize { width: appIconPx; height: appIconPx }
+        fillMode: Image.PreserveAspectFit
+        asynchronous: true
+        cache: true
+        onStatusChanged: {
+            if (source != svc.current) return;
+            if (status === Image.Ready) sample();
+            else if (status === Image.Error) svc.finish(svc.current, null);
+        }
+        function sample() {
+            var src = svc.current;
+            if (!grabToImage(function(res) {
+                    if (svc.current !== src) return;
+                    // The result object is deleted after this callback;
+                    // the Canvas keeps the pixmap alive by its url. The grab
+                    // is already in Qt's image cache, so loadImage is
+                    // immediate and imageLoaded never fires: paint now.
+                    svc.grab = String(res.url);
+                    cv.loadImage(svc.grab);
+                    if (cv.isImageLoaded(svc.grab)) cv.requestPaint();
+                }, Qt.size(24, 24)))
+                svc.finish(src, null);
+        }
+    }
+    property string grab: ""           // the 24x24 grab of the current icon
+
     function finish(src, res) {
         watchdog.stop();
         var c = cache;
@@ -82,7 +116,7 @@ id: svc
         cache = c;
         current = "";
         version++;
-        if (cv.isImageLoaded(src)) cv.unloadImage(src);
+        if (grab !== "") { if (cv.isImageLoaded(grab)) cv.unloadImage(grab); grab = ""; }
         if (queue.length) next.restart();
         else save.restart();
     }
@@ -107,15 +141,15 @@ id: svc
         width: 24; height: 24
         renderTarget: Canvas.Image
         renderStrategy: Canvas.Immediate
-        onImageLoaded: if (svc.current !== "" && isImageLoaded(svc.current)) requestPaint()
+        onImageLoaded: if (svc.grab !== "" && isImageLoaded(svc.grab)) requestPaint()
         onPaint: {
-            var src = svc.current;
-            if (src === "") return;
-            if (isImageError(src)) { svc.finish(src, null); return; }
-            if (!isImageLoaded(src)) return;
+            var src = svc.current, g = svc.grab;
+            if (src === "" || g === "") return;
+            if (isImageError(g)) { svc.finish(src, null); return; }
+            if (!isImageLoaded(g)) return;
             var ctx = getContext("2d");
             ctx.clearRect(0, 0, 24, 24);
-            ctx.drawImage(src, 0, 0, 24, 24);
+            ctx.drawImage(g, 0, 0, 24, 24);
             svc.finish(src, svc.measure(ctx.getImageData(0, 0, 24, 24).data));
         }
     }

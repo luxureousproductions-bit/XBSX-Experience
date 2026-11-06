@@ -871,6 +871,15 @@ id: root
     readonly property int  hqFanartFadeMs:  hqMode ? 1100 : 700   // fanart crossfade
     readonly property int  hqBgFadeMs:      hqMode ? 650  : 400   // custom background fade
     readonly property real hqIconScale:     hqMode ? 2.0  : 1.4   // drawer icon decode multiplier
+    // Every Image that shows an app icon asks for it at THIS size with
+    // PreserveAspectFit, so they all share one cache entry. Pegasus' Android
+    // icon provider (image://androidicons/<pkg>) answers each distinct
+    // request with a JNI call that renders the launcher icon and PNG-encodes
+    // it, one request after another in a single thread, and never scales:
+    // a second size or fill mode is a whole second round trip per app, and
+    // a second full-size texture. Tiles, the drawer and AppColors all use
+    // this; a different key anywhere costs every app another trip.
+    readonly property int  appIconPx:       hqMode ? 384 : 256
     // Tile art decodes at the TILE's size (times this), capped at hqTileArtPx.
     // It used to be a fixed 512/1024 regardless of tile size — far more than a
     // small grid tile can show (an 8-column tile is ~240px), and slightly
@@ -2638,6 +2647,29 @@ id: root
     // startup. Global/AppLibrary.qml.
     // App tiles' brand-color plates (Global/AppColors.qml): each icon
     // measured once, kept in memory and in api.memory.
+    // Warms every app icon into Qt's image cache after Home is up, one at a
+    // time at a quiet moment, with the theme-wide request (appIconPx, Fit).
+    // On Android each icon is a round trip through Pegasus' icon provider
+    // (JNI, PNG encode, decode), run one after another in one thread: paid
+    // here, in the background, instead of when the Apps page or a Home row
+    // first shows the tile. Paced so Home's own art isn't queued behind it.
+    property int iconWarmN: 0
+    Timer {
+        interval: 150; repeat: true
+        running: homeDataReady && iconWarmN < appLib.appIndex.length
+        onTriggered: if (Date.now() - lastNavMs > 800) iconWarmN++
+    }
+    Repeater {
+        model: iconWarmN
+        delegate: Image {
+            visible: false
+            source: index < appLib.appIndex.length ? (appLib.appIndex[index].art || "") : ""
+            sourceSize { width: appIconPx; height: appIconPx }
+            fillMode: Image.PreserveAspectFit
+            asynchronous: true
+            cache: true
+        }
+    }
     AppColors {
     id: appColors
     }

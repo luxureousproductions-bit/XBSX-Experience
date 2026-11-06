@@ -28,7 +28,7 @@ id: art
     property string banner: ""
     property string title: ""
     property real radius: vpx(6)
-    property int iconPx: 256       // decode size: the icon never draws larger than ~ this
+    property int iconPx: appIconPx // the theme-wide icon request (one cache entry per app)
     readonly property string shape: width > height * 1.25 ? "wide" : (height > width * 1.25 ? "tall" : "square")
     // Tall prints the name; the tile's own name bar would repeat it.
     readonly property bool showsName: shape === "tall"

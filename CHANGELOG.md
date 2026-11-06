@@ -6,7 +6,16 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 153) · version 1.0
+## Unreleased — main (build 154) · version 1.0
+
+- **App icons no longer pop in late.** On Android, every app icon is served by Pegasus' icon provider (`image://androidicons/<pkg>`): each request is a JNI call that renders the launcher icon and PNG-encodes it, the requests run one after another in a single thread, and the provider ignores the size asked for. Qt caches images by url **plus** the requested size and fill mode, and the theme asked for each icon three ways (the tiles at 256/384 Fit, the drawer at its own size with Crop, AppColors at full size), so every app cost three of those round trips and three full-size textures. A big launcher icon (AetherSX2's is a large bitmap, not an adaptive icon) is the slowest of all: a long PNG encode and decode per trip. Now:
+  - Every Image that shows an app icon asks for it the same way (`appIconPx`, PreserveAspectFit): the tiles, the drawer rows and warmer, and AppColors share one cache entry and one round trip per app.
+  - AppColors no longer loads icons itself. It shows the shared icon in a probe Image, grabs it at 24×24 and reads that, so measuring colors costs no second decode. (And it reads its saved colors at startup as before, so plates are colored at once on later runs.)
+  - After Home is up the theme warms every app icon once, one every 150 ms at a quiet moment, so the Apps page, Full library and Home rows find them already cached.
+  - Harness: on the Apps page, with four stand-in icons enlarged to 512–2048 px, the last icon was ready 101 ms after the page opened and the colors 425 ms after; now 27 ms and no decodes at all on the page (all cached), colors 488 ms on a cold first run and instant after. On a real Android device the saving is larger, since each avoided request was a JNI round trip.
+  - The true fix is in Pegasus itself (honour the requested size and cache the PNG bytes per package); noted for the Pegasus fork.
+
+## build 153
 
 - **Games is Go-to games: a list of up to 20 games you pick.** It replaces the system tiles; systems are still on Full library's tabs and Home's system tiles.
   - It has its own Sort, Filter and Search, and its own layout (More options › Customize games & apps on the page).

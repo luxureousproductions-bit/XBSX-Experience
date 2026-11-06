@@ -712,26 +712,20 @@ id: root
             // At load, not on open: warming on open could be outrun by a quick
             // tab switch, and a cache miss decodes from disk on the UI thread —
             // a dozen of those at once is a visible hitch on a big section.
-            // Both modes. It decodes at whatever hqIconScale is for the mode —
-            // 1.4x in base, 2x in HQ — so the keys match the rows either way.
-            // Cost in base: ~36 icons at ~130px, about 2.5MB, decoded once at
-            // load off the UI thread. Cheap enough for any device.
+            // Both modes, at the theme-wide icon request (appIconPx), so the
+            // keys match the rows, the library's tiles and AppColors. Usually
+            // a no-op by now: theme.qml warms the same entries after Home
+            // shows. Cheap enough for any device.
             model: root.appIndex.length
             delegate: Image {
                 visible: false
                 source: root.appIndex[index].art
-                sourceSize {
-                    width:  Math.round(root.iconSize * root.iconZoom * hqIconScale)
-                    height: Math.round(root.iconSize * root.iconZoom * hqIconScale)
-                }
-                // MUST match the row icon. With sourceSize set, Qt folds the
-                // fill mode into the pixmap cache key (PreserveAspectCrop is a
-                // provider option). The warmer defaulted to Stretch, so every
-                // decode landed in a different entry from the one the rows
-                // read — the cache was warm and useless, and icons still popped.
-                // ...and the same fill mode on PC, where rows FIT (build 58):
-                // a warmer left on Crop there missed the cache for every icon.
-                fillMode: root.pcMode ? Image.PreserveAspectFit : Image.PreserveAspectCrop
+                // MUST match the row icon: Qt keys its pixmap cache on the
+                // url, the sourceSize and the fill mode, and a warmer on a
+                // different key is warm and useless. Both are the theme-wide
+                // icon request (theme.qml appIconPx, Fit).
+                sourceSize { width: appIconPx; height: appIconPx }
+                fillMode: Image.PreserveAspectFit
                 asynchronous: true
                 cache: true
             }
@@ -845,16 +839,14 @@ ListView {
                                     id: appIcon
                                     anchors.fill: parent
                                     source: modelData.art
-                                    // Decoded at the zoomed size so scaling up
-                                    // doesn't soften the icon.
-                                    sourceSize {
-                                        width: Math.round(root.iconSize * root.iconZoom * hqIconScale)
-                                        height: Math.round(root.iconSize * root.iconZoom * hqIconScale)
-                                    }
-                                    // PC entries: fit, so a wide Steam header sits whole on
-                                    // the plate instead of being cropped to its middle.
-                                    // Android: crop + zoom (adaptive icons are circles).
-                                    fillMode: root.pcMode ? Image.PreserveAspectFit : Image.PreserveAspectCrop
+                                    // The theme-wide icon request (theme.qml appIconPx):
+                                    // the same size and fill mode as the library's
+                                    // tiles and AppColors, so one decode (and on
+                                    // Android one provider round trip) serves them
+                                    // all. Icons are square, so Fit draws exactly
+                                    // what Crop did; a wide PC header sits whole.
+                                    sourceSize { width: appIconPx; height: appIconPx }
+                                    fillMode: Image.PreserveAspectFit
                                     // Scales about the centre; the surrounding
                                     // layer clips the overflow.
                                     scale: root.pcMode ? 1 : root.iconZoom

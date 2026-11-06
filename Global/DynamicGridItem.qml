@@ -349,7 +349,6 @@ id: root
                     banner: root.artArmed && root.gameData && root.gameData.assets ? (root.gameData.assets.banner || "") : ""
                     title: root.gameData ? root.gameData.title : ""
                     radius: Math.max(0, root.artRadius - vpx(2))
-                    iconPx: hqMode ? 384 : 256
                 }
             }
         }   // appTile Loader

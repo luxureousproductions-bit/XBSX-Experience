@@ -33,9 +33,16 @@ def grad(c1, c2):
         t = y / (S - 1); d.line([(0, y), (S, y)], fill=tuple(int(c1[i] + (c2[i] - c1[i]) * t) for i in range(3)) + (255,))
     return im
 
+# Some real icons are big bitmaps (a 1024 or 2048 px launcher PNG), and the
+# Android import hands them over at full size: these stand-ins are scaled up
+# so the decode cost shows in the harness.
+BIG = {"org.ppsspp.ppsspp": 1024, "com.chucklefish.stardewvalley": 2048, "com.mojang.minecraftpe": 1024, "com.retroarch": 512}
+
 def icon(pkg, shape, base, draw):
     im = base; d = ImageDraw.Draw(im); draw(d)
-    mask(im, shape).save(os.path.join(MEDIA, pkg + ".png"))
+    out = mask(im, shape)
+    if pkg in BIG: out = out.resize((BIG[pkg], BIG[pkg]), Image.BICUBIC)
+    out.save(os.path.join(MEDIA, pkg + ".png"))
 
 c = S // 2
 icons = {
