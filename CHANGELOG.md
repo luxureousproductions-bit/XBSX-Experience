@@ -6,7 +6,12 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 156) · version 1.0
+## Unreleased — main (build 157) · version 1.0
+
+- **Jump back in spans the row in both states.** Without focus, the tiles now spread so the first sits on the left margin and the last on the right, in line with the boxes below, as on the console. With focus, the gap is the console's and the grown tile takes the rest. Before, the unfocused row left a hole on the right the size of the growth.
+- **The next row starts off screen.** The top row sits at 744 of 1080, the boxes end just above the prompt pill, and the first row below them (its title included) is out of view until you scroll, as on the console.
+
+## build 156
 
 Home, tightened up after the first device test of build 155.
 

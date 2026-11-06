@@ -1078,12 +1078,13 @@ id: root
         // When every collection is hidden, this grows to push the hero/system
         // row down to the bottom of the screen instead of leaving it stranded
         // near the top with empty space below it.
-        // The top row's bottom lands at 732 of 1080 (vpx 488): the console
-        // puts it at 789, but its Home has no prompt bar; ours needs the
-        // boxes (the console's 225 px, 32 below the row) to clear the pill.
+        // The top row's bottom lands at 744 of 1080 (vpx 496; the console
+        // puts it at 789, but its Home has no prompt bar): the boxes then end
+        // just above the pill. The row below them sits off screen until you
+        // scroll (the box row's bottom padding), as on the console.
         Item {
             width: parent.width
-            height: Math.max(homeTopLine + vpx(40), vpx(488) - topRow.height)
+            height: Math.max(homeTopLine + vpx(40), vpx(496) - topRow.height)
         }
 
         // ── Top row: Jump back in ──────────────────────────────────────────
@@ -1107,6 +1108,11 @@ id: root
             readonly property real small: (homeContentW - (fitN - 1) * gap) / (growth + fitN - 1)
             readonly property real big: small * growth
             readonly property bool grown: activeFocus && tiles.length > 0
+            // Tile pitch. With focus, the gap is the console's and the grown
+            // tile takes the rest. Without, the same tiles spread so the row
+            // still spans the whole width (first tile on the left margin,
+            // last on the right), as on the console.
+            readonly property real stride: grown ? small + gap : (homeContentW - small) / (fitN - 1)
             readonly property real cornerR: vpx(6)
             property int cur: 0
             property int savedCur: 0
@@ -1224,7 +1230,7 @@ id: root
                         readonly property bool big: selected
                         readonly property real sz: big ? topRow.big : topRow.small
                         width: sz; height: sz
-                        x: index * (topRow.small + topRow.gap) + ((topRow.grown && index > topRow.cur) ? (topRow.big - topRow.small) : 0)
+                        x: index * topRow.stride + ((topRow.grown && index > topRow.cur) ? (topRow.big - topRow.small) : 0)
                         y: topRow.big - sz
                         Behavior on x      { NumberAnimation { duration: animMs(180); easing.type: Easing.OutCubic } }
                         Behavior on y      { NumberAnimation { duration: animMs(180); easing.type: Easing.OutCubic } }
@@ -1351,7 +1357,7 @@ id: root
             enabled: shown.length > 0
             visible: enabled
             width: root.width
-            height: enabled ? topPad + boxH + vpx(20) : 0
+            height: enabled ? topPad + boxH + vpx(56) : 0   // the next row's title starts below the screen
 
             function currentBox() { return boxes.itemAt(shown[cur]) || null; }
             onFocusChanged: { if (focus) { cur = Math.min(savedCur, Math.max(0, shown.length - 1)); } else savedCur = cur; }
@@ -1664,7 +1670,7 @@ id: root
         var list = null;
         if (mainList.currentIndex === topRow.myIndex) {
             var t = topRow.currentTile(); if (!t) return -1;
-            return homeMargin + topRow.cur * (topRow.small + topRow.gap) + (topRow.big) / 2;
+            return homeMargin + topRow.cur * topRow.stride + (topRow.big) / 2;
         }
         if (mainList.currentIndex === boxRow.myIndex) {
             var b = boxRow.currentBox(); if (!b) return -1;
@@ -1700,7 +1706,7 @@ id: root
     function navPreset(destIndex, screenX) {
         if (screenX < 0) return;
         if (destIndex === topRow.myIndex) {
-            var unit = topRow.small + topRow.gap, k = Math.round((screenX - homeMargin - topRow.small / 2) / unit);
+            var unit = topRow.stride, k = Math.round((screenX - homeMargin - topRow.small / 2) / unit);
             topRow.savedCur = Math.max(0, Math.min(topRow.tileCount - 1, k));
         } else if (destIndex === boxRow.myIndex) {
             var bu = boxRow.boxW + boxRow.gap, bk = Math.round((screenX - homeMargin - boxRow.boxW / 2) / bu);
