@@ -109,9 +109,9 @@ id: root
         width: promptList.contentWidth + vpx(28); height: vpx(40)
         radius: vpx(6)
         // The console's: black, a little over half opaque (measured 45-55 %
-        // over its dashboard; 0.55 reads right over art and over the dark
+        // over its dashboard; 0.45 is the console's, measured over its art and its dark
         // Settings background).
-        color: "#000000"; opacity: 0.55
+        color: "#000000"; opacity: 0.45
     }
 
     // Right-aligned, first entry rightmost. A Row, not a ListView: A and B

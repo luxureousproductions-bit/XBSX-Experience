@@ -6,7 +6,11 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 159) · version 1.0
+## Unreleased — main (build 160) · version 1.0
+
+- **Prompt pill** at the console's transparency: black at 45% (was 55%).
+
+## build 159
 
 - **Audio settings laid out like the console's Audio page.** General › Volume & audio output (and Accessibility › Audio, the same page) is now four columns of controls, each under a description card: the menu's sounds ("Mute navigation sounds", the volume, the toasts), video previews, where previews play, and which play with sound. Checkbox rows tick with A.
 - **Volume moves by 1.** Navigation volume is a 0–100 % value: A starts editing, Left/Right move it by one, and holding runs after 600 ms (a step every 40 ms). The theme reads the same key as before.
