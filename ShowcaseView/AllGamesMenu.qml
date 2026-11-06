@@ -2755,13 +2755,14 @@ id: root
             right: parent.right; rightMargin: globalMargin - gap / 2
             bottom: parent.bottom; bottomMargin: globalMargin + helpMargin
         }
-        // Home: (screen width - margins) / 7.62, corners vpx(6).
-        readonly property real tileSz: (root.width - globalMargin * 2) / 7.62
+        // Six square tiles per row, sized to fill the page's width; corners
+        // vpx(6) as on Home.
         readonly property real gap: vpx(16)
+        readonly property real tileSz: width / 6 - gap
         readonly property real cornerR: vpx(6)
         model: gamesSystems ? sysModel : 0
         resolve: function(i) { return sysModel.get(i); }
-        columns: Math.max(1, Math.floor(width / (tileSz + gap)))
+        columns: 6
         cellWidth: tileSz + gap
         cellHeight: tileSz + gap
         highlightMoveDuration: animMs(200)

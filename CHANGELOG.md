@@ -6,7 +6,12 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 150) · version 1.0
+## Unreleased — main (build 151) · version 1.0
+
+- **Games:** the system tiles show 6 per row instead of 5. They're sized to fill the page's width, so they're a little smaller than Home's system tiles.
+
+## build 150
+
 
 - **Its own theme.** The seriesSX branch moved, with its full history, into this private repository as `main`, and the theme is renamed:
   - Pegasus shows it as **XBSX|Experience** (theme.cfg). Its folder name is `XBSX-Experience`, because `|` isn't allowed in folder names on Windows or SD cards.
