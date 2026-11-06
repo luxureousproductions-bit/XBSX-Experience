@@ -41,61 +41,20 @@ id: root
     }
 
     // ── General ──
+    // ═════════════════════════════════════════════════════════════════════
+    // The console's Settings: a rail of categories, each a page of panels,
+    // each panel a sub page of controls. Every row keeps the setting key it
+    // always had (settingName), so saved values carry over; only where a
+    // row lives, and what it's called, follows the console.
+    // ═════════════════════════════════════════════════════════════════════
+
+    // ── General › Personalization ──
     ListModel {
-    id: settingsModel
-
-        ListElement {
-            settingName: "UI Scale"
-            label: "Text size"
-            setting: "Default,Medium,Large,Larger,Largest"
-        }
-        ListElement {
-            settingName: "High Quality Mode"
-            setting: "No,Yes"
-        }
-        ListElement {
-            settingName: "App drawer blur"
-            setting: "No,Yes"
-        }
-        ListElement {
-            settingName: "Launch screen delay"
-            setting: "2.0,2.5,3.0,3.5,4.0,4.5,5.0,0.5,1.0,1.5"
-        }
-        ListElement {
-            settingName: "Hide button help"
-            setting: "No,Yes"
-        }
-        ListElement {
-            settingName: "Enable mouse hover"
-            setting: "No,Yes"
-        }
-        ListElement {
-            settingName: "Startup intro"
-            setting: "Yes,No"
-        }
-    }
-
-    property var generalPage: {
-        return {
-            pageName: "General",
-            listmodel: settingsModel,
-            lead: "How the theme behaves: scale, quality, launch and mouse."
-        }
-    }
-
-    // ── Appearance ──
-    ListModel {
-    id: appearanceSettingsModel
-
-        ListElement { settingName: "Colors"; setting: ""; header: true }
-        ListElement {
-            settingName: "Color Background"
-            label: "Background color"
-            setting: "Dark,Light"
-        }
+    id: personalizationModel
+        ListElement { settingName: "My color & theme"; setting: ""; header: true }
         ListElement {
             settingName: "Color Layout"
-            label: "Accent color"
+            label: "My color"
             setting: "Xbox Green,Ocean Blue,Azure,Cobalt,Purple,Orchid,Magenta,Crimson,Red,Orange,Brown,Steel,Lime,Teal,Sea Teal,Flame,Pink,Graphite,Khaki,Sage,Gray,Custom"
         }
         ListElement {
@@ -103,8 +62,13 @@ id: root
             label: "Custom color"
             setting: ""
             inputType: "text"
-            note: "Pick, match or type one. Applying it picks Custom above."
         }
+        ListElement {
+            settingName: "Color Background"
+            label: "System theme"
+            setting: "Dark,Light"
+        }
+        ListElement { settingName: "My background"; setting: ""; header: true }
         ListElement {
             settingName: "Grid background dimming"
             label: "Background dimming"
@@ -133,42 +97,44 @@ id: root
         }
     }
 
-    property var appearancePage: {
-        return {
-            pageName: "Appearance",
-            listmodel: appearanceSettingsModel,
-            lead: "Colors, background shading and how tiles are drawn."
-        }
-    }
-
-    // ── Home ──
+    // ── General › TV & display options ──
     ListModel {
-    id: showcaseSettingsModel
-
-        ListElement { settingName: "Layout"; setting: ""; header: true }
+    id: displayModel
         ListElement {
-            settingName: "Xbox Logo"
-            setting: "Logo1,Logo2,RetroAchievements,None"
+            settingName: "UI Scale"
+            label: "Text size"
+            setting: "Small,Medium,Large"
         }
         ListElement {
-            settingName: "Logo Color Match"
-            label: "Tint logo to accent"
+            settingName: "High Quality Mode"
+            label: "High quality mode"
             setting: "No,Yes"
         }
         ListElement {
-            settingName: "Hero box art"
-            label: "Top row tile art"
-            setting: "Fanart,Boxfront,Screenshot"
+            settingName: "Frame counter"
+            label: "Frame rate counter"
+            setting: "No,Yes"
         }
+    }
+
+    // ── General › Home ──
+    ListModel {
+    id: homeModel
+        ListElement { settingName: "Jump back in"; setting: ""; header: true }
         ListElement {
             settingName: "Top row tiles"
-            label: "Top row tiles (Jump back in)"
+            label: "Top row tiles"
             setting: "4,5,6,7,8,9"
         }
         ListElement {
             settingName: "Show apps in Jump back in"
             label: "Apps in Jump back in"
             setting: "Yes,No"
+        }
+        ListElement {
+            settingName: "Hero box art"
+            label: "Top row tile art"
+            setting: "Fanart,Boxfront,Screenshot"
         }
         ListElement {
             settingName: "System badges on Home"
@@ -196,6 +162,7 @@ id: root
             label: "Play something new"
             setting: "Yes,No"
         }
+        ListElement { settingName: "Rows"; setting: ""; header: true }
         ListElement {
             settingName: "Showcase Collections Art"
             label: "Row tile art"
@@ -203,13 +170,14 @@ id: root
         }
         ListElement {
             settingName: "System sort"
+            label: "System row order"
             setting: "Alphabetical (A-Z),Alphabetical (Z-A),Release year (oldest),Release year (newest),Manufacturer,Game count (most),Game count (fewest),Default"
         }
         ListElement {
             settingName: "Number of games showcased"
+            label: "Games per row"
             setting: "15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,1,2,3,4,5,6,7,8,9,10,11,12,13,14"
         }
-        ListElement { settingName: "Titles"; setting: ""; header: true }
         ListElement {
             settingName: "System tile titles"
             label: "System row titles"
@@ -220,470 +188,6 @@ id: root
             label: "Collection row titles"
             setting: "On focus,Always,Never"
         }
-        ListElement { settingName: "Background"; setting: ""; header: true }
-        ListElement {
-            settingName: "Showcase Background Art"
-            setting: "Yes,No"
-        }
-        ListElement {
-            settingName: "Screenshot Fallback"
-            setting: "No,Yes"
-        }
-        ListElement {
-            settingName: "Randomize System Tile Fanart"
-            setting: "No,Yes"
-        }
-        ListElement {
-            settingName: "Custom Background"
-            setting: "No,Yes"
-        }
-        ListElement {
-            settingName: "Dynamic Background"
-            setting: "No,Yes"
-        }
-        ListElement {
-            settingName: "Showcase Background Opacity"
-            label: "Background opacity"
-            setting: "0.55,0.60,0.65,0.70,0.75,0.80,0.85,0.90,0.95,1.00,0.10,0.15,0.20,0.25,0.30,0.35,0.40,0.45,0.50"
-        }
-    }
-
-    property var showcasePage: {
-        return {
-            pageName: "Home",
-            listmodel: showcaseSettingsModel,
-            lead: "The Home page: the top row, its four boxes, titles and the background."
-        }
-    }
-
-    ListModel {
-    id: collectionsSettingsModel
-
-        ListElement { settingName: "Collection 1"; setting: ""; header: true }
-        ListElement {
-            settingName: "Collection 1"
-            label: "Content"
-            setting: "Recently Played,Most Played,Recommended,Top by Publisher,Top by Developer,Top by Genre,Top by Genre 2,System,None,Favorites"
-        }
-        ListElement {
-            settingName: "Collection 1 - Thumbnail"
-            label: "Tile shape"
-            setting: "Wide,Tall,Square,Box Art,3D Box"
-        }
-        ListElement {
-            settingName: "Collection 1 - Size"
-            label: "Tile size"
-            setting: "Small,Medium,Large"
-        }
-        ListElement {
-            settingName: "Collection 1 - Ratio"
-            label: "Tile ratio"
-            setting: "0.66,0.67,0.68,0.69,0.70,0.71,0.72,0.73,0.74,0.75,0.76,0.77,0.78,0.79,0.80,0.81,0.82,0.83,0.84,0.85,0.86,0.87,0.88,0.89,0.90,0.91,0.92,0.93,0.94,0.95,0.96,0.97,0.98,0.99,0.25,0.26,0.27,0.28,0.29,0.30,0.31,0.32,0.33,0.34,0.35,0.36,0.37,0.38,0.39,0.40,0.41,0.42,0.43,0.44,0.45,0.46,0.47,0.48,0.49,0.50,0.51,0.52,0.53,0.54,0.55,0.56,0.57,0.58,0.59,0.60,0.61,0.62,0.63,0.64,0.65"
-        }
-        ListElement { settingName: "Collection 2"; setting: ""; header: true }
-        ListElement {
-            settingName: "Collection 2"
-            label: "Content"
-            setting: "Most Played,Recommended,Top by Publisher,Top by Developer,Top by Genre,Top by Genre 2,System,None,Favorites,Recently Played"
-        }
-        ListElement {
-            settingName: "Collection 2 - Thumbnail"
-            label: "Tile shape"
-            setting: "Tall,Square,Wide,Box Art,3D Box"
-        }
-        ListElement {
-            settingName: "Collection 2 - Size"
-            label: "Tile size"
-            setting: "Small,Medium,Large"
-        }
-        ListElement {
-            settingName: "Collection 2 - Ratio"
-            label: "Tile ratio"
-            setting: "0.66,0.67,0.68,0.69,0.70,0.71,0.72,0.73,0.74,0.75,0.76,0.77,0.78,0.79,0.80,0.81,0.82,0.83,0.84,0.85,0.86,0.87,0.88,0.89,0.90,0.91,0.92,0.93,0.94,0.95,0.96,0.97,0.98,0.99,0.25,0.26,0.27,0.28,0.29,0.30,0.31,0.32,0.33,0.34,0.35,0.36,0.37,0.38,0.39,0.40,0.41,0.42,0.43,0.44,0.45,0.46,0.47,0.48,0.49,0.50,0.51,0.52,0.53,0.54,0.55,0.56,0.57,0.58,0.59,0.60,0.61,0.62,0.63,0.64,0.65"
-        }
-        ListElement { settingName: "Collection 3"; setting: ""; header: true }
-        ListElement {
-            settingName: "Collection 3"
-            label: "Content"
-            setting: "Top by Publisher,Top by Developer,Top by Genre,Top by Genre 2,System,None,Favorites,Recently Played,Most Played,Recommended"
-        }
-        ListElement {
-            settingName: "Collection 3 - Thumbnail"
-            label: "Tile shape"
-            setting: "Wide,Tall,Square,Box Art,3D Box"
-        }
-        ListElement {
-            settingName: "Collection 3 - Size"
-            label: "Tile size"
-            setting: "Small,Medium,Large"
-        }
-        ListElement {
-            settingName: "Collection 3 - Ratio"
-            label: "Tile ratio"
-            setting: "0.66,0.67,0.68,0.69,0.70,0.71,0.72,0.73,0.74,0.75,0.76,0.77,0.78,0.79,0.80,0.81,0.82,0.83,0.84,0.85,0.86,0.87,0.88,0.89,0.90,0.91,0.92,0.93,0.94,0.95,0.96,0.97,0.98,0.99,0.25,0.26,0.27,0.28,0.29,0.30,0.31,0.32,0.33,0.34,0.35,0.36,0.37,0.38,0.39,0.40,0.41,0.42,0.43,0.44,0.45,0.46,0.47,0.48,0.49,0.50,0.51,0.52,0.53,0.54,0.55,0.56,0.57,0.58,0.59,0.60,0.61,0.62,0.63,0.64,0.65"
-        }
-        ListElement { settingName: "Collection 4"; setting: ""; header: true }
-        ListElement {
-            settingName: "Collection 4"
-            label: "Content"
-            setting: "Top by Genre,Top by Genre 2,System,Top by Developer,None,Favorites,Recently Played,Most Played,Recommended,Top by Publisher"
-        }
-        ListElement {
-            settingName: "Collection 4 - Thumbnail"
-            label: "Tile shape"
-            setting: "Tall,Square,Wide,Box Art,3D Box"
-        }
-        ListElement {
-            settingName: "Collection 4 - Size"
-            label: "Tile size"
-            setting: "Small,Medium,Large"
-        }
-        ListElement {
-            settingName: "Collection 4 - Ratio"
-            label: "Tile ratio"
-            setting: "0.66,0.67,0.68,0.69,0.70,0.71,0.72,0.73,0.74,0.75,0.76,0.77,0.78,0.79,0.80,0.81,0.82,0.83,0.84,0.85,0.86,0.87,0.88,0.89,0.90,0.91,0.92,0.93,0.94,0.95,0.96,0.97,0.98,0.99,0.25,0.26,0.27,0.28,0.29,0.30,0.31,0.32,0.33,0.34,0.35,0.36,0.37,0.38,0.39,0.40,0.41,0.42,0.43,0.44,0.45,0.46,0.47,0.48,0.49,0.50,0.51,0.52,0.53,0.54,0.55,0.56,0.57,0.58,0.59,0.60,0.61,0.62,0.63,0.64,0.65"
-        }
-        ListElement { settingName: "Collection 5"; setting: ""; header: true }
-        ListElement {
-            settingName: "Collection 5"
-            label: "Content"
-            setting: "None,Favorites,Recently Played,Most Played,Recommended,Top by Publisher,Top by Developer,Top by Genre,Top by Genre 2,System"
-        }
-        ListElement {
-            settingName: "Collection 5 - Thumbnail"
-            label: "Tile shape"
-            setting: "Wide,Tall,Square,Box Art,3D Box"
-        }
-        ListElement {
-            settingName: "Collection 5 - Size"
-            label: "Tile size"
-            setting: "Small,Medium,Large"
-        }
-        ListElement {
-            settingName: "Collection 5 - Ratio"
-            label: "Tile ratio"
-            setting: "0.66,0.67,0.68,0.69,0.70,0.71,0.72,0.73,0.74,0.75,0.76,0.77,0.78,0.79,0.80,0.81,0.82,0.83,0.84,0.85,0.86,0.87,0.88,0.89,0.90,0.91,0.92,0.93,0.94,0.95,0.96,0.97,0.98,0.99,0.25,0.26,0.27,0.28,0.29,0.30,0.31,0.32,0.33,0.34,0.35,0.36,0.37,0.38,0.39,0.40,0.41,0.42,0.43,0.44,0.45,0.46,0.47,0.48,0.49,0.50,0.51,0.52,0.53,0.54,0.55,0.56,0.57,0.58,0.59,0.60,0.61,0.62,0.63,0.64,0.65"
-        }
-        ListElement { settingName: "Collection 6"; setting: ""; header: true }
-        ListElement {
-            settingName: "Collection 6"
-            label: "Content"
-            setting: "None,Favorites,Recently Played,Most Played,Recommended,Top by Publisher,Top by Developer,Top by Genre,Top by Genre 2,System"
-        }
-        ListElement {
-            settingName: "Collection 6 - Thumbnail"
-            label: "Tile shape"
-            setting: "Wide,Tall,Square,Box Art,3D Box"
-        }
-        ListElement {
-            settingName: "Collection 6 - Size"
-            label: "Tile size"
-            setting: "Small,Medium,Large"
-        }
-        ListElement {
-            settingName: "Collection 6 - Ratio"
-            label: "Tile ratio"
-            setting: "0.66,0.67,0.68,0.69,0.70,0.71,0.72,0.73,0.74,0.75,0.76,0.77,0.78,0.79,0.80,0.81,0.82,0.83,0.84,0.85,0.86,0.87,0.88,0.89,0.90,0.91,0.92,0.93,0.94,0.95,0.96,0.97,0.98,0.99,0.25,0.26,0.27,0.28,0.29,0.30,0.31,0.32,0.33,0.34,0.35,0.36,0.37,0.38,0.39,0.40,0.41,0.42,0.43,0.44,0.45,0.46,0.47,0.48,0.49,0.50,0.51,0.52,0.53,0.54,0.55,0.56,0.57,0.58,0.59,0.60,0.61,0.62,0.63,0.64,0.65"
-        }
-        ListElement { settingName: "While a preview plays"; setting: ""; header: true }
-        ListElement {
-            settingName: "Hide logo when thumbnail video plays"
-            label: "Hide logo"
-            setting: "No,Yes"
-        }
-    }
-
-    property var collectionsPage: {
-        return {
-            pageName: "Home rows",
-            listmodel: collectionsSettingsModel,
-            lead: "What each Home row shows and how its tiles look."
-        }
-    }
-
-    // ── Library: All games and Systems, set separately (a system can have its own: View on its tab) ──
-    ListModel {
-    id: librarySettingsModel
-
-        ListElement { settingName: "All Games"; setting: ""; header: true }
-        ListElement {
-            settingName: "AllGames Tile Style"
-            label: "Tile shape"
-            setting: "Wide,Tall,Square,Box Art,3D Box"
-        }
-        ListElement {
-            settingName: "AllGames Tile Ratio"
-            label: "Tile ratio"
-            setting: "0.66,0.67,0.68,0.69,0.70,0.71,0.72,0.73,0.74,0.75,0.76,0.77,0.78,0.79,0.80,0.81,0.82,0.83,0.84,0.85,0.86,0.87,0.88,0.89,0.90,0.91,0.92,0.93,0.94,0.95,0.96,0.97,0.98,0.99,0.25,0.26,0.27,0.28,0.29,0.30,0.31,0.32,0.33,0.34,0.35,0.36,0.37,0.38,0.39,0.40,0.41,0.42,0.43,0.44,0.45,0.46,0.47,0.48,0.49,0.50,0.51,0.52,0.53,0.54,0.55,0.56,0.57,0.58,0.59,0.60,0.61,0.62,0.63,0.64,0.65"
-        }
-        ListElement {
-            settingName: "AllGames Items per row"
-            label: "Tiles per row"
-            setting: "3,4,5,6,7,8"
-        }
-        ListElement {
-            settingName: "AllGames Tile Art"
-            label: "Tile art"
-            setting: "Fanart,Screenshot,Boxfront"
-        }
-        ListElement {
-            settingName: "AllGames Tile Logo"
-            label: "Logo on tile"
-            setting: "Yes,No"
-        }
-        ListElement {
-            settingName: "AllGames Tile titles"
-            label: "Tile titles"
-            setting: "On focus,Always,Never"
-        }
-        ListElement { settingName: "Systems"; setting: ""; header: true }
-        ListElement {
-            settingName: "Grid Thumbnail"
-            label: "Tile shape"
-            setting: "Wide,Tall,Square,Box Art,3D Box"
-        }
-        ListElement {
-            settingName: "Grid Ratio"
-            label: "Tile ratio"
-            setting: "0.66,0.67,0.68,0.69,0.70,0.71,0.72,0.73,0.74,0.75,0.76,0.77,0.78,0.79,0.80,0.81,0.82,0.83,0.84,0.85,0.86,0.87,0.88,0.89,0.90,0.91,0.92,0.93,0.94,0.95,0.96,0.97,0.98,0.99,0.25,0.26,0.27,0.28,0.29,0.30,0.31,0.32,0.33,0.34,0.35,0.36,0.37,0.38,0.39,0.40,0.41,0.42,0.43,0.44,0.45,0.46,0.47,0.48,0.49,0.50,0.51,0.52,0.53,0.54,0.55,0.56,0.57,0.58,0.59,0.60,0.61,0.62,0.63,0.64,0.65"
-        }
-        ListElement {
-            settingName: "Number of columns"
-            label: "Tiles per row"
-            setting: "3,4,5,6,7,8"
-        }
-        ListElement {
-            settingName: "Grid art"
-            label: "Tile art"
-            setting: "Fanart,Screenshot,Boxfront"
-        }
-        ListElement {
-            settingName: "Grid Game Logo"
-            label: "Logo on tile"
-            setting: "Yes,No"
-        }
-        ListElement {
-            settingName: "Systems Tile titles"
-            label: "Tile titles"
-            setting: "On focus,Always,Never"
-        }
-        ListElement { settingName: "While a preview plays"; setting: ""; header: true }
-        ListElement {
-            settingName: "AllGames Grid hide logo on video"
-            label: "Grid: hide logo"
-            setting: "Yes,No"
-        }
-    }
-
-    property var libraryPage: {
-        return {
-            pageName: "Library",
-            listmodel: librarySettingsModel,
-            lead: "All Games and the systems are set separately. A system follows Systems unless you give it its own settings with Y while you're on it.",
-            grid: "library"
-        }
-    }
-
-    // ── Game details (Media carousel items included) ──
-    ListModel {
-    id: gameSettingsModel
-
-        ListElement {
-            settingName: "Box Art"
-            label: "Box art style"
-            setting: "2D,3D,Miximage"
-        }
-        ListElement {
-            settingName: "More by Genre Display"
-            label: "More by genre uses"
-            setting: "Full,Main Genre,Sub Genre"
-        }
-        ListElement {
-            settingName: "Game Background"
-            label: "Background art"
-            setting: "Screenshot,Fanart,Banner"
-        }
-        ListElement {
-            settingName: "Game Logo"
-            setting: "Show,Text only,Hide"
-        }
-        ListElement {
-            settingName: "Default to full details"
-            label: "Open full details first"
-            setting: "No,Yes"
-        }
-        ListElement {
-            settingName: "Blur Background"
-            label: "Blur background"
-            setting: "No,Yes"
-        }
-        ListElement {
-            settingName: "Show scanlines"
-            setting: "Yes,No"
-        }
-        ListElement { settingName: "More like this"; setting: ""; header: true }
-        ListElement {
-            settingName: "Details rows hide logo on video"
-            label: "Hide logo while a preview plays"
-            setting: "Yes,No"
-        }
-        ListElement { settingName: "Media carousel"; setting: ""; header: true }
-        ListElement {
-            settingName: "Video"
-            setting: "Yes,No"
-        }
-        ListElement {
-            settingName: "Screenshots"
-            setting: "Yes,No"
-        }
-        ListElement {
-            settingName: "Title Screen"
-            setting: "Yes,No"
-        }
-        ListElement {
-            settingName: "Fanart"
-            setting: "Yes,No"
-        }
-        ListElement {
-            settingName: "3D Box"
-            setting: "Yes,No"
-        }
-        ListElement {
-            settingName: "2D Box"
-            setting: "Yes,No"
-        }
-        ListElement {
-            settingName: "Back Box"
-            setting: "Yes,No"
-        }
-        ListElement {
-            settingName: "Cartridge"
-            label: "Physical Media"
-            setting: "Yes,No"
-        }
-        ListElement {
-            settingName: "Miximage"
-            setting: "Yes,No"
-        }
-        ListElement {
-            settingName: "Banner"
-            setting: "Yes,No"
-        }
-        ListElement {
-            settingName: "Logo"
-            setting: "Yes,No"
-        }
-    }
-
-    property var gamePage: {
-        return {
-            pageName: "Game details",
-            listmodel: gameSettingsModel,
-            lead: "The Game details page and the items in its media carousel."
-        }
-    }
-
-    // ── Previews & sound: every video preview and every sound, one group per screen ──
-    ListModel {
-    id: previewsSettingsModel
-
-        ListElement { settingName: "Everywhere"; setting: ""; header: true }
-        ListElement {
-            settingName: "Video previews"
-            label: "All video previews"
-            setting: "Yes,No"
-        }
-        ListElement {
-            settingName: "Preview sound"
-            label: "All preview sound"
-            setting: "Yes,No"
-        }
-        ListElement { settingName: "Home rows"; setting: ""; header: true }
-        ListElement {
-            settingName: "Allow video thumbnails"
-            label: "Preview"
-            setting: "Yes,No"
-        }
-        ListElement {
-            settingName: "Video thumbnail audio"
-            label: "Sound"
-            setting: "No,Yes"
-        }
-        ListElement { settingName: "Library"; setting: ""; header: true }
-        ListElement {
-            settingName: "AllGames Video preview"
-            label: "Preview"
-            setting: "Yes,No"
-        }
-        ListElement {
-            settingName: "All games menu video audio"
-            label: "Sound"
-            setting: "No,Yes"
-        }
-        ListElement { settingName: "Game details · background"; setting: ""; header: true }
-        ListElement {
-            settingName: "Video preview"
-            label: "Preview"
-            setting: "Yes,No"
-        }
-        ListElement {
-            settingName: "Game details video preview audio"
-            label: "Sound"
-            setting: "No,Yes"
-        }
-        ListElement { settingName: "Game details · More like this"; setting: ""; header: true }
-        ListElement {
-            settingName: "Details rows video preview"
-            label: "Preview"
-            setting: "Yes,No"
-        }
-        ListElement {
-            settingName: "Details rows video audio"
-            label: "Sound"
-            setting: "Yes,No"
-        }
-        ListElement { settingName: "Discover"; setting: ""; header: true }
-        ListElement {
-            settingName: "Media viewer video audio"
-            label: "Sound"
-            setting: "Yes,No"
-        }
-        ListElement {
-            settingName: "Discover video audio"
-            label: "Sound"
-            setting: "No,Yes"
-        }
-        ListElement { settingName: "Menu sounds"; setting: ""; header: true }
-        ListElement {
-            settingName: "Menu sounds"
-            setting: "Yes,No"
-        }
-        ListElement {
-            settingName: "Menu Volume"
-            label: "Volume"
-            setting: "1.0,0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9"
-        }
-        ListElement {
-            settingName: "Start up chime"
-            label: "Achievement/Welcome Toast"
-            setting: "Yes,No"
-        }
-    }
-
-    property var previewsPage: {
-        return {
-            pageName: "Previews & sound",
-            listmodel: previewsSettingsModel,
-            lead: "Where video previews play, and their sound. The switches at the top turn them off everywhere and keep your choices.",
-            grid: "previews"
-        }
-    }
-
-    // ── System (status bar, apps, diagnostics) ──
-    ListModel {
-    id: advancedSettingsModel
-
-        ListElement { settingName: "Home"; setting: ""; header: true }
         ListElement {
             settingName: "Omit genre: Application from Showcase"
             label: "Hide apps from Home"
@@ -694,47 +198,176 @@ id: root
             label: "Hide emulators from Home"
             setting: "No,Yes"
         }
-        ListElement { settingName: "Apps"; setting: ""; header: true }
+        ListElement { settingName: "Background"; setting: ""; header: true }
+        ListElement {
+            settingName: "Showcase Background Art"
+            label: "Fanart background"
+            setting: "Yes,No"
+        }
+        ListElement {
+            settingName: "Screenshot Fallback"
+            label: "Screenshot fallback"
+            setting: "No,Yes"
+        }
+        ListElement {
+            settingName: "Randomize System Tile Fanart"
+            label: "Random system fanart"
+            setting: "No,Yes"
+        }
+        ListElement {
+            settingName: "Custom Background"
+            label: "Custom background"
+            setting: "No,Yes"
+        }
+        ListElement {
+            settingName: "Dynamic Background"
+            label: "Dynamic background"
+            setting: "No,Yes"
+        }
+        ListElement {
+            settingName: "Showcase Background Opacity"
+            label: "Background opacity"
+            setting: "0.55,0.60,0.65,0.70,0.75,0.80,0.85,0.90,0.95,1.00,0.10,0.15,0.20,0.25,0.30,0.35,0.40,0.45,0.50"
+        }
+    }
+
+    // ── General › Home rows ──
+    ListModel {
+    id: collectionsSettingsModel
+        ListElement { settingName: "Collection 1"; setting: ""; header: true }
+        ListElement { settingName: "Collection 1"; label: "Content"; setting: "Recently Played,Most Played,Recommended,Top by Publisher,Top by Developer,Top by Genre,Top by Genre 2,System,None,Favorites" }
+        ListElement { settingName: "Collection 1 - Thumbnail"; label: "Tile shape"; setting: "Wide,Tall,Square,Box Art,3D Box" }
+        ListElement { settingName: "Collection 1 - Size"; label: "Tile size"; setting: "Small,Medium,Large" }
+        ListElement { settingName: "Collection 1 - Ratio"; label: "Tile ratio"; setting: "0.66,0.67,0.68,0.69,0.70,0.71,0.72,0.73,0.74,0.75,0.76,0.77,0.78,0.79,0.80,0.81,0.82,0.83,0.84,0.85,0.86,0.87,0.88,0.89,0.90,0.91,0.92,0.93,0.94,0.95,0.96,0.97,0.98,0.99,0.25,0.26,0.27,0.28,0.29,0.30,0.31,0.32,0.33,0.34,0.35,0.36,0.37,0.38,0.39,0.40,0.41,0.42,0.43,0.44,0.45,0.46,0.47,0.48,0.49,0.50,0.51,0.52,0.53,0.54,0.55,0.56,0.57,0.58,0.59,0.60,0.61,0.62,0.63,0.64,0.65" }
+        ListElement { settingName: "Collection 2"; setting: ""; header: true }
+        ListElement { settingName: "Collection 2"; label: "Content"; setting: "Most Played,Recommended,Top by Publisher,Top by Developer,Top by Genre,Top by Genre 2,System,None,Favorites,Recently Played" }
+        ListElement { settingName: "Collection 2 - Thumbnail"; label: "Tile shape"; setting: "Tall,Square,Wide,Box Art,3D Box" }
+        ListElement { settingName: "Collection 2 - Size"; label: "Tile size"; setting: "Small,Medium,Large" }
+        ListElement { settingName: "Collection 2 - Ratio"; label: "Tile ratio"; setting: "0.66,0.67,0.68,0.69,0.70,0.71,0.72,0.73,0.74,0.75,0.76,0.77,0.78,0.79,0.80,0.81,0.82,0.83,0.84,0.85,0.86,0.87,0.88,0.89,0.90,0.91,0.92,0.93,0.94,0.95,0.96,0.97,0.98,0.99,0.25,0.26,0.27,0.28,0.29,0.30,0.31,0.32,0.33,0.34,0.35,0.36,0.37,0.38,0.39,0.40,0.41,0.42,0.43,0.44,0.45,0.46,0.47,0.48,0.49,0.50,0.51,0.52,0.53,0.54,0.55,0.56,0.57,0.58,0.59,0.60,0.61,0.62,0.63,0.64,0.65" }
+        ListElement { settingName: "Collection 3"; setting: ""; header: true }
+        ListElement { settingName: "Collection 3"; label: "Content"; setting: "Top by Publisher,Top by Developer,Top by Genre,Top by Genre 2,System,None,Favorites,Recently Played,Most Played,Recommended" }
+        ListElement { settingName: "Collection 3 - Thumbnail"; label: "Tile shape"; setting: "Wide,Tall,Square,Box Art,3D Box" }
+        ListElement { settingName: "Collection 3 - Size"; label: "Tile size"; setting: "Small,Medium,Large" }
+        ListElement { settingName: "Collection 3 - Ratio"; label: "Tile ratio"; setting: "0.66,0.67,0.68,0.69,0.70,0.71,0.72,0.73,0.74,0.75,0.76,0.77,0.78,0.79,0.80,0.81,0.82,0.83,0.84,0.85,0.86,0.87,0.88,0.89,0.90,0.91,0.92,0.93,0.94,0.95,0.96,0.97,0.98,0.99,0.25,0.26,0.27,0.28,0.29,0.30,0.31,0.32,0.33,0.34,0.35,0.36,0.37,0.38,0.39,0.40,0.41,0.42,0.43,0.44,0.45,0.46,0.47,0.48,0.49,0.50,0.51,0.52,0.53,0.54,0.55,0.56,0.57,0.58,0.59,0.60,0.61,0.62,0.63,0.64,0.65" }
+        ListElement { settingName: "Collection 4"; setting: ""; header: true }
+        ListElement { settingName: "Collection 4"; label: "Content"; setting: "Top by Genre,Top by Genre 2,System,Top by Developer,None,Favorites,Recently Played,Most Played,Recommended,Top by Publisher" }
+        ListElement { settingName: "Collection 4 - Thumbnail"; label: "Tile shape"; setting: "Tall,Square,Wide,Box Art,3D Box" }
+        ListElement { settingName: "Collection 4 - Size"; label: "Tile size"; setting: "Small,Medium,Large" }
+        ListElement { settingName: "Collection 4 - Ratio"; label: "Tile ratio"; setting: "0.66,0.67,0.68,0.69,0.70,0.71,0.72,0.73,0.74,0.75,0.76,0.77,0.78,0.79,0.80,0.81,0.82,0.83,0.84,0.85,0.86,0.87,0.88,0.89,0.90,0.91,0.92,0.93,0.94,0.95,0.96,0.97,0.98,0.99,0.25,0.26,0.27,0.28,0.29,0.30,0.31,0.32,0.33,0.34,0.35,0.36,0.37,0.38,0.39,0.40,0.41,0.42,0.43,0.44,0.45,0.46,0.47,0.48,0.49,0.50,0.51,0.52,0.53,0.54,0.55,0.56,0.57,0.58,0.59,0.60,0.61,0.62,0.63,0.64,0.65" }
+        ListElement { settingName: "Collection 5"; setting: ""; header: true }
+        ListElement { settingName: "Collection 5"; label: "Content"; setting: "None,Favorites,Recently Played,Most Played,Recommended,Top by Publisher,Top by Developer,Top by Genre,Top by Genre 2,System" }
+        ListElement { settingName: "Collection 5 - Thumbnail"; label: "Tile shape"; setting: "Wide,Tall,Square,Box Art,3D Box" }
+        ListElement { settingName: "Collection 5 - Size"; label: "Tile size"; setting: "Small,Medium,Large" }
+        ListElement { settingName: "Collection 5 - Ratio"; label: "Tile ratio"; setting: "0.66,0.67,0.68,0.69,0.70,0.71,0.72,0.73,0.74,0.75,0.76,0.77,0.78,0.79,0.80,0.81,0.82,0.83,0.84,0.85,0.86,0.87,0.88,0.89,0.90,0.91,0.92,0.93,0.94,0.95,0.96,0.97,0.98,0.99,0.25,0.26,0.27,0.28,0.29,0.30,0.31,0.32,0.33,0.34,0.35,0.36,0.37,0.38,0.39,0.40,0.41,0.42,0.43,0.44,0.45,0.46,0.47,0.48,0.49,0.50,0.51,0.52,0.53,0.54,0.55,0.56,0.57,0.58,0.59,0.60,0.61,0.62,0.63,0.64,0.65" }
+        ListElement { settingName: "Collection 6"; setting: ""; header: true }
+        ListElement { settingName: "Collection 6"; label: "Content"; setting: "None,Favorites,Recently Played,Most Played,Recommended,Top by Publisher,Top by Developer,Top by Genre,Top by Genre 2,System" }
+        ListElement { settingName: "Collection 6 - Thumbnail"; label: "Tile shape"; setting: "Wide,Tall,Square,Box Art,3D Box" }
+        ListElement { settingName: "Collection 6 - Size"; label: "Tile size"; setting: "Small,Medium,Large" }
+        ListElement { settingName: "Collection 6 - Ratio"; label: "Tile ratio"; setting: "0.66,0.67,0.68,0.69,0.70,0.71,0.72,0.73,0.74,0.75,0.76,0.77,0.78,0.79,0.80,0.81,0.82,0.83,0.84,0.85,0.86,0.87,0.88,0.89,0.90,0.91,0.92,0.93,0.94,0.95,0.96,0.97,0.98,0.99,0.25,0.26,0.27,0.28,0.29,0.30,0.31,0.32,0.33,0.34,0.35,0.36,0.37,0.38,0.39,0.40,0.41,0.42,0.43,0.44,0.45,0.46,0.47,0.48,0.49,0.50,0.51,0.52,0.53,0.54,0.55,0.56,0.57,0.58,0.59,0.60,0.61,0.62,0.63,0.64,0.65" }
+        ListElement { settingName: "While a preview plays"; setting: ""; header: true }
+        ListElement { settingName: "Hide logo when thumbnail video plays"; label: "Hide logo"; setting: "No,Yes" }
+    }
+
+    // ── Account › Sign-in & security (RetroAchievements) ──
+    ListModel {
+    id: signInModel
+        // inputType: "text" marks rows that take free-form keyboard input.
+        ListElement {
+            settingName: "RA Username"
+            label: "Username"
+            setting:     ""
+            inputType:   "text"
+        }
+        ListElement {
+            settingName: "RA API Key"
+            label: "Web API key"
+            setting:     ""
+            inputType:   "text"
+            masked:      true
+        }
+        ListElement {
+            settingName: "RA game art"
+            label:       "Game art on the Gaming page"
+            setting:     "Box art,Fanart + logo"
+        }
+    }
+
+    // ── Account › Profile ──
+    ListModel {
+    id: profileModel
+        ListElement {
+            settingName: "Xbox Logo"
+            label: "Top-left profile"
+            setting: "Logo1,Logo2,RetroAchievements,None"
+        }
+        ListElement {
+            settingName: "Logo Color Match"
+            label: "Tint logo to my color"
+            setting: "No,Yes"
+        }
+    }
+
+    // ── System › Console info ──
+    ListModel {
+    id: consoleInfoModel
+        ListElement { settingName: "Diagnostics panel"; setting: ""; panel: true }
+        ListElement { settingName: "Write diagnostics to log"; setting: ""; tip: true }
+    }
+
+    // ── System › Startup ──
+    ListModel {
+    id: startupModel
+        ListElement {
+            settingName: "Startup intro"
+            label: "Startup intro"
+            setting: "Yes,No"
+        }
+        ListElement {
+            settingName: "Start up chime"
+            label: "Welcome toast"
+            setting: "Yes,No"
+        }
+        ListElement {
+            settingName: "Launch screen delay"
+            label: "Launch screen delay"
+            setting: "2.0,2.5,3.0,3.5,4.0,4.5,5.0,0.5,1.0,1.5"
+        }
+    }
+
+    // ── System › Status bar ──
+    ListModel {
+    id: statusBarModel
+        ListElement { settingName: "Show Clock"; label: "Clock"; setting: "12hr,24hr,No" }
+        ListElement { settingName: "Clock pages"; label: "Clock: show on"; setting: ""; pages: true; item: "Clock" }
+        ListElement { settingName: "Show WiFi Indicator"; label: "Wi-Fi indicator"; setting: "Yes,No" }
+        ListElement { settingName: "Wi-Fi pages"; label: "Wi-Fi: show on"; setting: ""; pages: true; item: "Wi-Fi" }
+        ListElement { settingName: "Show Battery Percentage"; label: "Battery indicator"; setting: "Battery Only,Percentage Only,Combined,No" }
+        ListElement { settingName: "Battery pages"; label: "Battery: show on"; setting: ""; pages: true; item: "Battery" }
+    }
+
+    // ── Devices & connections › Apps & App drawer ──
+    ListModel {
+    id: appsModel
+        ListElement {
+            settingName: "Added App Launch"
+            label: "Added app launch"
+            setting: "Instant,Details Page"
+        }
         ListElement {
             settingName: "Hide Android System Tile"
+            label: "Hide Android apps system tile"
             setting: "Yes,No"
         }
         ListElement {
             settingName: "Hide Android Games System Tile"
+            label: "Hide Android games system tile"
             setting: "No,Yes"
         }
         ListElement {
-            settingName: "Added App Launch"
-            setting: "Instant,Details Page"
-        }
-        ListElement { settingName: "Status bar"; setting: ""; header: true }
-        ListElement {
-            settingName: "Show WiFi Indicator"
-            label: "Wi-Fi indicator"
-            setting: "Yes,No"
-        }
-        ListElement { settingName: "Wi-Fi pages"; label: "   Show on"; setting: ""; pages: true; item: "Wi-Fi" }
-        ListElement {
-            settingName: "Show Battery Percentage"
-            label: "Battery indicator"
-            setting: "Battery Only,Percentage Only,Combined,No"
-        }
-        ListElement { settingName: "Battery pages"; label: "   Show on"; setting: ""; pages: true; item: "Battery" }
-        ListElement {
-            settingName: "Show Clock"
-            label: "Clock"
-            setting: "12hr,24hr,No"
-        }
-        ListElement { settingName: "Clock pages"; label: "   Show on"; setting: ""; pages: true; item: "Clock" }
-        ListElement { settingName: "Diagnostics"; setting: ""; header: true }
-        // One read-only panel with every line (no More info: it said the same).
-        ListElement { settingName: "Diagnostics panel"; setting: ""; panel: true }
-        ListElement {
-            settingName: "Frame counter"
-            label: "Frame rate counter"
+            settingName: "App drawer blur"
+            label: "App drawer blur"
             setting: "No,Yes"
         }
-        ListElement { settingName: "Write diagnostics to log"; setting: ""; tip: true }
 
         // Windows / Linux only: the row isn't in the Android list at all, so
         // nothing about it (navigation, the explanation) exists there.
@@ -754,75 +387,59 @@ id: root
                         if (nm !== "" && nm.indexOf(",") < 0) names.push(nm);
                     }
                     names.sort(function(a, b) { return a.toLowerCase() < b.toLowerCase() ? -1 : 1; });
-                    insert(i, { settingName: "App drawer source", setting: ["Auto"].concat(names).join(",") });
+                    insert(i, { settingName: "App drawer source", label: "App drawer source", setting: ["Auto"].concat(names).join(",") });
                     return;
                 }
         }
     }
 
-    // ── Status bar: which pages show each item ──
-    // The keys the theme reads (statusItemOn): "<item> on <page>" = Yes/No.
-    readonly property var statusPages: ["Home", "My games & apps", "Game details", "Settings", "RetroAchievements"]
-    function pagesSummary(item) {
-        var e = settingsList.settingsVersion, on = [];
-        for (var i = 0; i < statusPages.length; i++) if (settingsStore.get(item + " on " + statusPages[i], "Yes") === "Yes") on.push(statusPages[i]);
-        if (on.length === statusPages.length) return "All pages";
-        if (on.length === 0) return "No pages";
-        return on.length === 1 ? on[0] : on[0] + " +" + (on.length - 1);
-    }
-
-    property var advancedPage: {
-        return {
-            pageName: "System",
-            listmodel: advancedSettingsModel,
-            lead: "Hiding apps and emulators, the status bar and which pages show it, and diagnostics for bug reports."
-        }
-    }
-
-    // ── RetroAchievements credentials page ──────────────────────────────
+    // ── Devices & connections › Controller & mouse ──
     ListModel {
-    id: raSettingsModel
-
-        // inputType: "text" marks rows that take free-form keyboard input
-        // instead of cycling through a comma-separated list.
+    id: inputModel
         ListElement {
-            settingName: "RA Username"
-            setting:     ""
-            inputType:   "text"
-            note:        "Your retroachievements.org username"
+            settingName: "Enable mouse hover"
+            label: "Mouse hover"
+            setting: "No,Yes"
         }
         ListElement {
-            settingName: "RA API Key"
-            setting:     ""
-            inputType:   "text"
-            masked:      true
-            note:        "Web API key from retroachievements.org/settings"
-        }
-        ListElement {
-            settingName: "RA game art"
-            label:       "Game art on the Gaming page"
-            setting:     "Box art,Fanart + logo"
+            settingName: "Hide button help"
+            label: "Hide button prompts"
+            setting: "No,Yes"
         }
     }
 
-    property var raPage: {
-        return {
-            pageName:  "Retro Achievements",
-            listmodel: raSettingsModel,
-            lead: "Your RetroAchievements account."
-        }
+    // ── Preferences › Game details ──
+    ListModel {
+    id: gameSettingsModel
+        ListElement { settingName: "Box Art"; label: "Box art style"; setting: "2D,3D,Miximage" }
+        ListElement { settingName: "More by Genre Display"; label: "More by genre uses"; setting: "Full,Main Genre,Sub Genre" }
+        ListElement { settingName: "Game Background"; label: "Background art"; setting: "Screenshot,Fanart,Banner" }
+        ListElement { settingName: "Game Logo"; label: "Game logo"; setting: "Show,Text only,Hide" }
+        ListElement { settingName: "Default to full details"; label: "Open full details first"; setting: "No,Yes" }
+        ListElement { settingName: "Blur Background"; label: "Blur background"; setting: "No,Yes" }
+        ListElement { settingName: "Show scanlines"; label: "Show scanlines"; setting: "Yes,No" }
+        ListElement { settingName: "More like this"; setting: ""; header: true }
+        ListElement { settingName: "Details rows hide logo on video"; label: "Hide logo while a preview plays"; setting: "Yes,No" }
+        ListElement { settingName: "Media carousel"; setting: ""; header: true }
+        ListElement { settingName: "Video"; label: "Video"; setting: "Yes,No" }
+        ListElement { settingName: "Screenshots"; label: "Screenshots"; setting: "Yes,No" }
+        ListElement { settingName: "Title Screen"; label: "Title screen"; setting: "Yes,No" }
+        ListElement { settingName: "Fanart"; label: "Fanart"; setting: "Yes,No" }
+        ListElement { settingName: "3D Box"; label: "3D box"; setting: "Yes,No" }
+        ListElement { settingName: "2D Box"; label: "2D box"; setting: "Yes,No" }
+        ListElement { settingName: "Back Box"; label: "Back box"; setting: "Yes,No" }
+        ListElement { settingName: "Cartridge"; label: "Physical media"; setting: "Yes,No" }
+        ListElement { settingName: "Miximage"; label: "Miximage"; setting: "Yes,No" }
+        ListElement { settingName: "Banner"; label: "Banner"; setting: "Yes,No" }
+        ListElement { settingName: "Logo"; label: "Logo"; setting: "Yes,No" }
     }
 
-
-    // ── Tips & Tricks ─────────────────────────────────────────────────────
+    // ── Preferences › Tips & tricks ──
     // Read-only page: the lesser-known behaviours that have no button prompt
-    // anywhere on screen. Each `tip: true` row has no value to cycle; A or X
-    // opens its text (tipTexts below) in the shared More info panel.
-    // Every element declares both `header` and `tip` so the roles are fixed
-    // from the first element on.
+    // anywhere on screen. A `tip: true` row has no value; its text (tipTexts)
+    // shows on the right, like a setting's description.
     ListModel {
     id: tipsSettingsModel
-
         ListElement { settingName: "Navigation"; setting: ""; header: true; tip: false }
         ListElement { settingName: "Discover follows the system"; setting: ""; header: false; tip: true }
         ListElement { settingName: "Jump by letter"; setting: ""; header: false; tip: true }
@@ -844,13 +461,122 @@ id: root
         ListElement { settingName: "Your own system backgrounds"; setting: ""; header: false; tip: true }
     }
 
-    property var tipsPage: {
-        return {
-            pageName:  "Tips & Tricks",
-            listmodel: tipsSettingsModel,
-            lead: "Things worth knowing that no button prompt tells you."
+    // ── Accessibility › Text size (the same setting as TV & display) ──
+    ListModel {
+    id: textSizeModel
+        ListElement {
+            settingName: "UI Scale"
+            label: "Text size"
+            setting: "Small,Medium,Large"
+        }
+        ListElement {
+            settingName: "Hide button help"
+            label: "Hide button prompts"
+            setting: "No,Yes"
         }
     }
+
+    // ── Accessibility › Audio (the same keys as Volume & audio output) ──
+    ListModel {
+    id: audioModel
+        ListElement { settingName: "Menu sounds"; label: "Menu sounds"; setting: "Yes,No" }
+        ListElement { settingName: "Menu Volume"; label: "Menu volume"; setting: "1.0,0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9" }
+        ListElement { settingName: "Preview sound"; label: "Preview sound"; setting: "Yes,No" }
+    }
+
+    // Rows of the grid pages, kept as models so Search can find them and
+    // the grid cells read their option lists (optsOf).
+    ListModel {
+    id: previewsSettingsModel
+        ListElement { settingName: "Everywhere"; setting: ""; header: true }
+        ListElement { settingName: "Video previews"; label: "All video previews"; setting: "Yes,No" }
+        ListElement { settingName: "Preview sound"; label: "All preview sound"; setting: "Yes,No" }
+        ListElement { settingName: "Home rows"; setting: ""; header: true }
+        ListElement { settingName: "Allow video thumbnails"; label: "Preview"; setting: "Yes,No" }
+        ListElement { settingName: "Video thumbnail audio"; label: "Sound"; setting: "No,Yes" }
+        ListElement { settingName: "Library"; setting: ""; header: true }
+        ListElement { settingName: "AllGames Video preview"; label: "Preview"; setting: "Yes,No" }
+        ListElement { settingName: "All games menu video audio"; label: "Sound"; setting: "No,Yes" }
+        ListElement { settingName: "Game details · background"; setting: ""; header: true }
+        ListElement { settingName: "Video preview"; label: "Preview"; setting: "Yes,No" }
+        ListElement { settingName: "Game details video preview audio"; label: "Sound"; setting: "No,Yes" }
+        ListElement { settingName: "Game details · More like this"; setting: ""; header: true }
+        ListElement { settingName: "Details rows video preview"; label: "Preview"; setting: "Yes,No" }
+        ListElement { settingName: "Details rows video audio"; label: "Sound"; setting: "Yes,No" }
+        ListElement { settingName: "Discover"; setting: ""; header: true }
+        ListElement { settingName: "Media viewer video audio"; label: "Sound"; setting: "Yes,No" }
+        ListElement { settingName: "Discover video audio"; label: "Sound"; setting: "No,Yes" }
+        ListElement { settingName: "Menu sounds"; setting: ""; header: true }
+        ListElement { settingName: "Menu sounds"; label: "Menu sounds"; setting: "Yes,No" }
+        ListElement { settingName: "Menu Volume"; label: "Volume"; setting: "1.0,0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9" }
+        ListElement { settingName: "Start up chime"; label: "Achievement/Welcome Toast"; setting: "Yes,No" }
+    }
+    ListModel {
+    id: librarySettingsModel
+        ListElement { settingName: "All Games"; setting: ""; header: true }
+        ListElement { settingName: "AllGames Tile Style"; label: "Tile shape"; setting: "Wide,Tall,Square,Box Art,3D Box" }
+        ListElement { settingName: "AllGames Tile Ratio"; label: "Tile ratio"; setting: "0.66,0.67,0.68,0.69,0.70,0.71,0.72,0.73,0.74,0.75,0.76,0.77,0.78,0.79,0.80,0.81,0.82,0.83,0.84,0.85,0.86,0.87,0.88,0.89,0.90,0.91,0.92,0.93,0.94,0.95,0.96,0.97,0.98,0.99,0.25,0.26,0.27,0.28,0.29,0.30,0.31,0.32,0.33,0.34,0.35,0.36,0.37,0.38,0.39,0.40,0.41,0.42,0.43,0.44,0.45,0.46,0.47,0.48,0.49,0.50,0.51,0.52,0.53,0.54,0.55,0.56,0.57,0.58,0.59,0.60,0.61,0.62,0.63,0.64,0.65" }
+        ListElement { settingName: "AllGames Items per row"; label: "Tiles per row"; setting: "3,4,5,6,7,8" }
+        ListElement { settingName: "AllGames Tile Art"; label: "Tile art"; setting: "Fanart,Screenshot,Boxfront" }
+        ListElement { settingName: "AllGames Tile Logo"; label: "Logo on tile"; setting: "Yes,No" }
+        ListElement { settingName: "AllGames Tile titles"; label: "Tile titles"; setting: "On focus,Always,Never" }
+        ListElement { settingName: "Systems"; setting: ""; header: true }
+        ListElement { settingName: "Grid Thumbnail"; label: "Tile shape"; setting: "Wide,Tall,Square,Box Art,3D Box" }
+        ListElement { settingName: "Grid Ratio"; label: "Tile ratio"; setting: "0.66,0.67,0.68,0.69,0.70,0.71,0.72,0.73,0.74,0.75,0.76,0.77,0.78,0.79,0.80,0.81,0.82,0.83,0.84,0.85,0.86,0.87,0.88,0.89,0.90,0.91,0.92,0.93,0.94,0.95,0.96,0.97,0.98,0.99,0.25,0.26,0.27,0.28,0.29,0.30,0.31,0.32,0.33,0.34,0.35,0.36,0.37,0.38,0.39,0.40,0.41,0.42,0.43,0.44,0.45,0.46,0.47,0.48,0.49,0.50,0.51,0.52,0.53,0.54,0.55,0.56,0.57,0.58,0.59,0.60,0.61,0.62,0.63,0.64,0.65" }
+        ListElement { settingName: "Number of columns"; label: "Tiles per row"; setting: "3,4,5,6,7,8" }
+        ListElement { settingName: "Grid art"; label: "Tile art"; setting: "Fanart,Screenshot,Boxfront" }
+        ListElement { settingName: "Grid Game Logo"; label: "Logo on tile"; setting: "Yes,No" }
+        ListElement { settingName: "Systems Tile titles"; label: "Tile titles"; setting: "On focus,Always,Never" }
+        ListElement { settingName: "While a preview plays"; setting: ""; header: true }
+        ListElement { settingName: "AllGames Grid hide logo on video"; label: "Grid: hide logo"; setting: "Yes,No" }
+    }
+
+    // Search results: filled by searchFor(); every role the rows use, so
+    // the same delegate draws them.
+    ListModel { id: searchModel }
+
+    // ── The categories and their panels ───────────────────────────────────
+    // page: { pageName, listmodel } or { pageName, grid: "previews"|"library" }.
+    readonly property var categories: [
+        { name: "General", panels: [
+            { title: "Personalization",       icon: "personalization", page: { pageName: "Personalization",       listmodel: personalizationModel, lead: "Your color, the theme and how tiles are drawn." } },
+            { title: "TV & display options",  icon: "tv_display",      page: { pageName: "TV & display options",  listmodel: displayModel,         lead: "Text size and picture quality." } },
+            { title: "Volume & audio output", icon: "volume",          page: { pageName: "Volume & audio output", grid: "previews",                lead: "Where video previews play, and their sound." } },
+            { title: "Home",                  icon: "home",            page: { pageName: "Home",                  listmodel: homeModel,            lead: "The top row, its four boxes, the rows and the background." } },
+            { title: "Home rows",             icon: "tiles",           page: { pageName: "Home rows",             listmodel: collectionsSettingsModel, lead: "What each Home row shows and how its tiles look." } }
+        ] },
+        { name: "Account", panels: [
+            { title: "Sign-in & security",    icon: "lock",            page: { pageName: "Sign-in & security",    listmodel: signInModel,          lead: "Your RetroAchievements account." } },
+            { title: "Profile",               icon: "person",          page: { pageName: "Profile",               listmodel: profileModel,         lead: "What the top-left corner of Home shows." } }
+        ] },
+        { name: "System", panels: [
+            { title: "Console info",          icon: "console_info",    page: { pageName: "Console info",          listmodel: consoleInfoModel,     lead: "This build, the frontend and your library, for bug reports." } },
+            { title: "Startup",               icon: "startup",         page: { pageName: "Startup",               listmodel: startupModel,         lead: "What happens when the theme starts and when a game launches." } },
+            { title: "Status bar",            icon: "status_bar",      page: { pageName: "Status bar",            listmodel: statusBarModel,       lead: "The clock, Wi-Fi and battery in the top corner, and which pages show them." } }
+        ] },
+        { name: "Devices & connections", panels: [
+            { title: "Apps & App drawer",     icon: "apps",            page: { pageName: "Apps & App drawer",     listmodel: appsModel,            lead: "How apps launch and what the App drawer reads." } },
+            { title: "Controller & mouse",    icon: "controller",      page: { pageName: "Controller & mouse",    listmodel: inputModel,           lead: "Mouse hover and the button prompts." } }
+        ] },
+        { name: "Preferences", panels: [
+            { title: "Library",               icon: "library",         page: { pageName: "Library",               grid: "library",                 lead: "All Games and the systems are set separately. A system follows Systems unless you give it its own settings with Y while you're on it." } },
+            { title: "Game details",          icon: "games",           page: { pageName: "Game details",          listmodel: gameSettingsModel,    lead: "The Game details page and the items in its media carousel." } },
+            { title: "Tips & tricks",         icon: "lightbulb",       page: { pageName: "Tips & tricks",         listmodel: tipsSettingsModel,    lead: "Things worth knowing that no button prompt tells you." } }
+        ] },
+        { name: "Accessibility", panels: [
+            { title: "Text size",             icon: "text_size",       page: { pageName: "Text size",             listmodel: textSizeModel,        lead: "Bigger text for reading on a handheld." } },
+            { title: "Audio",                 icon: "audio",           page: { pageName: "Audio",                 listmodel: audioModel,           lead: "The menu's sounds and preview sound." } }
+        ] }
+    ]
+
+    // Where we are: a category on the rail; a panel open (its page) or not.
+    property int  catIndex: 0
+    property int  panelCur: 0
+    property var  openPanel: null                     // the panel object, or null at the top level
+    readonly property var  currentCat: categories[catIndex]
+    readonly property var  currentPage: openPanel ? openPanel.page : null
+    readonly property string gridPage: (currentPage && currentPage.grid) ? currentPage.grid : ""
+    readonly property bool subOpen: openPanel !== null
 
     // Diagnostics on the System page: the panel's lines (name, value).
     function diagLines() {
@@ -995,28 +721,138 @@ id: root
         return out;
     }
 
-    readonly property var currentPage: settingsArr[pagelist.currentIndex]
-    readonly property string gridPage: (currentPage && currentPage.grid) ? currentPage.grid : ""
-    // Focus the page's content: its grid, or its list.
+    // ── Status bar: which pages show each item ──
+    // The keys the theme reads (statusItemOn): "<item> on <page>" = Yes/No.
+    readonly property var statusPages: ["Home", "My games & apps", "Game details", "Settings", "RetroAchievements"]
+    function pagesSummary(item) {
+        var e = settingsList.settingsVersion, on = [];
+        for (var i = 0; i < statusPages.length; i++) if (settingsStore.get(item + " on " + statusPages[i], "Yes") === "Yes") on.push(statusPages[i]);
+        if (on.length === statusPages.length) return "All pages";
+        if (on.length === 0) return "No pages";
+        return on.length === 1 ? on[0] : on[0] + " +" + (on.length - 1);
+    }
+
+    // ── Moving about ──────────────────────────────────────────────────────
     function focusContent() {
+        if (!subOpen) { panelGrid.forceActiveFocus(); rebuildHelpbar(); return; }
         if (gridPage !== "") settingsGrid.forceActiveFocus();
         else settingsList.forceActiveFocus();
         rebuildHelpbar();
     }
+    // Opens a panel's page (A on a panel, a deep link, a search result).
+    function openPanelAt(ci, pi, row) {
+        if (ci < 0 || ci >= categories.length) return;
+        var p = categories[ci].panels[pi]; if (!p) return;
+        catIndex = ci; panelCur = pi;
+        openPanel = p;
+        settingsList.settingsVersion++;
+        settingsList.currentIndex = (row !== undefined && row >= 0) ? row : settingsList.firstSelectable();
+        focusContent();
+    }
+    function closePanel() {
+        openPanel = null;
+        panelGrid.forceActiveFocus();
+        rebuildHelpbar();
+    }
+    // A page by name (settingsStartPage: "Home", "Retro Achievements" …).
+    function openPageNamed(name) {
+        if (name === "Retro Achievements") name = "Sign-in & security";
+        for (var c = 0; c < categories.length; c++)
+            for (var p = 0; p < categories[c].panels.length; p++)
+                if (categories[c].panels[p].page.pageName === name) { openPanelAt(c, p); return true; }
+        return false;
+    }
 
-    property var settingsArr: [generalPage, appearancePage, showcasePage, collectionsPage, libraryPage, gamePage, previewsPage, raPage, advancedPage, tipsPage]
+    // ── Search (Y) ────────────────────────────────────────────────────────
+    // Every row of every panel, by its label; the matches open as a page
+    // of their own, each row carrying where it lives.
+    property string searchText: ""
+    function searchFor(q) {
+        q = (q || "").trim().toLowerCase();
+        searchModel.clear();
+        if (q === "") return;
+        var seen = {};
+        function add(m, ci, pi, grid) {
+            for (var i = 0; i < m.count; i++) {
+                var e = m.get(i);
+                if (e.header === true || e.panel === true) continue;
+                var lab = (e.label !== undefined && e.label !== "") ? e.label : e.settingName;
+                var hay = (lab + " " + e.settingName + " " + categories[ci].name + " " + categories[ci].panels[pi].title).toLowerCase();
+                if (hay.indexOf(q) < 0) continue;
+                var key = e.settingName + "|" + ci + "|" + pi;
+                if (seen[key]) continue; seen[key] = true;
+                searchModel.append({
+                    settingName: e.settingName, label: lab, setting: e.setting || "",
+                    header: false, panel: false, tip: e.tip === true, pages: e.pages === true,
+                    item: e.item !== undefined ? e.item : "", inputType: e.inputType !== undefined ? e.inputType : "",
+                    masked: e.masked === true, note: categories[ci].name + " › " + categories[ci].panels[pi].title,
+                    ci: ci, pi: pi, grid: grid
+                });
+            }
+        }
+        for (var c = 0; c < categories.length; c++)
+            for (var p = 0; p < categories[c].panels.length; p++) {
+                var pg = categories[c].panels[p].page;
+                if (pg.listmodel) add(pg.listmodel, c, p, "");
+                else if (pg.grid === "previews") add(previewsSettingsModel, c, p, "previews");
+                else if (pg.grid === "library") add(librarySettingsModel, c, p, "library");
+            }
+    }
+    readonly property var searchPanel: ({ title: "Search", icon: "search_round",
+        page: { pageName: "Search results", listmodel: searchModel, lead: "Press A on a result to change it here; its row shows where the setting lives." } })
+    function openSearch() {
+        playAccept();
+        editSettingName = "__search";
+        editMasked = false;
+        editText = searchText;
+        kbOpen = true;
+        var kb = credsKbLoader.item;
+        kb.page = 0; kb.shifted = false; kb.row = 0; kb.col = 0;
+        kb.forceActiveFocus();
+    }
+    function showSearch(q) {
+        searchText = q;
+        searchFor(q);
+        openPanel = searchPanel;
+        settingsList.settingsVersion++;
+        settingsList.currentIndex = settingsList.firstSelectable();
+        focusContent();
+    }
 
-    // ── Help text ─────────────────────────────────────────────────────────
-    // In a function, not on the ListElements: a ListElement only accepts
-    // literal values, so any string built with + is rejected and the whole
-    // screen fails to load.
+    // Clickable prompts (theme.qml helpClick). B is left to mouseBack().
+    function helpAction(button) {
+        if (kbOpen) return true;                  // the keyboard has its own keys
+        if (infoOpen) { if (button === "cancel" || button === "details") { playBack(); closeInfo(); } return true; }
+        if (optionPicker.visible) return true;
+        if (button === "filters") { openSearch(); return true; }
+        if (button === "details" && settingsList.activeFocus) {
+            var i = settingsList.currentIndex, m = settingsList.model;
+            var entry = (m && i >= 0 && i < m.count) ? m.get(i) : null;
+            if (entry && hasInfo(entry.settingName)) {
+                playToggle();
+                openInfo(settingsList.currentItem ? settingsList.currentItem.displayLabel : entry.settingName, infoText(entry.settingName));
+            }
+            return true;
+        }
+        return false;
+    }
+
+    function mouseBack() {
+        if (infoOpen)  { infoOpen = false; focusContent(); return; }
+        if (optionPicker.visible) { playBack(); optionPicker.close(); return; }
+        if (settingsGrid.editing) { playBack(); settingsGrid.editing = false; return; }
+        if (subOpen) { playBack(); closePanel(); return; }
+        if (!rail.activeFocus) { rail.forceActiveFocus(); rebuildHelpbar(); return; }   // panels -> rail
+        previousScreen();
+    }
+
     function infoText(name) {
         if (name === "UI Scale") {
             return "Makes the theme's text bigger, for reading on a handheld\n"
                  + "\n"
                  + "Small text (labels, prompts, descriptions) grows the most; headings and tile names grow less, so nothing runs out of room\n"
                  + "\n"
-                 + "Default is the console's size. Try Large on a 7-8 inch screen";
+                 + "Small is the console's size. Try Medium on a 7-8 inch screen";
         }
         if (name === "High Quality Mode") {
             return "Extras for capable devices\n"
@@ -1356,37 +1192,6 @@ id: root
     // Mouse back button: mirrors B.
     // Clickable prompts (theme.qml helpClick). The grid answers its own
     // A and X; this is the list's More info. B is left to mouseBack().
-    function helpAction(button) {
-        if (kbOpen) return true;                  // the keyboard has its own keys
-        if (infoOpen) { if (button === "cancel" || button === "details") { playBack(); closeInfo(); } return true; }
-        // List rows: Change starts editing, Done / Back finish it.
-        if (settingsList.activeFocus && settingsList.currentItem && settingsList.currentItem.canChange) {
-            if (button === "accept") { settingsList.currentItem.pressAccept(); return true; }
-            if (button === "cancel" && settingsList.editing) { playBack(); settingsList.editing = false; return true; }
-        }
-        if (button === "details" && settingsList.activeFocus) {
-            var page = settingsArr[pagelist.currentIndex];
-            var i = settingsList.currentIndex;
-            var entry = (page && page.listmodel && i >= 0 && i < page.listmodel.count) ? page.listmodel.get(i) : null;
-            if (entry && hasInfo(entry.settingName)) {
-                playToggle();
-                openInfo(settingsList.currentItem ? settingsList.currentItem.displayLabel : entry.settingName, infoText(entry.settingName));
-            }
-            return true;
-        }
-        return false;
-    }
-
-    function mouseBack() {
-        if (infoOpen)  { infoOpen = false; focusContent(); return; }
-        if (settingsGrid.editing) { playBack(); settingsGrid.editing = false; return; }   // finish editing first
-        if (settingsList.editing) { playBack(); settingsList.editing = false; return; }
-        if (!pagelist.activeFocus) { pagelist.forceActiveFocus(); return; }   // rows -> page list
-        previousScreen();
-    }
-
-    // Greying: true when a row's setting does nothing right now (another
-    // setting turns it off). Shared by the list rows and the grid pages.
     function settingDisabled(settingName) {
         // All games' tile rows: Box Art greys art + logo; Square greys ratio.
         if (settingName === "AllGames Tile Style" || settingName === "AllGames Tile Ratio"
@@ -1609,7 +1414,7 @@ id: root
     function closeEditor() {
         kbOpen = false;
         if (colorPicker.visible) colorPicker.forceActiveFocus();
-        else settingsList.forceActiveFocus();
+        else focusContent();
     }
 
     // Settings background: your Color Background, live (the cards stay dark,
@@ -1626,12 +1431,12 @@ id: root
     // shadow under the header), and the bottom of the page fades into the
     // background under the button prompts. Flat rectangles, no shaders.
     Rectangle {
-        anchors { top: header.bottom; left: parent.left; right: parent.right; bottom: parent.bottom }
+        anchors { top: parent.top; topMargin: vpx(100); left: parent.left; right: parent.right; bottom: parent.bottom }
         color: "#000000"; opacity: gridDimOpacity * surfaceShade; visible: opacity > 0
         z: -9
     }
     Rectangle {
-        anchors { top: header.bottom; left: parent.left; right: parent.right }
+        anchors { top: parent.top; topMargin: vpx(100); left: parent.left; right: parent.right }
         height: vpx(14)
         z: -9
         visible: gridDimOpacity > 0
@@ -1655,232 +1460,223 @@ id: root
         }
     }
 
+    // ═════════════════════════════════════════════════════════════════════
+    // Layout. Measured from the console (1080p): the rail is 480 wide, its
+    // header line and the page title sit 86 px down, the rail's rows are
+    // 67 px apart with their text 108 px in, the panels are 438 x 133 with
+    // 15 px between them starting 195 px down, and a sub page is the panel's
+    // name as its title, its controls on the left and the focused control's
+    // description on the right.
+    // ═════════════════════════════════════════════════════════════════════
+    readonly property real railW:    vpx(320)
+    readonly property real topLine:  vpx(57)      // the header line's centre
+    readonly property real railTextX: vpx(72)
+    readonly property real titleX:   railW + vpx(33)
+    readonly property real panelsX:  railW + vpx(52)
+    readonly property real panelW:   vpx(292)
+    readonly property real panelH:   srow(89)
+    readonly property real panelGap: vpx(10)
+    readonly property real panelsTop: vpx(130)
+
+    // ── The rail (top level) ──────────────────────────────────────────────
     Rectangle {
-    id: header
-
-        anchors {
-            top: parent.top
-            left: parent.left
-            right: parent.right
-        }
-        height: vpx(84)
-        color: "transparent"
-        z: 5
-
-        // Settings cog (same icon used elsewhere in the theme)
+    id: railBg
+        anchors { top: parent.top; bottom: parent.bottom; left: parent.left }
+        width: railW
+        visible: !subOpen
+        color: menuPal.light ? "#EAEAEA" : "#1B1B1B"
+        Rectangle { anchors { right: parent.right; top: parent.top; bottom: parent.bottom } width: Math.max(1, vpx(1)); color: menuPal.divider }
+    }
+    // Gear + who's signed in, on the header line.
+    Row {
+    id: railHeader
+        visible: !subOpen
+        x: railTextX - vpx(2); y: topLine - height / 2
+        spacing: vpx(10)
         Image {
-            id: settingsCog
-            anchors {
-                left: parent.left; leftMargin: vpx(72)   // lines up with the rail's text, as on the Xbox
-                verticalCenter: parent.verticalCenter
-            }
-            height: vpx(27)
-            width: height
-            source: "../assets/images/settingsicon.svg"
-            sourceSize: Qt.size(vpx(54), vpx(54))
-            fillMode: Image.PreserveAspectFit
+            anchors.verticalCenter: parent.verticalCenter
+            width: vpx(22); height: width
+            source: "../assets/images/fluent/settings.svg"
+            sourceSize: Qt.size(vpx(44), vpx(44))
             smooth: true
-            asynchronous: true
-            // White icon: dark on a light backdrop.
             layer.enabled: settingsBgLight
             layer.effect: ColorOverlay { color: settingsTextColor }
         }
-
-        // Platform title
         Text {
-        id: headertitle
-            
-            text: "Settings"
-            
-            anchors {
-                top: parent.top;
-                left: settingsCog.right; leftMargin: vpx(12)
-                right: parent.right
-                bottom: parent.bottom
-            }
-            
+            anchors.verticalCenter: parent.verticalCenter
+            text: cheevosData.verifyState === "ok" && cheevosData.verifyName !== "" ? cheevosData.verifyName : "XBSX|Experience"
             color: settingsTextColor
-            font.family: titleFont.name
-            font.pixelSize: spx(27)
-            font.bold: true
-            horizontalAlignment: Text.AlignHLeft
-            verticalAlignment: Text.AlignVCenter
+            font.family: subtitleFont.name
+            font.pixelSize: spx(16)
+            width: railW - railTextX - vpx(20)
             elide: Text.ElideRight
-
-            // Mouse/touch functionality
+        }
+    }
+    ListView {
+    id: rail
+        visible: !subOpen
+        focus: true
+        anchors { top: parent.top; topMargin: vpx(117); bottom: parent.bottom; bottomMargin: helpMargin; left: parent.left }
+        width: railW
+        spacing: 0
+        model: categories
+        interactive: false
+        delegate: Item {
+            readonly property bool selected: ListView.isCurrentItem
+            readonly property bool railFocused: selected && rail.activeFocus
+            width: railW; height: srow(45)
+            // The console: a solid block in your color while the rail has
+            // focus; a grey plate with a colored edge while you're in its page.
+            Rectangle { anchors.fill: parent; visible: railFocused; color: theme.accent }
+            Rectangle {
+                anchors.fill: parent; visible: selected && !railFocused; color: menuPal.cardSel
+                Rectangle { anchors { right: parent.right; top: parent.top; bottom: parent.bottom } width: vpx(4); color: theme.accent }
+            }
+            Text {
+                anchors { left: parent.left; leftMargin: railTextX; verticalCenter: parent.verticalCenter }
+                text: modelData.name
+                color: railFocused ? (accentIsLight ? "#111111" : "white") : selected ? menuPal.ink : (settingsBgLight ? "#1a1a1a" : "#d2d2d2")
+                width: parent.width - railTextX - vpx(12)
+                elide: Text.ElideRight
+                font.family: subtitleFont.name
+                font.pixelSize: spx(17.5)
+            }
             MouseArea {
                 anchors.fill: parent
-                onClicked: {
-                    previousScreen();
-                }
+                hoverEnabled: settings.MouseHover == "Yes"
+                onEntered: if (!selected) { playNav(); rail.currentIndex = index; }
+                onClicked: { playNav(); rail.currentIndex = index; focusContent(); }
             }
         }
-
-    }
-
-    // Clock / battery / Wi-Fi, top right, as on every other screen.
-    StatusCluster { page: "Settings"; anchors.fill: parent; z: 50; dark: settingsBgLight }
-
-    ListView {
-    id: pagelist
-    
-        focus: true
-        // Full-bleed rail from the screen's left edge to the divider, as on
-        // the Xbox: the selected page is an accent plate while the rail has
-        // focus, and a grey plate with an accent edge while you're in a page.
-        anchors {
-            top: header.bottom; topMargin: vpx(14)
-            bottom: parent.bottom; bottomMargin: helpMargin
-            left: parent.left
-        }
-        // A quarter of the screen, as on the Xbox (480 of 1920).
-        width: Math.round(root.width * 0.25)
-        spacing: vpx(2)
-        model: settingsArr
-        onCurrentIndexChanged: {
-            if (settingsArr[currentIndex] && settingsArr[currentIndex].pageName === "Retro Achievements")
-                cheevosData.verify();
-        }
-        delegate: Component {
-        id: pageDelegate
-        
-            Item {
-            id: pageRow
-
-                property bool selected: ListView.isCurrentItem
-
-                width: ListView.view.width
-                height: srow(43)           // 64 px at 1080p, the Xbox rail's row
-
-                readonly property bool railFocused: selected && pagelist.activeFocus
-
-                // Rail focused: an accent plate with a soft glow.
-                Rectangle {
-                    anchors.fill: parent
-                    anchors.rightMargin: vpx(2)
-                    visible: railFocused
-                    radius: vpx(3)
-                    color: theme.accent
-                    layer.enabled: visible && tileHaloLive   // the glow follows Frame glow
-                    layer.effect: DropShadow {
-                        cached: true
-                        transparentBorder: true
-                        radius: 14; samples: 29
-                        color: accentA(0.55)
-                    }
-                }
-                // In a page: a grey plate, accent edge against the divider.
-                Rectangle {
-                    anchors.fill: parent
-                    visible: selected && !railFocused
-                    color: menuPal.cardSel
-                    Rectangle {
-                        anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
-                        width: vpx(5)
-                        color: theme.accent
-                    }
-                }
-                Text {
-                    anchors { left: parent.left; leftMargin: vpx(72); verticalCenter: parent.verticalCenter }   // 108 px at 1080p
-                    text: modelData.pageName
-                    // Dark text on a light accent (lime, yellow), white otherwise.
-                    color: railFocused ? (accentIsLight ? "#111111" : "white") : selected ? menuPal.ink : (settingsBgLight ? "#1a1a1a" : "#d2d2d2")
-                    width: parent.width - vpx(72) - vpx(8)
-                    elide: Text.ElideRight
-                    font.family: subtitleFont.name
-                    font.pixelSize: spx(17.5)
-                }
-
-                // Mouse/touch functionality
-                MouseArea {
-                    anchors.fill: parent
-                    hoverEnabled: settings.MouseHover == "Yes"
-                    onEntered: { playNav(); }
-                    onClicked: {
-                        playNav();
-                        pagelist.currentIndex = index;
-                        focusContent();
-                    }
-                }
-
-            }
-        } 
-
-        // Wrap around both ends of the page list (General <-> Retro Achievements)
-        // instead of dead-ending at the first/last entry.
-        Keys.onUpPressed: {
-            playNav();
-            if (currentIndex === 0) currentIndex = count - 1;
-            else decrementCurrentIndex();
-        }
-        Keys.onDownPressed: {
-            playNav();
-            if (currentIndex === count - 1) currentIndex = 0;
-            else incrementCurrentIndex();
-        }
+        onCurrentIndexChanged: { catIndex = currentIndex; panelCur = 0; }
+        Keys.onUpPressed:   { playNav(); if (currentIndex === 0) currentIndex = count - 1; else decrementCurrentIndex(); }
+        Keys.onDownPressed: { playNav(); if (currentIndex === count - 1) currentIndex = 0; else incrementCurrentIndex(); }
         Keys.onRightPressed: { playNav(); focusContent(); }
         Keys.onPressed: {
-            // Accept
-            if (api.keys.isAccept(event) && !event.isAutoRepeat) {
-                event.accepted = true;
-                playAccept();
-                focusContent();
-            }
-            // Back
-            if (api.keys.isCancel(event) && !event.isAutoRepeat) {
-                event.accepted = true;
-                previousScreen();
-            }
+            if (event.isAutoRepeat) return;
+            if (api.keys.isAccept(event)) { event.accepted = true; playAccept(); focusContent(); }
+            else if (api.keys.isCancel(event)) { event.accepted = true; previousScreen(); }
+            else if (api.keys.isFilters(event)) { event.accepted = true; openSearch(); }
         }
-
-    }
-
-    // Rail / page divider
-    Rectangle {
-        anchors { left: pagelist.right; top: parent.top; bottom: parent.bottom }
-        width: Math.max(1, vpx(1.5))
-        color: menuPal.divider
+        onActiveFocusChanged: rebuildHelpbar()
     }
     readonly property color accentColor: theme.accent   // a color, so .r/.g/.b exist (theme.accent is a string)
     readonly property bool accentIsLight: (0.299 * accentColor.r + 0.587 * accentColor.g + 0.114 * accentColor.b) > 0.62
 
-    // ── Page title and lead line ──────────────────────────────────────────
-    Item {
-    id: pane
-        anchors {
-            top: header.bottom; topMargin: vpx(6)
-            bottom: parent.bottom; bottomMargin: helpMargin
-            left: pagelist.right; leftMargin: vpx(31)        // title 47 px past the divider at 1080p
-            right: parent.right; rightMargin: globalMargin + vpx(18)
-        }
-        Text {
-        id: pageTitle
-            text: currentPage ? currentPage.pageName : ""
-            color: settingsTextColor
-            font.family: titleFont.name
-            font.pixelSize: spx(29)
-            font.bold: true
-        }
-        Text {
-        id: pageLead
-            anchors { top: pageTitle.bottom; topMargin: vpx(4) }
-            width: Math.min(pane.width, vpx(780))
-            text: (currentPage && currentPage.lead) ? currentPage.lead : ""
-            color: settingsDimColor
-            font.family: subtitleFont.name
-            font.pixelSize: spx(14.5)
-            wrapMode: Text.WordWrap
-        }
+    // Clock / battery / Wi-Fi, top right, as on every other screen.
+    StatusCluster { page: "Settings"; anchors.fill: parent; z: 50; dark: settingsBgLight }
+
+    // ── The page title ────────────────────────────────────────────────────
+    Text {
+    id: pageTitle
+        x: subOpen ? railTextX : titleX
+        y: topLine - height / 2
+        text: currentPage ? currentPage.pageName : currentCat.name
+        color: settingsTextColor
+        font.family: titleFont.name
+        font.pixelSize: spx(31)
+        width: parent.width - x - vpx(220)
+        elide: Text.ElideRight
     }
 
-    // Grid pages: Previews & sound, Library.
+    // ── The panels (top level) ────────────────────────────────────────────
+    FocusScope {
+    id: panelGrid
+        visible: !subOpen
+        x: panelsX; y: panelsTop
+        width: parent.width - x - vpx(40)
+        height: parent.height - y - helpMargin
+        readonly property int cols: 2
+        readonly property int n: currentCat.panels.length
+        Repeater {
+            model: currentCat.panels
+            delegate: Item {
+                readonly property bool cur: index === panelCur
+                readonly property bool lit: cur && panelGrid.activeFocus
+                x: (index % panelGrid.cols) * (panelW + panelGap)
+                y: Math.floor(index / panelGrid.cols) * (panelH + panelGap)
+                width: panelW; height: panelH
+                Rectangle {
+                    anchors.fill: parent
+                    radius: vpx(3)
+                    color: lit ? menuPal.cardSel : menuPal.card
+                    // The icon's darker block on the left.
+                    Rectangle {
+                        anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
+                        width: parent.height
+                        radius: vpx(3)
+                        color: menuPal.light ? "#E4E4E4" : "#232323"
+                        Rectangle { anchors { right: parent.right; top: parent.top; bottom: parent.bottom } width: vpx(3); color: parent.color }
+                        Image {
+                            anchors.centerIn: parent
+                            width: vpx(30); height: width
+                            source: "../assets/images/fluent/" + modelData.icon + ".svg"
+                            sourceSize: Qt.size(vpx(60), vpx(60))
+                            smooth: true
+                            layer.enabled: menuPal.light
+                            layer.effect: ColorOverlay { color: "#1A1A1A" }
+                        }
+                    }
+                    Text {
+                        anchors { left: parent.left; leftMargin: parent.height + vpx(16); right: parent.right; rightMargin: vpx(12); verticalCenter: parent.verticalCenter }
+                        text: modelData.title
+                        color: menuPal.ink
+                        font.family: subtitleFont.name
+                        font.pixelSize: spx(17)
+                        wrapMode: Text.WordWrap
+                        maximumLineCount: 2
+                        elide: Text.ElideRight
+                    }
+                }
+                Loader {
+                    anchors.fill: parent
+                    active: lit
+                    z: 2
+                    sourceComponent: Item { FocusFrame { anchors.fill: parent; artRadius: vpx(3); glowStrength: tileHaloLive ? 0.45 : 0 } }
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    hoverEnabled: settings.MouseHover == "Yes"
+                    onEntered: { if (!panelGrid.activeFocus) panelGrid.forceActiveFocus(); if (panelCur !== index) { playNav(); panelCur = index; } }
+                    onClicked: { panelCur = index; playAccept(); openPanelAt(catIndex, index); }
+                }
+            }
+        }
+        function move(d) {
+            var i = panelCur + d;
+            if (i < 0 || i >= n) return false;
+            panelCur = i; playNav(); return true;
+        }
+        Keys.onLeftPressed:  { if (panelCur % cols === 0) { playNav(); rail.forceActiveFocus(); rebuildHelpbar(); } else move(-1); }
+        Keys.onRightPressed: { if (panelCur % cols !== cols - 1) move(1); }
+        Keys.onUpPressed:    { move(-cols); }
+        Keys.onDownPressed:  { move(cols); }
+        Keys.onPressed: {
+            if (event.isAutoRepeat) return;
+            if (api.keys.isAccept(event)) { event.accepted = true; playAccept(); openPanelAt(catIndex, panelCur); }
+            else if (api.keys.isCancel(event)) { event.accepted = true; playBack(); rail.forceActiveFocus(); rebuildHelpbar(); }
+            else if (api.keys.isFilters(event)) { event.accepted = true; openSearch(); }
+        }
+        onActiveFocusChanged: rebuildHelpbar()
+    }
+
+    // ── A sub page: controls left, description right ──────────────────────
+    readonly property real subTop: panelsTop
+    readonly property real listW: vpx(420)
+    Item {
+    id: content
+        visible: subOpen
+        x: railTextX; y: subTop
+        width: parent.width - x - vpx(40)
+        height: parent.height - y - helpMargin
+    }
+
+    // Grid pages: Volume & audio output, Library (full width, their own
+    // More info on X).
     SettingsGrid {
     id: settingsGrid
-        visible: gridPage !== ""
-        anchors {
-            top: pane.top; topMargin: pageLead.y + pageLead.height + vpx(18)
-            left: content.left; right: content.right; bottom: pane.bottom
-        }
+        visible: subOpen && gridPage !== ""
+        anchors { top: content.top; left: content.left; right: content.right; bottom: content.bottom }
         cells: gridPage === "previews" ? previewsCells() : gridPage === "library" ? libraryCells() : []
         colWidths: gridPage === "previews" ? [0.5, 0.25, 0.25] : [0.5, 0.5]
         isDisabled: function(c) { return root.settingDisabled(c.key); }
@@ -1895,83 +1691,105 @@ id: root
             // A system with its own settings: back to following Systems.
             if (cell.sys) { playToggle(); settingsStore.set(cell.sys + " - Use theme settings", "Yes"); settingsEpoch++; libraryRev++; }
         }
-        onLeave: pagelist.forceActiveFocus()
+        onLeave: closePanel()
         onCurrentChanged: root.rebuildHelpbar()
         onActiveFocusChanged: root.rebuildHelpbar()
         onEditingChanged: root.rebuildHelpbar()
-    }
-
-    // The settings column: indented from the title and as wide as the Xbox's
-    // two columns of cards (2 x 438 + 16 px at 1080p). Previews & sound has
-    // five columns, so it gets more room.
-    Item {
-    id: content
-        anchors { top: pane.top; bottom: pane.bottom; left: pane.left; leftMargin: vpx(28) }
-        width: Math.min(pane.width - vpx(28), vpx(595))
-    }
-
-    // RetroAchievements credential status — only on the RA page.
-    Text {
-        id: raVerifyBanner
-        z: 2
-        visible: settingsArr[pagelist.currentIndex]
-                 && settingsArr[pagelist.currentIndex].pageName === "Retro Achievements"
-        anchors {
-            left: content.left
-            right: content.right
-            bottom: parent.bottom; bottomMargin: helpMargin + vpx(18)
+        Keys.onPressed: {
+            if (event.isAutoRepeat) return;
+            if (api.keys.isFilters(event) && !editing) { event.accepted = true; openSearch(); }
         }
-        wrapMode: Text.WordWrap
-        font.family: subtitleFont.name
-        font.pixelSize: spx(18)
-        opacity: 1
-        color: cheevosData.verifyState === "ok"  ? "#5fd36b"
-             : cheevosData.verifyState === "bad" ? "#e06c6c"
-             : settingsTextColor
-        text: cheevosData.verifyState === "checking" ? "Checking credentials\u2026"
-            : cheevosData.verifyState === "ok"       ? ("\u2713  Verified \u2014 signed in as " + cheevosData.verifyName)
-            : cheevosData.verifyState === "bad"      ? "\u2717  Invalid username or API key"
-            : cheevosData.verifyState === "neterr"   ? "No network connection \u2014 try again"
-            : cheevosData.verifyState === "empty"    ? "Enter your username and API key above"
-            : ""
     }
-    // Below the credential line: how games are matched, and why the last
-    // request failed (stock Pegasus matches by title, which needs the
-    // network; Pegasus X matches by ROM).
-    Text {
-        z: 2
-        visible: raVerifyBanner.visible
-        anchors { left: raVerifyBanner.left; right: raVerifyBanner.right; bottom: raVerifyBanner.top; bottomMargin: vpx(8) }
-        wrapMode: Text.WordWrap
-        font.family: subtitleFont.name
-        font.pixelSize: spx(15)
-        color: cheevosData.netNote !== "" ? "#e0a96c" : settingsTextColor
-        opacity: 0.85
-        text: cheevosData.netNote !== "" ? cheevosData.netNote + "\n" + cheevosData.matchNote : cheevosData.matchNote
+
+    // The description of the focused control, on the right.
+    Item {
+    id: describe
+        visible: subOpen && gridPage === ""
+        anchors { top: content.top; topMargin: vpx(6); left: content.left; leftMargin: listW + vpx(60); right: content.right; bottom: content.bottom }
+        readonly property var entry: {
+            var v = settingsList.settingsVersion, i = settingsList.currentIndex, m = settingsList.model;
+            return (m && i >= 0 && i < m.count) ? m.get(i) : null;
+        }
+        readonly property string heading: settingsList.currentItem ? settingsList.currentItem.displayLabel : (entry ? entry.settingName : "")
+        readonly property string body: {
+            var e = entry; if (!e) return currentPage ? currentPage.lead : "";
+            var t = root.hasInfo(e.settingName) ? root.infoText(e.settingName) : "";
+            if (t === "" && e.note !== undefined && e.note !== "") t = e.note;
+            return t !== "" ? t : (currentPage ? currentPage.lead : "");
+        }
+        Column {
+            anchors { left: parent.left; right: parent.right; top: parent.top }
+            spacing: vpx(10)
+            Text {
+                width: parent.width
+                text: describe.heading
+                color: settingsTextColor
+                font.family: titleFont.name
+                font.pixelSize: spx(21)
+                wrapMode: Text.WordWrap
+            }
+            Text {
+                width: parent.width
+                text: describe.body
+                color: settingsDimColor
+                font.family: subtitleFont.name
+                font.pixelSize: spx(15)
+                wrapMode: Text.WordWrap
+                lineHeight: 1.15
+            }
+            // Where a search result lives.
+            Text {
+                visible: openPanel === searchPanel && describe.entry && describe.entry.note !== undefined && describe.entry.note !== ""
+                width: parent.width
+                text: visible ? "In " + describe.entry.note : ""
+                color: theme.accent
+                font.family: subtitleFont.name
+                font.pixelSize: spx(14)
+                wrapMode: Text.WordWrap
+            }
+            // RetroAchievements: the sign-in state under the description.
+            Text {
+                visible: !!currentPage && currentPage.pageName === "Sign-in & security"
+                width: parent.width
+                wrapMode: Text.WordWrap
+                font.family: subtitleFont.name
+                font.pixelSize: spx(16)
+                color: cheevosData.verifyState === "ok"  ? "#5fd36b"
+                     : cheevosData.verifyState === "bad" ? "#e06c6c"
+                     : settingsTextColor
+                text: cheevosData.verifyState === "checking" ? "Checking credentials…"
+                    : cheevosData.verifyState === "ok"       ? ("✓  Signed in as " + cheevosData.verifyName)
+                    : cheevosData.verifyState === "bad"      ? "✗  Invalid username or API key"
+                    : cheevosData.verifyState === "neterr"   ? "No network connection — try again"
+                    : cheevosData.verifyState === "empty"    ? "Enter your username and API key"
+                    : ""
+            }
+            Text {
+                visible: !!currentPage && currentPage.pageName === "Sign-in & security" && (cheevosData.matchNote !== "" || cheevosData.netNote !== "")
+                width: parent.width
+                wrapMode: Text.WordWrap
+                font.family: subtitleFont.name
+                font.pixelSize: spx(14)
+                color: cheevosData.netNote !== "" ? "#e0a96c" : settingsDimColor
+                text: cheevosData.netNote !== "" ? cheevosData.netNote + "\n" + cheevosData.matchNote : cheevosData.matchNote
+            }
+        }
     }
 
     ListView {
     id: settingsList
 
         property int settingsVersion: 0   // increment to force delegate savedIndex refresh
-
-        model: settingsArr[pagelist.currentIndex].listmodel
+        model: currentPage && currentPage.listmodel ? currentPage.listmodel : null
         delegate: settingsDelegate
-        visible: gridPage === ""
-
-        anchors {
-            top: pane.top; topMargin: pageLead.y + pageLead.height + vpx(10)
-            bottom: pane.bottom
-            left: content.left; leftMargin: -vpx(8)
-            right: content.right; rightMargin: -vpx(8)
-        }
-        // Room for the focus frame, which sits just outside the card.
+        visible: subOpen && gridPage === ""
+        anchors { top: content.top; bottom: content.bottom; left: content.left; leftMargin: -vpx(8) }
+        width: listW + vpx(16)
+        // Room for the focus frame, which sits just outside the control.
         topMargin: vpx(8); bottomMargin: vpx(8)
         leftMargin: vpx(8); rightMargin: vpx(8)
-
-        spacing: vpx(8)
+        spacing: vpx(6)
         orientation: ListView.Vertical
-
         preferredHighlightBegin: settingsList.height / 2 - itemheight
         preferredHighlightEnd: settingsList.height / 2
         highlightRangeMode: ListView.ApplyRange
@@ -1980,28 +1798,20 @@ id: root
 
         Component {
         id: settingsDelegate
-        
+
             Item {
             id: settingRow
 
                 property bool selected: ListView.isCurrentItem && settingsList.focus
-                // A row whose value cycles: A starts changing it, Left/Right
-                // change it, A or B finish (as the grid pages and Xbox do).
-                readonly property bool canChange: !isDecor && !isTextInput && !isTip && !isPages && !rowDisabled
-                // A "Show on" row: A opens the pages picker (ticks per page).
                 readonly property bool isPages: (typeof pages !== 'undefined') && pages === true
                 readonly property string pagesItem: (typeof item !== 'undefined') ? item : ""
-                                                  && settingName !== "Write diagnostics to log"
-                readonly property bool editing: selected && settingsList.editing
-                function pressAccept() {
-                    if (settingsList.editing) { settingsList.editing = false; playToggle(); }
-                    else { settingsList.editing = true; playAccept(); }
-                }
                 property variant settingList: setting.split(',')
+                // A two-way Yes/No setting is a checkbox; anything else a dropdown.
+                readonly property bool isCheck: !isDecor && !isTextInput && !isTip && !isPages
+                                                && settingList.length === 2 && settingList.indexOf("Yes") >= 0 && settingList.indexOf("No") >= 0
+                readonly property bool isDrop: !isDecor && !isTextInput && !isTip && !isPages && !isCheck
                 // Fresh install: no Index key saved yet, so show whichever entry
-                // matches the theme's first-run default for this row. Previously
-                // this fell to 0, which could disagree with what the theme was
-                // actually using until the user touched the row.
+                // matches the theme's first-run default for this row.
                 function defaultIndex() {
                     var d = settingDefaults[settingName];
                     if (d === undefined) return 0;
@@ -2020,43 +1830,31 @@ id: root
                         settingList.length - 1);
                 }
                 property int savedIndex: restoredIndex()
-
                 Connections {
                     target: settingsList
                     onSettingsVersionChanged: savedIndex = restoredIndex()
                 }
                 property string itemNote: (typeof note !== 'undefined') ? note : ""
-                // Optional friendly display label; storage key remains settingName
                 readonly property bool isDiag: (typeof diag !== 'undefined') && diag === true
                 property string displayLabel: isDiag ? root.diagLabel(settingName)
                                             : (onDesktop && settingName === "Hide Android System Tile") ? "Hide PC Apps system tile"
                                             : (typeof label !== 'undefined' && label !== "") ? label : settingName
-                // Section header rows: a label with a rule beneath, never
-                // selectable. Declared with `header: true` in the page model.
                 readonly property bool isHeader: (typeof header !== 'undefined') && header === true
-                // The Diagnostics panel: read-only, never landed on.
                 readonly property bool isPanel: (typeof panel !== 'undefined') && panel === true
                 readonly property bool isDecor: isHeader || isPanel
-                // Tips & Tricks rows: a title only, no value; A or X opens the tip.
                 readonly property bool isTip: (typeof tip !== 'undefined') && tip === true
-
-                // Greyed-out/inert state — "Randomize System Tile Fanart" only has
-                // an effect while the fanart background is showing, so it locks
-                // when Showcase Background Art is off.
-                //
-                // It no longer locks on Custom Background: the two used to be
-                // mutually exclusive, but the custom image is a base layer now
-                // and fanart still runs on top of it.
                 property bool rowDisabled: {
                     if (isDecor || isTip) return false;
                     var _v = settingsList.settingsVersion;   // re-evaluate after any save
                     return root.settingDisabled(settingName);
                 }
-
-                // Text-input rows (RA credentials) skip the cycling logic
                 property bool isTextInput: model.inputType === "text"   // optional role: model.x is undefined, bare x throws
-                property bool isEditing:   false
-                property string originalText: ""
+                readonly property bool isOn: isCheck && settingList[savedIndex] === "Yes"
+                readonly property string shownValue: {
+                    if (isPages) return root.pagesSummary(pagesItem);
+                    var v = settingList[savedIndex];
+                    return v === "Yes" ? "On" : v === "No" ? "Off" : (settingName === "Menu Volume" && root.volumeShow[v]) ? root.volumeShow[v] : v;
+                }
 
                 // Writes another row's value AND its index, so the settings
                 // screen displays it correctly on the next visit.
@@ -2075,14 +1873,9 @@ id: root
                         setOther("Grid Game Logo", "No", ["Yes", "No"]);
                     if (settingName === "AllGames Tile Art" && settingList[savedIndex] === "Boxfront")
                         setOther("AllGames Tile Logo", "No", ["Yes", "No"]);
-                    // These two used to be mutually exclusive, each forcing the
-                    // other off when enabled. They now layer instead: the custom
-                    // image is the base and fanart paints over it, showing
-                    // through only for entries that have no art of their own.
-                    // Either of these changing can lock/unlock the randomize row
                     // Any row another row depends on refreshes the locks when saved.
                     var parents = ["Showcase Background Art", "Custom Background",
-                                   "Menu sounds", "Xbox Logo",
+                                   "Menu sounds", "Xbox Logo", "Video previews", "Preview sound",
                                    "Allow video thumbnails", "Video preview", "AllGames Video preview",
                                    "Systems Video preview", "Details rows video preview",
                                    "Grid Thumbnail", "AllGames Tile Style"];
@@ -2092,25 +1885,42 @@ id: root
                     // Wakes any binding that opted into live updates.
                     settingsEpoch++;
                 }
-
-                function nextSetting() {
-                    if (isTextInput || rowDisabled || isTip) return;
-                    if (savedIndex != settingList.length -1)
-                        savedIndex++;
-                    else
-                        savedIndex = 0;
+                function toggleCheck() {
+                    if (!isCheck || rowDisabled) return;
+                    savedIndex = settingList.indexOf(isOn ? "No" : "Yes");
+                    playToggle();
+                    saveSetting();
                 }
-
-                function prevSetting() {
-                    if (isTextInput || rowDisabled || isTip) return;
-                    if (savedIndex > 0)
-                        savedIndex--;
-                    else
-                        savedIndex = settingList.length -1;
+                function pickAt(i) { savedIndex = i; saveSetting(); }
+                // A on the row.
+                function activate() {
+                    if (settingName === "Write diagnostics to log") {
+                        playAccept();
+                        var dtext = diagnosticsText();
+                        console.log("[XBSX-Experience diagnostics]\n" + dtext);
+                        root.openInfo("Written to lastrun.log", dtext + "\n\nSend lastrun.log (in the Pegasus folder) with your report.");
+                    } else if (isTip) {
+                        playToggle();
+                        root.openInfo(displayLabel, root.infoText(settingName));
+                    } else if (isTextInput) {
+                        playAccept();
+                        root.openEditor(settingName, (typeof masked !== 'undefined' && masked));
+                    } else if (isPages) {
+                        playAccept();
+                        pagesPicker.open(pagesItem);
+                    } else if (isCheck) {
+                        toggleCheck();
+                    } else if (isDrop && !rowDisabled) {
+                        playAccept();
+                        var pt = valueBox.mapToItem(root, 0, valueBox.height);
+                        optionPicker.open(displayLabel, settingList, savedIndex, settingName, function(i) { settingRow.pickAt(i); }, pt.x, pt.y);
+                    }
                 }
 
                 width: ListView.view.width - vpx(16)
-                height: isHeader ? srow(36) : isPanel ? diagCol.height + vpx(26) : (itemNote !== "" ? itemheight + vpx(30) : itemheight)
+                readonly property real rowH: isHeader ? srow(36) : isPanel ? diagCol.height + vpx(26)
+                                           : (isDrop || isTextInput || isPages) ? srow(68) : srow(46)
+                height: rowH
 
                 // Diagnostics panel
                 Rectangle {
@@ -2125,272 +1935,143 @@ id: root
                         spacing: vpx(5)
                         Repeater {
                             model: isPanel ? root.diagLines() : []
-                            delegate: Row {
-                                spacing: vpx(12)
-                                Text { width: spx(118); text: modelData[0]; color: menuPal.dim; font { family: subtitleFont.name; pixelSize: spx(15) } }
-                                Text { text: modelData[1]; color: menuPal.ink; font { family: subtitleFont.name; pixelSize: spx(15) } }
+                            delegate: Column {
+                                width: diagCol.width
+                                Text { text: modelData[0]; color: menuPal.dim; font { family: subtitleFont.name; pixelSize: spx(13) } }
+                                Text { width: parent.width; text: modelData[1]; color: menuPal.ink; wrapMode: Text.WordWrap; font { family: subtitleFont.name; pixelSize: spx(15) } }
                             }
                         }
                     }
                 }
 
-                // Header rendering: accent caps over the group's cards.
+                // Section header: a caption over the group.
                 Text {
                     visible: isHeader
                     anchors { left: parent.left; leftMargin: vpx(2); bottom: parent.bottom; bottomMargin: vpx(6) }
-                    text: settingName.toUpperCase()
-                    color: theme.accent
-                    font { family: subtitleFont.name; pixelSize: spx(12); bold: true; letterSpacing: vpx(1.2) }
+                    text: settingName
+                    color: settingsTextColor
+                    font { family: subtitleFont.name; pixelSize: spx(16); bold: true }
                 }
 
-                // Card
-                Rectangle {
-                id: setTile
-                    visible: !isDecor
-                    anchors { left: parent.left; right: parent.right; top: parent.top }
-                    height: itemheight
-                    radius: vpx(4)
-                    color: settingRow.editing ? menuPal.surfaceSel : selected ? menuPal.cardSel : menuPal.card   // white cards on Light, as on Xbox
+                // ── Checkbox row (Yes/No) and tip rows: one line ──
+                Item {
+                    visible: isCheck || isTip
+                    anchors.fill: parent
                     opacity: rowDisabled ? 0.38 : 1
-                }
-                // Focus: the same Xbox frame the tiles use.
-                Loader {
-                    anchors.fill: setTile
-                    active: selected && !isDecor
-                    z: 2
-                    sourceComponent: Item { FocusFrame { anchors.fill: parent; artRadius: vpx(4); glowStrength: tileHaloLive ? 0.45 : 0 } }   // glow honours Frame glow
-                }
-
-                // ── Cycle-value rows (existing style) ──────────────────────
-                Text {
-                id: settingNameText
-
-                    visible: !isDecor && (!isTextInput)
-                    text: displayLabel
-                    color: menuPal.ink
-                    font.family: subtitleFont.name
-                    font.pixelSize: spx(17)
-                    verticalAlignment: Text.AlignVCenter
-                    opacity: rowDisabled ? 0.38 : 1
-
-                    width: parent.width * 0.62
-                    elide: Text.ElideRight
-                    height: itemheight
-                    anchors {
-                        left: parent.left; leftMargin: vpx(16)
+                    Rectangle {
+                        visible: isCheck
+                        x: vpx(4); anchors.verticalCenter: parent.verticalCenter
+                        width: vpx(22); height: vpx(22); radius: vpx(3)
+                        color: isOn ? theme.accent : "transparent"
+                        border.width: Math.max(1, vpx(1.5)); border.color: isOn ? theme.accent : (menuPal.light ? "#666666" : "#9A9A9A")
+                        Text { anchors.centerIn: parent; visible: isOn; text: "✓"; color: accentIsLight ? "#111111" : "white"; font.pixelSize: vpx(16); font.bold: true }
                     }
-                }
-                Text {
-                id: settingtext
-
-                    visible: !isDecor && (!isTextInput)
-                    // Yes/No reads as On/Off; arrows grey, value bold.
-                    readonly property string shown: {
-                        if (isPages) return root.pagesSummary(pagesItem);
-                        var v = settingList[savedIndex];
-                        return v === "Yes" ? "On" : v === "No" ? "Off" : v;
-                    }
-                    textFormat: Text.StyledText
-                    // Changing (A pressed): the arrows light up in the accent.
-                    readonly property string arrowC: settingRow.editing ? String(menuPal.light ? theme.accent : Qt.lighter(theme.accent, 1.7)) : "#8a8a8a"   // lifted on Dark so it reads
-                    text: isTip ? "<font color='#8a8a8a'>\u203A</font>"
-                                : isPages ? "<b>" + shown + "</b>&nbsp;&nbsp;<font color='#8a8a8a'>\u203A</font>"
-                                : "<font color='" + arrowC + "'>" + (settingRow.editing ? "<b>\u2039</b>" : "\u2039") + "</font>&nbsp;&nbsp;<b>" + shown + "</b>&nbsp;&nbsp;<font color='" + arrowC + "'>" + (settingRow.editing ? "<b>\u203A</b>" : "\u203A") + "</font>"
-                    color: menuPal.ink
-                    font.family: subtitleFont.name
-                    font.pixelSize: spx(16)
-                    verticalAlignment: Text.AlignVCenter
-                    opacity: rowDisabled ? 0.38 : 1
-
-                    height: itemheight
-                    anchors {
-                        right: parent.right; rightMargin: vpx(14)
-                    }
-                }
-
-                // ── Text-input rows (RA credentials) ───────────────────────
-                Text {
-                id: textInputLabel
-
-                    visible: !isDecor && (isTextInput)
-                    text: displayLabel
-                    color: menuPal.ink
-                    font.family: subtitleFont.name
-                    font.pixelSize: spx(17)
-                    verticalAlignment: Text.AlignVCenter
-
-                    width: contentWidth
-                    height: itemheight
-                    anchors {
-                        left: parent.left; leftMargin: vpx(16)
-                    }
-                }
-
-                // Read-only value display — editing happens in the on-screen
-                // keyboard overlay (no native TextInput here)
-                Rectangle {
-                id: textInputContainer
-
-                    visible: !isDecor && (isTextInput)
-                    anchors {
-                        right: parent.right; rightMargin: vpx(14)
-                        top: parent.top; topMargin: (itemheight - height) / 2
-                    }
-                    width:  vpx(280)
-                    height: vpx(34)
-                    color: "transparent"
-                    border.width: vpx(1)
-                    border.color: settingRow.selected ? (menuPal.light ? "#9a9a9a" : "#6a6a6a") : (menuPal.light ? "#c8c8c8" : "#3a3a3a")
-                    radius: vpx(4)
-
                     Text {
-                        anchors { fill: parent; margins: vpx(8) }
-                        property string storedVal: {
-                            var _r = root.memRevision;   // refresh after edits
-                            return settingsStore.get(settingName, "");
-                        }
-                        text: storedVal === ""
-                              ? "(press A to set)"
-                              : ((typeof masked !== 'undefined' && masked)
-                                 ? Array(storedVal.length + 1).join("\u25CF")
-                                 : storedVal)
-                        color: storedVal === "" ? "#8a8a8a" : menuPal.ink
+                        anchors { left: parent.left; leftMargin: isCheck ? vpx(40) : vpx(6); right: parent.right; rightMargin: vpx(30); verticalCenter: parent.verticalCenter }
+                        text: displayLabel
+                        color: settingsTextColor
                         font.family: subtitleFont.name
-                        font.pixelSize: spx(16)
-                        verticalAlignment: Text.AlignVCenter
+                        font.pixelSize: spx(16.5)
                         elide: Text.ElideRight
                     }
+                    Text {
+                        visible: isTip
+                        anchors { right: parent.right; rightMargin: vpx(10); verticalCenter: parent.verticalCenter }
+                        text: "›"; color: menuPal.dim; font.pixelSize: spx(20)
+                    }
                 }
 
-                // ── Optional note (shared) — accent badge ─────────────────
-                Rectangle {
-                id: noteBadge
-
-                    visible: !isDecor && (itemNote !== "")
-                    width: noteLabel.width + vpx(16)
-                    height: noteLabel.height + vpx(6)
-                    color: "transparent"
-                    border.width: vpx(1)
-                    border.color: theme.accent
-                    radius: vpx(4)
-                    opacity: selected ? 1 : 0.45
-
-                    anchors {
-                        left: parent.left; leftMargin: vpx(16)
-                        top: parent.top; topMargin: itemheight + vpx(4)
-                    }
-
+                // ── Dropdown, text and "show on" rows: a label over a box ──
+                Item {
+                    visible: isDrop || isTextInput || isPages
+                    anchors.fill: parent
+                    opacity: rowDisabled ? 0.38 : 1
                     Text {
-                        id: noteLabel
-                        anchors.centerIn: parent
-                        text: itemNote
-                        color: theme.accent
-                        font.family: bodyFont.name
-                        font.pixelSize: spx(13)
-                        font.bold: true
+                        anchors { left: parent.left; leftMargin: vpx(6); right: parent.right; top: parent.top }
+                        text: displayLabel
+                        color: settingsTextColor
+                        font.family: subtitleFont.name
+                        font.pixelSize: spx(14.5)
+                        elide: Text.ElideRight
                     }
+                    Rectangle {
+                    id: valueBox
+                        anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                        height: srow(38)
+                        radius: vpx(3)
+                        color: selected ? menuPal.cardSel : menuPal.card
+                        border.width: Math.max(1, vpx(1)); border.color: menuPal.edge
+                        Text {
+                            anchors { left: parent.left; leftMargin: vpx(12); right: chevron.left; rightMargin: vpx(8); verticalCenter: parent.verticalCenter }
+                            property string storedVal: { var _r = root.memRevision; return settingsStore.get(settingName, ""); }
+                            text: isTextInput
+                                  ? (storedVal === "" ? "Not set"
+                                     : ((typeof masked !== 'undefined' && masked) ? Array(storedVal.length + 1).join("●") : storedVal))
+                                  : shownValue
+                            color: (isTextInput && storedVal === "") ? menuPal.dim : menuPal.ink
+                            font.family: subtitleFont.name
+                            font.pixelSize: spx(16)
+                            elide: Text.ElideRight
+                        }
+                        Text {
+                        id: chevron
+                            anchors { right: parent.right; rightMargin: vpx(12); verticalCenter: parent.verticalCenter }
+                            text: isTextInput ? "✎" : isPages ? "›" : "⌄"
+                            color: menuPal.dim
+                            font.pixelSize: spx(isTextInput ? 16 : 18)
+                        }
+                    }
+                }
+                // Focus: the console's frame, around the box or the whole row.
+                Loader {
+                    anchors.fill: (isDrop || isTextInput || isPages) ? valueBox : parent
+                    active: selected && !isDecor
+                    z: 2
+                    sourceComponent: Item { FocusFrame { anchors.fill: parent; artRadius: vpx(3); glowStrength: tileHaloLive ? 0.45 : 0 } }
                 }
 
                 // ── Input handling ────────────────────────────────────────
-                // Left / Right change the value only while editing (A first);
-                // otherwise Left goes back to the page list.
-                Keys.onRightPressed: {
-                    if (editing && canChange) { playToggle(); nextSetting(); saveSetting(); }
-                }
-                Keys.onLeftPressed: {
-                    if (editing && canChange) { playToggle(); prevSetting(); saveSetting(); }
-                    else if (!settingsList.editing) { playNav(); pagelist.focus = true; }
-                }
-
+                Keys.onLeftPressed:  { if (isCheck) { event.accepted = true; } }
+                Keys.onRightPressed: { if (isCheck) { event.accepted = true; } }
                 Keys.onPressed: {
-                    // Accept
-                    if (api.keys.isAccept(event) && !event.isAutoRepeat) {
-                        event.accepted = true;
-                        if (settingName === "Write diagnostics to log") {
-                            playAccept();
-                            var dtext = diagnosticsText();
-                            console.log("[XBSX-Experience diagnostics]\n" + dtext);
-                            root.openInfo("Written to lastrun.log", dtext + "\n\nSend lastrun.log (in the Pegasus folder) with your report.");
-                        } else if (isTip) {
-                            playToggle();
-                            root.openInfo(displayLabel, root.infoText(settingName));
-                        } else if (isTextInput) {
-                            // Capture current saved value before opening editor
-                            playAccept();
-                            root.openEditor(settingName, (typeof masked !== 'undefined' && masked));
-                        } else if (isPages) {
-                            playAccept();
-                            pagesPicker.open(pagesItem);
-                        } else if (canChange) {
-                            pressAccept();
-                        }
-                    }
-                    // More info
-                    if (api.keys.isDetails(event) && !event.isAutoRepeat
-                        && root.hasInfo(settingName)) {
+                    if (event.isAutoRepeat) return;
+                    if (api.keys.isAccept(event)) { event.accepted = true; activate(); }
+                    else if (api.keys.isDetails(event) && root.hasInfo(settingName)) {
                         event.accepted = true;
                         playToggle();
                         root.openInfo(displayLabel, root.infoText(settingName));
-                        return;
                     }
-                    // Back: finishes changing a value first, then leaves the list.
-                    if (api.keys.isCancel(event) && !event.isAutoRepeat) {
-                        event.accepted = true;
-                        playBack();
-                        if (settingsList.editing) settingsList.editing = false;
-                        else pagelist.focus = true;
-                    }
+                    else if (api.keys.isCancel(event)) { event.accepted = true; playBack(); closePanel(); }
+                    else if (api.keys.isFilters(event)) { event.accepted = true; openSearch(); }
                 }
 
-                // Mouse/touch functionality
                 MouseArea {
                     visible: !isDecor
                     anchors.fill: parent
                     hoverEnabled: settings.MouseHover == "Yes"
-                    // Hover picks the row (and moves focus into the list).
                     function hoverPick() {
                         if (!pointerMoved()) return;
                         if (!settingsList.activeFocus) settingsList.forceActiveFocus();
                         if (settingsList.currentIndex !== index) { settingsList.currentIndex = index; playNav(); }
                     }
                     onEntered: hoverPick()
-                    onPositionChanged: hoverPick()   // see SettingsGrid: entered can arrive before the pointer tracker
+                    onPositionChanged: hoverPick()
                     onClicked: {
-                        if (selected) {
-                            if (isTip) {
-                                playToggle();
-                                root.openInfo(displayLabel, root.infoText(settingName));
-                            } else if (isTextInput) {
-                                playAccept();
-                                root.openEditor(settingName, (typeof masked !== 'undefined' && masked));
-                            } else if (!rowDisabled) {
-                                playToggle();
-                                nextSetting();
-                                saveSetting();
-                            }
-                        } else {
-                            settingsList.forceActiveFocus();
-                            if (!isDecor) settingsList.currentIndex = index;
-                        }
+                        if (selected) activate();
+                        else { settingsList.forceActiveFocus(); if (!isDecor) settingsList.currentIndex = index; }
                     }
                 }
             }
-        } 
+        }
 
-        // A row being changed (A pressed on it); moving off it or leaving the
-        // list finishes.
-        property bool editing: false
-        onEditingChanged: root.rebuildHelpbar()
-        onActiveFocusChanged: if (!activeFocus) editing = false
-        onCurrentIndexChanged: { editing = false; root.rebuildHelpbar(); }
+        onActiveFocusChanged: rebuildHelpbar()
+        onCurrentIndexChanged: root.rebuildHelpbar()
         onFocusChanged: root.rebuildHelpbar()
 
-        // Wrap both ends, matching the page list on the left — dead-ending
-        // partway down a long page was the odd one out.
         // Header rows are never landed on: step past them in either
-        // direction, wrapping at both ends like before.
+        // direction, wrapping at both ends.
         function isHeaderAt(i) {
-            var e = model.get(i);
+            var e = model ? model.get(i) : null;
             return !!e && (e.header === true || e.panel === true);   // headers and the diagnostics panel
         }
         function step(dir) {
@@ -2404,11 +2085,20 @@ id: root
             for (var i = 0; i < count; i++) if (!isHeaderAt(i)) return i;
             return 0;
         }
-        Keys.onUpPressed:   { editing = false; playNav(); step(-1); }
-        Keys.onDownPressed: { editing = false; playNav(); step(1);  }
-        // A page can open on a header (Home, Collections); move off it.
+        Keys.onUpPressed:   { playNav(); step(-1); }
+        Keys.onDownPressed: { playNav(); step(1);  }
         onModelChanged: currentIndex = firstSelectable()
         Component.onCompleted: currentIndex = firstSelectable()
+
+        // Nothing on the page: say so (Search with no matches).
+        Text {
+            visible: settingsList.count === 0 && openPanel === searchPanel
+            x: vpx(14); y: vpx(10)
+            text: searchText === "" ? "Type what you're looking for" : "No settings match “" + searchText + "”"
+            color: settingsDimColor
+            font.family: subtitleFont.name
+            font.pixelSize: spx(16)
+        }
     }
 
     // Wheel moves the selected row.
@@ -2416,16 +2106,95 @@ id: root
         anchors.fill: settingsList
         view: settingsList
         columns: 1
-        // Off on the grid pages: the list sits hidden under the grid there,
-        // and this used to take the wheel meant for the grid.
-        active: !infoOpen && gridPage === ""
-        visible: gridPage === ""
+        active: subOpen && !infoOpen && gridPage === "" && !optionPicker.visible
+        visible: subOpen && gridPage === ""
         onStepped: function(quiet) { if (!quiet) playNav(); }
     }
 
-    // ── Status bar: the pages an item shows on ────────────────────────────
-    // A small list of the pages with a tick each; A toggles, B closes. Writes
-    // the same "<item> on <page>" keys the theme reads.
+    // ── A dropdown's options ──────────────────────────────────────────────
+    // The console's list: the options under the control's name, the current
+    // one ticked; A picks, B leaves it as it was.
+    Item {
+    id: optionPicker
+        anchors.fill: parent
+        visible: false
+        z: 60
+        property string title: ""
+        property var options: []
+        property int cur: 0
+        property int was: 0
+        property string key: ""
+        property var onPick: null
+        property real ax: 0
+        property real ay: 0
+        function open(t, opts, current, k, cb, x, y) {
+            title = t; options = opts; cur = current; was = current; key = k; onPick = cb;
+            ax = x === undefined ? -1 : x; ay = y === undefined ? -1 : y;
+            visible = true; forceActiveFocus(); rebuildHelpbar();
+        }
+        function close() { visible = false; onPick = null; settingsList.forceActiveFocus(); rebuildHelpbar(); }
+        function shown(v) { return v === "Yes" ? "On" : v === "No" ? "Off" : (key === "Menu Volume" && root.volumeShow[v]) ? root.volumeShow[v] : v; }
+        function pick(i) { cur = i; if (onPick) onPick(i); playToggle(); close(); }
+        Rectangle { anchors.fill: parent; color: "#000000"; opacity: 0.35
+            MouseArea { anchors.fill: parent; hoverEnabled: true; onWheel: wheel.accepted = true; onClicked: { playBack(); optionPicker.close(); } } }
+        Rectangle {
+        id: opanel
+            // Under the control it opens from (clamped on screen), or centred.
+            x: optionPicker.ax < 0 ? (parent.width - width) / 2 : Math.max(vpx(10), Math.min(parent.width - width - vpx(10), optionPicker.ax))
+            y: optionPicker.ay < 0 ? (parent.height - height) / 2 : Math.max(vpx(10), Math.min(parent.height - height - helpMargin, optionPicker.ay + vpx(4)))
+            width: listW; height: Math.min(parent.height - vpx(80), ocol.height + vpx(36))
+            radius: vpx(4); color: menuPal.light ? "#F2F2F2" : "#2C2C2C"
+            border.width: Math.max(1, vpx(1)); border.color: menuPal.edge
+            clip: true
+            Column {
+            id: ocol
+                x: vpx(18); y: vpx(18); width: parent.width - vpx(36)
+                spacing: vpx(2)
+                Text {
+                    width: parent.width; elide: Text.ElideRight
+                    text: optionPicker.title
+                    color: menuPal.ink; font.family: bodyFont.name; font.pixelSize: fpx(19); font.bold: true
+                }
+                Item { width: 1; height: vpx(8) }
+                ListView {
+                id: olist
+                    width: parent.width
+                    height: Math.min(contentHeight, root.height - vpx(180))
+                    clip: true
+                    model: optionPicker.options
+                    currentIndex: optionPicker.cur
+                    highlightMoveDuration: 80
+                    delegate: Rectangle {
+                        readonly property bool cur: index === optionPicker.cur
+                        readonly property bool on: index === optionPicker.was
+                        width: olist.width; height: srow(40); radius: vpx(3)
+                        color: cur ? (menuPal.light ? "#FFFFFF" : "#474747") : "transparent"
+                        RAFocus { on: parent.cur }
+                        Text {
+                            x: vpx(12); anchors.verticalCenter: parent.verticalCenter
+                            width: parent.width - vpx(50); elide: Text.ElideRight
+                            text: optionPicker.shown(modelData)
+                            color: menuPal.ink; font.family: subtitleFont.name; font.pixelSize: fpx(16)
+                        }
+                        Text {
+                            visible: on
+                            anchors { right: parent.right; rightMargin: vpx(12); verticalCenter: parent.verticalCenter }
+                            text: "✓"; color: theme.accent; font.pixelSize: vpx(17); font.bold: true
+                        }
+                        MouseArea { anchors.fill: parent; onClicked: optionPicker.pick(index) }
+                    }
+                }
+            }
+        }
+        Keys.onUpPressed:   { if (cur > 0) { cur--; playNav(); } }
+        Keys.onDownPressed: { if (cur < options.length - 1) { cur++; playNav(); } }
+        Keys.onPressed: {
+            if (event.isAutoRepeat) return;
+            if (api.keys.isAccept(event)) { event.accepted = true; pick(cur); }
+            else if (api.keys.isCancel(event)) { event.accepted = true; playBack(); close(); }
+        }
+    }
+
     Item {
     id: pagesPicker
         anchors.fill: parent
@@ -2435,7 +2204,7 @@ id: root
         property int cur: 0
         property int rev: 0
         function open(it) { item = it; cur = 0; visible = true; forceActiveFocus(); rebuildHelpbar(); }
-        function close() { visible = false; settingsList.settingsVersion++; settingsList.forceActiveFocus(); rebuildHelpbar(); }
+        function close() { visible = false; settingsList.settingsVersion++; focusContent(); }
         function isOn(i) { var e = rev; return settingsStore.get(item + " on " + root.statusPages[i], "Yes") === "Yes"; }
         function toggle(i) { settingsStore.set(item + " on " + root.statusPages[i], isOn(i) ? "No" : "Yes"); rev++; }
         Rectangle { anchors.fill: parent; color: "#000000"; opacity: 0.55
@@ -2508,10 +2277,9 @@ id: root
             settingsStore.set("Color Layout", "Custom");
             settingsStore.set("Color LayoutIndex", accentOrder.split(",").indexOf("Custom"));
             memRevision++;
-            settingsList.forceActiveFocus();
-            rebuildHelpbar();
+            focusContent();
         }
-        onClosed: { settingsList.forceActiveFocus(); rebuildHelpbar(); }
+        onClosed: focusContent()
         onAcceptLabelChanged: if (visible) rebuildHelpbar()
         onVisibleChanged: rebuildHelpbar()
     }
@@ -2540,13 +2308,15 @@ id: root
             sourceComponent: Component {
         VirtualKeyboard {
             focus: kbOpen
-            title: editSettingName === "Custom accent" ? "Hex code" : editSettingName
+            title: editSettingName === "Custom accent" ? "Hex code" : editSettingName === "__search" ? "Search settings" : editSettingName
             text: editText
             masked: editMasked
             allowClipboard: true        // COPY / PASTE for the API key
 
             onTextEdited:  editText = newText
             onAccepted: {
+                // Search: the matches open as a page.
+                if (editSettingName === "__search") { kbOpen = false; showSearch(editText); return; }
                 // Custom color: only a real hex code is saved, and saving one
                 // switches the accent to Custom (like typing one on the Xbox).
                 if (editSettingName === "Custom accent") {
@@ -2571,7 +2341,7 @@ id: root
                 api.memory.set(editSettingName, editText);
                 memRevision++;
                 kbOpen = false;
-                settingsList.forceActiveFocus();
+                focusContent();
             }
             onCancelled:   closeEditor()
         }
@@ -2580,12 +2350,13 @@ id: root
     }
 
     // Helpbar buttons
+    // Helpbar buttons
     ListModel { id: settingsHelpModel }
 
     // Only rebuilt when the answer actually changes: clearing and repopulating
     // the model recreates the help bar's delegates, and doing that on every
     // cursor move is a hitch on every keypress.
-    property int helpState: -1      // -1 unset, 0 without info, 1 with
+    property int helpState: -1
 
     function rebuildHelpbar() {
         var want = 0;
@@ -2595,62 +2366,43 @@ id: root
             if (want === helpState) return;
             helpState = want;
             settingsHelpModel.clear();
-            settingsHelpModel.append({ name: "Cancel", button: "cancel" });
-            if (want !== 8) settingsHelpModel.append({ name: lab, button: "accept" });
+            settingsHelpModel.append({ name: "Cancel", button: "cancel", keep: false });
+            if (want !== 8) settingsHelpModel.append({ name: lab, button: "accept", keep: false });
             return;
         }
-        if (gridPage !== "" && settingsGrid.activeFocus) {
+        if (kbOpen || optionPicker.visible || pagesPicker.visible || infoOpen) want = 10;
+        else if (gridPage !== "" && settingsGrid.activeFocus) {
             var gc = settingsGrid.cells[settingsGrid.current];   // currentCell lags inside onCurrentChanged
             if (settingsGrid.editing) want = 6;
             else if (gc && gc.kind === "item") want = 3;
-            else {
-                var canEdit = gc && gc.kind === "value" && !settingDisabled(gc.key);
-                var info = gc && hasInfo(gc.key);
-                want = canEdit ? (info ? 5 : 4) : (info ? 1 : 0);
-            }
-        } else if (settingsList.focus) {
-            var page = settingsArr[pagelist.currentIndex];
-            var i = settingsList.currentIndex;
-            if (page && page.listmodel && i >= 0 && i < page.listmodel.count) {
-                var row = page.listmodel.get(i);
-                var rowInfo = row && hasInfo(row.settingName);
-                var cur = settingsList.currentItem;
-                var rowEdit = cur && cur.canChange;
-                if (settingsList.editing) want = 6;
-                else want = rowEdit ? (rowInfo ? 5 : 4) : (rowInfo ? 1 : 0);
-            }
-        }
+            else want = (gc && hasInfo(gc.key)) ? 1 : 0;
+        } else want = 0;
         if (want === helpState) return;
         helpState = want;
         settingsHelpModel.clear();
-        // The bar lays out right-to-left, so the LAST entry appended is the
-        // one furthest left. Back goes first to sit on the right of it.
-        if (want === 6) {                       // editing a grid value
-            settingsHelpModel.append({ name: "Back", button: "cancel" });
-            settingsHelpModel.append({ name: "Done", button: "accept" });
+        if (want === 10) return;                 // an overlay: its own keys
+        if (want === 6) {                        // editing a grid value
+            settingsHelpModel.append({ name: "Done", button: "accept", keep: false });
             return;
         }
-        settingsHelpModel.append({ name: "Back", button: "cancel" });
-        if (want === 5)
-            settingsHelpModel.append({ name: "More info", button: "details" });
-        if (want === 4 || want === 5)
-            settingsHelpModel.append({ name: "Change", button: "accept" });
-        if (want === 1)
-            settingsHelpModel.append({ name: "More info", button: "details" });
-        if (want === 3)
-            settingsHelpModel.append({ name: "Back to Systems", button: "details" });
+        // The bar lays out right-to-left, so the LAST entry appended is the
+        // one furthest left. Search (Y) sits on the right, as on the console.
+        settingsHelpModel.append({ name: "Search", button: "filters", keep: true });
+        if (want === 1) settingsHelpModel.append({ name: "More info", button: "details", keep: false });
+        if (want === 3) settingsHelpModel.append({ name: "Back to Systems", button: "details", keep: false });
     }
 
     Component.onCompleted: {
         rebuildHelpbar();
         // Opened on a page (Customise Home, the Home page's RA box).
         if (settingsStartPage !== "") {
-            for (var i = 0; i < settingsArr.length; i++) if (settingsArr[i].pageName === settingsStartPage) { pagelist.currentIndex = i; break; }
+            openPageNamed(settingsStartPage);
             settingsStartPage = "";
         }
     }
 
     onFocusChanged: { if (focus) currentHelpbarModel = settingsHelpModel; }
+
 
     // ── Info panel ────────────────────────────────────────────────────────
     property bool   infoOpen:  false

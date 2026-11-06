@@ -47,7 +47,7 @@ BUILD 60
 - Settings > System: no "Hide Android Games System Tile" row.
 - Settings > General > App drawer blur = On: the screen behind the drawer
   blurs. Off (default): plain dim.
-- UI Scale 1.5: Settings text grows right away. Background color: Settings
+- Text size Large: Settings text grows right away. Background color: Settings
   takes it right away (try White: dark text, dark clock).
 
 BUILD 61

@@ -331,19 +331,16 @@ Every setting has a **More info** page — press **X** on any row for a plain-la
 <!-- 📷 Settings -->
 <img width="1920" height="1080" alt="1000813896" src="https://github.com/user-attachments/assets/165f3113-45bc-483c-830c-6eb0fcc54cb5" />
 
-| Page | What's in it |
+Settings follows the console's: a rail of categories, each a page of panels, each panel a page of controls with the focused one's description on the right. Y searches every setting.
+
+| Category | Panels |
 |---|---|
-| **General** | UI scale, High Quality Mode, launch screen delay, button help, mouse hover, background & accent colors (30+ each), dimming and bottom fade |
-| **Home page** | Profile corner logo, hero art, system sort, games per row, background art, custom & dynamic backgrounds, opacity |
-| **Collections** | Content, tile shape, size and ratio for each of the six Home rows |
-| **Tiles** | Game & system titles, Tile Halo, favorite accent, highlight animation, game counter, video thumbnails, featured box |
-| **Platform page** | Tile shape, ratio, art, logo, columns, LB/RB function, per-system tiles |
-| **All Games Menu** | List/Grid view, video previews, blur, scanlines, grid tiles, Match Platform |
-| **Game details** | Box art style, More by Genre, background, logo, default to full details, video, blur, scanlines |
-| **Media Carousel** | Turn each media type on or off |
-| **Audio** | Menu sounds, Achievement/Welcome Toast sound, volume, and video audio for each screen |
-| **Retro Achievements** | Username and API key |
-| **Advanced** | Hide apps / emulators from Home, Android system tiles, Added App Launch, status bar indicators |
+| **General** | Personalization (My color, system theme, dimming, tiles), TV & display options (Text size: Small / Medium / Large, high quality mode, frame counter), Volume & audio output (video previews and their sound per screen, menu sounds), Home (Jump back in, the four boxes, rows, background), Home rows (each of the six rows) |
+| **Account** | Sign-in & security (RetroAchievements username and API key), Profile (the top-left corner) |
+| **System** | Console info (build, frontend, library, diagnostics), Startup (intro, welcome toast, launch delay), Status bar (clock, Wi-Fi, battery and which pages show them) |
+| **Devices & connections** | Apps & App drawer (added app launch, Android system tiles, drawer source, drawer blur), Controller & mouse (hover, button prompts) |
+| **Preferences** | Library (All Games and the systems' tiles), Game details (page and media carousel), Tips & tricks |
+| **Accessibility** | Text size, Audio |
 | **Tips & Tricks** | Lesser-known features that have no button prompt, each with a short explanation |
 
 ---

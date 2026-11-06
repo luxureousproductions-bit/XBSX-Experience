@@ -6,7 +6,21 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 157) · version 1.0
+## Unreleased — main (build 158) · version 1.0
+
+- **Settings is the console's.** A rail of categories on the left (General, Account, System, Devices & connections, Preferences, Accessibility; the selected one a solid block in your color), each a page of two-column panels with an icon block, each panel a sub page: the controls on the left, the focused control's name and description on the right. Dropdowns open their list under the control with the current pick ticked; Yes/No settings are checkboxes; text fields open the keyboard. B steps back out. Every setting kept its key, so saved values carry over. Where things went:
+  - General › Personalization: My color, custom color, System theme (Dark/Light), background dimming, bottom fade, frame glow, favorite tile accent, game count. TV & display options: Text size, high quality mode, frame rate counter. Volume & audio output: the previews-and-sound grid. Home: Jump back in, the four boxes, rows, hide apps/emulators, background. Home rows: the six rows.
+  - Account › Sign-in & security: RetroAchievements username, API key, game art, with the sign-in state on the right. Profile: the top-left logo and its tint.
+  - System › Console info: build, frontend, library, write diagnostics. Startup: intro, welcome toast, launch screen delay. Status bar: clock, Wi-Fi, battery and their "show on" pages.
+  - Devices & connections › Apps & App drawer: added app launch, Android system tiles, drawer source (PC), drawer blur. Controller & mouse: mouse hover, hide button prompts.
+  - Preferences › Library, Game details, Tips & tricks (each tip's text shows on the right).
+  - Accessibility › Text size (the same setting as TV & display), Audio (menu sounds, volume, preview sound).
+  - Cloud gaming is left off the rail: nothing in the theme belongs there.
+- **Y searches Settings.** Type a word; the matches open as a page you can change right there, each showing where it lives.
+- **Text size is Small / Medium / Large** (1.0 / 1.25 / 1.5), default Small. Build 156's five steps and older numbers map once to the nearest: 1.1 → Small, 1.25 → Medium, 1.4 → Large.
+- Fluent icons for the panels (personalization, tv_display, volume, home, person, console_info, startup, status_bar, controller, lightbulb, text_size, accessibility, audio).
+
+## build 157
 
 - **Jump back in spans the row in both states.** Without focus, the tiles now spread so the first sits on the left margin and the last on the right, in line with the boxes below, as on the console. With focus, the gap is the console's and the grown tile takes the rest. Before, the unfocused row left a hole on the right the size of the growth.
 - **The next row starts off screen.** The top row sits at 744 of 1080, the boxes end just above the prompt pill, and the first row below them (its title included) is out of view until you scroll, as on the console.

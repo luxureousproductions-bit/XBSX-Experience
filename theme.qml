@@ -557,7 +557,7 @@ id: root
         "Showcase Background Art":                   "Yes",
         "Showcase Background Opacity":               "1.00",
         "System sort":                               "Release year (oldest)",
-        "UI Scale":                                  "Default",
+        "UI Scale":                                  "Small",
         "Video thumbnail audio":                     "Yes",
         "Xbox Logo":                                 "Logo1",
         // ── Added with SettingsStore: every remaining setting, same values as
@@ -639,7 +639,7 @@ id: root
             ShowScanlines:                 settingsStore.get("Show scanlines", "No"),
             DetailsDefault:                settingsStore.get("Default to full details", "No"),
             LaunchScreenDelay:             settingsStore.get("Launch screen delay", "2.5"),
-            UiScale:                       settingsStore.get("UI Scale", "Default"),
+            UiScale:                       settingsStore.get("UI Scale", "Small"),
             FavoritedTileAccent:           settingsStore.get("Favorited Tile Accent", "Yes"),
             ShowcaseBackgroundArt:          settingsStore.get("Showcase Background Art", "Yes"),
             RandomizeSystemTileFanart:      settingsStore.get("Randomize System Tile Fanart", "No"),
@@ -1481,15 +1481,25 @@ id: root
     // Build 156: the "Top row tiles" list runs 4..9 (it ran 9..4, so Right
     // stepped the count down). A saved pick keeps its value; its index is
     // recomputed once so Settings shows the right row.
-    // Build 156: "UI Scale" 1.0–1.5 became the Text size steps. An older
-    // number is rewritten as its step, with the row's index, once.
+    // Build 156 turned "UI Scale" 1.0–1.5 into text-size steps; build 158
+    // settled on three (Small 1.0, Medium 1.25, Large 1.5). An older value,
+    // number or step name, is rewritten as the nearest of the three, with
+    // the row's index, once.
     function migrateTextSize() {
-        if (!settingsStore.has("UI Scale")) return;
-        var v = String(settingsStore.get("UI Scale", "Default"));
-        if (textSteps[v] !== undefined) return;
-        var step = textStepOf(v), steps = ["Default", "Medium", "Large", "Larger", "Largest"];
+        var done = settingsStore.get("Text size steps3", "") === "1";
+        if (!settingsStore.has("UI Scale")) { settingsStore.set("Text size steps3", "1"); return; }
+        var v = String(settingsStore.get("UI Scale", "Small"));
+        // Build 156's names overlap the new ones with other values (its
+        // Medium was 1.1, its Large 1.25): read them by their old values once.
+        var old156 = { "Default": 1.0, "Medium": 1.1, "Large": 1.25, "Larger": 1.4, "Largest": 1.5 };
+        var step;
+        if (!done && old156[v] !== undefined) step = textStepOf(String(old156[v]));
+        else if (textSteps[v] !== undefined) { if (!done) settingsStore.set("Text size steps3", "1"); return; }
+        else step = textStepOf(v);
+        var steps = ["Small", "Medium", "Large"];
         settingsStore.set("UI Scale", step);
         settingsStore.set("UI ScaleIndex", steps.indexOf(step));
+        settingsStore.set("Text size steps3", "1");
     }
     function migrateTopRowIndex() {
         if (!settingsStore.has("Top row tiles") || settingsStore.get("Top row tiles migrated", "") === "1") return;
@@ -1925,24 +1935,34 @@ id: root
     // Resolves by bare name in child screens and Global/ components, like
     // vpx().
     //
-    // The setting is five steps (the console's text-size pattern), kept
-    // under the old "UI Scale" key: Default 1.0, Medium 1.1, Large 1.25,
-    // Larger 1.4, Largest 1.5. An older install's number is read as the
-    // step with that value. The multiplier applies in full to small text
+    // The setting is three steps (the console's text-size pattern), kept
+    // under the old "UI Scale" key: Small 1.0, Medium 1.25, Large 1.5. An
+    // older install's number, or a build-156 step name, is read as the
+    // nearest step. The multiplier applies in full to small text
     // (16 and under: labels, body, prompts), which is what a handheld
     // needs bigger, and tapers off for larger text — a heading of 36 gets
     // only a third of the extra — so titles don't balloon and bars, pills
     // and tiles keep their room at every step.
-    readonly property var textSteps: ({ "Default": 1.0, "Medium": 1.1, "Large": 1.25, "Larger": 1.4, "Largest": 1.5 })
+    readonly property var textSteps: ({ "Small": 1.0, "Medium": 1.25, "Large": 1.5 })
+    // Build 156's five names, read as their old values (then snapped to a step).
+    readonly property var oldTextSteps: ({ "Default": 1.0, "Larger": 1.4, "Largest": 1.5 })
     function textScaleOf(v) {
         v = String(v === undefined || v === null ? "" : v);
         if (textSteps[v] !== undefined) return textSteps[v];
+        if (oldTextSteps[v] !== undefined) return textStepValue(oldTextSteps[v]);
         var f = parseFloat(v);
-        return isNaN(f) ? 1.0 : Math.max(1.0, Math.min(1.5, f));
+        return isNaN(f) ? 1.0 : textStepValue(f);
     }
-    // The step an older numeric value maps to (nearest).
+    // A number snapped to the nearest step's value (1.1 → 1.0, 1.4 → 1.5).
+    function textStepValue(f) {
+        f = Math.max(1.0, Math.min(1.5, f));
+        var best = 1.0, d = 9;
+        for (var k in textSteps) { var dd = Math.abs(textSteps[k] - f); if (dd < d) { d = dd; best = textSteps[k]; } }
+        return best;
+    }
+    // The step an older value maps to (nearest).
     function textStepOf(v) {
-        var f = textScaleOf(v), best = "Default", d = 9;
+        var f = textScaleOf(v), best = "Small", d = 9;
         for (var k in textSteps) { var dd = Math.abs(textSteps[k] - f); if (dd < d) { d = dd; best = k; } }
         return best;
     }
@@ -1955,7 +1975,7 @@ id: root
     // Settings follows Text size and Color Background LIVE (the rest of the
     // theme picks them up on reload): its text grows with the step, its rows
     // a little less, and its backdrop is your background color.
-    readonly property real settingsScale: { var e = settingsEpoch; return textScaleOf(settingsStore.get("UI Scale", "Default")); }
+    readonly property real settingsScale: { var e = settingsEpoch; return textScaleOf(settingsStore.get("UI Scale", "Small")); }
     function spx(n) { return vpx(n) * textMult(n, settingsScale); }
     function srow(n) { return vpx(n) * (1 + (settingsScale - 1) * 0.6); }
     readonly property color settingsBg: { var e = settingsEpoch; return backgroundPalette(settingsStore.get("Color Background", "Dark")).background; }

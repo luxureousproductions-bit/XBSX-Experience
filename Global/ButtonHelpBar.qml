@@ -45,7 +45,8 @@ id: root
         for (var i = 0; i < m.count; i++) {
             var it = m.get(i); if (!it) continue;
             var b = it.button;
-            if (b === "accept" || b === "cancel" || b === "filters") continue;
+            // A screen can keep one (keep: true): Settings shows Y Search, as the console does.
+            if ((b === "accept" || b === "cancel" || b === "filters") && it.keep !== true) continue;
             var o = { name: it.name, button: b, icon: (it.icon !== undefined && it.icon !== null) ? it.icon : "" };
             if (b === "menu") menu.push(o); else out.push(o);
         }
