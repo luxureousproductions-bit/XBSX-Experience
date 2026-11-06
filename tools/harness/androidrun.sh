@@ -87,6 +87,8 @@ genre: Action
 tag: Game
 META
 fi
+# Stand-in app icons (and one banner), added once.
+python3 -I $T/appicons.py $AF >/dev/null
 cp config/game_dirs.txt $HARNESS/game_dirs.keep
 printf "%s\n%s\n%s\n" $HARNESS/testenv/androidfake/import $HARNESS/testenv/androidfake/myapps $HARNESS/testenv/androidfake/mygames >> config/game_dirs.txt
 rm -f config/theme_settings/*.json; echo "$J" > config/theme_settings/$THEME.json

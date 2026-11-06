@@ -2616,6 +2616,12 @@ id: root
     // The drawer's DATA (app index, categories, favourites, hidden lists) is
     // always here: the Home and library hide sets are built from it at
     // startup. Global/AppLibrary.qml.
+    // App tiles' brand-color plates (Global/AppColors.qml): each icon
+    // measured once, kept in memory and in api.memory.
+    AppColors {
+    id: appColors
+    }
+
     AppLibrary {
     id: appLib
         // Same constant the system-row filter uses, so the collection the

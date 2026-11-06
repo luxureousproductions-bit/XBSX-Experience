@@ -98,6 +98,13 @@ id: root
     // Xbox-style focus: small corners and Global/FocusFrame.qml around a 2D
     // box; a thin, tight trace around a 3D box.
     readonly property real artRadius: vpx(6)
+    // Apps Pegasus imports ("android:<package>") have only an icon: they get
+    // the Xbox app look (Global/AppArt.qml) instead of the icon stretched
+    // into a box.
+    readonly property bool isImportedApp: {
+        if (!gameData || !gameData.files || gameData.files.count < 1) return false;
+        return (gameData.files.get(0).path || "").indexOf("android:") === 0;
+    }
     // HQ: eased pop into the highlight instead of a linear ramp.
     Behavior on scale { enabled: !reduceMotion;
         NumberAnimation {
@@ -233,7 +240,7 @@ id: root
             // HQ: dissolve in on load instead of snapping.
             opacity: hqFadeIn ? (status === Image.Ready ? 1 : 0) : 1
             Behavior on opacity { enabled: !reduceMotion && hqFadeIn; NumberAnimation { duration: animMs(180) } }
-            source: artGame ? boxArt(artGame) : ""
+            source: (artGame && !root.isImportedApp) ? boxArt(artGame) : ""
             sourceSize { width: root.width; height: root.height }
             smooth: true
             fillMode: Image.PreserveAspectFit
@@ -320,13 +327,31 @@ id: root
                      && screenshot.status === Image.Ready
         }
 
+        // An app: its poster (brand-color plate, icon, name) filling the cell.
+        Loader {
+            anchors.fill: parent
+            anchors.margins: vpx(2)
+            active: root.isImportedApp
+            z: 2
+            sourceComponent: Component {
+                AppArt {
+                    icon: root.artArmed && root.gameData && root.gameData.assets
+                          ? (root.gameData.assets.boxFront || root.gameData.assets.logo || root.gameData.assets.poster || "") : ""
+                    banner: root.artArmed && root.gameData && root.gameData.assets ? (root.gameData.assets.banner || "") : ""
+                    title: root.gameData ? root.gameData.title : ""
+                    radius: root.artRadius
+                    iconPx: hqMode ? 384 : 256
+                }
+            }
+        }
+
         // 2D title bar over the box. It used to live INSIDE the image so the
         // box's mask rounded its corners; it now rounds its own (see
         // boxTitleBar), so it sits beside the image and works whether the
         // image is drawn masked or by artFx. 2D boxes are never rotated, so
         // centring on the image places it exactly where it was.
         Loader {
-            active: !root.is3d && root.titleShown
+            active: !root.is3d && root.titleShown && !root.isImportedApp
             anchors.centerIn: screenshot
             width: screenshot.paintedWidth; height: screenshot.paintedHeight
             sourceComponent: boxTitleBar
@@ -539,7 +564,8 @@ id: root
         font.family: subtitleFont.name
         font.bold: true
         style: Text.Outline; styleColor: Qt.rgba(0, 0, 0, 0.6)   // dark always: theme.main (light on Light) washed the white text out
-        visible: screenshot.status === Image.Null || screenshot.status === Image.Error
+        // Not for an app: its poster prints the name.
+        visible: !root.isImportedApp && (screenshot.status === Image.Null || screenshot.status === Image.Error)
         anchors.centerIn: parent
         elide: Text.ElideRight
         wrapMode: Text.WordWrap

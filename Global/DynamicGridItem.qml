@@ -62,7 +62,7 @@ id: root
     readonly property string appIconArt: {
         if (!gameData || !gameData.assets) return "";
         var a = gameData.assets;
-        return a.boxFront || a.logo || a.poster || a.banner || "";
+        return a.boxFront || a.logo || a.poster || "";
     }
     // Art type to display. Defaults to the showcase art setting so the showcase
     // (HorizontalCollection) is unchanged; GridViewMenu overrides this with the
@@ -170,11 +170,10 @@ id: root
     }
     // Fast corners: the art rounds
     // its own corners in one draw (RoundedArt) instead of the whole tile going
-    // through an offscreen layer + OpacityMask. Imported apps keep the layer —
-    // their blurred backdrop needs it — and so does every tile if the shader
-    // ever fails to compile. The video preview is not part of this tile.
-    readonly property bool fastArt: !isImportedApp
-                                    && !artFx.failed
+    // through an offscreen layer + OpacityMask. Imported apps too: their art
+    // (AppArt) rounds itself. Every tile falls back to the layer if the
+    // shader ever fails to compile. The video preview is not part of this tile.
+    readonly property bool fastArt: !artFx.failed
     readonly property bool previewCovering: selected && playVideo
                                           && (ownScreen === "" || playbackOwner === ownScreen)
     function restoreArt() {
@@ -262,7 +261,9 @@ id: root
             // already laid out, so this costs nothing extra.
             readonly property bool artPending: root.titleWhilePending && (!artArmed
                 || (screenshot.source != "" && screenshot.status !== Image.Ready && screenshot.status !== Image.Error))
-            opacity: titleMode === "Never" ? 0 : ((selected || titleMode === "Always" || artPending) ? 1 : 0)
+            // An app tile that prints its own name (tall, or wide without a
+            // banner) doesn't repeat it.
+            opacity: (titleMode === "Never" || appTile.showsName) ? 0 : ((selected || titleMode === "Always" || artPending) ? 1 : 0)
             visible: opacity > 0
             Behavior on opacity { enabled: !reduceMotion; NumberAnimation { duration: animMs(120) } }
             // Fast corners: without the tile's mask the bar rounds its own
@@ -327,107 +328,30 @@ id: root
         }
 
         // ── Imported apps ──
-        // Apps Pegasus imports have only an icon: no screenshot, no logo. The
-        // normal tile renders that icon stretched to a wide box, which looks
-        // broken. Instead the icon is blurred to fill the tile, whatever its
-        // shape, with a small round copy centred on top.
-        //
-        // Detected by file path ("android:<package>"), so a ROM or a
-        // hand-written .app entry can't match.
-        // Only built for an imported app: a blur, two layers and three
-        // images that every ROM tile used to carry around invisibly.
+        // Apps Pegasus imports have only an icon (sometimes a banner): no
+        // screenshot, box art or logo. They get the Xbox app look instead,
+        // by tile shape (Global/AppArt.qml): the app's brand color with its
+        // icon on it; a box shot when tall; the banner, or icon and name,
+        // when wide. Detected by file path ("android:<package>"), so a ROM
+        // or a hand-written .app entry can't match. Built only for an app.
         Loader {
         id: appTile
             anchors.fill: parent
             anchors.margins: vpx(2)
             active: root.isImportedApp
-            readonly property bool ready: item ? item.ready : false
+            readonly property bool ready: status === Loader.Ready
+            readonly property bool showsName: item ? item.showsName : false
             visible: ready
             z: 5
             sourceComponent: Component {
-        Item {
-            readonly property bool ready: appTileArt.status === Image.Ready
-
-            // Blurred backdrop. Oversized INSIDE this clipping item rather than
-            // scaled: the effect maps its source's bounds onto its own, so
-            // scaling the image directly would simply be undone.
-            Item {
-            id: appBlurSrc
-
-                anchors.fill: parent
-                visible: false
-                Image {
-                id: appTileArt
-                    anchors.centerIn: parent
-                    width:  parent.width  * 1.4
-                    height: parent.height * 1.4
-                    source: root.isImportedApp ? root.appIconArt : ""
-                    // Decoded small: it's about to be blurred past any detail,
-                    // and the upscale softens it further.
-                    sourceSize { width: hqAppBlurSrcPx; height: hqAppBlurSrcPx }
-                    fillMode: Image.PreserveAspectCrop
-                    asynchronous: true
+                AppArt {
+                    icon: root.artArmed ? root.appIconArt : ""
+                    banner: root.artArmed && root.gameData && root.gameData.assets ? (root.gameData.assets.banner || "") : ""
+                    title: root.gameData ? root.gameData.title : ""
+                    radius: Math.max(0, root.artRadius - vpx(2))
+                    iconPx: hqMode ? 384 : 256
                 }
             }
-            FastBlur {
-                anchors.fill: parent
-                source: appBlurSrc
-                radius: hqAppBlurRadius   // hard cap is 64; HQ runs at the cap
-                cached: true
-            }
-            // Knocks the backdrop back so the icon stays legible.
-            Rectangle {
-                anchors.fill: parent
-                color: "#000000"
-                opacity: hqAppTileScrim
-            }
-            // Shadow plate beneath the icon. Never sources the icon (a shadow
-            // effect of a masked item gets its raw, unmasked texture). Base
-            // shows the plate flat; HQ blurs it soft. Same as the launch screen.
-            Rectangle {
-                anchors { horizontalCenter: appRound.horizontalCenter; horizontalCenterOffset: appRound.width * 0.01
-                          verticalCenter:   appRound.verticalCenter;   verticalCenterOffset: appRound.height * 0.05 }
-                width: appRound.width; height: appRound.height
-                radius: appRound.cornerRadius
-                color: "#000000"; opacity: hqMode ? 0.55 : 0.35
-                layer.enabled: hqMode
-                layer.effect: FastBlur { radius: 24; transparentBorder: true; cached: true }
-            }
-
-            // Rounded-square icon, sized off the SHORTER side so it stays
-            // proportionate whether the tile is square, wide or tall. Same
-            // crop as the drawer tiles and the launch screen.
-            Item {
-            id: appRound
-
-                anchors.centerIn: parent
-                width:  Math.min(parent.width, parent.height) * 0.52
-                height: width
-                readonly property real cornerRadius: width * 0.18
-                layer.enabled: true
-                layer.smooth: true
-                layer.effect: OpacityMask {
-                    maskSource: Rectangle {
-                        width: appRound.width; height: appRound.height
-                        radius: appRound.cornerRadius
-                    }
-                }
-                Rectangle { anchors.fill: parent; color: "#2E2E2E" }
-                Image {
-                    anchors.centerIn: parent
-                    // Icons are a circle on a transparent square, so the art is
-                    // blown past the frame to fill the rounded square.
-                    width:  parent.width  * 1.45
-                    height: parent.height * 1.45
-                    source: root.isImportedApp ? root.appIconArt : ""
-                    sourceSize { width: hqMode ? 384 : 256; height: hqMode ? 384 : 256 }
-                    fillMode: Image.PreserveAspectCrop
-                    smooth: true
-                    asynchronous: true
-                }
-            }
-        }
-            }   // Component
         }   // appTile Loader
 
         Image {
@@ -445,7 +369,8 @@ id: root
             opacity: hqFadeIn ? 0 : 1
             onStatusChanged: if (status === Image.Ready && hqFadeIn && !root.videoShowing) opacity = 1
             // Follows artGame (assigned), never gameData: see artGame above.
-            source: artGame ? (
+            // Apps draw AppArt instead; nothing to decode here.
+            source: (artGame && !root.isImportedApp) ? (
                       artMode === "Screenshot" ? (artGame.assets.screenshots[0] || artGame.assets.background || "")
                     : artMode === "Boxfront"   ? (artGame.assets.boxFront || artGame.assets.background || artGame.assets.screenshots[0] || "")
                     :                            (artGame.assets.background || artGame.assets.screenshots[0] || "")
