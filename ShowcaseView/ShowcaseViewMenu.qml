@@ -1078,18 +1078,23 @@ id: root
         // When every collection is hidden, this grows to push the hero/system
         // row down to the bottom of the screen instead of leaving it stranded
         // near the top with empty space below it.
-        // The top row's bottom lands at 780 of 1080 (vpx 520), as the console's does.
+        // The top row's bottom lands at 732 of 1080 (vpx 488): the console
+        // puts it at 789, but its Home has no prompt bar; ours needs the
+        // boxes (the console's 225 px, 32 below the row) to clear the pill.
         Item {
             width: parent.width
-            height: Math.max(homeTopLine + vpx(40), vpx(520) - topRow.height)
+            height: Math.max(homeTopLine + vpx(40), vpx(488) - topRow.height)
         }
 
         // ── Top row: Jump back in ──────────────────────────────────────────
         // As on the console: the last played games, newest first, up to
         // "Top row tiles" (4–9) of them, after anything pinned to Home. The
-        // tile you're on is the big one (5:3 of the others) and grows in
-        // place; the row is sized so all its tiles fit the page's width at
-        // nine, so nothing scrolls. Bottom-aligned, like the Xbox row.
+        // tile you're on grows in place (5:3, the console's hero) while the
+        // row has focus, and shrinks back when focus leaves it. One tile
+        // size whatever the count: the seven-across size (one grown, six
+        // small, filling the width); fewer tiles leave the rest of the row
+        // empty, and eight or nine shrink only as much as they need to fit
+        // (nine is the console's own size). Bottom-aligned, like the Xbox row.
         FocusScope {
         id: topRow
 
@@ -1097,8 +1102,11 @@ id: root
             property int myIndex: ObjectModel.index
             readonly property int n: jumpTiles
             readonly property real gap: homeGap
-            readonly property real small: Math.min((homeContentW - (n - 1) * gap) / (5 / 3 + n - 1), vpx(224))
-            readonly property real big: small * 5 / 3
+            readonly property real growth: 5 / 3
+            readonly property int fitN: Math.max(n, 7)
+            readonly property real small: (homeContentW - (fitN - 1) * gap) / (growth + fitN - 1)
+            readonly property real big: small * growth
+            readonly property bool grown: activeFocus && tiles.length > 0
             readonly property real cornerR: vpx(6)
             property int cur: 0
             property int savedCur: 0
@@ -1212,11 +1220,11 @@ id: root
                         readonly property bool isSys: !!t && t.sys
                         readonly property var game: (t && !t.sys) ? t.game : null
                         readonly property var coll: (t && t.sys) ? t.coll : null
-                        readonly property bool big: index === topRow.cur
-                        readonly property bool selected: big && topRow.focus
+                        readonly property bool selected: index === topRow.cur && topRow.grown
+                        readonly property bool big: selected
                         readonly property real sz: big ? topRow.big : topRow.small
                         width: sz; height: sz
-                        x: index * (topRow.small + topRow.gap) + (index > topRow.cur ? (topRow.big - topRow.small) : 0)
+                        x: index * (topRow.small + topRow.gap) + ((topRow.grown && index > topRow.cur) ? (topRow.big - topRow.small) : 0)
                         y: topRow.big - sz
                         Behavior on x      { NumberAnimation { duration: animMs(180); easing.type: Easing.OutCubic } }
                         Behavior on y      { NumberAnimation { duration: animMs(180); easing.type: Easing.OutCubic } }
@@ -1261,9 +1269,10 @@ id: root
                             visible: source != ""
                             opacity: tile.isSys ? (tile.selected ? 1 : 0.85) : 1
                         }
-                        // The system badge, bottom-left, as on the game tiles.
+                        // The system badge (Settings › Home › System badges on Home; off
+                        // by default, as the console's tiles carry none).
                         Loader {
-                            active: !tile.isSys && tile.game !== null
+                            active: homeBadges && !tile.isSys && tile.game !== null
                             anchors.fill: parent
                             z: 20
                             sourceComponent: Component { SystemBadge { source: systemBadgeSource(tile.game); fallback: tileSystemLogo(tile.game); atTop: tile.selected; reduceMotion: false } }
@@ -1328,10 +1337,12 @@ id: root
 
             property bool selected: ListView.isCurrentItem
             property int myIndex: ObjectModel.index
-            readonly property real topPad: vpx(23)
+            // The console's boxes: 398 x 225 at 1080p (0.565), 36 apart, 32
+            // below the row.
+            readonly property real topPad: vpx(21)
             readonly property real gap: vpx(24)
             readonly property real boxW: (homeContentW - gap * 3) / 4
-            readonly property real boxH: boxW * 0.5
+            readonly property real boxH: boxW * 0.565
             readonly property var on: homeBoxesOn
             readonly property var shown: { var a = []; for (var i = 0; i < 4; i++) if (on[i]) a.push(i); return a; }
             property int cur: 0
@@ -1389,6 +1400,7 @@ id: root
         HorizontalCollection {
         id: list1
             ownScreen: "showcasescreen"
+            badges: homeBadges
             property bool selected: ListView.isCurrentItem
             property var currentList: list1
             property var collection: collection1
@@ -1423,6 +1435,7 @@ id: root
         HorizontalCollection {
         id: list2
             ownScreen: "showcasescreen"
+            badges: homeBadges
             property bool selected: ListView.isCurrentItem
             property var currentList: list2
             property var collection: collection2
@@ -1457,6 +1470,7 @@ id: root
         HorizontalCollection {
         id: list3
             ownScreen: "showcasescreen"
+            badges: homeBadges
             property bool selected: ListView.isCurrentItem
             property var currentList: list3
             property var collection: collection3
@@ -1491,6 +1505,7 @@ id: root
         HorizontalCollection {
         id: list4
             ownScreen: "showcasescreen"
+            badges: homeBadges
             property bool selected: ListView.isCurrentItem
             property var currentList: list4
             property var collection: collection4
@@ -1525,6 +1540,7 @@ id: root
         HorizontalCollection {
         id: list5
             ownScreen: "showcasescreen"
+            badges: homeBadges
             property bool selected: ListView.isCurrentItem
             property var currentList: list5
             property var collection: collection5
@@ -1559,6 +1575,7 @@ id: root
         HorizontalCollection {
         id: list6
             ownScreen: "showcasescreen"
+            badges: homeBadges
             property bool selected: ListView.isCurrentItem
             property var currentList: list6
             property var collection: collection6
@@ -1591,45 +1608,47 @@ id: root
         }
 
         // ── Back to top ──────────────────────────────────────────────────
+        // The console's: a dark rounded box at the rows' left margin, as
+        // wide as one of the boxes above, an up arrow and the words; the
+        // green frame when you're on it. A goes back to the top row.
         FocusScope {
         id: backTop
             property bool selected: ListView.isCurrentItem
             property int myIndex: ObjectModel.index
             focus: selected
             width: root.width
-            height: vpx(70)
+            height: vpx(60) + vpx(26)
             function activateCurrent() { playAccept(); mainList.currentIndex = 1; }
             function helpAction(button) { if (button === "accept") { activateCurrent(); return true; } return false; }
             Keys.onPressed: { if (api.keys.isAccept(event) && !event.isAutoRepeat) { event.accepted = true; activateCurrent(); } }
             onSelectedChanged: if (selected) { sysTileBgActive = false; }
             Rectangle {
-            id: backPill
-                anchors.centerIn: parent
-                width: backRow.width + vpx(34); height: vpx(34); radius: height / 2
-                color: backTop.focus ? "#3A3A3A" : "#262626"
+            id: backBox
+                x: homeMargin; y: vpx(6)
+                width: (homeContentW - vpx(24) * 3) / 4; height: vpx(60); radius: vpx(6)
+                color: backTop.focus ? "#3A3A3E" : "#2A2A2E"
                 border.width: vpx(1); border.color: "#19FFFFFF"
                 Row {
                 id: backRow
-                    anchors.centerIn: parent
-                    spacing: vpx(10)
+                    anchors { left: parent.left; leftMargin: vpx(18); verticalCenter: parent.verticalCenter }
+                    spacing: vpx(12)
                     Image {
                         anchors.verticalCenter: parent.verticalCenter
-                        width: vpx(14); height: vpx(14)
-                        source: "../assets/images/fluent/chevron_down.svg"
-                        rotation: 180
-                        sourceSize: Qt.size(hrpx(36), hrpx(36))
+                        width: vpx(18); height: vpx(18)
+                        source: "../assets/images/fluent/arrow_up.svg"
+                        sourceSize: Qt.size(hrpx(44), hrpx(44))
                         smooth: true
                     }
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: "Back to top"
-                        color: "white"; font.family: subtitleFont.name; font.pixelSize: fpx(13)
+                        color: "white"; font.family: subtitleFont.name; font.pixelSize: fpx(17)
                     }
                 }
                 Loader {
                     anchors.fill: parent
                     active: backTop.focus
-                    sourceComponent: Item { FocusFrame { anchors.fill: parent; artRadius: backPill.radius } }
+                    sourceComponent: Item { FocusFrame { anchors.fill: parent; artRadius: backBox.radius } }
                 }
                 MouseArea { anchors.fill: parent; onClicked: backTop.activateCurrent() }
             }
@@ -1983,18 +2002,45 @@ id: root
     Component {
     id: raBox
         HomeBox {
+        id: raPlate
             selected: parent ? parent.selected : false
             readonly property bool signedIn: cheevosData.raUserName !== ""
             readonly property var recent: (signedIn && cheevosData.raRecentGames.count > 0) ? cheevosData.raRecentGames.get(0) : null
             label: "RetroAchievements"
             icon: "../assets/images/fluent/trophy.svg"
+            // A opens that game's Progress page; with no RA game yet, the RA
+            // pages; signed out, the sign-in settings.
             function activate() {
-                if (signedIn) achievementsScreen();
+                if (signedIn && recent) raGameProgressScreen(recent.GameID);
+                else if (signedIn) achievementsScreen();
                 else { settingsStartPage = "Retro Achievements"; settingsScreen(); }
             }
-            Component.onCompleted: if (signedIn && cheevosData.raRecentGames.count === 0) cheevosData.loadRecentGames()
-            art: recent && recent.ImageIcon ? "https://media.retroachievements.org" + recent.ImageIcon : ""
-            artOpacity: 0.35
+            Component.onCompleted: { if (signedIn && cheevosData.raRecentGames.count === 0) cheevosData.loadRecentGames(); if (recent) matchLater.restart(); }
+            // The art: your last RA game's screenshot (else fanart, box art)
+            // from the library, matched a moment after the list arrives so
+            // the match (one pass over the library, kept afterwards) never
+            // lands on Home's first frames; its RA icon until then; your
+            // last played game, dimmed, when there is no RA game to show.
+            property var local: null
+            function shotOf(g) {
+                if (!g) return "";
+                var shot = (g.assets.screenshots && g.assets.screenshots.length) ? g.assets.screenshots[0] : "";
+                return shot || g.assets.background || g.assets.boxFront || "";
+            }
+            Timer { id: matchLater; interval: 600; onTriggered: raPlate.local = raPlate.recent ? cheevosData.findLocalGame(raPlate.recent.Title, raPlate.recent.ConsoleName, raPlate.recent.GameID) : null }
+            onRecentChanged: { local = null; if (recent) matchLater.restart(); }
+            readonly property var fallbackGame: listJump.games.count > 0 ? listJump.currentGame(0) : null
+            readonly property string localArt: shotOf(local)
+            art: localArt !== "" ? localArt
+               : (recent && recent.ImageIcon) ? "https://media.retroachievements.org" + recent.ImageIcon
+               : shotOf(fallbackGame)
+            artOpacity: (localArt !== "" || recent) ? 1 : 0.45
+            // A shade behind the lines at the top, so they read over the art.
+            Rectangle {
+                anchors { left: parent.left; right: parent.right; top: parent.top }
+                height: parent.height * 0.6; radius: vpx(6)
+                gradient: Gradient { GradientStop { position: 0; color: "#B3000000" } GradientStop { position: 1; color: "#00000000" } }
+            }
             Column {
                 anchors { left: parent.left; leftMargin: vpx(12); top: parent.top; topMargin: vpx(10); right: parent.right; rightMargin: vpx(12) }
                 spacing: vpx(3)
@@ -2005,14 +2051,14 @@ id: root
                     visible: text !== ""
                 }
                 Text {
-                    width: parent.width; elide: Text.ElideRight
+                    width: parent.width; elide: Text.ElideRight   // the rank, last, is what gets cut
                     text: signedIn ? cheevosData.pointsText : "Sign in to see your progress here"
-                    color: "white"; opacity: 0.8; font.family: subtitleFont.name; font.pixelSize: fpx(13)
+                    color: "white"; opacity: 0.85; font.family: subtitleFont.name; font.pixelSize: fpx(13)
                 }
                 Text {
                     width: parent.width; elide: Text.ElideRight
-                    text: recent ? ("Last: " + recent.Title + (recent.NumPossibleAchievements > 0 ? "  " + recent.NumAchieved + "/" + recent.NumPossibleAchievements : "")) : ""
-                    color: "white"; opacity: 0.8; font.family: subtitleFont.name; font.pixelSize: fpx(13)
+                    text: recent ? (recent.Title + (recent.NumPossibleAchievements > 0 ? "  " + recent.NumAchieved + "/" + recent.NumPossibleAchievements : "")) : ""
+                    color: "white"; opacity: 0.85; font.family: subtitleFont.name; font.pixelSize: fpx(13)
                     visible: text !== ""
                 }
             }

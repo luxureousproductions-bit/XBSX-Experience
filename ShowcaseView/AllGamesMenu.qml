@@ -2270,7 +2270,8 @@ id: root
                 // The name, large, as on the console; on a page, the page's
                 // name with the game under it.
                 Text {
-                    x: vpx(14); width: parent.width - vpx(28); elide: Text.ElideRight
+                    x: vpx(14); width: parent.width - vpx(28)
+                    wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight   // a long name takes two lines
                     text: root.sheetPage === "groups" ? "Add to a group"
                         : root.sheetPage === "category" ? "Category"
                         : (currentGame ? currentGame.title : "")

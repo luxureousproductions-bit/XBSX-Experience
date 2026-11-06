@@ -26,11 +26,26 @@ X.XGetGeometry.argtypes=[ctypes.c_void_p, W, ctypes.POINTER(W)]+[ctypes.POINTER(
 root=X.XDefaultRootWindow(d); r=W(); par=W(); ch=ctypes.POINTER(W)(); n=ctypes.c_uint()
 X.XQueryTree(d, root, ctypes.byref(r), ctypes.byref(par), ctypes.byref(ch), ctypes.byref(n))
 best=(0,None)
+# Only mapped (viewable) windows: Qt also keeps hidden helper windows.
+class XWA(ctypes.Structure):
+    _fields_=[("x",ctypes.c_int),("y",ctypes.c_int),("width",ctypes.c_int),("height",ctypes.c_int),("border_width",ctypes.c_int),("depth",ctypes.c_int),
+              ("visual",ctypes.c_void_p),("root",W),("c_class",ctypes.c_int),("bit_gravity",ctypes.c_int),("win_gravity",ctypes.c_int),("backing_store",ctypes.c_int),
+              ("backing_planes",ctypes.c_ulong),("backing_pixel",ctypes.c_ulong),("save_under",ctypes.c_int),("colormap",W),("map_installed",ctypes.c_int),
+              ("map_state",ctypes.c_int),("all_event_masks",ctypes.c_long),("your_event_mask",ctypes.c_long),("do_not_propagate_mask",ctypes.c_long),
+              ("override_redirect",ctypes.c_int),("screen",ctypes.c_void_p)]
+X.XGetWindowAttributes.argtypes=[ctypes.c_void_p, W, ctypes.POINTER(XWA)]
 for i in range(n.value):
-    w=ch[i]; rr=W(); x=ctypes.c_int(); y=ctypes.c_int(); ww=ctypes.c_uint(); hh=ctypes.c_uint(); bw=ctypes.c_uint(); dep=ctypes.c_uint()
-    if X.XGetGeometry(d, w, ctypes.byref(rr), ctypes.byref(x), ctypes.byref(y), ctypes.byref(ww), ctypes.byref(hh), ctypes.byref(bw), ctypes.byref(dep)):
-        if ww.value*hh.value > best[0]: best=(ww.value*hh.value, w)
+    w=ch[i]; wa=XWA()
+    if X.XGetWindowAttributes(d, w, ctypes.byref(wa)) and wa.map_state==2:
+        if wa.width*wa.height > best[0]: best=(wa.width*wa.height, w)
 if best[1]: X.XSetInputFocus(d, best[1], 2, 0)
+# WINSIZE=WxH: size Pegasus' window to the screen. Pegasus opens 1280x720
+# windowed and, with no window manager on Xvfb, "fullscreen" can't grow it.
+X.XMoveResizeWindow.argtypes=[ctypes.c_void_p, W, ctypes.c_int, ctypes.c_int, ctypes.c_uint, ctypes.c_uint]
+ws=os.environ.get("WINSIZE","")
+if "x" in ws:
+    if not best[1]: sys.exit(1)          # no window yet: the caller retries
+    ww,hh=[int(v) for v in ws.split("x")]; X.XMoveResizeWindow(d, best[1], 0, 0, ww, hh)
 X.XFlush(d)
 NAMES={"right":"Right","left":"Left","up":"Up","down":"Down","enter":"Return","esc":"Escape","i":"i","f":"f","q":"q","e":"e","pgup":"Prior","pgdn":"Next","f1":"F1","tab":"Tab","bksp":"BackSpace"}
 def kc(name): return X.XKeysymToKeycode(d, X.XStringToKeysym(NAMES.get(name,name).encode()))

@@ -18,6 +18,7 @@ import QtQuick 2.15
 import QtQuick.Layouts 1.15
 import QtGraphicalEffects 1.15   // DropShadow: the rail's focused plate glow
 import "../Global"
+import "../RetroAchievements"
 import "../utils.js" as Utils
 import "../buildinfo.js" as BuildInfo
 
@@ -45,7 +46,8 @@ id: root
 
         ListElement {
             settingName: "UI Scale"
-            setting: "1.0,1.1,1.25,1.4,1.5"
+            label: "Text size"
+            setting: "Default,Medium,Large,Larger,Largest"
         }
         ListElement {
             settingName: "High Quality Mode"
@@ -161,12 +163,17 @@ id: root
         ListElement {
             settingName: "Top row tiles"
             label: "Top row tiles (Jump back in)"
-            setting: "9,8,7,6,5,4"
+            setting: "4,5,6,7,8,9"
         }
         ListElement {
             settingName: "Show apps in Jump back in"
             label: "Apps in Jump back in"
             setting: "Yes,No"
+        }
+        ListElement {
+            settingName: "System badges on Home"
+            label: "System badges on Home tiles"
+            setting: "No,Yes"
         }
         ListElement { settingName: "Boxes"; setting: ""; header: true }
         ListElement {
@@ -706,16 +713,19 @@ id: root
             label: "Wi-Fi indicator"
             setting: "Yes,No"
         }
+        ListElement { settingName: "Wi-Fi pages"; label: "   Show on"; setting: ""; pages: true; item: "Wi-Fi" }
         ListElement {
             settingName: "Show Battery Percentage"
             label: "Battery indicator"
             setting: "Battery Only,Percentage Only,Combined,No"
         }
+        ListElement { settingName: "Battery pages"; label: "   Show on"; setting: ""; pages: true; item: "Battery" }
         ListElement {
             settingName: "Show Clock"
             label: "Clock"
             setting: "12hr,24hr,No"
         }
+        ListElement { settingName: "Clock pages"; label: "   Show on"; setting: ""; pages: true; item: "Clock" }
         ListElement { settingName: "Diagnostics"; setting: ""; header: true }
         // One read-only panel with every line (no More info: it said the same).
         ListElement { settingName: "Diagnostics panel"; setting: ""; panel: true }
@@ -750,33 +760,22 @@ id: root
         }
     }
 
-    // ── Status bar: each item, per page ──
-    ListModel {
-    id: statusBarModel
-        Component.onCompleted: {
-            var pages = ["Home", "My games & apps", "Game details", "Settings", "RetroAchievements"];
-            var items = ["Clock", "Wi-Fi", "Battery"];
-            for (var p = 0; p < pages.length; p++) {
-                // Every role on the first row: a ListModel fixes its roles there.
-                append({ settingName: pages[p], label: "", setting: "", header: true });
-                for (var i = 0; i < items.length; i++)
-                    append({ settingName: items[i] + " on " + pages[p], label: items[i], setting: "Yes,No", header: false });
-            }
-        }
-    }
-    property var statusBarPage: {
-        return {
-            pageName: "Status bar",
-            listmodel: statusBarModel,
-            lead: "Which of the clock, Wi-Fi and battery each page shows. Their style is under System."
-        }
+    // ── Status bar: which pages show each item ──
+    // The keys the theme reads (statusItemOn): "<item> on <page>" = Yes/No.
+    readonly property var statusPages: ["Home", "My games & apps", "Game details", "Settings", "RetroAchievements"]
+    function pagesSummary(item) {
+        var e = settingsList.settingsVersion, on = [];
+        for (var i = 0; i < statusPages.length; i++) if (settingsStore.get(item + " on " + statusPages[i], "Yes") === "Yes") on.push(statusPages[i]);
+        if (on.length === statusPages.length) return "All pages";
+        if (on.length === 0) return "No pages";
+        return on.length === 1 ? on[0] : on[0] + " +" + (on.length - 1);
     }
 
     property var advancedPage: {
         return {
             pageName: "System",
             listmodel: advancedSettingsModel,
-            lead: "Hiding apps and emulators, the status bar, and diagnostics for bug reports."
+            lead: "Hiding apps and emulators, the status bar and which pages show it, and diagnostics for bug reports."
         }
     }
 
@@ -859,7 +858,7 @@ id: root
             ["Theme build", BuildInfo.build + " (" + BuildInfo.branch + ", " + BuildInfo.date + ")"],
             ["Frontend",    platform.frontendLine],
             ["Features",    platform.featureLine],
-            ["Display",     platform.os + ", " + Math.round(root.width) + "x" + Math.round(root.height) + ", UI scale " + settings.UiScale + ", HQ " + (hqMode ? "on" : "off")],
+            ["Display",     platform.os + ", " + Math.round(root.width) + "x" + Math.round(root.height) + ", text size " + settings.UiScale + ", HQ " + (hqMode ? "on" : "off")],
             ["Library",     api.allGames.count + " games, " + api.collections.count + " collections"]
         ];
     }
@@ -869,7 +868,7 @@ id: root
         case "Theme build":  return "Theme build " + BuildInfo.build + " (" + BuildInfo.branch + ", " + BuildInfo.date + ")";
         case "Frontend":     return "Frontend: " + platform.frontendLine;
         case "Features":     return "Features: " + platform.featureLine;
-        case "Display":      return "Display: " + platform.os + ", " + Math.round(root.width) + "x" + Math.round(root.height) + ", UI scale " + settings.UiScale + ", HQ " + (hqMode ? "on" : "off");
+        case "Display":      return "Display: " + platform.os + ", " + Math.round(root.width) + "x" + Math.round(root.height) + ", text size " + settings.UiScale + ", HQ " + (hqMode ? "on" : "off");
         case "Library size": return "Library: " + api.allGames.count + " games, " + api.collections.count + " collections";
         }
         return name;
@@ -1005,7 +1004,7 @@ id: root
         rebuildHelpbar();
     }
 
-    property var settingsArr: [generalPage, appearancePage, showcasePage, collectionsPage, libraryPage, gamePage, previewsPage, raPage, statusBarPage, advancedPage, tipsPage]
+    property var settingsArr: [generalPage, appearancePage, showcasePage, collectionsPage, libraryPage, gamePage, previewsPage, raPage, advancedPage, tipsPage]
 
     // ── Help text ─────────────────────────────────────────────────────────
     // In a function, not on the ListElements: a ListElement only accepts
@@ -1013,7 +1012,11 @@ id: root
     // screen fails to load.
     function infoText(name) {
         if (name === "UI Scale") {
-            return "Scales the ui text so small text can be read easier on handheld devices";
+            return "Makes the theme's text bigger, for reading on a handheld\n"
+                 + "\n"
+                 + "Small text (labels, prompts, descriptions) grows the most; headings and tile names grow less, so nothing runs out of room\n"
+                 + "\n"
+                 + "Default is the console's size. Try Large on a 7-8 inch screen";
         }
         if (name === "High Quality Mode") {
             return "Extras for capable devices\n"
@@ -1984,7 +1987,10 @@ id: root
                 property bool selected: ListView.isCurrentItem && settingsList.focus
                 // A row whose value cycles: A starts changing it, Left/Right
                 // change it, A or B finish (as the grid pages and Xbox do).
-                readonly property bool canChange: !isDecor && !isTextInput && !isTip && !rowDisabled
+                readonly property bool canChange: !isDecor && !isTextInput && !isTip && !isPages && !rowDisabled
+                // A "Show on" row: A opens the pages picker (ticks per page).
+                readonly property bool isPages: (typeof pages !== 'undefined') && pages === true
+                readonly property string pagesItem: (typeof item !== 'undefined') ? item : ""
                                                   && settingName !== "Write diagnostics to log"
                 readonly property bool editing: selected && settingsList.editing
                 function pressAccept() {
@@ -2180,6 +2186,7 @@ id: root
                     visible: !isDecor && (!isTextInput)
                     // Yes/No reads as On/Off; arrows grey, value bold.
                     readonly property string shown: {
+                        if (isPages) return root.pagesSummary(pagesItem);
                         var v = settingList[savedIndex];
                         return v === "Yes" ? "On" : v === "No" ? "Off" : v;
                     }
@@ -2187,6 +2194,7 @@ id: root
                     // Changing (A pressed): the arrows light up in the accent.
                     readonly property string arrowC: settingRow.editing ? String(menuPal.light ? theme.accent : Qt.lighter(theme.accent, 1.7)) : "#8a8a8a"   // lifted on Dark so it reads
                     text: isTip ? "<font color='#8a8a8a'>\u203A</font>"
+                                : isPages ? "<b>" + shown + "</b>&nbsp;&nbsp;<font color='#8a8a8a'>\u203A</font>"
                                 : "<font color='" + arrowC + "'>" + (settingRow.editing ? "<b>\u2039</b>" : "\u2039") + "</font>&nbsp;&nbsp;<b>" + shown + "</b>&nbsp;&nbsp;<font color='" + arrowC + "'>" + (settingRow.editing ? "<b>\u203A</b>" : "\u203A") + "</font>"
                     color: menuPal.ink
                     font.family: subtitleFont.name
@@ -2310,6 +2318,9 @@ id: root
                             // Capture current saved value before opening editor
                             playAccept();
                             root.openEditor(settingName, (typeof masked !== 'undefined' && masked));
+                        } else if (isPages) {
+                            playAccept();
+                            pagesPicker.open(pagesItem);
                         } else if (canChange) {
                             pressAccept();
                         }
@@ -2410,6 +2421,78 @@ id: root
         active: !infoOpen && gridPage === ""
         visible: gridPage === ""
         onStepped: function(quiet) { if (!quiet) playNav(); }
+    }
+
+    // ── Status bar: the pages an item shows on ────────────────────────────
+    // A small list of the pages with a tick each; A toggles, B closes. Writes
+    // the same "<item> on <page>" keys the theme reads.
+    Item {
+    id: pagesPicker
+        anchors.fill: parent
+        visible: false
+        z: 60
+        property string item: ""
+        property int cur: 0
+        property int rev: 0
+        function open(it) { item = it; cur = 0; visible = true; forceActiveFocus(); rebuildHelpbar(); }
+        function close() { visible = false; settingsList.settingsVersion++; settingsList.forceActiveFocus(); rebuildHelpbar(); }
+        function isOn(i) { var e = rev; return settingsStore.get(item + " on " + root.statusPages[i], "Yes") === "Yes"; }
+        function toggle(i) { settingsStore.set(item + " on " + root.statusPages[i], isOn(i) ? "No" : "Yes"); rev++; }
+        Rectangle { anchors.fill: parent; color: "#000000"; opacity: 0.55
+            MouseArea { anchors.fill: parent; hoverEnabled: true; onWheel: wheel.accepted = true; onClicked: pagesPicker.close() } }
+        Rectangle {
+            anchors.centerIn: parent
+            width: vpx(330); height: col.height + vpx(36)
+            radius: vpx(8); color: menuPal.light ? "#F2F2F2" : "#2C2C2C"
+            border.width: Math.max(1, vpx(1)); border.color: menuPal.edge
+            Column {
+            id: col
+                x: vpx(18); y: vpx(18); width: parent.width - vpx(36)
+                spacing: vpx(4)
+                Text {
+                    width: parent.width; elide: Text.ElideRight
+                    text: pagesPicker.item === "Wi-Fi" ? "Wi-Fi indicator on" : pagesPicker.item === "Battery" ? "Battery on" : "Clock on"
+                    color: menuPal.ink; font.family: bodyFont.name; font.pixelSize: fpx(20)
+                }
+                Item { width: 1; height: vpx(6) }
+                Repeater {
+                    model: root.statusPages.length
+                    delegate: Rectangle {
+                        readonly property bool cur: index === pagesPicker.cur
+                        readonly property bool on: pagesPicker.isOn(index)
+                        width: col.width; height: vpx(40); radius: vpx(3)
+                        color: cur ? (menuPal.light ? "#FFFFFF" : "#474747") : "transparent"
+                        RAFocus { on: parent.cur }
+                        // The tick box, as a console toggle list draws it.
+                        Rectangle {
+                            x: vpx(10); anchors.verticalCenter: parent.verticalCenter
+                            width: vpx(20); height: vpx(20); radius: vpx(3)
+                            color: on ? theme.accent : "transparent"
+                            border.width: Math.max(1, vpx(1.5)); border.color: on ? theme.accent : (menuPal.light ? "#666666" : "#9A9A9A")
+                            Text {
+                                anchors.centerIn: parent
+                                visible: on
+                                text: "\u2713"; color: "white"; font.pixelSize: vpx(15); font.bold: true
+                            }
+                        }
+                        Text {
+                            x: vpx(42); anchors.verticalCenter: parent.verticalCenter
+                            width: parent.width - vpx(52); elide: Text.ElideRight
+                            text: root.statusPages[index]
+                            color: menuPal.ink; font.family: subtitleFont.name; font.pixelSize: fpx(16)
+                        }
+                        MouseArea { anchors.fill: parent; onClicked: { pagesPicker.cur = index; playToggle(); pagesPicker.toggle(index); } }
+                    }
+                }
+            }
+        }
+        Keys.onUpPressed:   { if (cur > 0) { cur--; playNav(); } }
+        Keys.onDownPressed: { if (cur < root.statusPages.length - 1) { cur++; playNav(); } }
+        Keys.onPressed: {
+            if (event.isAutoRepeat) return;
+            if (api.keys.isAccept(event)) { event.accepted = true; playToggle(); toggle(cur); }
+            else if (api.keys.isCancel(event)) { event.accepted = true; playBack(); close(); }
+        }
     }
 
     // ── Custom color picker ───────────────────────────────────────────────

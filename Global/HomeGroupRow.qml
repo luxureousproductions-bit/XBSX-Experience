@@ -27,6 +27,7 @@ id: row
     }
 
     ownScreen: "showcasescreen"
+    badges: homeBadges
     enabled: key !== ""
     visible: enabled
     readonly property real tileW: (homeContentW - vpx(5) * 5) / 6.3

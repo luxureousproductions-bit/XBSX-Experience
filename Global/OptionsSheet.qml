@@ -67,8 +67,11 @@ id: root
             id: col
                 x: flick.pad; y: flick.pad; width: flick.width - flick.pad * 2
                 spacing: vpx(4)
+                // The game's name: a long one wraps onto a second line (the
+                // rows move down), as on the console.
                 Text {
-                    x: vpx(14); width: parent.width - vpx(28); elide: Text.ElideRight
+                    x: vpx(14); width: parent.width - vpx(28)
+                    wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
                     text: root.title
                     color: menuPal.ink; font.family: bodyFont.name; font.pixelSize: fpx(24)
                 }

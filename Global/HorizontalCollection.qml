@@ -58,6 +58,8 @@ id: root
             source: neighbourBg(+1) }
     // Set by the hosting screen ("showcasescreen", "gameviewscreen").
     property string ownScreen: ""
+    // System badges on the tiles (Home rows: Settings › Home › System badges).
+    property bool badges: false
     // Preview settings for this row, from its host: Home rows use Home's,
     // Game details' rows their own (Settings > Previews & sound).
     property bool previewOn:       settings.AllowThumbVideo === "Yes"
@@ -162,6 +164,8 @@ id: root
             DynamicGridItem {
                 selected: ListView.isCurrentItem && collectionList.focus
                 ListView.onReused: resetForReuse()
+                systemBadge: (root.badges && gameData) ? systemBadgeSource(gameData) : ""
+                systemLogo: (root.badges && gameData) ? tileSystemLogo(gameData) : ""
                 playVideo: root.previewOn && gameData ? gameData.assets.videoList.length > 0 : false
                 hideLogoOnVideo: root.hideLogoOnVideo
                 titleMode: root.titleMode

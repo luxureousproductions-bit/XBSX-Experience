@@ -67,7 +67,7 @@ id: root
             + "\nFrontend: " + platform.frontendLine
             + "\nFeatures: " + platform.featureLine
             + "\nPDF manuals: " + (platform.hasPdf ? "yes" : "no") + "  |  Manual lookup: " + (platform.hasFindManual ? "native" : "theme")
-            + "\nOS: " + platform.os + "  |  Screen: " + width + "x" + height + "  |  UI scale: " + settings.UiScale
+            + "\nOS: " + platform.os + "  |  Screen: " + width + "x" + height + "  |  Text size: " + settings.UiScale
             + "\nHQ mode: " + (hqMode ? "on" : "off")
             + "\nLibrary: " + api.allGames.count + " games, " + api.collections.count + " collections";
     }
@@ -486,6 +486,10 @@ id: root
     readonly property string chimeDefault:      platform.isAndroid ? "Yes" : "No"
     readonly property string menuSoundsDefault: platform.isWindows ? "No"  : "Yes"
     readonly property var settingDefaults: ({
+        // ── Home (build 155+) ──
+        "Top row tiles":                             "9",
+        "Show apps in Jump back in":                 "Yes",
+        "System badges on Home":                     "No",
         // ── Library (build 40): All Games and Systems are set separately ──
         "AllGames Tile titles":                      "On focus",
         "AllGames Grid hide logo on video":          "Yes",
@@ -553,7 +557,7 @@ id: root
         "Showcase Background Art":                   "Yes",
         "Showcase Background Opacity":               "1.00",
         "System sort":                               "Release year (oldest)",
-        "UI Scale":                                  "1.0",
+        "UI Scale":                                  "Default",
         "Video thumbnail audio":                     "Yes",
         "Xbox Logo":                                 "Logo1",
         // ── Added with SettingsStore: every remaining setting, same values as
@@ -635,7 +639,7 @@ id: root
             ShowScanlines:                 settingsStore.get("Show scanlines", "No"),
             DetailsDefault:                settingsStore.get("Default to full details", "No"),
             LaunchScreenDelay:             settingsStore.get("Launch screen delay", "2.5"),
-            UiScale:                       settingsStore.get("UI Scale", "1.0"),
+            UiScale:                       settingsStore.get("UI Scale", "Default"),
             FavoritedTileAccent:           settingsStore.get("Favorited Tile Accent", "Yes"),
             ShowcaseBackgroundArt:          settingsStore.get("Showcase Background Art", "Yes"),
             RandomizeSystemTileFanart:      settingsStore.get("Randomize System Tile Fanart", "No"),
@@ -1474,7 +1478,29 @@ id: root
         return [];
     }
     // Home's own options, live (Settings bumps settingsEpoch on every save).
+    // Build 156: the "Top row tiles" list runs 4..9 (it ran 9..4, so Right
+    // stepped the count down). A saved pick keeps its value; its index is
+    // recomputed once so Settings shows the right row.
+    // Build 156: "UI Scale" 1.0–1.5 became the Text size steps. An older
+    // number is rewritten as its step, with the row's index, once.
+    function migrateTextSize() {
+        if (!settingsStore.has("UI Scale")) return;
+        var v = String(settingsStore.get("UI Scale", "Default"));
+        if (textSteps[v] !== undefined) return;
+        var step = textStepOf(v), steps = ["Default", "Medium", "Large", "Larger", "Largest"];
+        settingsStore.set("UI Scale", step);
+        settingsStore.set("UI ScaleIndex", steps.indexOf(step));
+    }
+    function migrateTopRowIndex() {
+        if (!settingsStore.has("Top row tiles") || settingsStore.get("Top row tiles migrated", "") === "1") return;
+        var v = String(settingsStore.get("Top row tiles", "9")), i = ["4", "5", "6", "7", "8", "9"].indexOf(v);
+        if (i >= 0) settingsStore.set("Top row tilesIndex", i);
+        settingsStore.set("Top row tiles migrated", "1");
+    }
     readonly property int jumpTiles: { var e = settingsEpoch; var n = parseInt(settingsStore.get("Top row tiles", "9")); return isNaN(n) ? 9 : Math.max(4, Math.min(9, n)); }
+    // System badges on Home's tiles (Jump back in, group and collection
+    // rows). Off by default: the console's Home tiles carry none.
+    readonly property bool homeBadges: { var e = settingsEpoch; return settingsStore.get("System badges on Home", "No") === "Yes"; }
     readonly property bool jumpShowApps: { var e = settingsEpoch; return settingsStore.get("Show apps in Jump back in", "Yes") === "Yes"; }
     readonly property var homeBoxesOn: {
         var e = settingsEpoch;
@@ -1892,22 +1918,50 @@ id: root
 
     property real globalMargin: vpx(30)
 
-    // ── UI text scaling ──────────────────────────────────────────────────
-    // vpx() is Pegasus's resolution scaler. fpx() layers the user's "UI Scale"
-    // setting on top and is used for FONT SIZES ONLY — tiles, margins and
-    // icons stay on vpx() so layouts tuned at 1.0 can't overflow. Resolves by
-    // bare name in child screens and Global/ components, exactly like vpx().
-    property real uiScale: parseFloat(settings.UiScale) || 1.0
-    // Settings follows UI Scale and Color Background LIVE (the rest of the
-    // theme picks them up on reload): its text grows with the scale, its rows
+    // ── Text size ────────────────────────────────────────────────────────
+    // vpx() is Pegasus's resolution scaler. fpx() layers the user's "Text
+    // size" setting on top and is used for FONT SIZES ONLY — tiles, margins
+    // and icons stay on vpx() so layouts tuned at Default can't overflow.
+    // Resolves by bare name in child screens and Global/ components, like
+    // vpx().
+    //
+    // The setting is five steps (the console's text-size pattern), kept
+    // under the old "UI Scale" key: Default 1.0, Medium 1.1, Large 1.25,
+    // Larger 1.4, Largest 1.5. An older install's number is read as the
+    // step with that value. The multiplier applies in full to small text
+    // (16 and under: labels, body, prompts), which is what a handheld
+    // needs bigger, and tapers off for larger text — a heading of 36 gets
+    // only a third of the extra — so titles don't balloon and bars, pills
+    // and tiles keep their room at every step.
+    readonly property var textSteps: ({ "Default": 1.0, "Medium": 1.1, "Large": 1.25, "Larger": 1.4, "Largest": 1.5 })
+    function textScaleOf(v) {
+        v = String(v === undefined || v === null ? "" : v);
+        if (textSteps[v] !== undefined) return textSteps[v];
+        var f = parseFloat(v);
+        return isNaN(f) ? 1.0 : Math.max(1.0, Math.min(1.5, f));
+    }
+    // The step an older numeric value maps to (nearest).
+    function textStepOf(v) {
+        var f = textScaleOf(v), best = "Default", d = 9;
+        for (var k in textSteps) { var dd = Math.abs(textSteps[k] - f); if (dd < d) { d = dd; best = k; } }
+        return best;
+    }
+    function textMult(n, s) {
+        if (s <= 1) return 1;
+        var w = n <= 16 ? 1 : n >= 36 ? 0.35 : 1 - (n - 16) / 20 * 0.65;
+        return 1 + (s - 1) * w;
+    }
+    property real uiScale: textScaleOf(settings.UiScale)
+    // Settings follows Text size and Color Background LIVE (the rest of the
+    // theme picks them up on reload): its text grows with the step, its rows
     // a little less, and its backdrop is your background color.
-    readonly property real settingsScale: { var e = settingsEpoch; return parseFloat(settingsStore.get("UI Scale", "1.0")) || 1.0; }
-    function spx(n) { return vpx(n) * settingsScale; }
+    readonly property real settingsScale: { var e = settingsEpoch; return textScaleOf(settingsStore.get("UI Scale", "Default")); }
+    function spx(n) { return vpx(n) * textMult(n, settingsScale); }
     function srow(n) { return vpx(n) * (1 + (settingsScale - 1) * 0.6); }
     readonly property color settingsBg: { var e = settingsEpoch; return backgroundPalette(settingsStore.get("Color Background", "Dark")).background; }
     // Light backdrop (White, Silver): text drawn straight on it turns dark.
     readonly property bool settingsBgLight: (0.299 * settingsBg.r + 0.587 * settingsBg.g + 0.114 * settingsBg.b) > 0.5
-    function fpx(n) { return vpx(n) * uiScale; }
+    function fpx(n) { return vpx(n) * textMult(n, uiScale); }
     property real helpMargin: buttonbar.height
     property int transitionTime: 100
 
@@ -2027,6 +2081,15 @@ id: root
         playAccept();
         raGameOpen = false; raDetailsGame = null;
         raOverviewTab = 0;
+        navigator.go("achievementsscreen");
+    }
+    // From Home's RetroAchievements box: straight to that RA game's Progress.
+    function raGameProgressScreen(gameID) {
+        playAccept();
+        cheevosData.loadGameAchievements(gameID);
+        raDetailsGame = null;
+        raGameOpen = true;
+        raOverviewTab = 2;
         navigator.go("achievementsscreen");
     }
     // From a game's details page (its RA button): straight to its Progress.
@@ -2277,6 +2340,8 @@ id: root
             + " | findManual: " + (platform.hasFindManual ? "yes" : "no")
             + " | " + platform.os + " " + width + "x" + height
             + " | HQ: " + (hqMode ? "on" : "off"));
+        migrateTextSize();
+        migrateTopRowIndex();
         // "Gradient" is no longer a color option. Clear it if it was saved, so
         // Settings shows the default color instead of the last one in the list.
         ["Color Background", "Color Layout"].forEach(function(k) {

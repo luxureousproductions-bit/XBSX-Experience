@@ -6,7 +6,25 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 155) · version 1.0
+## Unreleased — main (build 156) · version 1.0
+
+Home, tightened up after the first device test of build 155.
+
+- **Jump back in tiles: one size, and the grown tile shrinks back.**
+  - The tiles are the same size whatever "Top row tiles" is set to: the seven-across size (one grown, six small, filling the width). Four to seven tiles leave the rest of the row empty; eight and nine shrink only as much as they need to fit, and nine is the console's own 155 px. Before, the size came from the count, so four tiles made a 560 px hero.
+  - The tile you're on grows in place (5:3, the console's hero) only while the row has focus, and shrinks back when focus moves to the nav bar, the boxes or a lower row. Before, `big` followed the row's cursor alone, so the last tile you were on stayed grown wherever focus went.
+  - Its name bar no longer runs under the system badge: badges on Home are off by default (new setting, Home › "System badges on Home tiles"), as the console's tiles carry none. On, they move to the top corner on focus as before.
+  - "Top row tiles" steps up with Right now; its list ran 9…4, so Right stepped the count down. A saved pick keeps its value (its row index is recomputed once).
+- **Text size** replaces the free "UI Scale" multiplier: Default, Medium, Large, Larger, Largest (the console's text-size pattern), under the same key. An older 1.0 / 1.1 / 1.25 / 1.4 / 1.5 becomes the step with that value, so nothing changes for small text. The multiplier applies in full to text of 16 and under (labels, prompts, descriptions) and tapers for larger text: a heading of 36 gets only a third of the extra. Titles, tile names and box labels stop ballooning at the big steps, and bars, pills and tiles keep their room. Layout stays on vpx() as before.
+- **More options:** a long game name wraps onto a second line and the rows move down, on Home and in My games & apps.
+- **RetroAchievements box:** shows art — your last RA game's screenshot (else fanart, box art) from the library, matched a moment after the list arrives so the match never lands on Home's first frames; its RA icon until then; your last played game, dimmed, when there is no RA game or you're offline. Your name, points and the game sit on a shade at the top. A opens that game's Progress page (its RA pages when there's no game yet; the sign-in settings when signed out). The rank, last on the points line, is what gets cut when it doesn't fit.
+- **The four boxes** are the console's shape (398 × 225 at 1080p, 0.565, not 0.5) and sit 32 px under the row; the top row's bottom moved up to 732 of 1080 so the boxes clear the prompt pill.
+- **Back to top** is the console's box, not a centred pill: a dark rounded rectangle at the rows' left margin, as wide as one of the boxes above, an up arrow and the words; the green frame when you're on it.
+- **Status bar settings** are back under System: each of Wi-Fi, Battery and Clock has a "Show on" row that opens a list of the pages with a tick each (A toggles, B closes). The separate "Status bar" page is gone. Same keys as before, so saved choices hold.
+- Harness: `RES=1920x1080` now really runs at 1080p (the Pegasus window is sized to the screen after the theme loads; without a window manager, "fullscreen" couldn't grow it). Layout checks before this were at a 1280×720 window inside the 1080p screen.
+
+## build 155
+
 
 The Home page, laid out like the console's (measured from a Series X|S Home at 1080p: 99 px side margins, the top line 108 px down, the top row's bottom at 780, 28 px between its tiles).
 

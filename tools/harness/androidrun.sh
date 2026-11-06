@@ -94,7 +94,15 @@ printf "%s\n%s\n%s\n" $HARNESS/testenv/androidfake/import $HARNESS/testenv/andro
 rm -f config/theme_settings/*.json; echo "$J" > config/theme_settings/$THEME.json
 RES=${RES:-1280x720} ./start.sh >/dev/null
 for i in $(seq 1 120); do grep -aq "\[perf\]" run.out 2>/dev/null && break; sleep 0.25; done
-DISPLAY=:99 SHOTS=$P/results/$L python3 -I $T/xkeys.py wait:3500 "$@" > results/$L/actions.log
+# Size Pegasus' window to the screen once the theme is up (Pegasus opens
+# 1280x720 windowed and sets that size again as it loads; with no window
+# manager on Xvfb, "fullscreen" can't grow it). The theme re-lays out.
+SETTLE=""
+if [ "${RES:-1280x720}" != "1280x720" ]; then
+  DISPLAY=:99 WINSIZE=$RES python3 -I $T/xkeys.py >/dev/null 2>&1
+  SETTLE="wait:1500 down wait:600 up wait:600"   # Home's list re-seats after the resize
+fi
+DISPLAY=:99 SHOTS=$P/results/$L python3 -I $T/xkeys.py wait:3500 $SETTLE "$@" > results/$L/actions.log
 cp run.out results/$L/run.out; ./stop.sh >/dev/null
 cp $HARNESS/game_dirs.keep config/game_dirs.txt; cp $HARNESS/Platform.qml.keep $PF
 grep -a "\[apps\]" results/$L/run.out | sed 's/.*\[apps\] //' > results/$L/apps.log
