@@ -28,7 +28,7 @@ patch("Global/FrameCounter.qml", [
     ('import QtQuick.Window 2.15', 'import QtQuick.Window 2.15\nimport "probe.js" as Probe'),
     ('if (dt < 250 && dt > counter.worstMs)', 'if (dt > counter.worstMs)'),
     ('''            if (!counter.idle)
-                console.log("[perf]", Qt.formatTime(new Date(), "hh:mm:ss"), "fps", counter.frames, "worst", Math.round(counter.worstMs));''',
+                console.log("[perf]", Qt.formatTime(new Date(), "hh:mm:ss"), "fps", counter.frames, "worst", Math.round(counter.worstMs), "hz", Math.round(1000 / counter.frameMs));''',
      '''            console.log('[perf]', Qt.formatTime(new Date(), 'hh:mm:ss'), 'fps', counter.frames, 'worst', Math.round(counter.worstMs), 'tiles', Probe.created, Probe.destroyed, 'alive', Probe.created-Probe.destroyed, 'arms', Probe.loads);''')])
 # RetroAchievements: the fake API (fake_ra.py) instead of retroachievements.org.
 patch("RetroAchievements/CheevosData.qml", [

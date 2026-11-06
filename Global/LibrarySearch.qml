@@ -92,14 +92,17 @@ id: searchOverlay
     property var indexBuf: []
     property int indexPos: 0
     property bool indexReady: false
-    function indexSlice(n) {
+    // n titles, or (budgetMs) as many as fit in that many milliseconds.
+    function indexSlice(n, budgetMs) {
         var total = api.allGames.count;
-        var end = Math.min(total, indexPos + n);
-        for (var i = indexPos; i < end; i++) {
+        var end = Math.min(total, indexPos + n), t0 = budgetMs ? Date.now() : 0;
+        var i = indexPos;
+        for (; i < end; i++) {
             var g = api.allGames.get(i);
             indexBuf.push({ game: g, norm: cheevosData.normalizeTitle(g.title || "") });
+            if (budgetMs && (i & 7) === 7 && Date.now() - t0 >= budgetMs) { i++; break; }
         }
-        indexPos = end;
+        indexPos = i;
         if (indexPos >= total) {
             searchIndex = indexBuf;
             indexReady = true;
@@ -114,9 +117,10 @@ id: searchOverlay
         interval: 16
         repeat: true
         running: !searchOverlay.indexReady && searchOverlay.warmup
-        // Titles normalized per 16ms tick: smaller bites in base so a busy
-        // frame on the weaker SoC never stretches into a visible hitch.
-        onTriggered: searchOverlay.indexSlice(hqMode ? 250 : 120)
+        // Titles normalized per tick for a fixed time (idleSliceMs, 3 ms),
+        // not a fixed count: the count assumed a 60 Hz frame and a known SoC;
+        // the time fits any device and 120 Hz too.
+        onTriggered: searchOverlay.indexSlice(1000000, idleSliceMs)
     }
 
     // RA progress for the committed results, resolved once per search

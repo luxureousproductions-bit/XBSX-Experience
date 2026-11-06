@@ -6,7 +6,36 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 152) · version 1.0
+## Unreleased — main (build 153) · version 1.0
+
+- **Games is Go-to games: a list of up to 20 games you pick.** It replaces the system tiles; systems are still on Full library's tabs and Home's system tiles.
+  - It has its own Sort, Filter and Search, and its own layout (More options › Customize games & apps on the page).
+  - To add a game: More options › "Add to Go-to games" ("Remove from Go-to games" when it's in), or the "+" tile after the list, which opens the library as a picker (A adds or removes, B goes back to the "+").
+  - At 20, adding says "Go-to games is full (20)" and leaves the list as it is.
+  - The list is kept in memory under "GoTo" (game ids, in the order added). The shelf's data is untouched.
+- **Groups shows three default groups:** Favorites, Go-to games (the same list as the Games page) and Pins.
+  - Pins is a new list of your own (memory key "Pins", 20 at most), for Home's pins later; for now it's a group.
+  - Each has "+" and the Add to Home button, as before. Other groups stay hidden.
+  - More options › Add to a group lists Go-to games and Pins first.
+- **Layouts:** Games, Apps, Play history and Full library each keep their own (Customize games & apps on that page). Groups has none, so More options there no longer offers Customize.
+- **The toolbar sits in the same place on every page:** at the title's left edge, under it. It used to be inset to each page's tile size, so it moved from page to page.
+- **Navigation.**
+  - The Library button on Home and the App drawer's Library open My games & apps on **Games**. A system tile on Home still opens Full library on that system.
+  - Game details › B still lands on the same tile in the same tab; going back to Home resets that.
+  - **Back from a game always lands on Home**, wherever it was launched from: on a cold return (Pegasus restarted) the saved screen and back stack are no longer used, and on an instant return the splash goes Home. A launch that fails, or a splash you cancel, still goes back where you were.
+- **Rail counts:** Games, Apps and Groups always show theirs; Play history and Full library show none.
+- **Help prompts.**
+  - No A, B or Y prompts anywhere (Y still searches).
+  - Select's prompt is "Guide Menu" (was "Apps"), and it's back in My games & apps as the prompt pill's first entry.
+  - Start reads "More options", X "Game card", and More options always sits to the left of X.
+- **Smoother at 60 Hz and 120 Hz.**
+  - Landing on Full library from the rail: ~90–120 ms → ~20–45 ms on the harness. Two causes. Leaving Play history put your sort back after the next page's games had arrived, so Full library's ~4,400 games were re-sorted once per sorter property touched (five passes). It's now put back while history's few games are still there. And Full library's A–Z order is now kept by one model for as long as the screen lives (libSorted), so the grid's own sorter stays off there instead of re-sorting every visit.
+  - Background work (the game-id index, the search index) runs in 3 ms slices instead of a fixed number of games per tick. The fixed count assumed a 60 Hz frame and a known device, and could take more than a whole 8.3 ms frame at 120 Hz.
+  - The frame counter's colors follow the screen's refresh rate (they assumed 60 Hz), and its log line says the rate.
+  - Groups' rows stay built while other pages show.
+
+## build 152
+
 
 - **App tiles have the Xbox app look.** Apps Pegasus imports ("android:" entries) carry only an icon, sometimes a banner. They used to show a blurred copy of the icon behind a rounded icon in every layout. Each tile shape now gets its own treatment (Global/AppArt.qml):
   - **Square:** the app's brand color with its icon centred, as on Xbox. When the icon sits on one flat color (most Android icons: a circle or squircle on their brand color), the plate is that color and only the icon's middle is drawn, so there's no edge. Otherwise the whole icon sits on a darker plate of its main color.

@@ -26,10 +26,38 @@ id: root
     signal promptClicked(string button)
     signal leftPromptClicked()
 
+    // What the bar shows, from the screen's model: no A, B or Y (like the
+    // console, everyone knows A selects, B goes back and Y searches), and
+    // More options (Start) always leftmost of the screen's prompts, so it
+    // sits to the left of X. Re-read when a screen edits its model in place.
+    property int modelEpoch: 0
+    Connections {
+        target: (currentHelpbarModel && typeof currentHelpbarModel === "object") ? currentHelpbarModel : null
+        ignoreUnknownSignals: true
+        onDataChanged:  root.modelEpoch++
+        onRowsInserted: root.modelEpoch++
+        onRowsRemoved:  root.modelEpoch++
+        onModelReset:   root.modelEpoch++
+    }
+    readonly property var shown: {
+        var e = modelEpoch, m = currentHelpbarModel, out = [], menu = [];
+        if (!m || m.count === undefined) return out;
+        for (var i = 0; i < m.count; i++) {
+            var it = m.get(i); if (!it) continue;
+            var b = it.button;
+            if (b === "accept" || b === "cancel" || b === "filters") continue;
+            var o = { name: it.name, button: b, icon: (it.icon !== undefined && it.icon !== null) ? it.icon : "" };
+            if (b === "menu") menu.push(o); else out.push(o);
+        }
+        return out.concat(menu);   // right to left: the last is leftmost
+    }
+
     Component {
         id: buttonhelpDelegate
         Item {
-        visible: button !== "accept" && button !== "cancel"
+        readonly property string button: modelData.button
+        readonly property string name: modelData.name
+        readonly property string icon: modelData.icon
         width: promptRow.width
         height: promptRow.height
         opacity: promptMouse.pressed ? 0.6 : 1
@@ -48,7 +76,7 @@ id: root
                 // glyph — used for buttons Pegasus has no mapping for, like
                 // Select. Only the taken branch of the ternary evaluates, so
                 // processButtonArt() isn't called for custom-icon entries.
-                source: (typeof icon !== 'undefined' && icon !== "")
+                source: icon !== ""
                         ? icon
                         : "../assets/images/controller/" + processButtonArt(button) + ".png"
                 width: vpx(30)
@@ -93,8 +121,38 @@ id: root
         spacing: vpx(20)
         readonly property real contentWidth: width
         Repeater {
-            model: currentHelpbarModel
+            model: root.shown
             delegate: buttonhelpDelegate
+        }
+        // In the pill, Guide Menu (Select) is its first prompt: leftmost.
+        Item {
+            visible: root.pill && root.leftPromptText !== ""
+            width: pillGuide.width; height: pillGuide.height
+            opacity: pillGuideMouse.pressed ? 0.6 : 1
+            Row {
+            id: pillGuide
+                spacing: 10
+                Image {
+                    source: root.leftPromptIcon
+                    width: vpx(30); height: vpx(30)
+                    sourceSize { width: Math.round(vpx(30) * 2); height: Math.round(vpx(30) * 2) }
+                    fillMode: Image.PreserveAspectFit
+                    smooth: true; asynchronous: true
+                    visible: root.leftPromptIcon !== ""
+                }
+                Text {
+                    text: root.leftPromptText
+                    font.family: subtitleFont.name; font.pixelSize: fpx(16)
+                    color: promptColor
+                    height: vpx(30); verticalAlignment: Text.AlignVCenter
+                }
+            }
+            MouseArea {
+            id: pillGuideMouse
+                anchors.fill: parent; anchors.margins: -vpx(6)
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.leftPromptClicked()
+            }
         }
     }
 
@@ -124,7 +182,7 @@ id: root
             topMargin: leftPromptNudge
         }
         spacing: 10
-        visible: leftPromptText !== ""
+        visible: leftPromptText !== "" && !root.pill    // in the pill it's the pill's first prompt
 
         Image {
             source: leftPromptIcon

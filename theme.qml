@@ -248,20 +248,30 @@ id: root
         while (!idRowStep(1000000)) {}
         return idRowMap;
     }
-    function idRowStep(n) {
+    // n games, or (budgetMs) as many as fit in that many milliseconds.
+    function idRowStep(n, budgetMs) {
         var w = idRowWork, total = api.allGames.count;
         if (!w || w.total !== total) w = idRowWork = { m: {}, i: 0, total: total };
-        var end = Math.min(total, w.i + n);
-        for (; w.i < end; w.i++) { var id = shelfId(api.allGames.get(w.i)); if (id && w.m[id] === undefined) w.m[id] = w.i; }
+        var end = Math.min(total, w.i + n), t0 = budgetMs ? Date.now() : 0;
+        for (; w.i < end; w.i++) {
+            var id = shelfId(api.allGames.get(w.i)); if (id && w.m[id] === undefined) w.m[id] = w.i;
+            if (budgetMs && (w.i & 15) === 15 && Date.now() - t0 >= budgetMs) { w.i++; break; }
+        }
         if (w.i < total) return false;
         idRowWork = null; idRowCount = total; idRowMap = w.m;
         return true;
     }
+    // Time-sliced, not count-sliced: a fixed 150 games a tick cost a
+    // different share of a frame on every device, and more than a whole
+    // frame at 120 Hz (8.3 ms) on a slower one. 3 ms a tick fits any rate.
     Timer {
         interval: 32; repeat: true
         running: homeDataReady && !idRowsReady
-        onTriggered: idRowStep(150)
+        onTriggered: idRowStep(1000000, idleSliceMs)
     }
+    // How long background work may take in one tick (idRowStep, the search
+    // index): well inside one frame at 120 Hz.
+    readonly property int idleSliceMs: 3
 
     readonly property var androidHideRows: {
         var mine = myAndroidTitles;
@@ -1442,23 +1452,16 @@ id: root
         storedHomeSecondaryIndex  = r.homeSecondary || 0;
         currentCollectionIndex    = r.collection || 0;
         storedCollectionGameIndex = r.collectionGame || 0;
-        if (r.libIndex !== undefined) storedAllGamesIndex = r.libIndex;
-        if (r.libPage) libPageState = r.libPage;
-        if (r.libScope !== undefined && r.libScope !== -2) libraryScope = r.libScope;
+        // Back from a game always lands on Home: My games & apps' place
+        // isn't brought back (its page, tab and tile start fresh).
+        storedAllGamesIndex = 0;
+        libPageState = null;
+        libraryScope = -1;
         if (games[0]) currentGame = games[0];
 
-        var screen = r.state || "showcasescreen";
-        var stack  = r.lastState || [];
-        // The game is gone (removed, or its SD card isn't mounted): don't
-        // land on a details page with no game behind it.
-        if (!games[0] && screen === "gameviewscreen") { screen = "showcasescreen"; stack = []; }
-        // Saved while the launch splash was up (the normal case): land on the
-        // page the game was launched from instead of the splash.
-        if (screen === "launchgamescreen") screen = stack.length ? stack.pop() : "showcasescreen";
-        // Launched from the app drawer: always land on Home.
-        if (r.fromDrawer) { screen = "showcasescreen"; stack = []; }
-
-        navigator.restore(screen, stack, games.slice(1).filter(function(g) { return g !== null; }));
+        // Back from a game: always Home, wherever it was launched from (the
+        // saved screen and back stack are no longer used to reopen it).
+        navigator.restore("showcasescreen", [], games.slice(1).filter(function(g) { return g !== null; }));
     }
 
     // Older builds saved ten separate keys (and "To Game"). Removed once,
@@ -1788,8 +1791,12 @@ id: root
     // opening a system from Home scopes it to that system. The old Platform
     // page (GridView/, VerticalList/) was removed in build 29.
     // What All Games should show next: a collection index, -1 for All,
+    // -3 for My games & apps' Games page (the Library button, the drawer),
     // -2 for "leave it as it is". Bumping the serial makes it look.
     property int libraryScopePending: -2
+    // A game was started from the splash (set as launch() is called):
+    // leaving the splash then means back from the game, so Home.
+    property bool launchStarted: false
     property int libraryScopeSerial: 0
     // The scope the Library is showing (-1 = All). Kept here because the
     // All Games screen is unloaded while hidden and rebuilt on return, and
@@ -1814,7 +1821,7 @@ id: root
 
     function allGamesScreen() {
         playAccept();
-        requestLibraryScope(-1);                 // the Library button means All
+        requestLibraryScope(-3);                 // the Library button (and the drawer's) opens on Games
         if (root.state === "allgamesscreen") return;
         navigator.go("allgamesscreen");
     }
@@ -2057,6 +2064,16 @@ id: root
         // return, any-button fallback, cancelled launch): nothing to resume.
         if (state === "launchgamescreen")
             clearResume();
+        // The game was started and we're back (instant return, or the
+        // any-button fallback): Home, as from a cold return. A splash
+        // cancelled before the launch still goes back where it was.
+        if (state === "launchgamescreen" && launchStarted) {
+            launchStarted = false;
+            libPageState = null; storedAllGamesIndex = 0; libraryScope = -1;
+            searchReturnDepth = -1;
+            navigator.home("showcasescreen");
+            return;
+        }
 
         // Guard against an empty stack. Reading past the end sets state to
         // undefined, which leaves the screen stuck exactly where it was.
@@ -2299,6 +2316,7 @@ id: root
         onEventLaunchError: {
             if (root.state !== "launchgamescreen") return;
             launchDelay.stop();
+            launchStarted = false;          // it never ran: back where it was launched from
             previousScreen();
         }
     }
@@ -2313,6 +2331,7 @@ id: root
         onTriggered: {
             if (root.state !== "launchgamescreen" || !launchingGame) return;
             rememberLaunch(launchingGame);
+            launchStarted = true;           // from here, coming back means Home
             if (launchingFile) {
                 var file = launchingFile;   // the disc picked before the splash
                 launchingFile = null;
@@ -2472,8 +2491,9 @@ id: root
         // when a screen has cleared the helpbar entirely — Discover's X toggle
         // nulls the model to hide its UI, and this prompt has to go with it
         // rather than sitting there alone.
-        // Full library has none: its rail's Played block sits in that corner.
-        leftPromptText: (drawerOpen || hideAppsPrompt || root.state === "allgamesscreen") ? "" : "Apps"
+        // Select: the Guide Menu (the App drawer). In My games & apps it's the
+        // pill's first prompt (ButtonHelpBar), clear of the rail's corner.
+        leftPromptText: (drawerOpen || hideAppsPrompt) ? "" : "Guide Menu"
         // Path is relative to ButtonHelpBar.qml, NOT this file: the string is
         // converted to a url by the `source:` binding inside that component, so
         // it resolves against that component's folder. Same "../" the delegate

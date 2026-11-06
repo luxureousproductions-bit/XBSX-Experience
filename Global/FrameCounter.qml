@@ -20,6 +20,9 @@ id: counter
     property int fpsShown: 0
     property real worstShown: 0
     property bool idle: true
+    // One frame at this screen's refresh rate (16.7 ms at 60 Hz, 8.3 ms at
+    // 120 Hz). The colors used to assume 60 Hz.
+    readonly property real frameMs: 1000 / Math.max(30, Screen.refreshRate || 60)
 
     width: label.implicitWidth + vpx(16)
     height: label.implicitHeight + vpx(8)
@@ -54,7 +57,7 @@ id: counter
             // against what the log says was happening. Only while the
             // counter is on, and never for a still screen.
             if (!counter.idle)
-                console.log("[perf]", Qt.formatTime(new Date(), "hh:mm:ss"), "fps", counter.frames, "worst", Math.round(counter.worstMs));
+                console.log("[perf]", Qt.formatTime(new Date(), "hh:mm:ss"), "fps", counter.frames, "worst", Math.round(counter.worstMs), "hz", Math.round(1000 / counter.frameMs));
             counter.frames = 0;
             counter.worstMs = 0;
         }
@@ -64,7 +67,7 @@ id: counter
     id: label
         anchors.centerIn: parent
         color: counter.idle ? "#AAAAAA"
-             : (counter.worstShown > 34 ? "#FF6B6B" : (counter.worstShown > 20 ? "#FFD166" : "#7CFC9A"))
+             : (counter.worstShown > counter.frameMs * 2 + 1 ? "#FF6B6B" : (counter.worstShown > counter.frameMs * 1.2 ? "#FFD166" : "#7CFC9A"))
         font.pixelSize: vpx(14)
         font.bold: true
         text: counter.idle ? "idle"

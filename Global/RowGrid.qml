@@ -45,7 +45,13 @@ id: grid
     // the host both binds it and assigns it, as it did with the GridView.
     property int currentIndex: -1
     readonly property int count: (model && model.count !== undefined) ? model.count : 0
-    readonly property int rows: columns > 0 ? Math.ceil(count / columns) : 0
+    // Cells after the games that aren't games (the Games page's "+"): drawn
+    // by extraTile at flat index count, count + 1, ... The cursor can stand
+    // on them (navCount); gameAt() gives null there.
+    property int extraCells: 0
+    property Component extraTile: null
+    readonly property int navCount: count + extraCells
+    readonly property int rows: columns > 0 ? Math.ceil(navCount / columns) : 0
     readonly property int currentRow: currentIndex < 0 ? -1 : Math.floor(currentIndex / columns)
     readonly property int currentColumn: currentIndex < 0 ? 0 : currentIndex % columns
 
@@ -163,6 +169,16 @@ id: grid
             Repeater {
                 model: grid.columns
                 delegate: grid.tile
+            }
+            // The extra cell, on the row it falls in (one Loader per row,
+            // inactive everywhere else).
+            Loader {
+                readonly property int flatIndex: grid.count
+                active: grid.extraCells > 0 && grid.extraTile !== null && grid.columns > 0
+                        && row.rowIndex === Math.floor(grid.count / grid.columns)
+                x: (grid.count % Math.max(1, grid.columns)) * grid.cellWidth
+                width: grid.cellWidth; height: grid.cellHeight - grid.titleMargin
+                sourceComponent: grid.extraTile
             }
         }
     }
