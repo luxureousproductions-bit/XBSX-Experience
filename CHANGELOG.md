@@ -6,7 +6,20 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 151) · version 1.0
+## Unreleased — main (build 152) · version 1.0
+
+- **App tiles have the Xbox app look.** Apps Pegasus imports ("android:" entries) carry only an icon, sometimes a banner. They used to show a blurred copy of the icon behind a rounded icon in every layout. Each tile shape now gets its own treatment (Global/AppArt.qml):
+  - **Square:** the app's brand color with its icon centred, as on Xbox. When the icon sits on one flat color (most Android icons: a circle or squircle on their brand color), the plate is that color and only the icon's middle is drawn, so there's no edge. Otherwise the whole icon sits on a darker plate of its main color.
+  - **Tall / Box Art:** a store-style box shot: the plate, the icon large in the upper part, the name below it, and a soft top-to-bottom light. The tile's own name bar is off here, since the name is printed.
+  - **Wide:** the app's banner (Android TV style) when it has one; otherwise the plate with the icon centred, like Xbox's wide app tiles.
+  - The same art is used on Home rows, Full library and Apps: anywhere a dynamic or box-art tile shows an app. The Groups row draws its own tiles and is unchanged.
+- **Brand colors, measured once** (Global/AppColors.qml). A 24×24 Canvas reads each icon's pixels: the commonest color in a ring just inside the icon's edge (its background), else its commonest color, darkened for white text.
+  - About 1 ms per icon, one icon per frame, only when a tile first asks.
+  - Results are kept in memory and saved to api.memory ("App colors"), so later starts have them at once.
+  - No blur, layer or mask per app tile any more, so app tiles cost less than before.
+- Harness: androidrun's fixture gets stand-in icons in every shape (circle, squircle, full-bleed, transparent legacy) plus one banner (tools/harness/appicons.py).
+
+## build 151
 
 - **Games:** the system tiles show 6 per row instead of 5. They're sized to fill the page's width, so they're a little smaller than Home's system tiles.
 
