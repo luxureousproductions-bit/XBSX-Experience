@@ -604,19 +604,25 @@ id: root
     // (and a group), "Pins" a group for now (Home's pins later). Shelf data
     // is left as it is.
     readonly property int listCap: 20
-    readonly property var listInfo: ({ goto: { mem: "GoTo", name: "Go-to games" }, pins: { mem: "Pins", name: "Pins" } })
+    readonly property var listInfo: ({ goto: { mem: "GoTo", name: "Go-to games" }, pins: { mem: "HomePins", name: "Pins" } })
     function loadList(mem) {
         var v = api.memory.has(mem) ? api.memory.get(mem) : null, out = [];
         if (v && v.length !== undefined) for (var i = 0; i < v.length && out.length < listCap; i++) if (typeof v[i] === "string") out.push(v[i]);
         return out;
     }
-    property var userLists: ({ goto: loadList("GoTo"), pins: loadList("Pins") })
+    property var userLists: ({ goto: loadList("GoTo"), pins: homePinGames() })
     property int listsEpoch: 0
-    function listIds(k) { var e = listsEpoch; return userLists[k] || []; }
+    function listIds(k) { var e = listsEpoch, he = homeEpoch; return k === "pins" ? homePinGames() : (userLists[k] || []); }
     function inList(k, g) { var id = shelfId(g); return !!id && listIds(k).indexOf(id) >= 0; }
     // In or out; a full list says so and stays as it is.
     function toggleList(k, g) {
         var id = shelfId(g); if (!id || !listInfo[k]) return false;
+        // Pins are Home's pins (theme.qml): four, games or systems.
+        if (k === "pins") {
+            var pr = toggleHomePin(id);
+            if (pr === "full") { showToast("Home has " + homePinCap + " pins already"); return false; }
+            listsEpoch++; return true;
+        }
         var l = (userLists[k] || []).slice(), i = l.indexOf(id);
         if (i >= 0) l.splice(i, 1);
         else {
@@ -708,7 +714,7 @@ id: root
             } else if (key.indexOf("list:") === 0) {
                 var lk = key.substring(5), la = listRowArray(lk);
                 out.push({ key: key, name: listInfo[lk].name, count: la.length, rows: la.slice(0, groupMax),
-                           canAdd: la.length < listCap, more: la.length > groupMax });
+                           canAdd: la.length < (lk === "pins" ? homePinCap : listCap), more: la.length > groupMax });
             }
         }
         groupsBuiltAt = groupsEpoch; groupsBuiltShelf = shelfEpoch; groupsBuiltLists = listsEpoch; groupsFresh = true;
@@ -840,7 +846,12 @@ id: root
         a.push({ act: "goto", text: inList("goto", currentGame) ? "Remove from Go-to games" : "Add to Go-to games",
                  icon: fluentDir + (inList("goto", currentGame) ? "subtract_circle.svg" : "games.svg") });
         a.push({ act: "groups", text: "Add to a group", icon: fluentDir + "add.svg", sub: true });
-        a.push({ act: "home",   text: "Add to Home",    icon: fluentDir + "home_add.svg" });
+        var pinned = homePinned(shelfId(currentGame));
+        a.push({ act: "home",   text: pinned ? "Remove from Home" : "Add to Home", icon: fluentDir + (pinned ? "subtract_circle.svg" : "home_add.svg") });
+        if (scoped && systemIndex >= 0 && api.collections.get(systemIndex)) {
+            var sc = api.collections.get(systemIndex), sp2 = homePinned("sys:" + sc.shortName);
+            a.push({ act: "homesys", text: (sp2 ? "Remove " : "Add ") + sc.name + (sp2 ? " from Home" : " to Home"), icon: fluentDir + (sp2 ? "subtract_circle.svg" : "home_add.svg") });
+        }
         if (sheetIsApp) {
             var c = appCatOf(currentGame);
             a.push({ act: "category", text: "Category", icon: fluentDir + "tag.svg", sub: true, value: c !== undefined ? catLabel(c) : "" });
@@ -901,7 +912,14 @@ id: root
         }
         if (it.act === "groups" || it.act === "category") { openSheetPage(it.act); return; }
         if (it.act === "card") { var g0 = currentGame; shelfOpen = false; sheetPage = ""; playAccept(); gameDetails(g0); return; }
-        if (it.act === "home") { playAccept(); showToast("Add to Home is coming soon"); return; }
+        if (it.act === "home" || it.act === "homesys") {
+            var pk = it.act === "home" ? shelfId(currentGame) : ("sys:" + api.collections.get(systemIndex).shortName);
+            var pr = toggleHomePin(pk);
+            if (pr === "full") { playBack(); showToast("Home has " + homePinCap + " pins already"); return; }
+            playToggle(); showToast(pr === "added" ? "Added to Home" : "Removed from Home");
+            shelfOpen = false; sheetPage = ""; focusGames();
+            return;
+        }
         if (it.act === "goto") {
             var adding = !inList("goto", currentGame);
             if (toggleList("goto", currentGame)) { playToggle(); showToast(adding ? "Added to Go-to games" : "Removed from Go-to games"); }
@@ -2631,9 +2649,12 @@ id: root
             if (c.t === "game") { var g = api.allGames.get(c.row); if (g) launchGame(g); }
             else if (c.t === "more") root.openGroup(currentIndex);
             else if (c.t === "add") root.startPick(e.key, e.name);
-            // Add to Home for groups is planned for the Home pass (Xbox lets
-            // you pin up to 10 groups); not wired yet.
-            else if (c.t === "home") { playAccept(); root.showToast("Add to Home is coming soon"); }
+            // Add to Home: the group becomes a row on Home (theme.qml homeGroups).
+            else if (c.t === "home") {
+                var r = toggleHomeGroup(e.key);
+                if (r === "full") { playBack(); root.showToast("Home has " + homeGroupCap + " groups already"); }
+                else { playToggle(); root.showToast(r === "added" ? e.name + " added to Home" : e.name + " removed from Home"); }
+            }
         }
         onCurrentIndexChanged: clampCol()
         delegate: Item {
@@ -2658,8 +2679,11 @@ id: root
                 anchors { right: parent.right; rightMargin: groupGrid.pad; top: parent.top; topMargin: groupGrid.pad - vpx(4) }
                 width: vpx(38); height: width; radius: vpx(4)
                 color: hot ? (menuPal.light ? "#FFFFFF" : "#474747") : root.cardColor
+                // Lit in the accent once the group is on Home.
+                readonly property bool onHome: { var ep = homeEpoch; return !!e && homeGroupOn(e.key); }
+                border.width: onHome ? vpx(2) : 0; border.color: theme.accent
                 RAFocus { on: homeBtn.hot }
-                RAIcon { anchors.centerIn: parent; size: vpx(20); source: root.fluentDir + "home_add.svg" }
+                RAIcon { anchors.centerIn: parent; size: vpx(20); source: root.fluentDir + (homeBtn.onHome ? "checkmark_circle.svg" : "home_add.svg") }
                 TapHandler { onTapped: { groupGrid.currentIndex = index; groupGrid.onHeader = true; groupGrid.accept(); } }
             }
             ListView {
@@ -3868,7 +3892,7 @@ id: root
 
     // Status cluster (clock / battery / wifi) — the same component and the
     // same ShowClock/ShowBattery/ShowWifi settings as the Platform page.
-    StatusCluster {
+    StatusCluster { page: "My games & apps";
         anchors.fill: parent
         z: 50
         dark: whiteBackground

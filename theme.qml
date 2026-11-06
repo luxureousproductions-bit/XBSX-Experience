@@ -1403,6 +1403,154 @@ id: root
     }
     readonly property var shelfNames: ({ playing: "Progressing", next: "Backlogged", done: "Completed" })
 
+    // ── Home: pins, group rows, Jump back in ──────────────────────────────
+    // What the Home page keeps, all in memory, read here so Home (rebuilt on
+    // every return) and My games & apps share one copy:
+    //   HomePins   up to 4 keys pinned to the front of Jump back in: a game
+    //              id (shelfId) or "sys:<shortName>" for a system tile. The
+    //              Groups page's "Pins" group is these games.
+    //   HomeGroups the group keys shown as rows under the wide boxes
+    //              ("fav", "list:goto", "own:<name>", "shelf:<status>").
+    //   HomeHidden game ids taken off Jump back in ("Remove from this list").
+    readonly property int homePinCap: 4
+    readonly property int homeGroupCap: 6
+    function loadIdList(mem, cap) {
+        var v = api.memory.has(mem) ? api.memory.get(mem) : null, out = [];
+        if (v && v.length !== undefined) for (var i = 0; i < v.length && out.length < cap; i++) if (typeof v[i] === "string") out.push(v[i]);
+        return out;
+    }
+    property var homePins: {
+        // Build 153's "Pins" group becomes the Home pins: its first four.
+        if (!api.memory.has("HomePins") && api.memory.has("Pins")) { var l = loadIdList("Pins", homePinCap); api.memory.set("HomePins", l); return l; }
+        return loadIdList("HomePins", homePinCap);
+    }
+    property var homeGroups: loadIdList("HomeGroups", homeGroupCap)
+    property var homeHidden: loadIdList("HomeHidden", 500)
+    property int homeEpoch: 0
+    function homePinned(key) { var e = homeEpoch; return !!key && homePins.indexOf(key) >= 0; }
+    // The games among the pins (no "sys:" keys), for the Pins group.
+    function homePinGames() { var e = homeEpoch, out = []; for (var i = 0; i < homePins.length; i++) if (homePins[i].indexOf("sys:") !== 0) out.push(homePins[i]); return out; }
+    // -> "added" | "removed" | "full"
+    function toggleHomePin(key) {
+        if (!key) return "";
+        var l = homePins.slice(), i = l.indexOf(key);
+        if (i >= 0) l.splice(i, 1);
+        else { if (l.length >= homePinCap) return "full"; l.push(key); }
+        homePins = l; homeEpoch++; api.memory.set("HomePins", l);
+        return i >= 0 ? "removed" : "added";
+    }
+    function homeGroupOn(key) { var e = homeEpoch; return homeGroups.indexOf(key) >= 0; }
+    function toggleHomeGroup(key) {
+        if (!key) return "";
+        var l = homeGroups.slice(), i = l.indexOf(key);
+        if (i >= 0) l.splice(i, 1);
+        else { if (l.length >= homeGroupCap) return "full"; l.push(key); }
+        homeGroups = l; homeEpoch++; api.memory.set("HomeGroups", l);
+        return i >= 0 ? "removed" : "added";
+    }
+    function homeHiddenHas(id) { var e = homeEpoch; return !!id && homeHidden.indexOf(id) >= 0; }
+    function setHomeHidden(id, on) {
+        if (!id) return;
+        var l = homeHidden.slice(), i = l.indexOf(id);
+        if (on && i < 0) l.push(id); else if (!on && i >= 0) l.splice(i, 1); else return;
+        homeHidden = l; homeEpoch++; api.memory.set("HomeHidden", l);
+    }
+    // A group's name, for a Home row's title.
+    function homeGroupName(key) {
+        if (key === "fav") return "Favorites";
+        if (key === "list:goto") return "Go-to games";
+        if (key === "list:pins") return "Pins";
+        if (key.indexOf("own:") === 0) return key.substring(4);
+        if (key.indexOf("shelf:") === 0) return shelfNames[key.substring(6)] || key;
+        return key;
+    }
+    // A group's game ids, for a Home row (the auto groups aren't pinnable).
+    function homeGroupIds(key) {
+        var e = homeEpoch, se = shelfEpoch;
+        if (key === "list:goto") return loadIdList("GoTo", 20);
+        if (key === "list:pins") return homePinGames();
+        if (key.indexOf("own:") === 0) { var g = api.memory.has("Groups") ? api.memory.get("Groups") : {}; return (g[key.substring(4)] || []).slice(0, 20); }
+        if (key.indexOf("shelf:") === 0) { var st = key.substring(6), out = []; for (var k in shelfMap) if (shelfMap[k] === st) out.push(k); return out.slice(0, 20); }
+        return [];
+    }
+    // Home's own options, live (Settings bumps settingsEpoch on every save).
+    readonly property int jumpTiles: { var e = settingsEpoch; var n = parseInt(settingsStore.get("Top row tiles", "9")); return isNaN(n) ? 9 : Math.max(4, Math.min(9, n)); }
+    readonly property bool jumpShowApps: { var e = settingsEpoch; return settingsStore.get("Show apps in Jump back in", "Yes") === "Yes"; }
+    readonly property var homeBoxesOn: {
+        var e = settingsEpoch;
+        return [settingsStore.get("Home box: Browse your games", "Yes") === "Yes",
+                settingsStore.get("Home box: RetroAchievements", "Yes") === "Yes",
+                settingsStore.get("Home box: Fanart slideshow", "Yes") === "Yes",
+                settingsStore.get("Home box: Play something new", "Yes") === "Yes"];
+    }
+    // The status bar's items per page (Settings › Status bar): "Clock on
+    // Home" and so on, all on by default.
+    function statusItemOn(page, item) { var e = settingsEpoch; return page === "" || settingsStore.get(item + " on " + page, "Yes") === "Yes"; }
+    // The page Settings opens on next (Customise Home, the RA box).
+    property string settingsStartPage: ""
+    // Group membership, from memory, for Home's More options (My games &
+    // apps keeps its own live copies and re-reads memory when it's rebuilt).
+    function groupKeyHas(key, g) {
+        var e = homeEpoch, se = shelfEpoch, id = shelfId(g);
+        if (!g || !id) return false;
+        if (key === "fav") return !!g.favorite;
+        if (key === "list:goto") return loadIdList("GoTo", 20).indexOf(id) >= 0;
+        if (key === "list:pins") return homePinned(id);
+        if (key.indexOf("shelf:") === 0) return shelfStatus(g) === key.substring(6);
+        if (key.indexOf("own:") === 0) { var m = api.memory.has("Groups") ? api.memory.get("Groups") : {}; var l = m[key.substring(4)]; return !!l && l.indexOf(id) >= 0; }
+        return false;
+    }
+    // -> "added" | "removed" | "full"
+    function toggleGroupKey(key, g) {
+        var id = shelfId(g); if (!g || !id) return "";
+        if (key === "fav") { g.favorite = !g.favorite; homeEpoch++; return g.favorite ? "added" : "removed"; }
+        if (key === "list:goto") {
+            var l = loadIdList("GoTo", 20), i = l.indexOf(id);
+            if (i >= 0) l.splice(i, 1); else { if (l.length >= 20) return "full"; l.push(id); }
+            api.memory.set("GoTo", l); homeEpoch++;
+            return i >= 0 ? "removed" : "added";
+        }
+        if (key === "list:pins") return toggleHomePin(id);
+        if (key.indexOf("shelf:") === 0) { var st = key.substring(6), was = shelfStatus(g) === st; setShelf(g, was ? "" : st); return was ? "removed" : "added"; }
+        if (key.indexOf("own:") === 0) {
+            var name = key.substring(4), m0 = api.memory.has("Groups") ? api.memory.get("Groups") : {}, m = {};
+            for (var k in m0) m[k] = m0[k].slice();
+            if (!m[name]) m[name] = [];
+            var j = m[name].indexOf(id);
+            if (j >= 0) m[name].splice(j, 1); else m[name].push(id);
+            api.memory.set("Groups", m); homeEpoch++;
+            return j >= 0 ? "removed" : "added";
+        }
+        return "";
+    }
+    function ownGroupNamesAll() { var e = homeEpoch, m = api.memory.has("Groups") ? api.memory.get("Groups") : {}, a = []; for (var k in m) a.push(k); a.sort(); return a; }
+    // The badge plate for a game's system (assets/images/sysbadge), and the
+    // logo it falls back to, for tiles outside My games & apps.
+    function systemBadgeSource(g) {
+        if (!g) return "";
+        if (!onDesktop && isAppEntry(g)) return "../assets/images/sysbadge/cat_" + (hasGenre(g, "emulator") ? "emulator" : isPegasusImport(g) ? "app" : "game") + ".png";
+        if (!g.collections || g.collections.count < 1) return "";
+        var c = g.collections.get(0);
+        return (c && c.shortName) ? "../assets/images/sysbadge/" + Utils.processPlatformName(c.shortName) + ".png" : "";
+    }
+    function tileSystemLogo(g) {
+        if (!g) return "";
+        if (!onDesktop && isAppEntry(g)) return "../assets/images/logospng/android.png";
+        return (g.collections && g.collections.count > 0) ? (systemLogoSource(g.collections.get(0)) || "") : "";
+    }
+    // A system's background art for a tile pinned to Home (the shipped
+    // .webp set, or the collection's own).
+    function sysArtSource(c) {
+        if (!c) return "";
+        if (c.assets && c.assets.background) return c.assets.background;
+        return "../assets/images/systembackground/" + Utils.processPlatformName(c.shortName) + ".webp";
+    }
+    // Home's geometry, from the console: 99 px side margins and 28 px
+    // between the top row's tiles at 1080p (vpx is 720-based: 66 and 19).
+    readonly property real homeMargin: vpx(66)
+    readonly property real homeGap: vpx(19)
+    readonly property real homeContentW: width - homeMargin * 2
+
     // Finds the games for a list of keys in one pass over the library.
     function resolveGameKeys(keys) {
         var out = [], want = 0;
@@ -1946,6 +2094,18 @@ id: root
     // Apps Pegasus imported on its own have a file path of "android:<package>"
     // and no metadata at all. Apps the user wrote a metadata entry for point at
     // a real file. That prefix is the reliable way to tell the two apart.
+    // An app, for Home's "Show apps in Jump back in": Pegasus' Android
+    // import, an entry in an app collection, or one tagged Application /
+    // Emulator.
+    function isAppEntry(g) {
+        if (!g) return false;
+        if (isPegasusImport(g)) return true;
+        var c = (g.collections && g.collections.count > 0) ? g.collections.get(0) : null;
+        if (c && (isDrawerCollection(c) || isAndroidAppsCollection(c))) return true;
+        var genres = g.genreList;
+        for (var i = 0; i < genres.length; i++) { var gl = genres[i].toLowerCase(); if (gl === "application" || gl === "emulator") return true; }
+        return false;
+    }
     function isPegasusImport(game) {
         if (!game || !game.files || game.files.count < 1) return false;
         return (game.files.get(0).path || "").indexOf("android:") === 0;
@@ -2510,7 +2670,8 @@ id: root
         leftPromptIcon: "../assets/images/icon_select.svg"
         // The RetroAchievements page draws its prompts lower; Apps follows.
         leftPromptNudge: root.state === "achievementsscreen" ? vpx(12) : 0
-        pill: root.state === "allgamesscreen"
+        // Home and My games & apps: the console's pill, over the tiles.
+        pill: root.state === "allgamesscreen" || root.state === "showcasescreen"
         promptColor: helpPromptColor
     }
 

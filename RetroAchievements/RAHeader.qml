@@ -106,7 +106,7 @@ id: header
     }
 
     // Clock / battery / wifi: the shared cluster, always light on the band.
-    StatusCluster { anchors.fill: parent; z: 50; dark: false }
+    StatusCluster { page: "RetroAchievements"; anchors.fill: parent; z: 50; dark: false }
 
     // ── Stats ── (only in "stats" mode)
     Item {

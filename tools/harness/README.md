@@ -45,6 +45,7 @@ line changed; update the patch in `sync.sh`.
 | `settingsrun.sh <label> <tokens>` | Same, opening Settings (F) first |
 | `drawerrun.sh <label> '<json>' <tokens>` | Adds the PC Apps starter + fake Steam; `<json>` = theme settings (e.g. `{"PC games in App Drawer":"Yes"}`) |
 | `androidrun.sh <label> <fe\|x> '<json>' <tokens>` | Runs as Android (Platform reports android; `x` also reports Pegasus X), with a fake "Android" import plus your own androidapps / androidgames collections. Patches only the harness copy |
+| `playtime.py <pgrun dir> [n]` | Seeds Pegasus' play history (config/stats.db): n games played over the last month, so Jump back in, Play history and the hero have games. Run once after setup.sh |
 | `scenario.sh <label>` | The standard performance run (below) |
 | `compare.sh <commit> [rounds]` | A/B: that commit vs the working tree, interleaved |
 

@@ -155,8 +155,39 @@ id: root
         }
         ListElement {
             settingName: "Hero box art"
-            label: "Hero tile art"
+            label: "Top row tile art"
             setting: "Fanart,Boxfront,Screenshot"
+        }
+        ListElement {
+            settingName: "Top row tiles"
+            label: "Top row tiles (Jump back in)"
+            setting: "9,8,7,6,5,4"
+        }
+        ListElement {
+            settingName: "Show apps in Jump back in"
+            label: "Apps in Jump back in"
+            setting: "Yes,No"
+        }
+        ListElement { settingName: "Boxes"; setting: ""; header: true }
+        ListElement {
+            settingName: "Home box: Browse your games"
+            label: "Browse your games"
+            setting: "Yes,No"
+        }
+        ListElement {
+            settingName: "Home box: RetroAchievements"
+            label: "RetroAchievements"
+            setting: "Yes,No"
+        }
+        ListElement {
+            settingName: "Home box: Fanart slideshow"
+            label: "Fanart slideshow"
+            setting: "Yes,No"
+        }
+        ListElement {
+            settingName: "Home box: Play something new"
+            label: "Play something new"
+            setting: "Yes,No"
         }
         ListElement {
             settingName: "Showcase Collections Art"
@@ -214,7 +245,7 @@ id: root
         return {
             pageName: "Home",
             listmodel: showcaseSettingsModel,
-            lead: "The Home page: logo, hero tile, titles and the background."
+            lead: "The Home page: the top row, its four boxes, titles and the background."
         }
     }
 
@@ -719,6 +750,28 @@ id: root
         }
     }
 
+    // ── Status bar: each item, per page ──
+    ListModel {
+    id: statusBarModel
+        Component.onCompleted: {
+            var pages = ["Home", "My games & apps", "Game details", "Settings", "RetroAchievements"];
+            var items = ["Clock", "Wi-Fi", "Battery"];
+            for (var p = 0; p < pages.length; p++) {
+                // Every role on the first row: a ListModel fixes its roles there.
+                append({ settingName: pages[p], label: "", setting: "", header: true });
+                for (var i = 0; i < items.length; i++)
+                    append({ settingName: items[i] + " on " + pages[p], label: items[i], setting: "Yes,No", header: false });
+            }
+        }
+    }
+    property var statusBarPage: {
+        return {
+            pageName: "Status bar",
+            listmodel: statusBarModel,
+            lead: "Which of the clock, Wi-Fi and battery each page shows. Their style is under System."
+        }
+    }
+
     property var advancedPage: {
         return {
             pageName: "System",
@@ -952,7 +1005,7 @@ id: root
         rebuildHelpbar();
     }
 
-    property var settingsArr: [generalPage, appearancePage, showcasePage, collectionsPage, libraryPage, gamePage, previewsPage, raPage, advancedPage, tipsPage]
+    property var settingsArr: [generalPage, appearancePage, showcasePage, collectionsPage, libraryPage, gamePage, previewsPage, raPage, statusBarPage, advancedPage, tipsPage]
 
     // ── Help text ─────────────────────────────────────────────────────────
     // In a function, not on the ListElements: a ListElement only accepts
@@ -1663,7 +1716,7 @@ id: root
     }
 
     // Clock / battery / Wi-Fi, top right, as on every other screen.
-    StatusCluster { anchors.fill: parent; z: 50; dark: settingsBgLight }
+    StatusCluster { page: "Settings"; anchors.fill: parent; z: 50; dark: settingsBgLight }
 
     ListView {
     id: pagelist
@@ -2505,7 +2558,14 @@ id: root
             settingsHelpModel.append({ name: "Back to Systems", button: "details" });
     }
 
-    Component.onCompleted: rebuildHelpbar()
+    Component.onCompleted: {
+        rebuildHelpbar();
+        // Opened on a page (Customise Home, the Home page's RA box).
+        if (settingsStartPage !== "") {
+            for (var i = 0; i < settingsArr.length; i++) if (settingsArr[i].pageName === settingsStartPage) { pagelist.currentIndex = i; break; }
+            settingsStartPage = "";
+        }
+    }
 
     onFocusChanged: { if (focus) currentHelpbarModel = settingsHelpModel; }
 

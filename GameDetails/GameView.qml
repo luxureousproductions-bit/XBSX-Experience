@@ -1519,7 +1519,7 @@ id: root
     // Status cluster (clock / battery / wifi) — same component and
     // ShowClock/ShowBattery/ShowWifi settings as the home page.
     // Hidden while the fullscreen media viewer is open.
-    StatusCluster {
+    StatusCluster { page: "Game details";
         anchors.fill: parent
         z: 50
         visible: mediaScreen.opacity < 0.5 && manualScreen.opacity < 0.5

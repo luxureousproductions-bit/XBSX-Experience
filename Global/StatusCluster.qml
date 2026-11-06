@@ -15,12 +15,18 @@ Item {
     // green, low-battery red) and glyphs over the battery fill are left alone.
     property bool dark: false
     property color fg: dark ? "black" : "white"
+    // The page this bar is on ("Home", "My games & apps", "Game details",
+    // "Settings", "RetroAchievements"): Settings › Status bar can turn each
+    // item off per page (theme.qml statusItemOn). "" means always on.
+    property string page: ""
+    // Top offset: Home's bar sits lower, on the console's line.
+    property real topInset: vpx(12)
 
     // Clock — top-right
     Text {
         id: sysTime
 
-        visible: settings.ShowClock !== "No"
+        visible: settings.ShowClock !== "No" && statusItemOn(statusCluster.page, "Clock")
         // 24hr = military style; anything else (12hr, legacy "Yes") = 12-hour
         property string clockFormat: settings.ShowClock === "24hr" ? "HH:mm" : "h:mm AP"
         text: Qt.formatTime(new Date(), clockFormat)
@@ -39,7 +45,7 @@ Item {
         }
 
         anchors {
-            top: parent.top; topMargin: vpx(12)
+            top: parent.top; topMargin: statusCluster.topInset
             right: parent.right; rightMargin: vpx(25)
         }
         color: statusCluster.fg
@@ -80,7 +86,7 @@ Item {
             top: mode === "Percentage Only" ? sysTime.top : undefined
         }
         // Hide when no battery is present or setting is disabled
-        visible: settings.ShowBattery !== "No" && batteryAvailable
+        visible: settings.ShowBattery !== "No" && batteryAvailable && statusItemOn(statusCluster.page, "Battery")
 
         // Body outline (icon modes only)
         Rectangle {
@@ -224,7 +230,7 @@ Item {
 
         width: vpx(26)
         height: vpx(20)
-        visible: settings.ShowWifi !== "No"
+        visible: settings.ShowWifi !== "No" && statusItemOn(statusCluster.page, "Wi-Fi")
         anchors {
             // Reflow: chain to the nearest enabled neighbour on the right,
             // all the way to the screen edge if both are disabled

@@ -36,6 +36,15 @@ id: root
     ListAllGames    { id: listAllGames;    max: settings.ShowcaseColumns; hideRows: libraryHideRows }
     ListFavorites   { id: listFavorites;   max: settings.ShowcaseColumns; hideRows: homeHideRows }
     ListLastPlayed  { id: listLastPlayed;  max: settings.ShowcaseColumns; omitApplication: false; omitEmulator: false; hideTitles: noHideTitles; hideRows: homeHideRows }
+    // The top row: the last played games (ListJumpBackIn), after the pins.
+    readonly property var jumpExclude: {
+        var e = homeEpoch, m = {}, i;
+        for (i = 0; i < homePins.length; i++) m[homePins[i]] = true;
+        for (i = 0; i < homeHidden.length; i++) m[homeHidden[i]] = true;
+        return m;
+    }
+    ListJumpBackIn  { id: listJump;    max: jumpTiles; hideRows: homeHideRows; excludeIds: root.jumpExclude; showApps: jumpShowApps }
+    ListIds         { id: listPinned;  ids: homePinGames(); max: homePinCap; hideRows: libraryHideRows; title: "Pins" }
     ListMostPlayed  { id: listMostPlayed;  max: settings.ShowcaseColumns; omitApplication: false; omitEmulator: false; hideTitles: noHideTitles; hideRows: homeHideRows }
     ListRecommended { id: listRecommended; active: true; max: settings.ShowcaseColumns; omitApplication: false; omitEmulator: false; hideTitles: noHideTitles; hideRows: homeHideRows }
     // "Play Something New For <System>": one random system, a few of its games.
@@ -76,7 +85,7 @@ id: root
             enabled: true,
         };
 
-        var width = root.width - globalMargin * 2;
+        var width = homeContentW;
         var ratio = parseFloat(collectionRatio) || 0.66;
         // Size -> divisor. Square: Small 6 / Medium 5.5 / Large 5.
         //                  Tall:   Small 7 / Medium 6   / Large 5.
@@ -192,6 +201,7 @@ id: root
         pickRandoms();
         listRecommended.refresh();
         listRandomSystem.refresh();
+        pickBrowseArt(); pickNewGame(); pickSlideGame();
         currentHelpbarModel = gridviewHelpModel;
     }
 
@@ -219,6 +229,7 @@ id: root
             // Fresh startup: pick, and persist so a game launch can restore them
             pickRandoms();
         }
+        pickBrowseArt(); pickNewGame();
         // The four keys older builds used, removed once
         ["Showcase randoPub", "Showcase randoDev", "Showcase randoGenre", "Showcase randoGenre2"]
             .forEach(function(k) { if (api.memory.has(k)) api.memory.unset(k); });
@@ -553,14 +564,17 @@ id: root
     }
 
     // Page-background update for the top strip. idx 0 = hero; idx >= 1 = system tile.
-    function updateTopRowBackground(idx, resumeGame) {
+    // The page's backdrop follows the top row's tile: a game's own art, or
+    // for a pinned system its background (or a random game of it).
+    function updateTopRowBackground(tile) {
         if (settings.ShowcaseBackgroundArt !== "Yes") return;
-        if (idx <= 0) {
-            if (resumeGame) highlightedGame = resumeGame;   // silent while flag is on
-            sysTileBgActive = false;                        // handler runs the crossfade
+        if (!tile) return;
+        if (!tile.sys) {
+            if (tile.game) highlightedGame = tile.game;   // silent while flag is on
+            sysTileBgActive = false;                      // handler runs the crossfade
             return;
         }
-        var coll = api.collections.get(sortedColl[idx - 1]);
+        var coll = tile.coll;
         if (!coll) return;
         if (settings.RandomizeSystemTileFanart === "Yes") {
             // A random game that HAS a background. It used to pick any game
@@ -726,6 +740,9 @@ id: root
     // FTUE favorites banner removed — the hero box serves that role now; the Xbox
     // logo is rendered by the header below, honoring Settings > Home page > Xbox Logo.
 
+    // Where the top line sits (the nav icons' centre): 108 px down at 1080p
+    // on the console, 72 in 720-based vpx.
+    readonly property real homeTopLine: vpx(72)
     Item {
     id: header
 
@@ -736,7 +753,7 @@ id: root
         id: logo
 
             width: vpx(150)
-            anchors { left: parent.left; leftMargin: globalMargin }
+            anchors { left: parent.left; leftMargin: homeMargin }
             // Logo file chosen by Settings > Home page > Xbox Logo. "None" hides it.
             source: settings.XboxLogo === "None" ? "" :
                     settings.XboxLogo === "Logo2" ? "../assets/images/Xbox-logo2.png" :
@@ -748,7 +765,9 @@ id: root
             fillMode: Image.PreserveAspectFit
             smooth: true
             asynchronous: true
-            anchors.verticalCenter: parent.verticalCenter
+            // The console's line: its gamertag and nav sit about 108 px down at 1080p.
+            anchors.verticalCenter: parent.top
+            anchors.verticalCenterOffset: homeTopLine
             visible: settings.XboxLogo !== "None" && settings.XboxLogo !== "RetroAchievements"
         }
 
@@ -758,7 +777,7 @@ id: root
         Item {
         id: raHeaderCard
 
-            anchors { left: parent.left; leftMargin: globalMargin; verticalCenter: parent.verticalCenter }
+            anchors { left: parent.left; leftMargin: homeMargin; verticalCenter: parent.top; verticalCenterOffset: homeTopLine }
             width: vpx(250); height: vpx(64)
             visible: settings.XboxLogo === "RetroAchievements"
 
@@ -776,7 +795,7 @@ id: root
 
                 // Circular avatar with accent ring
                 Item {
-                    width: vpx(52); height: vpx(52)
+                    width: vpx(40); height: vpx(40)
                     anchors.verticalCenter: parent.verticalCenter
                     visible: cheevosData.avatarUrl !== ""
                     Image {
@@ -814,7 +833,7 @@ id: root
                         text: cheevosData.raUserName
                         color: showcaseText
                         font.family: subtitleFont.name
-                        font.pixelSize: fpx(17); font.bold: true
+                        font.pixelSize: fpx(15); font.bold: true
                         elide: Text.ElideRight
                     }
                     // Points, alternating with Rank # when RA has one.
@@ -853,7 +872,7 @@ id: root
             NavPill { focused: homebutton.focus; light: showcaseWhiteBackground; icon: "../assets/images/icon_gamesandapps.svg"; iconFilled: "../assets/images/icon_gamesandapps_fill.svg" }
 
             width:  vpx(36); height: vpx(36); radius: height / 2
-            anchors { top: parent.top; topMargin: vpx(6); horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: -vpx(108) }
+            anchors { verticalCenter: parent.top; verticalCenterOffset: homeTopLine; horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: -vpx(108) }
 
             onFocusChanged: {
                 if (focus) playNav();
@@ -880,7 +899,7 @@ id: root
             NavPill { focused: discoverbutton.focus; light: showcaseWhiteBackground; icon: "../assets/images/icon_discover.svg" }
 
             width:  vpx(36); height: vpx(36); radius: height / 2
-            anchors { top: parent.top; topMargin: vpx(6); horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: -vpx(54) }
+            anchors { verticalCenter: parent.top; verticalCenterOffset: homeTopLine; horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: -vpx(54) }
 
             onFocusChanged: {
                 if (focus) playNav();
@@ -908,7 +927,7 @@ id: root
             NavPill { focused: achievementsbutton.focus; light: showcaseWhiteBackground; icon: "../assets/images/trophy_outline.svg"; iconFilled: "../assets/images/trophy_fill.svg" }
 
             width:  vpx(36); height: vpx(36); radius: height / 2
-            anchors { top: parent.top; topMargin: vpx(6); horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: 0 }
+            anchors { verticalCenter: parent.top; verticalCenterOffset: homeTopLine; horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: 0 }
 
             onFocusChanged: {
                 if (focus) playNav();
@@ -938,7 +957,7 @@ id: root
             NavPill { focused: searchbutton.focus; light: showcaseWhiteBackground; icon: "../assets/images/icon_search.svg" }
 
             width:  vpx(36); height: vpx(36); radius: height / 2
-            anchors { top: parent.top; topMargin: vpx(6); horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: vpx(54) }
+            anchors { verticalCenter: parent.top; verticalCenterOffset: homeTopLine; horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: vpx(54) }
 
             onFocusChanged: {
                 if (focus) playNav();
@@ -966,7 +985,7 @@ id: root
             NavPill { focused: settingsbutton.focus; light: showcaseWhiteBackground; icon: "../assets/images/settingsicon.svg"; iconFilled: "../assets/images/settingsicon_fill.svg" }
 
             width:  vpx(36); height: vpx(36); radius: height / 2
-            anchors { top: parent.top; topMargin: vpx(6); horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: vpx(108) }
+            anchors { verticalCenter: parent.top; verticalCenterOffset: homeTopLine; horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: vpx(108) }
 
             onFocusChanged: {
                 if (focus) playNav();
@@ -1032,9 +1051,12 @@ id: root
         // Shared status cluster (clock / battery / wifi) — the global component,
         // identical to every other page. Self-anchors to this container's top-right.
         StatusCluster {
+            page: "Home"
             anchors.fill: parent
+            anchors.rightMargin: homeMargin - vpx(25)
             z: 50
             dark: showcaseWhiteBackground
+            topInset: homeTopLine - fpx(22) * 0.62
         }
     }
 
@@ -1056,540 +1078,313 @@ id: root
         // When every collection is hidden, this grows to push the hero/system
         // row down to the bottom of the screen instead of leaving it stranded
         // near the top with empty space below it.
+        // The top row's bottom lands at 780 of 1080 (vpx 520), as the console's does.
         Item {
             width: parent.width
-            height: allCollectionsHidden
-                    ? Math.max(vpx(360), root.height - topRow.height - helpMargin)
-                    : vpx(360)
-            Behavior on height { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
+            height: Math.max(homeTopLine + vpx(40), vpx(520) - topRow.height)
         }
 
-        // Collections list
-        // ── Top row: Resume box + system collections ───────────────────────
+        // ── Top row: Jump back in ──────────────────────────────────────────
+        // As on the console: the last played games, newest first, up to
+        // "Top row tiles" (4–9) of them, after anything pinned to Home. The
+        // tile you're on is the big one (5:3 of the others) and grows in
+        // place; the row is sized so all its tiles fit the page's width at
+        // nine, so nothing scrolls. Bottom-aligned, like the Xbox row.
         FocusScope {
         id: topRow
 
             property bool selected: ListView.isCurrentItem
             property int myIndex: ObjectModel.index
-            // Hero box / system tile size. NOT tied to any collection row.
-            // NOTE: the divisor is inverse — HIGHER value = SMALLER tiles.
-            // tileDivisor and growScale are tuned TOGETHER so the GROWN (selected)
-            // size stays constant while the RESTING tile shrinks: the peak,
-            // tileSz * growScale, is held. ~40% growth here (Xbox-like). To shrink
-            // the resting tile further, raise tileDivisor AND raise growScale by
-            // the same ratio to keep the same peak (peak ≈ width/5.08 * 1.25).
-            property real tileDivisor: 7.62
-            property real tileSz: (root.width - globalMargin * 2) / tileDivisor
-            property real growScale: 1.50
+            readonly property int n: jumpTiles
+            readonly property real gap: homeGap
+            readonly property real small: Math.min((homeContentW - (n - 1) * gap) / (5 / 3 + n - 1), vpx(224))
+            readonly property real big: small * 5 / 3
+            readonly property real cornerR: vpx(6)
+            property int cur: 0
+            property int savedCur: 0
             focus: selected
             width: root.width
-            height: tileSz + globalMargin * 2
+            height: big
 
-            onFocusChanged: { if (focus && platformlist.currentIndex < 0) platformlist.currentIndex = platformlist.savedIndex; }
-            onSelectedChanged: {
-                if (selected) {
-                    // currentIndex is -1 until platformlist takes focus (its
-                    // onFocusChanged restores the saved index and updates the
-                    // bg) — calling now would briefly route through the hero
-                    // branch and double-fire the crossfade.
-                    if (platformlist.currentIndex >= 0)
-                        updateTopRowBackground(platformlist.currentIndex, platformlist.resumeGame);
-                } else {
-                    sysTileBgActive = false;   // leaving the top row — game rows take over
+            // The tiles: pins first (a game or a system), then the last
+            // played games that aren't pinned or taken off the row.
+            property var tiles: []
+            readonly property int tileCount: tiles.length
+            function rebuildTiles() {
+                var out = [], i, seen = {};
+                var pinGames = {};
+                for (i = 0; i < listPinned.games.count; i++) { var pg = listPinned.currentGame(i); if (pg) pinGames[shelfId(pg)] = pg; }
+                var pins = homePins;
+                for (i = 0; i < pins.length; i++) {
+                    var k = pins[i];
+                    if (k.indexOf("sys:") === 0) {
+                        var sn = k.substring(4), ci = -1;
+                        for (var c = 0; c < api.collections.count; c++) if (api.collections.get(c).shortName === sn) { ci = c; break; }
+                        if (ci >= 0) out.push({ sys: true, coll: api.collections.get(ci), idx: ci, key: k, pinned: true });
+                    } else if (pinGames[k]) { out.push({ sys: false, game: pinGames[k], key: k, pinned: true }); seen[k] = true; }
                 }
-            }
-
-        ListView {
-        id: platformlist
-            // HQ: every platform tile built up front, so none pops in on
-            // scroll. The row is ~30 tiles; a full-width buffer keeps all of
-            // them decoded. OFF leaves the default (a screen's worth).
-            cacheBuffer: hqResidentRows ? width * 3 : width
-
-            focus: topRow.focus
-            // The hero = the first game in Last Played. It used to be a binding
-            // on listLastPlayed.currentGame(0): a function call, so it only
-            // re-ran when the list's COUNT changed, and hooking the list's row
-            // signals didn't reliably reach it either (the list is two filter
-            // models deep). Hiding the app in the hero swaps the first game
-            // for another at the same count, so the hero stayed until reload.
-            //
-            // Now it's re-read explicitly — always one step later
-            // (Qt.callLater), once the filters have finished — whenever:
-            //   - anything that decides what Home hides changes (resumeDeps)
-            //   - the Last Played list's rows change
-            //   - Home regains focus (back from Settings: see onActiveFocusChanged)
-            property var resumeGame: null
-            function refreshResume() {
-                var g = listLastPlayed.games.count > 0 ? listLastPlayed.currentGame(0) : null;
                 // The theme's own launch record wins when it's newer than what
-                // Pegasus reports (see rememberLaunch in theme.qml) — as long
-                // as Home isn't hiding that game.
+                // Pegasus reports (see rememberLaunch in theme.qml).
                 var rec = lastLaunchRecord();
-                if (rec && rec.game !== g && heroAllowed(rec)) {
-                    var gt = (g && g.lastPlayed) ? g.lastPlayed.getTime() : NaN;
-                    if (!g || isNaN(gt) || rec.t > gt) g = rec.game;
+                var first = listJump.games.count > 0 ? listJump.currentGame(0) : null;
+                if (rec && rec.game && rec.game !== first && jumpAllows(rec.game)) {
+                    var gt = (first && first.lastPlayed) ? first.lastPlayed.getTime() : NaN;
+                    var rk = shelfId(rec.game);
+                    if ((!first || isNaN(gt) || rec.t > gt) && !seen[rk] && out.length < n) { out.push({ sys: false, game: rec.game, key: rk, pinned: false }); seen[rk] = true; }
                 }
-                if (g === resumeGame) return;
-                resumeGame = g;
-                // Hero highlighted right now: the page background follows it.
-                if (topRow.selected && currentIndex === 0) updateTopRowBackground(0, g);
+                for (i = 0; i < listJump.games.count && out.length < n; i++) {
+                    var g = listJump.currentGame(i); if (!g) continue;
+                    var gk = shelfId(g); if (seen[gk]) continue;
+                    out.push({ sys: false, game: g, key: gk, pinned: false }); seen[gk] = true;
+                }
+                tiles = out;
+                if (cur >= out.length) cur = Math.max(0, out.length - 1);
+                if (selected && focus) updateTopRowBackground(tiles[cur]);
             }
-            // Same rules the Last Played row filters with (Lists/ListLastPlayed.qml).
-            function heroAllowed(rec) {
-                if (libraryHideRows[rec.index] === true) return false;
-                if (homeHideTitles[rec.game.title] === true) return false;
-                var genres = rec.game.genreList;
-                for (var i = 0; i < genres.length; i++) {
-                    var gn = genres[i].toLowerCase();
-                    if (omitAppsLive && gn === "application") return false;
-                    if (omitEmulatorsLive && gn === "emulator") return false;
-                }
+            // The same rules the row filters with.
+            function jumpAllows(g) {
+                if (!g) return false;
+                if (homeHideRows[gameRowOf(g)] === true) return false;
+                var id = shelfId(g);
+                if (jumpExclude[id] === true) return false;
+                if (!jumpShowApps && isAppEntry(g)) return false;
                 return true;
             }
-            readonly property var resumeDeps: [homeHideTitles, omitAppsLive, omitEmulatorsLive, libraryHideRows]
-            onResumeDepsChanged: Qt.callLater(platformlist.refreshResume)
+            function gameRowOf(g) { var r = lastLaunchRecord(); return (r && r.game === g) ? r.index : -1; }
             Connections {
-                target: listLastPlayed.games
-                onRowsInserted:  Qt.callLater(platformlist.refreshResume)
-                onRowsRemoved:   Qt.callLater(platformlist.refreshResume)
-                onRowsMoved:     Qt.callLater(platformlist.refreshResume)
-                onModelReset:    Qt.callLater(platformlist.refreshResume)
-                onLayoutChanged: Qt.callLater(platformlist.refreshResume)
-                onCountChanged:  Qt.callLater(platformlist.refreshResume)
+                target: listJump.games
+                function onRowsInserted()  { Qt.callLater(topRow.rebuildTiles) }
+                function onRowsRemoved()   { Qt.callLater(topRow.rebuildTiles) }
+                function onRowsMoved()     { Qt.callLater(topRow.rebuildTiles) }
+                function onModelReset()    { Qt.callLater(topRow.rebuildTiles) }
+                function onLayoutChanged() { Qt.callLater(topRow.rebuildTiles) }
+                function onCountChanged()  { Qt.callLater(topRow.rebuildTiles) }
             }
-            height: topRow.tileSz + globalMargin * 2
-            clip: false
-            anchors {
-                left: parent.left; leftMargin: globalMargin
-                right: parent.right; rightMargin: globalMargin
-                verticalCenter: parent.verticalCenter
+            Connections {
+                target: listPinned.games
+                function onRowsInserted()  { Qt.callLater(topRow.rebuildTiles) }
+                function onRowsRemoved()   { Qt.callLater(topRow.rebuildTiles) }
+                function onModelReset()    { Qt.callLater(topRow.rebuildTiles) }
+                function onCountChanged()  { Qt.callLater(topRow.rebuildTiles) }
             }
-            spacing: vpx(10)
-            orientation: ListView.Horizontal
-            highlightRangeMode: ListView.NoHighlightRange
-            snapMode: ListView.SnapToItem
-            highlightMoveDuration: animMs(100)
-            keyNavigationWraps: false
-            
-            // Whole-tile alignment of the scroll position. Shared by both the live
-            // navigation handler AND the first-load positioning so the gap between
-            // the hero box and the system tiles is identical at all times.
-            function alignToIndex(idx) {
-                var unit = topRow.tileSz + spacing;
-                if (unit <= 0) return;
-                var visibleCount = Math.max(1, Math.floor((width + spacing) / unit));
-                var firstVisible = Math.round(contentX / unit);
-                if (idx <= firstVisible)
-                    firstVisible = idx - 1;          // keep one tile of lead-in on the left (shift as soon
-                                                     // as the tile reaches the edge) so the grown tile's
-                                                     // left edge isn't clipped at the margin
-                else if (idx > firstVisible + visibleCount - 1)
-                    firstVisible = idx - visibleCount + 1;
-                firstVisible = Math.max(0, firstVisible);
-                contentX = firstVisible * unit;
-            }
+            readonly property int watchEpoch: homeEpoch
+            onWatchEpochChanged: Qt.callLater(rebuildTiles)
+            onNChanged: Qt.callLater(rebuildTiles)
+            Component.onCompleted: rebuildTiles()
 
-            onCurrentIndexChanged: {
-                if (currentIndex < 0) return;   // deselected (focus moved away) — leave the scroll position alone
-                // Align the list to whole-tile boundaries (same routine used on load).
-                alignToIndex(currentIndex);
-                // Update the page background for the highlighted strip item
-                if (topRow.selected) updateTopRowBackground(currentIndex, resumeGame);
-            }
+            function currentTile() { return tiles[cur] || null; }
+            function currentTileGame() { var t = currentTile(); return (t && !t.sys) ? t.game : null; }
 
-            property int savedIndex: collectionVisited ? (sortedColl.indexOf(currentCollectionIndex) + 1) : 0   // strip index (hero = 0); hero until a collection is opened
             onFocusChanged: {
-                if (focus) {
-                    currentIndex = savedIndex;
-                    updateTopRowBackground(currentIndex, resumeGame);
-                } else {
-                    savedIndex = currentIndex;
-                    currentIndex = -1;
-                }
+                if (focus) { cur = savedCur; updateTopRowBackground(currentTile()); }
+                else savedCur = cur;
             }
-
-            Component.onCompleted: {
-                refreshResume();            // first fill of the hero
-                alignToIndex(savedIndex);
+            onSelectedChanged: {
+                if (selected) { if (focus) updateTopRowBackground(currentTile()); }
+                else sysTileBgActive = false;   // leaving the top row — game rows take over
             }
+            onCurChanged: if (focus) updateTopRowBackground(currentTile())
 
-            // Driven by sortedColl, NOT api.collections.count — the two differ
-            // now that the apps collection is filtered out of the system row.
-            // Using the raw count left a trailing tile whose sortedColl lookup
-            // was undefined: blank, and impossible to enter.
-            model: sortedColl.length + 1   // index 0 = hero, 1.. = platforms
-            delegate: Rectangle {
-                id: tile
-                property bool isHero: index === 0
-                property var  coll: isHero ? null : api.collections.get(sortedColl[index - 1])
-                property bool selected: ListView.isCurrentItem && platformlist.focus
-                // Xbox-style: tiles to either side of the selected one slide a bit to make room
-                property real navShift: {
-                    // Only make room when a tile is actually enlarged — i.e. the list is
-                    // focused. On first load the hero is the current item but isn't grown
-                    // yet (focus hasn't arrived), so shifting the tiles here opened an
-                    // empty "room" gap beside the hero until the first scroll. Gating on
-                    // focus keeps the spacing identical at all times.
-                    if (!platformlist.focus || platformlist.currentIndex < 0 || index === platformlist.currentIndex) return 0;
-                    var sel  = platformlist.currentIndex;
-                    var last = platformlist.count - 1;
-                    var grow = topRow.tileSz * (topRow.growScale - 1);   // full growth, in px
-                    // The first (hero) and last tiles grow toward the INSIDE only (outer
-                    // border pinned), so the tiles beside them must slide by the FULL
-                    // growth. A middle tile grows from its centre, so its two neighbours
-                    // split the growth (half each).
-                    if (sel === 0)    return grow;     // hero grows right -> inside tiles slide right
-                    if (sel === last) return -grow;    // last grows left  -> inside tiles slide left
-                    return (index < sel) ? -(grow / 2) : (grow / 2);
-                }
-                width: topRow.tileSz
-                height: topRow.tileSz
-                radius: vpx(6)   // concentric with the focus frame
-                color: selected ? theme.accent : theme.secondary
-                Behavior on color { ColorAnimation { duration: animMs(180); easing.type: Easing.OutCubic } }
-                // Grow from the bottom edge so the bottom stays put. The first (hero) tile
-                // grows up-and-right (left border pinned) and the last tile grows up-and-left
-                // (right border pinned) so neither outer border is clipped at the screen edge;
-                // every middle tile grows up from its centre.
-                transformOrigin: index === 0 ? Item.BottomLeft
-                                 : (index === platformlist.count - 1 ? Item.BottomRight : Item.Bottom)
-                scale: selected ? topRow.growScale : 1.0
-                Behavior on scale { NumberAnimation { duration: animMs(180); easing.type: Easing.OutCubic } }
-                // Animated horizontal shift so neighbors slide out of the way of the selected tile
-                transform: Translate {
-                    x: navShift
-                    Behavior on x { NumberAnimation { duration: animMs(180); easing.type: Easing.OutCubic } }
-                }
-                // Selected always renders above its neighbors so the border can't be clipped behind them
-                z: selected ? 1 : 0
-                border.width: vpx(1)
-                border.color: "#19FFFFFF"
-                // Delegates lose their parent while being recycled; guarded so
-                // that doesn't throw (it threw ~60 times per Home scroll).
-                anchors.verticalCenter: parent ? parent.verticalCenter : undefined
-
-                // ── HERO (index 0): resume / last-played screenshot + title ──
-                // Rounded without a mask: the art through RoundedArt (one
-                // shader pass), the title bar from a square band plus a
-                // clipped rounded strip. The old layer + OpacityMask kept
-                // two off-screen copies of the whole hero tile alive.
-                // Built for the hero tile only: every system tile used to carry
-                // this whole block (art, shader, logo, title bar) invisibly.
-                Loader {
-                    anchors.fill: parent
-                    active: isHero
-                    sourceComponent: Component {
-                Item {
-                    id: heroClipper
-                    anchors.fill: parent
-
-                    Image {
-                        id: heroBg
-                        anchors.fill: parent
-                        // All art types crop-fill the square at their native aspect (box art
-                        // keeps its proportions, with top/bottom cropped) — no stretching.
-                        fillMode: Image.PreserveAspectCrop
-                        asynchronous: true; smooth: true
-                        source: heroArtSource(platformlist.resumeGame)
-                        // Decoded at the grown tile's size, not the file's.
-                        sourceSize: Qt.size(decodePxFor(topRow.tileSz * topRow.growScale), decodePxFor(topRow.tileSz * topRow.growScale))
-                        opacity: tile.selected ? 1 : 0.5
-                        // Drawn by heroBgFx; shown directly only if the shader can't run
-                        visible: heroBgFx.failed
-                    }
-                    RoundedArt {
-                    id: heroBgFx
-                        anchors.fill: heroBg
-                        source: heroBg
-                        crop: true
-                        radius: tile.radius
-                        opacity: heroBg.opacity
-                        visible: heroBg.status === Image.Ready && !failed
-                    }
-
-                    // Game logo overlay — only for the Screenshot / Fanart hero art modes.
-                    // (Boxfront already shows the title on the box, so it gets no logo.)
-                    Image {
-                        id: heroLogo
-                        anchors.fill: parent
-                        anchors.margins: vpx(16)
-                        anchors.bottomMargin: vpx(42)   // leave room for the title bar
-                        fillMode: Image.PreserveAspectFit
-                        horizontalAlignment: Image.AlignHCenter
-                        verticalAlignment: Image.AlignVCenter
-                        asynchronous: true; smooth: true
-                        source: (platformlist.resumeGame && platformlist.resumeGame.assets.logo)
-                                ? platformlist.resumeGame.assets.logo : ""
-                        sourceSize: Qt.size(decodePxFor(topRow.tileSz * topRow.growScale), decodePxFor(topRow.tileSz * topRow.growScale))
-                        visible: source != ""
-                                 && (settings.HeroBoxArt === "Screenshot" || settings.HeroBoxArt === "Fanart")
-                        opacity: tile.selected ? 1 : 0.5
-                    }
-
-                    Rectangle {
-                        // Full-width bar across the bottom — shown only on highlight now.
-                        // Square top, bottom corners following tile.radius.
-                    id: heroBar
-                        anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-                        height: Math.max(vpx(36), topRow.tileSz * 0.16, heroBarText.contentHeight + vpx(16)); color: "transparent"
-                        // The hero is part of the system row: its titles setting.
-                        opacity: systemTitleMode === "Never" ? 0 : ((tile.selected || systemTitleMode === "Always") ? 1 : 0)
-                        visible: opacity > 0
-                        Behavior on opacity { NumberAnimation { duration: 120 } }
-                        readonly property real r: Math.min(tile.radius, height)
-                        Rectangle {
-                            anchors { left: parent.left; right: parent.right; top: parent.top }
-                            height: parent.height - parent.r
-                            color: "#99000000"
-                        }
-                        Item {
-                            anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-                            height: heroBar.r
-                            clip: true
-                            Rectangle {
-                                anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-                                height: heroBar.r * 2
-                                radius: heroBar.r
-                                color: "#99000000"
-                            }
-                        }
-                        Text {
-                            anchors { left: parent.left; leftMargin: vpx(8); right: parent.right; rightMargin: vpx(6); verticalCenter: parent.verticalCenter }
-                            id: heroBarText
-                            text: platformlist.resumeGame ? platformlist.resumeGame.title : ""
-                            color: "white"; font.family: subtitleFont.name
-                            font.pixelSize: Math.max(fpx(11), topRow.tileSz * 0.05); font.bold: true
-                            wrapMode: Text.WordWrap
-                            maximumLineCount: 2
-                            elide: Text.ElideRight
-                            horizontalAlignment: Text.AlignLeft
-                        }
-                    }
-                }
-                    }   // Component
-                }   // hero Loader
-
-                // ── PLATFORM (index >= 1): system background + logo ──
-
-                // System background art — place files in assets/images/systembackground/
-                // named to match the system logo (e.g. "snes.png", "nintendo switch.jpg").
-                // Tries .png → .jpg → .jpeg → .webp in order; stops at first match.
-                Image {
-                id: sysBg
-                    property string basePath: (!isHero && coll)
-                        ? "../assets/images/systembackground/" + Utils.processPlatformName(coll.shortName) : ""
-                    property var exts: [".webp", ".png", ".jpg", ".jpeg"]
-                    property int extIdx: 0
-                    onBasePathChanged: extIdx = 0      // reset when tile recycles to a new system
-                    onStatusChanged: {
-                        if (status === Image.Error && extIdx < exts.length - 1)
-                            extIdx = extIdx + 1;       // try next extension
-                    }
-                    // Drawn by sysBgFx below (rounded in one pass); shown
-                    // directly only if that shader can't run on this GPU.
-                    readonly property bool shown: !isHero && status === Image.Ready
-                    visible: shown && sysBgFx.failed
-                    anchors.fill: parent
-                    fillMode: Image.PreserveAspectCrop
-                    asynchronous: true; smooth: true
-                    sourceSize: Qt.size(decodePxFor(topRow.tileSz * topRow.growScale), decodePxFor(topRow.tileSz * topRow.growScale))
-                    readonly property string customBg: (!isHero && coll) ? customSystemBackground(coll) : ""
-                    source: customBg !== "" ? customBg : (basePath !== "" ? basePath + exts[extIdx] : "")
-                    // HQ: dissolve in once decoded instead of snapping. The
-                    // target opacity is unchanged; the Behavior only animates
-                    // the change, and only when HQ is on.
-                    opacity: (status === Image.Ready) ? (selected ? 0.9 : 0.6) : 0
-                    Behavior on opacity { enabled: hqFadeIn; NumberAnimation { duration: 180 } }
-                }
-                // Rounded corners in one shader pass, reading the image's own
-                // texture. Replaces a layer + OpacityMask that kept two
-                // off-screen images alive on EVERY system tile.
-                RoundedArt {
-                id: sysBgFx
-                    anchors.fill: sysBg
-                    source: sysBg
-                    crop: true
-                    radius: tile.radius
-                    opacity: sysBg.opacity
-                    visible: sysBg.shown && !failed
-                }
-
-                Image {
-                id: collectionlogo
-                    visible: !isHero
-                    anchors.fill: parent
-                    anchors.margins: vpx(15)
-                    source: (!isHero && coll)
-                        ? systemLogoSource(coll) : ""
-                    // The grown tile's size: 512 px was twice what a 244 px
-                    // tile (366 grown) can show, for every logo in the strip.
-                    sourceSize: Qt.size(decodePxFor(topRow.tileSz * topRow.growScale), decodePxFor(topRow.tileSz * topRow.growScale))
-                    fillMode: Image.PreserveAspectFit
-                    asynchronous: true
-                    smooth: true
-                    opacity: (status === Image.Ready) ? (selected ? 1 : 0.2) : 0
-                    Behavior on opacity { enabled: hqFadeIn; NumberAnimation { duration: 180 } }
-                }
-                Text {
-                id: platformname
-                    visible: !isHero && collectionlogo.status == Image.Error
-                    text: coll ? coll.name : ""
-                    anchors { fill: parent; margins: vpx(10) }
-                    color: showcaseText
-                    opacity: selected ? 1 : 0.2
-                    font.pixelSize: fpx(18)
-                    font.family: subtitleFont.name
-                    font.bold: true
-                    style: Text.Outline; styleColor: theme.main
-                    elide: Text.ElideRight
-                    wrapMode: Text.WordWrap
-                    lineHeight: 0.8
-                    horizontalAlignment: Text.AlignHCenter
-                    verticalAlignment: Text.AlignVCenter
-                }
-
-                // System name bar — appears on highlight with the system name,
-                // masked exactly like the hero box's.
-                // A radius on the bar itself rounds all four corners, and a
-                // cover strip can't fix it either — the bar is translucent, so
-                // anything laid over it just stacks alpha and the curve still
-                // shows through. Masking a tile-shaped rounded rect is the only
-                // way to get square top corners with a rounded bottom, which is
-                // what the hero/collection/grid bars already do.
-                Item {
-                id: sysNameBarClip
-
-                    anchors.fill: parent
-                    visible: !isHero && sysNameBar.opacity > 0
-                    // Square top, rounded bottom WITHOUT a mask: a plain square
-                    // band, plus a strip clipped to the bottom corner radius
-                    // holding a rounded rectangle. Clipping a plain rectangle
-                    // is free; the OpacityMask it replaces allocated two
-                    // offscreen buffers on every step along the strip (the
-                    // newly selected tile turned its layer on each time).
-
-                    Item {
-                    id: sysNameBar
-
-                        anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-                        height: Math.max(vpx(36), topRow.tileSz * 0.16, sysBarText.contentHeight + vpx(16))   // grows for 2-line names
-                        readonly property color barColor: "#99000000"
-                        readonly property real r: Math.min(tile.radius, height)
-
-                        Rectangle {
-                            anchors { left: parent.left; right: parent.right; top: parent.top }
-                            height: parent.height - parent.r
-                            color: parent.barColor
-                        }
-                        Item {
-                            anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-                            height: parent.r
-                            clip: true
-                            Rectangle {
-                                anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-                                height: sysNameBar.r * 2
-                                radius: sysNameBar.r
-                                color: sysNameBar.barColor
-                            }
-                        }
-                        // System tile titles: its own setting, separate from game tiles.
-                        opacity: (isHero || systemTitleMode === "Never") ? 0
-                               : ((selected || systemTitleMode === "Always") ? 1 : 0)
-                        Behavior on opacity { NumberAnimation { duration: 120 } }
-
-                    Text {
-                        anchors { left: parent.left; leftMargin: vpx(8); right: parent.right; rightMargin: vpx(6); verticalCenter: parent.verticalCenter }
-                        id: sysBarText
-                        text: coll ? coll.name : ""
-                        color: "white"; font.family: subtitleFont.name
-                        font.pixelSize: Math.max(fpx(11), topRow.tileSz * 0.05); font.bold: true
-                        wrapMode: Text.WordWrap
-                        maximumLineCount: 2
-                        elide: Text.ElideRight
-                        horizontalAlignment: Text.AlignLeft
-                    }
-                    }
-                }
-
-                // Focus frame: gap, ring and glow in one pass, on the selected
-                // tile only — the hero, or a system tile once its background is
-                // loaded (one without keeps the accent-fill look). Sized
-                // against the grow-on-focus scale so the ring matches the game
-                // tiles'.
-                Loader {
-                    anchors.fill: parent
-                    active: selected && (isHero || sysBg.status === Image.Ready)
-                    sourceComponent: Item {
-                        FocusFrame {
-                            anchors.fill: parent
-                            artRadius: tile.radius
-                            gap: vpx(2) / topRow.growScale
-                            ring: vpx(3) / topRow.growScale
-                            glow: vpx(6) / topRow.growScale
-                        }
-                    }
-                }
-
-
-                MouseArea {
-                    anchors.fill: parent
-                    hoverEnabled: settings.MouseHover == "Yes"
-                    // Only when the pointer itself moved (see theme.qml pointerMoved).
-                    function hoverSelect() {
-                        if (selected || !pointerMoved()) return;
-                        playNav(); mainList.currentIndex = topRow.ObjectModel.index; platformlist.currentIndex = index;
-                    }
-                    onEntered: hoverSelect()
-                    onPositionChanged: hoverSelect()
-                    onClicked: {
-                        if (selected) {
-                            if (isHero) { if (platformlist.resumeGame) { launchGame(platformlist.resumeGame); } }
-                            else { currentCollectionIndex = sortedColl[index - 1]; collectionVisited = true; softwareScreen(); }
-                        } else {
-                            mainList.currentIndex = topRow.ObjectModel.index;
-                            platformlist.currentIndex = index;
-                        }
-                    }
-                }
-            }
-
-            // List specific input
-            Keys.onLeftPressed: {
-                playNav();
-                if (currentIndex > 0) decrementCurrentIndex();
-                else currentIndex = count - 1;   // hero -> last tile
-            }
-            Keys.onRightPressed: {
-                playNav();
-                if (currentIndex < count - 1) incrementCurrentIndex();
-                else currentIndex = 0;            // last tile -> hero
-            }
-            Keys.onPressed: {
-                if (api.keys.isAccept(event) && !event.isAutoRepeat) {
-                    event.accepted = true;
-                    activateCurrent();
-                }
-            }
-            // A on the system row: the hero resumes its game, a system opens.
+            // A: a game launches, a system opens in Full library.
             function activateCurrent() {
-                if (currentIndex <= 0) {
-                    if (resumeGame) { launchGame(resumeGame); }
-                } else {
-                    currentCollectionIndex = sortedColl[currentIndex - 1];
-                    collectionVisited = true;
-                    softwareScreen();
-                }
+                var t = currentTile(); if (!t) return;
+                if (t.sys) { currentCollectionIndex = t.idx; collectionVisited = true; softwareScreen(); }
+                else launchGame(t.game);
             }
             function helpAction(button) {
-                if (button !== "accept") return false;
-                activateCurrent();
-                return true;
+                if (button === "accept") { activateCurrent(); return true; }
+                return false;
+            }
+            Keys.onLeftPressed:  { if (cur > 0) { cur--; playNav(); } }
+            Keys.onRightPressed: { if (cur < tileCount - 1) { cur++; playNav(); } }
+            Keys.onPressed: {
+                if (api.keys.isAccept(event) && !event.isAutoRepeat) { event.accepted = true; activateCurrent(); }
             }
 
+            Item {
+            id: tileStrip
+                x: homeMargin; width: homeContentW; height: parent.height
+                Repeater {
+                    model: topRow.tiles.length
+                    delegate: Item {
+                    id: tile
+                        readonly property var t: topRow.tiles[index] || null
+                        readonly property bool isSys: !!t && t.sys
+                        readonly property var game: (t && !t.sys) ? t.game : null
+                        readonly property var coll: (t && t.sys) ? t.coll : null
+                        readonly property bool big: index === topRow.cur
+                        readonly property bool selected: big && topRow.focus
+                        readonly property real sz: big ? topRow.big : topRow.small
+                        width: sz; height: sz
+                        x: index * (topRow.small + topRow.gap) + (index > topRow.cur ? (topRow.big - topRow.small) : 0)
+                        y: topRow.big - sz
+                        Behavior on x      { NumberAnimation { duration: animMs(180); easing.type: Easing.OutCubic } }
+                        Behavior on y      { NumberAnimation { duration: animMs(180); easing.type: Easing.OutCubic } }
+                        Behavior on width  { NumberAnimation { duration: animMs(180); easing.type: Easing.OutCubic } }
+                        Behavior on height { NumberAnimation { duration: animMs(180); easing.type: Easing.OutCubic } }
+                        z: selected ? 1 : 0
+
+                        Rectangle { anchors.fill: parent; radius: topRow.cornerR; color: theme.secondary; border.width: vpx(1); border.color: "#19FFFFFF" }
+
+                        // The art, decoded once at the big size so growing
+                        // doesn't decode again; rounded by one shader pass.
+                        Image {
+                        id: art
+                            anchors.fill: parent
+                            fillMode: Image.PreserveAspectCrop
+                            asynchronous: true; smooth: true; cache: true
+                            source: tile.isSys ? sysArtSource(tile.coll) : heroArtSource(tile.game)
+                            sourceSize: Qt.size(decodePxFor(topRow.big), decodePxFor(topRow.big))
+                            visible: status === Image.Ready && artFx.failed
+                            opacity: tile.isSys ? (tile.selected ? 0.9 : 0.6) : 1
+                        }
+                        RoundedArt {
+                        id: artFx
+                            anchors.fill: art
+                            source: art
+                            crop: true
+                            radius: topRow.cornerR
+                            opacity: art.opacity
+                            visible: art.status === Image.Ready && !failed
+                        }
+                        // A game's logo over fanart / a screenshot (box art
+                        // carries its own title); a system's logo always.
+                        Image {
+                            anchors.fill: parent
+                            anchors.margins: tile.isSys ? parent.width * 0.12 : vpx(10)
+                            anchors.bottomMargin: tile.isSys ? parent.width * 0.12 : (tile.big ? vpx(32) : vpx(10))
+                            fillMode: Image.PreserveAspectFit
+                            asynchronous: true; smooth: true
+                            source: tile.isSys ? systemLogoSource(tile.coll)
+                                  : ((tile.game && tile.game.assets.logo && settings.HeroBoxArt !== "Boxfront") ? tile.game.assets.logo : "")
+                            sourceSize: Qt.size(decodePxFor(topRow.big), decodePxFor(topRow.big))
+                            visible: source != ""
+                            opacity: tile.isSys ? (tile.selected ? 1 : 0.85) : 1
+                        }
+                        // The system badge, bottom-left, as on the game tiles.
+                        Loader {
+                            active: !tile.isSys && tile.game !== null
+                            anchors.fill: parent
+                            z: 20
+                            sourceComponent: Component { SystemBadge { source: systemBadgeSource(tile.game); fallback: tileSystemLogo(tile.game); atTop: tile.selected; reduceMotion: false } }
+                        }
+                        // Pinned to Home: the console's tab in the corner.
+                        Loader {
+                            active: !!tile.t && tile.t.pinned
+                            anchors { right: parent.right; top: parent.top }
+                            width: parent.width * 0.2; height: width
+                            z: 21
+                            sourceComponent: Component { PinTab { radius: topRow.cornerR } }
+                        }
+                        // The name, along the bottom of the big tile.
+                        Item {
+                        id: nameBar
+                            anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                            height: Math.max(vpx(26), topRow.big * 0.17, nameText.contentHeight + vpx(12))
+                            opacity: tile.big ? 1 : 0
+                            visible: opacity > 0
+                            Behavior on opacity { NumberAnimation { duration: 120 } }
+                            readonly property real r: Math.min(topRow.cornerR, height)
+                            Rectangle { anchors { left: parent.left; right: parent.right; top: parent.top } height: parent.height - parent.r; color: "#99000000" }
+                            Item {
+                                anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                                height: nameBar.r; clip: true
+                                Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: nameBar.r * 2; radius: nameBar.r; color: "#99000000" }
+                            }
+                            Text {
+                            id: nameText
+                                anchors { left: parent.left; leftMargin: vpx(8); right: parent.right; rightMargin: vpx(6); verticalCenter: parent.verticalCenter }
+                                text: tile.isSys ? (tile.coll ? tile.coll.name : "") : (tile.game ? tile.game.title : "")
+                                color: "white"; font.family: subtitleFont.name
+                                font.pixelSize: Math.max(fpx(11), topRow.big * 0.075)
+                                wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
+                            }
+                        }
+                        Loader {
+                            anchors.fill: parent
+                            active: tile.selected
+                            z: 30
+                            sourceComponent: Item { FocusFrame { anchors.fill: parent; artRadius: topRow.cornerR } }
+                        }
+                        MouseArea {
+                            anchors.fill: parent
+                            hoverEnabled: settings.MouseHover == "Yes"
+                            function hoverSelect() { if (tile.selected || !pointerMoved()) return; playNav(); mainList.currentIndex = topRow.myIndex; topRow.cur = index; }
+                            onEntered: hoverSelect()
+                            onPositionChanged: hoverSelect()
+                            onClicked: { if (tile.selected) topRow.activateCurrent(); else { mainList.currentIndex = topRow.myIndex; topRow.cur = index; } }
+                        }
+                    }
+                }
+            }
         }
 
+        // ── The four boxes under the row ───────────────────────────────────
+        // Browse your games, RetroAchievements, a fanart slideshow, Play
+        // something new; each can be turned off in Settings › Home, and the
+        // rest close up from the left.
+        FocusScope {
+        id: boxRow
+
+            property bool selected: ListView.isCurrentItem
+            property int myIndex: ObjectModel.index
+            readonly property real topPad: vpx(23)
+            readonly property real gap: vpx(24)
+            readonly property real boxW: (homeContentW - gap * 3) / 4
+            readonly property real boxH: boxW * 0.5
+            readonly property var on: homeBoxesOn
+            readonly property var shown: { var a = []; for (var i = 0; i < 4; i++) if (on[i]) a.push(i); return a; }
+            property int cur: 0
+            property int savedCur: 0
+            focus: selected
+            enabled: shown.length > 0
+            visible: enabled
+            width: root.width
+            height: enabled ? topPad + boxH + vpx(20) : 0
+
+            function currentBox() { return boxes.itemAt(shown[cur]) || null; }
+            onFocusChanged: { if (focus) { cur = Math.min(savedCur, Math.max(0, shown.length - 1)); } else savedCur = cur; }
+            onSelectedChanged: if (selected) sysTileBgActive = false
+            function activateCurrent() { var b = currentBox(); if (b && b.item) b.item.activate(); }
+            function helpAction(button) { if (button === "accept") { activateCurrent(); return true; } return false; }
+            Keys.onLeftPressed:  { if (cur > 0) { cur--; playNav(); } }
+            Keys.onRightPressed: { if (cur < shown.length - 1) { cur++; playNav(); } }
+            Keys.onPressed: { if (api.keys.isAccept(event) && !event.isAutoRepeat) { event.accepted = true; activateCurrent(); } }
+
+            Item {
+                x: homeMargin; y: boxRow.topPad; width: homeContentW; height: boxRow.boxH
+                Repeater {
+                id: boxes
+                    model: 4
+                    delegate: Loader {
+                        readonly property int slot: boxRow.shown.indexOf(index)
+                        readonly property bool selected: slot === boxRow.cur && boxRow.focus
+                        active: boxRow.on[index]
+                        visible: active
+                        x: Math.max(0, slot) * (boxRow.boxW + boxRow.gap)
+                        width: boxRow.boxW; height: boxRow.boxH
+                        sourceComponent: index === 0 ? browseBox : index === 1 ? raBox : index === 2 ? slideBox : newBox
+                        MouseArea {
+                            anchors.fill: parent
+                            hoverEnabled: settings.MouseHover == "Yes"
+                            function hoverSelect() { if (selected || !pointerMoved() || slot < 0) return; playNav(); mainList.currentIndex = boxRow.myIndex; boxRow.cur = slot; }
+                            onEntered: hoverSelect()
+                            onPositionChanged: hoverSelect()
+                            onClicked: { if (selected) boxRow.activateCurrent(); else if (slot >= 0) { mainList.currentIndex = boxRow.myIndex; boxRow.cur = slot; } }
+                        }
+                    }
+                }
+            }
         }
+
+        // ── Group rows: groups added to Home (Groups page › Add to Home) ──
+        // Six slots; a slot with no group costs nothing (disabled, 0 high).
+        HomeGroupRow { id: grp1; slot: 0; favList: listFavorites }
+        HomeGroupRow { id: grp2; slot: 1; favList: listFavorites }
+        HomeGroupRow { id: grp3; slot: 2; favList: listFavorites }
+        HomeGroupRow { id: grp4; slot: 3; favList: listFavorites }
+        HomeGroupRow { id: grp5; slot: 4; favList: listFavorites }
+        HomeGroupRow { id: grp6; slot: 5; favList: listFavorites }
 
         HorizontalCollection {
         id: list1
@@ -1613,8 +1408,8 @@ id: root
             search: collection.search
 
             focus: selected
-            width: root.width - globalMargin * 2
-            x: globalMargin - vpx(8)
+            width: homeContentW + vpx(16)
+            x: homeMargin - vpx(8)
 
             savedIndex: (storedHomePrimaryIndex === currentList.ObjectModel.index) ? storedHomeSecondaryIndex : 0
 
@@ -1647,8 +1442,8 @@ id: root
             search: collection.search
 
             focus: selected
-            width: root.width - globalMargin * 2
-            x: globalMargin - vpx(8)
+            width: homeContentW + vpx(16)
+            x: homeMargin - vpx(8)
 
             savedIndex: (storedHomePrimaryIndex === currentList.ObjectModel.index) ? storedHomeSecondaryIndex : 0
 
@@ -1681,8 +1476,8 @@ id: root
             search: collection.search
 
             focus: selected
-            width: root.width - globalMargin * 2
-            x: globalMargin - vpx(8)
+            width: homeContentW + vpx(16)
+            x: homeMargin - vpx(8)
 
             savedIndex: (storedHomePrimaryIndex === currentList.ObjectModel.index) ? storedHomeSecondaryIndex : 0
 
@@ -1715,8 +1510,8 @@ id: root
             search: collection.search
 
             focus: selected
-            width: root.width - globalMargin * 2
-            x: globalMargin - vpx(8)
+            width: homeContentW + vpx(16)
+            x: homeMargin - vpx(8)
 
             savedIndex: (storedHomePrimaryIndex === currentList.ObjectModel.index) ? storedHomeSecondaryIndex : 0
 
@@ -1749,8 +1544,8 @@ id: root
             search: collection.search
 
             focus: selected
-            width: root.width - globalMargin * 2
-            x: globalMargin - vpx(8)
+            width: homeContentW + vpx(16)
+            x: homeMargin - vpx(8)
 
             savedIndex: (storedHomePrimaryIndex === currentList.ObjectModel.index) ? storedHomeSecondaryIndex : 0
 
@@ -1783,8 +1578,8 @@ id: root
             search: collection.search
 
             focus: selected
-            width: root.width - globalMargin * 2
-            x: globalMargin - vpx(8)
+            width: homeContentW + vpx(16)
+            x: homeMargin - vpx(8)
 
             savedIndex: (storedHomePrimaryIndex === currentList.ObjectModel.index) ? storedHomeSecondaryIndex : 0
 
@@ -1795,6 +1590,50 @@ id: root
             onSelectedChanged: { if (selected) highlightedGame = search ? search.currentGame(currentIndex) : null; }
         }
 
+        // ── Back to top ──────────────────────────────────────────────────
+        FocusScope {
+        id: backTop
+            property bool selected: ListView.isCurrentItem
+            property int myIndex: ObjectModel.index
+            focus: selected
+            width: root.width
+            height: vpx(70)
+            function activateCurrent() { playAccept(); mainList.currentIndex = 1; }
+            function helpAction(button) { if (button === "accept") { activateCurrent(); return true; } return false; }
+            Keys.onPressed: { if (api.keys.isAccept(event) && !event.isAutoRepeat) { event.accepted = true; activateCurrent(); } }
+            onSelectedChanged: if (selected) { sysTileBgActive = false; }
+            Rectangle {
+            id: backPill
+                anchors.centerIn: parent
+                width: backRow.width + vpx(34); height: vpx(34); radius: height / 2
+                color: backTop.focus ? "#3A3A3A" : "#262626"
+                border.width: vpx(1); border.color: "#19FFFFFF"
+                Row {
+                id: backRow
+                    anchors.centerIn: parent
+                    spacing: vpx(10)
+                    Image {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: vpx(14); height: vpx(14)
+                        source: "../assets/images/fluent/chevron_down.svg"
+                        rotation: 180
+                        sourceSize: Qt.size(hrpx(36), hrpx(36))
+                        smooth: true
+                    }
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "Back to top"
+                        color: "white"; font.family: subtitleFont.name; font.pixelSize: fpx(13)
+                    }
+                }
+                Loader {
+                    anchors.fill: parent
+                    active: backTop.focus
+                    sourceComponent: Item { FocusFrame { anchors.fill: parent; artRadius: backPill.radius } }
+                }
+                MouseArea { anchors.fill: parent; onClicked: backTop.activateCurrent() }
+            }
+        }
     }
 
 
@@ -1804,8 +1643,15 @@ id: root
     // just on, instead of restoring that row's own remembered index.
     function navRowCenterX() {
         var list = null;
-        if (mainList.currentIndex === 1) list = platformlist;
-        else if (mainList.currentItem && mainList.currentItem.collectionList) list = mainList.currentItem.collectionList;
+        if (mainList.currentIndex === topRow.myIndex) {
+            var t = topRow.currentTile(); if (!t) return -1;
+            return homeMargin + topRow.cur * (topRow.small + topRow.gap) + (topRow.big) / 2;
+        }
+        if (mainList.currentIndex === boxRow.myIndex) {
+            var b = boxRow.currentBox(); if (!b) return -1;
+            return b.mapToItem(root, b.width / 2, 0).x;
+        }
+        if (mainList.currentItem && mainList.currentItem.collectionList) list = mainList.currentItem.collectionList;
         if (!list || !list.currentItem) return -1;
         var c = list.currentItem;
         return c.mapToItem(root, c.width / 2, 0).x;          // screen-x centre of current item
@@ -1834,8 +1680,12 @@ id: root
     // AFTER the move changed highlightedGame twice mid-crossfade — that was the flicker.)
     function navPreset(destIndex, screenX) {
         if (screenX < 0) return;
-        if (destIndex === 1) {
-            platformlist.savedIndex = navNearestIndex(platformlist, topRow.tileSz, platformlist.spacing, screenX, platformlist.count);
+        if (destIndex === topRow.myIndex) {
+            var unit = topRow.small + topRow.gap, k = Math.round((screenX - homeMargin - topRow.small / 2) / unit);
+            topRow.savedCur = Math.max(0, Math.min(topRow.tileCount - 1, k));
+        } else if (destIndex === boxRow.myIndex) {
+            var bu = boxRow.boxW + boxRow.gap, bk = Math.round((screenX - homeMargin - boxRow.boxW / 2) / bu);
+            boxRow.savedCur = Math.max(0, Math.min(boxRow.shown.length - 1, bk));
         } else {
             var it = mainList.itemAtIndex(destIndex);
             if (!it || !it.collectionList) return;
@@ -1874,7 +1724,7 @@ id: root
         preferredHighlightEnd: parent.height - (helpMargin * 2)
         snapMode: ListView.SnapOneItem
         keyNavigationWraps: true
-        currentIndex: storedHomePrimaryIndex
+        currentIndex: Math.max(1, storedHomePrimaryIndex)   // 0 is the spacer
         
         cacheBuffer: 1000
         footer: Item { height: helpMargin }
@@ -1910,7 +1760,7 @@ id: root
         }
         onCurrentIndexChanged: {
             if (navJump) return;            // jumping to/from the nav bar: leave scroll position alone
-            if (currentIndex <= 1) {
+            if (currentIndex <= 2) {
                 glideTop.stop();            // stopping turns snapping back on, so first
                 glideMode();
                 glideTop.start();
@@ -1929,7 +1779,7 @@ id: root
             navPreset(dest, navRowCenterX());   // seat nearest column before moving
             playNav();
             // Landing on the strip: the glide owns the whole move.
-            if (dest <= 1) glideMode();
+            if (dest <= 2) glideMode();
             currentIndex = dest;
         }
         Keys.onDownPressed: {
@@ -1939,7 +1789,7 @@ id: root
             // index changes, otherwise the list's internal repositioning runs
             // while still in NoHighlightRange and never scrolls down. (At index
             // 0 we leave it alone so landing on the first row stays glued to top.)
-            if (currentIndex >= 1) followMode();
+            if (currentIndex >= 2) followMode();
             var before = currentIndex;
             do {
                 incrementCurrentIndex();
@@ -1987,6 +1837,7 @@ id: root
     function helpAction(button) {
         if (button === "filters") { settingsScreen(); return true; }
         if (button === "details") { refreshLists(); return true; }
+        if (button === "menu")    { if (mainList.activeFocus) openHomeSheet(); return true; }
         if (button !== "accept") return false;
         if (homebutton.activeFocus)         allGamesScreen();
         else if (discoverbutton.activeFocus)     discoverScreen();
@@ -2027,6 +1878,12 @@ id: root
             event.accepted = true;
             refreshLists();
         }
+        // Start / Menu — More options for the tile you're on
+        if (event.key === 1048587 && !event.isAutoRepeat) {
+            event.accepted = true;
+            if (mainList.activeFocus) openHomeSheet();
+            return;
+        }
         // B is left to Pegasus, which opens its own menu (themes, settings,
         // quit). Discover is on the nav bar.
         // LB / RB — jump straight up to the nav bar from the content area
@@ -2049,18 +1906,13 @@ id: root
         // roles from element one, so a role introduced later is ignored.
         // Empty means "use the controller glyph for `button`".
         ListElement {
-            name: "Settings"
-            button: "filters"
-            icon: ""
-        }
-        ListElement {
             name: "Refresh"
             button: "details"
             icon: ""
         }
         ListElement {
-            name: "Select"
-            button: "accept"
+            name: "More options"
+            button: "menu"
             icon: ""
         }
     }
@@ -2088,7 +1940,8 @@ id: root
             && !(mainList.activeFocus && mainList.currentItem && mainList.currentItem.activeFocus);
     }
     function reseatFocus() {
-        if (mainList.currentIndex < 0 || !mainList.currentItem)
+        // Index 0 is the spacer above the top row: nothing to focus there.
+        if (mainList.currentIndex <= 0 || !mainList.currentItem)
             mainList.currentIndex = mainList.savedRow > 0 ? mainList.savedRow : 1;
         mainList.navJump = false;
         mainList.forceActiveFocus();                              // the grid itself, not just the screen
@@ -2104,6 +1957,266 @@ id: root
     }
     onVisibleChanged: if (visible) focusCheck.restart()
 
+    // ── The boxes' contents (Global/HomeBox.qml is the plate) ───────────
+    // Browse your games: one of your games' art, picked once per build.
+    property string browseArt: ""
+    function pickBrowseArt() {
+        var n = api.allGames.count, a = "";
+        for (var t = 0; t < 30 && n > 0 && a === ""; t++) {
+            var g = api.allGames.get(Math.floor(Math.random() * n));
+            if (g && !isAppEntry(g)) a = heroArtSource(g);
+        }
+        browseArt = a;
+    }
+    Component {
+    id: browseBox
+        HomeBox {
+            selected: parent ? parent.selected : false
+            label: "Browse your games"
+            icon: "../assets/images/fluent/library.svg"
+            function activate() { allGamesScreen(); }
+            art: root.browseArt; artOpacity: 0.7
+        }
+    }
+    // RetroAchievements: your profile and the game you played last on RA;
+    // signed out, the way in.
+    Component {
+    id: raBox
+        HomeBox {
+            selected: parent ? parent.selected : false
+            readonly property bool signedIn: cheevosData.raUserName !== ""
+            readonly property var recent: (signedIn && cheevosData.raRecentGames.count > 0) ? cheevosData.raRecentGames.get(0) : null
+            label: "RetroAchievements"
+            icon: "../assets/images/fluent/trophy.svg"
+            function activate() {
+                if (signedIn) achievementsScreen();
+                else { settingsStartPage = "Retro Achievements"; settingsScreen(); }
+            }
+            Component.onCompleted: if (signedIn && cheevosData.raRecentGames.count === 0) cheevosData.loadRecentGames()
+            art: recent && recent.ImageIcon ? "https://media.retroachievements.org" + recent.ImageIcon : ""
+            artOpacity: 0.35
+            Column {
+                anchors { left: parent.left; leftMargin: vpx(12); top: parent.top; topMargin: vpx(10); right: parent.right; rightMargin: vpx(12) }
+                spacing: vpx(3)
+                Text {
+                    width: parent.width; elide: Text.ElideRight
+                    text: signedIn ? cheevosData.raUserName : ""
+                    color: "white"; font.family: subtitleFont.name; font.pixelSize: fpx(15); font.bold: true
+                    visible: text !== ""
+                }
+                Text {
+                    width: parent.width; elide: Text.ElideRight
+                    text: signedIn ? cheevosData.pointsText : "Sign in to see your progress here"
+                    color: "white"; opacity: 0.8; font.family: subtitleFont.name; font.pixelSize: fpx(13)
+                }
+                Text {
+                    width: parent.width; elide: Text.ElideRight
+                    text: recent ? ("Last: " + recent.Title + (recent.NumPossibleAchievements > 0 ? "  " + recent.NumAchieved + "/" + recent.NumPossibleAchievements : "")) : ""
+                    color: "white"; opacity: 0.8; font.family: subtitleFont.name; font.pixelSize: fpx(13)
+                    visible: text !== ""
+                }
+            }
+        }
+    }
+    // A slow fanart slideshow with the game's logo and the console's badge
+    // (the old Featured box's art mode). A opens that game.
+    property var slideGame: null
+    property var slidePrev: null
+    function pickSlideGame() {
+        var n = api.allGames.count, pick = null;
+        for (var t = 0; t < 16 && n > 0 && !pick; t++) {
+            var g = api.allGames.get(Math.floor(Math.random() * n));
+            if (g && g !== slideGame && fanartFor(g) !== "" && !isAppEntry(g)) pick = g;
+        }
+        if (pick) { slidePrev = slideGame; slideGame = pick; slideFlip = !slideFlip; }
+    }
+    property bool slideFlip: false
+    Timer { id: slideTimer; interval: 20000; repeat: true; running: root.visible && homeBoxesOn[2]; onTriggered: root.pickSlideGame() }
+    Component {
+    id: slideBox
+        HomeBox {
+        id: sb
+            selected: parent ? parent.selected : false
+            label: root.slideGame ? root.slideGame.title : ""
+            function activate() { if (root.slideGame) gameDetails(root.slideGame); }
+            Component.onCompleted: if (!root.slideGame) root.pickSlideGame()
+            // Two layers, cross-faded: the one that's showing alternates.
+            art:  root.slideFlip ? (root.slidePrev ? fanartFor(root.slidePrev) : "") : (root.slideGame ? fanartFor(root.slideGame) : "")
+            art2: root.slideFlip ? (root.slideGame ? fanartFor(root.slideGame) : "") : (root.slidePrev ? fanartFor(root.slidePrev) : "")
+            art2On: root.slideFlip
+            Image {
+                anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: vpx(34) }
+                width: parent.width * 0.5; height: parent.height * 0.3
+                source: root.slideGame && root.slideGame.assets.logo ? root.slideGame.assets.logo : ""
+                fillMode: Image.PreserveAspectFit
+                sourceSize: Qt.size(decodePxFor(width), decodePxFor(height))
+                asynchronous: true; smooth: true
+                visible: source != ""
+            }
+            // The console's "GAME PASS" mark, top-left.
+            Rectangle {
+                anchors { left: parent.left; leftMargin: vpx(10); top: parent.top; topMargin: vpx(9) }
+                width: badgeRow.width + vpx(16); height: badgeRow.height + vpx(8)
+                radius: vpx(6); color: "#B3000000"
+                Row {
+                id: badgeRow
+                    anchors.centerIn: parent
+                    spacing: vpx(6)
+                    Image {
+                        source: "../assets/images/Xbox-logo2.png"
+                        sourceClipRect: Qt.rect(0, 0, 165, 165)
+                        height: fpx(11) * 1.5; width: height
+                        fillMode: Image.PreserveAspectFit
+                        asynchronous: true; smooth: true
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                    Text {
+                        text: "GAME PASS"
+                        color: "white"; font.family: subtitleFont.name; font.pixelSize: fpx(11); font.bold: true
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                }
+            }
+        }
+    }
+    // Play something new: a game you've never played, picked each time Home
+    // is built (and on Refresh). A opens its details.
+    property var newGame: null
+    function pickNewGame() {
+        var n = api.allGames.count, pick = null;
+        for (var t = 0; t < 30 && n > 0 && !pick; t++) {
+            var g = api.allGames.get(Math.floor(Math.random() * n));
+            if (g && !(g.playCount > 0) && heroArtSource(g) !== "" && !isAppEntry(g)) pick = g;
+        }
+        newGame = pick;
+    }
+    Component {
+    id: newBox
+        HomeBox {
+            selected: parent ? parent.selected : false
+            label: "Play something new"
+            icon: "../assets/images/fluent/diamond.svg"
+            function activate() { if (root.newGame) gameDetails(root.newGame); }
+            Component.onCompleted: if (!root.newGame) root.pickNewGame()
+            art: root.newGame ? heroArtSource(root.newGame) : ""
+            artOpacity: 0.9
+            Image {
+                anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: vpx(34) }
+                width: parent.width * 0.5; height: parent.height * 0.3
+                source: root.newGame && root.newGame.assets.logo && settings.HeroBoxArt !== "Boxfront" ? root.newGame.assets.logo : ""
+                fillMode: Image.PreserveAspectFit
+                sourceSize: Qt.size(decodePxFor(width), decodePxFor(height))
+                asynchronous: true; smooth: true
+                visible: source != ""
+            }
+        }
+    }
+
+    // ── More options (Start) ─────────────────────────────────────────────
+    // Xbox's pop-up for the tile you're on: Game card, Add to a group, Add
+    // to Home (a pin on the top row), Remove from this list (off Jump back
+    // in), then Customise Home. On a group's row, that group can be taken
+    // off Home. Global/OptionsSheet.qml draws it.
+    readonly property string fluentDir: "../assets/images/fluent/"
+    property var sheetGame: null
+    property var sheetTile: null
+    property string sheetGroupKey: ""
+    property string sheetPage: ""
+    function sheetContext() {
+        var i = mainList.currentIndex, it = mainList.currentItem;
+        if (!mainList.activeFocus || !it) return { game: null, tile: null, groupKey: "" };
+        if (i === topRow.myIndex) { var t = topRow.currentTile(); return { game: (t && !t.sys) ? t.game : null, tile: t, groupKey: "" }; }
+        if (it.collectionList && it.search) return { game: it.search.currentGame(it.currentIndex), tile: null, groupKey: it.key || "" };
+        return { game: null, tile: null, groupKey: "" };
+    }
+    function openHomeSheet() {
+        var c = sheetContext();
+        sheetGame = c.game; sheetTile = c.tile; sheetGroupKey = c.groupKey; sheetPage = "";
+        playAccept();
+        homeSheet.show();
+    }
+    function closeHomeSheet() { playBack(); homeSheet.open = false; sheetPage = ""; sheetGame = null; sheetTile = null; mainList.forceActiveFocus(); if (mainList.currentItem) mainList.currentItem.forceActiveFocus(); }
+    readonly property string sheetTitle: sheetPage === "groups" ? "Add to a group"
+        : sheetGame ? sheetGame.title : (sheetTile && sheetTile.sys && sheetTile.coll) ? sheetTile.coll.name : "Home"
+    readonly property var homeSheetItems: {
+        var e = homeEpoch, se = shelfEpoch, sp = sheetPage, g = sheetGame, t = sheetTile, a = [], i;
+        if (sp === "groups") {
+            if (!g) return a;
+            a.push({ group: "fav",       text: "Favorites",   icon: fluentDir + "ribbon.svg", on: groupKeyHas("fav", g) });
+            a.push({ group: "list:goto", text: "Go-to games", icon: fluentDir + "games.svg",  on: groupKeyHas("list:goto", g) });
+            var shelfIcons = { playing: "play_circle.svg", next: "bookmark.svg", done: "trophy.svg" }, st = ["playing", "next", "done"];
+            for (i = 0; i < st.length; i++) a.push({ group: "shelf:" + st[i], text: shelfNames[st[i]], icon: fluentDir + shelfIcons[st[i]], on: groupKeyHas("shelf:" + st[i], g) });
+            var own = ownGroupNamesAll();
+            for (i = 0; i < own.length; i++) a.push({ group: "own:" + own[i], text: own[i], icon: fluentDir + "groups.svg", on: groupKeyHas("own:" + own[i], g) });
+            return a;
+        }
+        if (g) {
+            var id = shelfId(g), pinned = homePinned(id);
+            a.push({ act: "card",   text: "Game card",      icon: "../assets/images/icon_games.svg" });
+            a.push({ act: "groups", text: "Add to a group", icon: fluentDir + "add.svg", sub: true });
+            a.push({ act: "pin",    text: pinned ? "Remove from Home" : "Add to Home", icon: fluentDir + (pinned ? "subtract_circle.svg" : "home_add.svg") });
+            if (t && !t.pinned) a.push({ act: "hide", text: "Remove from this list", icon: fluentDir + "dismiss.svg" });
+        } else if (t && t.sys) {
+            a.push({ act: "open", text: "Open " + t.coll.name, icon: fluentDir + "library.svg" });
+            a.push({ act: "pin",  text: "Remove from Home", icon: fluentDir + "subtract_circle.svg" });
+        }
+        if (sheetGroupKey !== "") a.push({ act: "unpingroup", text: "Remove “" + homeGroupName(sheetGroupKey) + "” from Home", icon: fluentDir + "subtract_circle.svg", rule: a.length > 0 });
+        a.push({ act: "custom", text: "Customise Home", icon: fluentDir + "settings.svg", rule: a.length > 0 });
+        return a;
+    }
+    function pickHomeItem(it) {
+        if (!it) return;
+        var g = sheetGame, t = sheetTile;
+        if (it.group) {
+            if (!g) return;
+            var r = toggleGroupKey(it.group, g);
+            if (r === "full") { playBack(); showToast("Go-to games is full (20)"); }
+            else playToggle();
+            return;                                            // stays open: tick more
+        }
+        if (it.act === "groups") { playAccept(); sheetPage = "groups"; homeSheet.pick = 0; return; }
+        if (it.act === "card")   { var g0 = g; homeSheet.open = false; sheetPage = ""; playAccept(); gameDetails(g0); return; }
+        if (it.act === "open")   { homeSheet.open = false; sheetPage = ""; currentCollectionIndex = t.idx; collectionVisited = true; softwareScreen(); return; }
+        if (it.act === "pin") {
+            var key = g ? shelfId(g) : (t ? t.key : "");
+            var res = toggleHomePin(key);
+            if (res === "full") { playBack(); showToast("Home has " + homePinCap + " pins already"); return; }
+            playToggle(); showToast(res === "added" ? "Added to Home" : "Removed from Home");
+            closeHomeSheet(); return;
+        }
+        if (it.act === "hide") { playToggle(); setHomeHidden(shelfId(g), true); showToast("Removed from Jump back in"); closeHomeSheet(); return; }
+        if (it.act === "unpingroup") { playToggle(); toggleHomeGroup(sheetGroupKey); showToast("Removed from Home"); closeHomeSheet(); mainList.currentIndex = 1; return; }
+        if (it.act === "custom") { homeSheet.open = false; sheetPage = ""; settingsStartPage = "Home"; settingsScreen(); return; }
+    }
+    OptionsSheet {
+    id: homeSheet
+        items: root.homeSheetItems
+        title: root.sheetTitle
+        subtitle: root.sheetPage !== "" && root.sheetGame ? root.sheetGame.title : ""
+        onPicked: root.pickHomeItem(item)
+        onBack: { if (root.sheetPage !== "") { playBack(); root.sheetPage = ""; pick = 1; } else root.closeHomeSheet(); }
+        onClosed: root.closeHomeSheet()
+    }
+
+    // A line of text that rises at the bottom for a moment.
+    property string toastText: ""
+    function showToast(t) { toastText = t; toastTimer.restart(); }
+    Timer { id: toastTimer; interval: 2200; onTriggered: root.toastText = "" }
+    Rectangle {
+        visible: root.toastText !== ""
+        z: 40
+        anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: helpMargin + vpx(16) }
+        width: toastLbl.implicitWidth + vpx(36); height: vpx(40); radius: vpx(4)
+        color: menuPal.light ? "#FFFFFF" : "#2C2C2C"
+        border.width: Math.max(1, vpx(1)); border.color: menuPal.edge
+        Text {
+        id: toastLbl
+            anchors.centerIn: parent
+            text: root.toastText
+            color: menuPal.ink; font.family: bodyFont.name; font.pixelSize: fpx(15)
+        }
+    }
+
     onActiveFocusChanged: {
         if (activeFocus) {
             focusCheck.restart();
@@ -2114,9 +2227,9 @@ id: root
             // changed "Featured Box Content" without depending on the settings
             // screen having bumped the counter itself.
             settingsEpoch++;
-            // ...and re-read the hero once that settles: a hide option changed
-            // in Settings must not leave the hero on an app it now hides.
-            Qt.callLater(platformlist.refreshResume);
+            // ...and re-read the top row once that settles: a hide option
+            // changed in Settings must not leave a tile on an app it now hides.
+            Qt.callLater(topRow.rebuildTiles);
         }
     }
 

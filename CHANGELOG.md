@@ -6,7 +6,22 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 154) · version 1.0
+## Unreleased — main (build 155) · version 1.0
+
+The Home page, laid out like the console's (measured from a Series X|S Home at 1080p: 99 px side margins, the top line 108 px down, the top row's bottom at 780, 28 px between its tiles).
+
+- **Top bar.** The nav icons, your RetroAchievements name (or the Xbox logo) and the clock / Wi-Fi / battery all sit on the console's line. Settings › **Status bar** (new page) has a switch per item per page: Home, My games & apps, Game details, Settings and RetroAchievements each choose whether to show the clock, Wi-Fi and battery. Their style stays under System.
+- **Jump back in: the top row is your last played games,** newest first, up to **Top row tiles** of them (Settings › Home, 4–9, default 9). The tile you're on is the big one (5:3 of the rest) and grows in place; at nine the row fills the page's width and nothing scrolls. Square tiles with the system badge and, on the big one, the name along the bottom. A launches; apps show unless **Apps in Jump back in** is off. Found in C++ (play count, last played) with the JavaScript check only over the played games, so building the row costs nothing noticeable.
+- **Pins.** More options › **Add to Home** pins a game (anywhere: Home, My games & apps, Full library) or, from a system's tab in Full library, that system. Up to four, first on the row, each with the console's pin tab in its corner. "Remove from Home" unpins. The Groups page's **Pins** group is these games (four at most now; the old Pins list's first four carry over).
+- **Four boxes under the row,** the console's size and spacing: **Browse your games** (opens My games & apps), **RetroAchievements** (your name, points and the game you last played on RA; signed out, a way to Settings), a **fanart slideshow** (a random game's fanart with its logo and the GAME PASS mark, changing every 20 s with a cross-fade; A opens it) and **Play something new** (a game you've never played; A opens it). Each has a switch in Settings › Home › Boxes; the rest close up from the left.
+- **Groups on Home.** The Groups page's Add to Home button now adds the group as a row under the boxes (its name, up to ten square tiles); it lights up while the group is on Home, and pressing it again takes the row off. Up to six groups. More options on a row's tile has "Remove ‹group› from Home".
+- **Remove from this list** (More options on a Jump back in tile) takes a game off the row.
+- **Back to top** after the last row: a pill that brings you back to the top row.
+- **More options on Home** (Start), the console's: Game card, Add to a group ›, Add to Home / Remove from Home, Remove from this list, a rule, Customise Home (opens Settings › Home). Add to a group lists Favorites, Go-to games, the three shelf groups and your own.
+- **Prompts on Home:** Guide Menu · More options · Refresh, on the pill.
+- Harness: `tools/harness/playtime.py` seeds Pegasus' play history (stats.db) so Home has games to show.
+
+## build 154
 
 - **App icons no longer pop in late.** On Android, every app icon is served by Pegasus' icon provider (`image://androidicons/<pkg>`): each request is a JNI call that renders the launcher icon and PNG-encodes it, the requests run one after another in a single thread, and the provider ignores the size asked for. Qt caches images by url **plus** the requested size and fill mode, and the theme asked for each icon three ways (the tiles at 256/384 Fit, the drawer at its own size with Crop, AppColors at full size), so every app cost three of those round trips and three full-size textures. A big launcher icon (AetherSX2's is a large bitmap, not an adaptive icon) is the slowest of all: a long PNG encode and decode per trip. Now:
   - Every Image that shows an app icon asks for it the same way (`appIconPx`, PreserveAspectFit): the tiles, the drawer rows and warmer, and AppColors share one cache entry and one round trip per app.

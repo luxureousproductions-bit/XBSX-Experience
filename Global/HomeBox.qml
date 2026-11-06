@@ -1,0 +1,81 @@
+// XBSX-Experience – HomeBox.qml
+// One of Home's four wide boxes: the console's rounded plate, a label along
+// the bottom with an icon, the focus frame when you're on it. Put the box's
+// own art inside it; the label band draws over that.
+import QtQuick 2.15
+
+Item {
+id: plate
+    property bool selected: false
+    property string label: ""
+    property string icon: ""
+    default property alias content: inner.data
+    // The art: one image, cropped and rounded in one shader pass; a second
+    // for a cross-fade (art2 shows while art2On).
+    property string art: ""
+    property real artOpacity: 1
+    property string art2: ""
+    property bool art2On: false
+    readonly property real r: vpx(6)
+    Rectangle { anchors.fill: parent; radius: plate.r; color: "#2A2A2E"; border.width: vpx(1); border.color: "#19FFFFFF" }
+    Image {
+    id: artImg
+        anchors.fill: parent
+        source: plate.art
+        fillMode: Image.PreserveAspectCrop
+        sourceSize: Qt.size(decodePxFor(width), decodePxFor(height))
+        asynchronous: true; smooth: true; cache: true
+        visible: status === Image.Ready && artFx.failed
+        opacity: (status === Image.Ready ? plate.artOpacity : 0) * (plate.art2On ? 0 : 1)
+        Behavior on opacity { NumberAnimation { duration: 900 } }
+    }
+    RoundedArt { id: artFx; anchors.fill: artImg; source: artImg; crop: true; radius: plate.r; opacity: artImg.opacity; visible: artImg.status === Image.Ready && !failed }
+    Image {
+    id: art2Img
+        anchors.fill: parent
+        source: plate.art2
+        fillMode: Image.PreserveAspectCrop
+        sourceSize: Qt.size(decodePxFor(width), decodePxFor(height))
+        asynchronous: true; smooth: true; cache: true
+        visible: status === Image.Ready && art2Fx.failed
+        opacity: (status === Image.Ready && plate.art2On) ? plate.artOpacity : 0
+        Behavior on opacity { NumberAnimation { duration: 900 } }
+    }
+    RoundedArt { id: art2Fx; anchors.fill: art2Img; source: art2Img; crop: true; radius: plate.r; opacity: art2Img.opacity; visible: art2Img.status === Image.Ready && !failed }
+    Item { id: inner; anchors.fill: parent }
+    // The label's band, square top, rounded bottom corners.
+    Item {
+        anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+        height: Math.max(vpx(44), parent.height * 0.3)
+        Rectangle { anchors { left: parent.left; right: parent.right; top: parent.top } height: parent.height - plate.r
+            gradient: Gradient { GradientStop { position: 0; color: "#00000000" } GradientStop { position: 1; color: "#B3000000" } } }
+        Item { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: plate.r; clip: true
+            Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: plate.r * 2; radius: plate.r; color: "#B3000000" } }
+        Row {
+            anchors { left: parent.left; leftMargin: vpx(16); bottom: parent.bottom; bottomMargin: vpx(12) }
+            spacing: vpx(10)
+            Image {
+                visible: plate.icon !== ""
+                width: vpx(17); height: vpx(17)
+                anchors.verticalCenter: parent.verticalCenter
+                source: plate.icon
+                sourceSize: Qt.size(hrpx(44), hrpx(44))
+                smooth: true; asynchronous: true
+            }
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                width: plate.width - vpx(44)
+                text: plate.label
+                color: "white"; font.family: subtitleFont.name; font.pixelSize: fpx(19)
+                elide: Text.ElideRight
+            }
+        }
+    }
+    Loader {
+        anchors.fill: parent
+        active: plate.selected
+        z: 30
+        sourceComponent: Item { FocusFrame { anchors.fill: parent; artRadius: plate.r } }
+    }
+}
+

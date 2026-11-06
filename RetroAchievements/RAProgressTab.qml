@@ -402,7 +402,7 @@ id: root
             focused: root.tabsFocused
             onTabClicked: root.tabClicked(index)
         }
-        StatusCluster { anchors.fill: parent; z: 50; dark: false }
+        StatusCluster { page: "RetroAchievements"; anchors.fill: parent; z: 50; dark: false }
 
         // Mythic Achievement card, as on the console: the locked wreath and
         // progress until the game is 100%, then the Mythic star and when. A
