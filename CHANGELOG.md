@@ -6,7 +6,15 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 158) · version 1.0
+## Unreleased — main (build 159) · version 1.0
+
+- **Audio settings laid out like the console's Audio page.** General › Volume & audio output (and Accessibility › Audio, the same page) is now four columns of controls, each under a description card: the menu's sounds ("Mute navigation sounds", the volume, the toasts), video previews, where previews play, and which play with sound. Checkbox rows tick with A.
+- **Volume moves by 1.** Navigation volume is a 0–100 % value: A starts editing, Left/Right move it by one, and holding runs after 600 ms (a step every 40 ms). The theme reads the same key as before.
+- **Dropdown rows look like the console's:** the name over the value in grey, the chevron on the right, in one card.
+- **Sub page titles** read "Category  Page" ("Accessibility  Audio"), as on the console.
+- **Prompt pill:** black at 55 % (measured from the console's dashboard, 45–55 %), 40 px tall, and Settings' Guide Menu · Search now sit on it too.
+
+## build 158
 
 - **Settings is the console's.** A rail of categories on the left (General, Account, System, Devices & connections, Preferences, Accessibility; the selected one a solid block in your color), each a page of two-column panels with an icon block, each panel a sub page: the controls on the left, the focused control's name and description on the right. Dropdowns open their list under the control with the current pick ticked; Yes/No settings are checkboxes; text fields open the keyboard. B steps back out. Every setting kept its key, so saved values carry over. Where things went:
   - General › Personalization: My color, custom color, System theme (Dark/Light), background dimming, bottom fade, frame glow, favorite tile accent, game count. TV & display options: Text size, high quality mode, frame rate counter. Volume & audio output: the previews-and-sound grid. Home: Jump back in, the four boxes, rows, hide apps/emulators, background. Home rows: the six rows.

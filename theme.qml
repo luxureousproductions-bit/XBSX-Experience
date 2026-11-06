@@ -2756,7 +2756,7 @@ id: root
         // The RetroAchievements page draws its prompts lower; Apps follows.
         leftPromptNudge: root.state === "achievementsscreen" ? vpx(12) : 0
         // Home and My games & apps: the console's pill, over the tiles.
-        pill: root.state === "allgamesscreen" || root.state === "showcasescreen"
+        pill: root.state === "allgamesscreen" || root.state === "showcasescreen" || root.state === "settingsscreen"
         promptColor: helpPromptColor
     }
 

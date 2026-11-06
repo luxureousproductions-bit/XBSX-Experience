@@ -476,14 +476,6 @@ id: root
         }
     }
 
-    // ── Accessibility › Audio (the same keys as Volume & audio output) ──
-    ListModel {
-    id: audioModel
-        ListElement { settingName: "Menu sounds"; label: "Menu sounds"; setting: "Yes,No" }
-        ListElement { settingName: "Menu Volume"; label: "Menu volume"; setting: "1.0,0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9" }
-        ListElement { settingName: "Preview sound"; label: "Preview sound"; setting: "Yes,No" }
-    }
-
     // Rows of the grid pages, kept as models so Search can find them and
     // the grid cells read their option lists (optsOf).
     ListModel {
@@ -508,7 +500,6 @@ id: root
         ListElement { settingName: "Discover video audio"; label: "Sound"; setting: "No,Yes" }
         ListElement { settingName: "Menu sounds"; setting: ""; header: true }
         ListElement { settingName: "Menu sounds"; label: "Menu sounds"; setting: "Yes,No" }
-        ListElement { settingName: "Menu Volume"; label: "Volume"; setting: "1.0,0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9" }
         ListElement { settingName: "Start up chime"; label: "Achievement/Welcome Toast"; setting: "Yes,No" }
     }
     ListModel {
@@ -541,7 +532,7 @@ id: root
         { name: "General", panels: [
             { title: "Personalization",       icon: "personalization", page: { pageName: "Personalization",       listmodel: personalizationModel, lead: "Your color, the theme and how tiles are drawn." } },
             { title: "TV & display options",  icon: "tv_display",      page: { pageName: "TV & display options",  listmodel: displayModel,         lead: "Text size and picture quality." } },
-            { title: "Volume & audio output", icon: "volume",          page: { pageName: "Volume & audio output", grid: "previews",                lead: "Where video previews play, and their sound." } },
+            { title: "Volume & audio output", icon: "volume",          page: { pageName: "Volume & audio output", grid: "previews",                lead: "The menu's sounds, and where video previews play." } },
             { title: "Home",                  icon: "home",            page: { pageName: "Home",                  listmodel: homeModel,            lead: "The top row, its four boxes, the rows and the background." } },
             { title: "Home rows",             icon: "tiles",           page: { pageName: "Home rows",             listmodel: collectionsSettingsModel, lead: "What each Home row shows and how its tiles look." } }
         ] },
@@ -565,7 +556,7 @@ id: root
         ] },
         { name: "Accessibility", panels: [
             { title: "Text size",             icon: "text_size",       page: { pageName: "Text size",             listmodel: textSizeModel,        lead: "Bigger text for reading on a handheld." } },
-            { title: "Audio",                 icon: "audio",           page: { pageName: "Audio",                 listmodel: audioModel,           lead: "The menu's sounds and preview sound." } }
+            { title: "Audio",                 icon: "audio",           page: { pageName: "Audio",                 grid: "previews",                lead: "Where video previews play, and their sound." } }
         ] }
     ]
 
@@ -611,68 +602,49 @@ id: root
         return "Yes,No";
     }
     readonly property var onOff: ({ "Yes": "On", "No": "Off" })
-    readonly property var volumeShow: ({ "1.0": "100%", "0.1": "10%", "0.2": "20%", "0.3": "30%", "0.4": "40%",
-                                         "0.5": "50%", "0.6": "60%", "0.7": "70%", "0.8": "80%", "0.9": "90%" })
 
-    // Previews & sound: one row per screen, one column per setting.
+    // Volume & audio output / Accessibility › Audio, laid out as the
+    // console's Audio page: columns of controls, each with a description
+    // card over it. The percent card moves by 1 and runs while held.
     function previewsCells() {
-        var m = previewsSettingsModel, out = [], r = 0;
-        function v(row, col, key, extra) {
-            var c = { kind: "value", row: row, col: col, key: key, opts: optsOf(m, key), show: onOff };
+        var m = previewsSettingsModel, out = [];
+        var e = settingsEpoch;
+        function desc(col, text) { out.push({ kind: "desc", row: 0, col: col, text: text, h: vpx(214) }); }
+        function check(row, col, key, label, extra) {
+            var c = { kind: "value", style: "check", row: row, col: col, key: key, label: label, opts: optsOf(m, key), show: onOff, h: vpx(64) };
             for (var k in extra) c[k] = extra[k];
             out.push(c);
         }
-        function none(row, col, t) { out.push({ kind: "label", row: row, col: col, text: t || "—", dim: true }); }
-        // Re-built when a master switch changes: Off hides what it covers
-        // instead of greying out rows that still read "On".
-        var e = settingsEpoch;
         var previewsOn = settingsStore.get("Video previews", "Yes") !== "No";
         var soundOn    = settingsStore.get("Preview sound", "Yes") !== "No";
-        out.push({ kind: "header", row: r, col: 0, span: 3, text: "Everywhere" }); r++;
-        v(r, 0, "Video previews", { label: "Video previews" });
-        v(r, 1, "Preview sound",  { label: "Preview sound", span: 2 });
-        r++;
-        out.push({ kind: "header", row: r, col: 0, span: 3, text: "Where previews play" }); r++;
-        if (!previewsOn) {
-            out.push({ kind: "label", row: r, col: 0, span: 3, h: srow(64),
-                       text: "Video previews are off everywhere",
-                       sub: "Turn them on to choose where they play. Your choices are kept." });
-            r++;
-        } else {
-            out.push({ kind: "colhead", row: r, col: 1, text: "Preview" });
-            if (soundOn) out.push({ kind: "colhead", row: r, col: 2, text: "Sound" });
-            r++;
-            var screens = [
-                { t: "Home rows",      s: "The highlighted tile",        p: "Allow video thumbnails", a: "Video thumbnail audio" },
-                { t: "Library",        s: "All Games and every system",  p: "AllGames Video preview", a: "All games menu video audio" },
-                { t: "Game details",   s: "Behind the page",             p: "Video preview",          a: "Game details video preview audio" },
-                { t: "More like this", s: "The rows under Game details", p: "Details rows video preview", a: "Details rows video audio" }
-            ];
-            for (var i = 0; i < screens.length; i++, r++) {
-                var sc = screens[i];
-                out.push({ kind: "label", row: r, col: 0, text: sc.t, sub: sc.s });
-                v(r, 1, sc.p);
-                // A screen with its preview off has no sound to set: "—", not a greyed "On".
-                if (soundOn) { if (settingsStore.get(sc.p) === "No") none(r, 2); else v(r, 2, sc.a); }
-            }
-        }
-        // Discover and the media viewer always play their video: only the
-        // sound is a choice.
-        if (soundOn) {
-            out.push({ kind: "label", row: r, col: 0, text: "Media viewer", sub: "A video opened from Game details' media" });
-            none(r, 1, "Always");
-            v(r, 2, "Media viewer video audio");
-            r++;
-            out.push({ kind: "label", row: r, col: 0, text: "Discover", sub: "Always plays its video" });
-            none(r, 1, "Always");
-            v(r, 2, "Discover video audio");
-            r++;
-        }
-        out.push({ kind: "header", row: r, col: 0, span: 3, text: "Menu sounds" }); r++;
-        v(r, 0, "Menu sounds", { label: "Menu sounds" });
-        v(r, 1, "Menu Volume", { label: "Volume", span: 2, show: volumeShow });
-        r++;
-        v(r, 0, "Start up chime", { label: "Achievement/Welcome Toast", span: 2 });
+
+        desc(0, "These turn off the menu's sound effects. Navigation sounds go with actions such as moving between tiles, pressing buttons and opening menus.\n\nThe volume is the menu's own; your device's volume still applies.");
+        // "Mute navigation sounds" is the console's name for Menu sounds, read the other way round.
+        check(1, 0, "Menu sounds", "Mute navigation sounds", { onValue: "No" });
+        out.push({ kind: "value", style: "pct", row: 2, col: 0, key: "Menu Volume", label: "Navigation volume", h: vpx(64) });
+        check(3, 0, "Start up chime", "Welcome & achievement toasts");
+
+        desc(1, "Video previews play on the highlighted tile and behind some pages. These turn them, and their sound, on or off everywhere; the columns to the right choose by screen.");
+        check(1, 1, "Video previews", "Video previews");
+        check(2, 1, "Preview sound",  "Preview sound");
+
+        desc(2, previewsOn ? "Where a video preview plays. A screen with its preview off has no sound to set."
+                           : "Video previews are off everywhere. Turn them on to choose where they play; your choices are kept.");
+        var screens = [
+            { t: "Home rows",      p: "Allow video thumbnails",      a: "Video thumbnail audio" },
+            { t: "Library",        p: "AllGames Video preview",      a: "All games menu video audio" },
+            { t: "Game details",   p: "Video preview",               a: "Game details video preview audio" },
+            { t: "More like this", p: "Details rows video preview",  a: "Details rows video audio" }
+        ];
+        var r = 1;
+        for (var i = 0; i < screens.length; i++, r++) check(r, 2, screens[i].p, screens[i].t);
+
+        desc(3, soundOn ? "Which previews play with sound. Discover and the media viewer always play their video; only their sound is a choice."
+                        : "Preview sound is off everywhere. Turn it on to choose which screens play sound.");
+        r = 1;
+        for (var j = 0; j < screens.length; j++, r++) check(r, 3, screens[j].a, screens[j].t);
+        check(r++, 3, "Media viewer video audio", "Media viewer");
+        check(r++, 3, "Discover video audio", "Discover");
         return out;
     }
 
@@ -1567,16 +1539,28 @@ id: root
     StatusCluster { page: "Settings"; anchors.fill: parent; z: 50; dark: settingsBgLight }
 
     // ── The page title ────────────────────────────────────────────────────
-    Text {
+    // On a sub page: the category in bold, then the page ("Accessibility Audio").
+    Row {
     id: pageTitle
         x: subOpen ? railTextX : titleX
         y: topLine - height / 2
-        text: currentPage ? currentPage.pageName : currentCat.name
-        color: settingsTextColor
-        font.family: titleFont.name
-        font.pixelSize: spx(31)
-        width: parent.width - x - vpx(220)
-        elide: Text.ElideRight
+        spacing: vpx(12)
+        Text {
+            text: subOpen && openPanel !== searchPanel ? currentCat.name : (currentPage ? currentPage.pageName : currentCat.name)
+            color: settingsTextColor
+            font.family: titleFont.name
+            font.pixelSize: spx(31)
+            font.bold: subOpen && openPanel !== searchPanel
+        }
+        Text {
+            visible: subOpen && openPanel !== searchPanel
+            text: currentPage ? currentPage.pageName : ""
+            color: settingsTextColor
+            font.family: titleFont.name
+            font.pixelSize: spx(31)
+            width: Math.max(0, root.width - pageTitle.x - vpx(240) - x)
+            elide: Text.ElideRight
+        }
     }
 
     // ── The panels (top level) ────────────────────────────────────────────
@@ -1678,7 +1662,18 @@ id: root
         visible: subOpen && gridPage !== ""
         anchors { top: content.top; left: content.left; right: content.right; bottom: content.bottom }
         cells: gridPage === "previews" ? previewsCells() : gridPage === "library" ? libraryCells() : []
-        colWidths: gridPage === "previews" ? [0.5, 0.25, 0.25] : [0.5, 0.5]
+        // The audio page: the console's columns (293 wide, 10 apart at 720p).
+        colWidths: gridPage === "previews" ? [cw, cw, cw, cw] : [0.5, 0.5]
+        readonly property real cw: Math.min(0.25, vpx(303) / Math.max(1, width))
+        gap: gridPage === "previews" ? vpx(10) : vpx(8)
+        onPickRequested: {
+            var opts = cell.opts.split(",");
+            var cur = Math.max(0, opts.indexOf(String(settingsStore.get(cell.key))));
+            optionPicker.open(cell.label || cell.key, opts, cur, cell.key, function(i) {
+                settingsStore.set(cell.key, opts[i]); settingsStore.set(cell.key + "Index", i);
+                settingsGrid.rev++; settingsEpoch++;
+            }, x, y);
+        }
         isDisabled: function(c) { return root.settingDisabled(c.key); }
         onChanged: {
             // Box-front art already carries the name: its logo row turns off.
@@ -1853,7 +1848,7 @@ id: root
                 readonly property string shownValue: {
                     if (isPages) return root.pagesSummary(pagesItem);
                     var v = settingList[savedIndex];
-                    return v === "Yes" ? "On" : v === "No" ? "Off" : (settingName === "Menu Volume" && root.volumeShow[v]) ? root.volumeShow[v] : v;
+                    return v === "Yes" ? "On" : v === "No" ? "Off" : v;
                 }
 
                 // Writes another row's value AND its index, so the settings
@@ -1981,44 +1976,47 @@ id: root
                     }
                 }
 
-                // ── Dropdown, text and "show on" rows: a label over a box ──
+                // ── Dropdown, text and "show on" rows: the console's card, the
+                // name over the value in grey, a chevron on the right ──
                 Item {
                     visible: isDrop || isTextInput || isPages
                     anchors.fill: parent
                     opacity: rowDisabled ? 0.38 : 1
-                    Text {
-                        anchors { left: parent.left; leftMargin: vpx(6); right: parent.right; top: parent.top }
-                        text: displayLabel
-                        color: settingsTextColor
-                        font.family: subtitleFont.name
-                        font.pixelSize: spx(14.5)
-                        elide: Text.ElideRight
-                    }
                     Rectangle {
                     id: valueBox
-                        anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-                        height: srow(38)
+                        anchors.fill: parent
                         radius: vpx(3)
                         color: selected ? menuPal.cardSel : menuPal.card
-                        border.width: Math.max(1, vpx(1)); border.color: menuPal.edge
-                        Text {
-                            anchors { left: parent.left; leftMargin: vpx(12); right: chevron.left; rightMargin: vpx(8); verticalCenter: parent.verticalCenter }
-                            property string storedVal: { var _r = root.memRevision; return settingsStore.get(settingName, ""); }
-                            text: isTextInput
-                                  ? (storedVal === "" ? "Not set"
-                                     : ((typeof masked !== 'undefined' && masked) ? Array(storedVal.length + 1).join("●") : storedVal))
-                                  : shownValue
-                            color: (isTextInput && storedVal === "") ? menuPal.dim : menuPal.ink
-                            font.family: subtitleFont.name
-                            font.pixelSize: spx(16)
-                            elide: Text.ElideRight
+                        Column {
+                            anchors { left: parent.left; leftMargin: vpx(14); right: chevron.left; rightMargin: vpx(8); verticalCenter: parent.verticalCenter }
+                            spacing: vpx(2)
+                            Text {
+                                width: parent.width
+                                text: displayLabel
+                                color: settingsTextColor
+                                font.family: subtitleFont.name
+                                font.pixelSize: spx(16)
+                                elide: Text.ElideRight
+                            }
+                            Text {
+                                width: parent.width
+                                property string storedVal: { var _r = root.memRevision; return settingsStore.get(settingName, ""); }
+                                text: isTextInput
+                                      ? (storedVal === "" ? "Not set"
+                                         : ((typeof masked !== 'undefined' && masked) ? Array(storedVal.length + 1).join("●") : storedVal))
+                                      : shownValue
+                                color: menuPal.dim
+                                font.family: subtitleFont.name
+                                font.pixelSize: spx(15)
+                                elide: Text.ElideRight
+                            }
                         }
                         Text {
                         id: chevron
-                            anchors { right: parent.right; rightMargin: vpx(12); verticalCenter: parent.verticalCenter }
+                            anchors { right: parent.right; rightMargin: vpx(14); verticalCenter: parent.verticalCenter }
                             text: isTextInput ? "✎" : isPages ? "›" : "⌄"
                             color: menuPal.dim
-                            font.pixelSize: spx(isTextInput ? 16 : 18)
+                            font.pixelSize: spx(isTextInput ? 16 : 20)
                         }
                     }
                 }
@@ -2133,7 +2131,7 @@ id: root
             visible = true; forceActiveFocus(); rebuildHelpbar();
         }
         function close() { visible = false; onPick = null; settingsList.forceActiveFocus(); rebuildHelpbar(); }
-        function shown(v) { return v === "Yes" ? "On" : v === "No" ? "Off" : (key === "Menu Volume" && root.volumeShow[v]) ? root.volumeShow[v] : v; }
+        function shown(v) { return v === "Yes" ? "On" : v === "No" ? "Off" : v; }
         function pick(i) { cur = i; if (onPick) onPick(i); playToggle(); close(); }
         Rectangle { anchors.fill: parent; color: "#000000"; opacity: 0.35
             MouseArea { anchors.fill: parent; hoverEnabled: true; onWheel: wheel.accepted = true; onClicked: { playBack(); optionPicker.close(); } } }

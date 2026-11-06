@@ -21,6 +21,13 @@
 //   label                value cells: a name on the left (else value only)
 //   show                 value cells: display names, e.g. {Yes: "On"}
 //   action               item cells: the X prompt's text
+//   style                value cells, the console's control rows:
+//                          "check"  label left, a checkbox right (A toggles)
+//                          "drop"   label over the value in grey, chevron
+//                                   right (A opens the host's picker)
+//                          "pct"    a 0-100 % value, moved by 1 (hold to run)
+//   kind "desc"          a tall description card over a column's controls
+//                        (text; not focusable)
 import QtQuick 2.15
 import "../Global"
 import "../utils.js" as Utils
@@ -44,6 +51,8 @@ id: grid
     signal infoRequested(var cell)
     signal itemAction(var cell)
     signal leave()
+    // A "drop" cell: the host opens its dropdown list under the card.
+    signal pickRequested(var cell, real x, real y)
 
     // Index into `cells` of the focused card; -1 = none yet.
     property int current: -1
@@ -128,11 +137,43 @@ id: grid
     function display(c) {
         var e = rev;
         if (!c || !c.key) return "";
+        if (c.style === "pct") return pctOf(c) + "%";
         var v = readValue(c);
         return (c.show && c.show[v] !== undefined) ? c.show[v] : v;
     }
+    // A percent value is kept as the 0.0-1.0 number the theme reads
+    // ("0.91"); the card shows and moves it as 0-100.
+    function pctOf(c) {
+        var v = parseFloat(readValue(c));
+        if (isNaN(v)) v = 1;
+        return Math.max(0, Math.min(100, Math.round(v * 100)));
+    }
+    function stepPct(c, dir) {
+        if (!c || isDisabled(c)) return;
+        var n = Math.max(0, Math.min(100, pctOf(c) + dir));
+        if (n === pctOf(c)) return;
+        var v = (n / 100).toFixed(2);
+        settingsStore.set(c.key, v);
+        rev++;
+        changed(c, v);
+    }
+    // Held Left/Right on a percent: one step at once, then after 600 ms a
+    // step every 40 ms, so 0 to 100 isn't a hundred taps.
+    property int holdDir: 0
+    Timer {
+    id: holdTimer
+        repeat: true
+        onTriggered: { interval = 40; grid.stepPct(grid.cells[grid.current], grid.holdDir); }
+    }
+    function holdStart(dir) {
+        holdDir = dir; stepPct(cells[current], dir);
+        holdTimer.interval = 600; holdTimer.restart();
+    }
+    function holdStop() { holdTimer.stop(); holdDir = 0; }
+    Keys.onReleased: { if (holdDir !== 0 && !event.isAutoRepeat) { event.accepted = true; holdStop(); } }
     function step(c, dir) {
         if (!c || c.kind !== "value" || isDisabled(c)) return;
+        if (c.style === "pct") { stepPct(c, dir); playToggle(); return; }
         var opts = c.opts.split(",");
         var i = opts.indexOf(readValue(c)); if (i < 0) i = 0;
         var v = opts[(i + dir + opts.length) % opts.length];
@@ -221,17 +262,35 @@ id: grid
     function editableHere() { var c = cells[current]; return c && c.kind === "value" && !isDisabled(c); }
     function toggleEdit() {
         if (editing) { editing = false; playToggle(); return; }
-        if (editableHere()) { editing = true; playAccept(); }
+        var c = cells[current];
+        if (!editableHere()) return;
+        if (c.style === "check") { step(c, 1); return; }                 // a tick: A toggles it
+        if (c.style === "drop") {                                        // a dropdown: the host's list
+            playAccept();
+            var card = cardAt(current); if (!card) return;
+            var pt = card.mapToItem(null, 0, card.height);
+            pickRequested(c, pt.x, pt.y); return;
+        }
+        editing = true; playAccept();
     }
-    onActiveFocusChanged: if (!activeFocus) editing = false
+    function cardAt(i) {
+        for (var k = 0; k < cardRep.count; k++) { var it = cardRep.itemAt(k); if (it && it.cardIndex === i) return it; }
+        return null;
+    }
+    onActiveFocusChanged: { if (!activeFocus) { editing = false; holdStop(); } }
+    onEditingChanged: if (!editing) holdStop()
 
     Keys.onUpPressed:    { editing = false; move(0, -1); }
     Keys.onDownPressed:  { editing = false; move(0, 1); }
-    Keys.onRightPressed: { if (editing) step(cells[current], 1); else move(1, 0); }
+    // (Keys.onLeftPressed runs before Keys.onPressed and accepts the key, so
+    // the percent's hold-to-run lives here.) A percent being edited runs
+    // while Left/Right is held: its own timer, so Qt's key repeat is ignored.
+    Keys.onRightPressed: { if (editing) { if (isPct()) { if (!event.isAutoRepeat) holdStart(1); } else step(cells[current], 1); } else move(1, 0); }
     Keys.onLeftPressed:  {
-        if (editing) { step(cells[current], -1); return; }
+        if (editing) { if (isPct()) { if (!event.isAutoRepeat) holdStart(-1); } else step(cells[current], -1); return; }
         if (!move(-1, 0)) { playBack(); leave(); }
     }
+    function isPct() { var c = cells[current]; return !!c && c.style === "pct"; }
     // Clickable prompts (theme.qml helpClick): A and X as the keys do; B is
     // left to the screen's mouseBack().
     function helpAction(button) {
@@ -279,11 +338,14 @@ id: grid
         Behavior on contentY { NumberAnimation { duration: 120; easing.type: Easing.OutQuad } }
 
         Repeater {
+        id: cardRep
             model: grid.cells.length
             delegate: Item {
             id: card
+                readonly property int cardIndex: index
                 // A model swap can leave a delegate briefly past the new end.
                 readonly property var c: grid.cells[index] || ({})
+                readonly property string style: c.style || ""
                 readonly property bool focused: grid.activeFocus && index === grid.current
                 readonly property bool editing: focused && grid.editing
                 readonly property bool dis: { var e = grid.rev; var ee = settingsEpoch; return grid.interactive(c) && c.kind === "value" && grid.isDisabled(c); }
@@ -310,11 +372,21 @@ id: grid
                 // Card
                 Rectangle {
                 id: plate
-                    visible: c.kind === "label" || c.kind === "value" || c.kind === "item"
+                    visible: c.kind === "label" || c.kind === "value" || c.kind === "item" || c.kind === "desc"
                     anchors.fill: parent
                     radius: vpx(4)
                     color: c.dim ? (menuPal.light ? "#e9e9e9" : "#1a1a1a") : card.editing ? menuPal.surfaceSel : card.focused ? menuPal.cardSel : menuPal.card
                     opacity: card.dis ? 0.38 : 1
+                }
+                // Description card: the help for the controls under it.
+                Text {
+                    visible: c.kind === "desc"
+                    anchors { left: parent.left; right: parent.right; top: parent.top; margins: vpx(16) }
+                    text: c.text || ""
+                    color: menuPal.ink
+                    wrapMode: Text.WordWrap
+                    lineHeight: 1.18
+                    font { family: subtitleFont.name; pixelSize: spx(15) }
                 }
                 // Focus: the same Xbox frame the tiles use.
                 Loader {
@@ -353,14 +425,40 @@ id: grid
 
                 // Value card: optional name left, value right (or centred)
                 Text {
-                    visible: c.kind === "value" && !!c.label
-                    anchors { left: parent.left; leftMargin: vpx(16); verticalCenter: parent.verticalCenter }
+                    visible: c.kind === "value" && !!c.label && card.style !== "drop"
+                    anchors { left: parent.left; leftMargin: vpx(16); right: parent.right; rightMargin: card.style === "check" ? vpx(48) : vpx(110); verticalCenter: parent.verticalCenter }
                     text: c.label || ""
                     color: menuPal.ink; opacity: card.dis ? 0.38 : 1
+                    elide: Text.ElideRight
                     font { family: subtitleFont.name; pixelSize: spx(17) }
                 }
+                // The console's checkbox row: a square on the right, ticked when on.
+                Rectangle {
+                    visible: card.style === "check"
+                    anchors { right: parent.right; rightMargin: vpx(16); verticalCenter: parent.verticalCenter }
+                    width: vpx(22); height: vpx(22); radius: vpx(3)
+                    readonly property bool on: { var e = grid.rev; var ee = settingsEpoch; return card.style === "check" && grid.readValue(c) === (c.onValue || "Yes"); }
+                    color: on ? grid.accent : "transparent"
+                    border.width: Math.max(1, vpx(1.5)); border.color: on ? grid.accent : (menuPal.light ? "#666666" : "#9A9A9A")
+                    opacity: card.dis ? 0.38 : 1
+                    Text { anchors.centerIn: parent; visible: parent.on; text: "✓"; color: "white"; font.pixelSize: vpx(16); font.bold: true }
+                }
+                // The console's dropdown row: the name over the value in grey, a chevron right.
+                Column {
+                    visible: card.style === "drop"
+                    anchors { left: parent.left; leftMargin: vpx(16); right: parent.right; rightMargin: vpx(44); verticalCenter: parent.verticalCenter }
+                    spacing: vpx(2)
+                    opacity: card.dis ? 0.38 : 1
+                    Text { width: parent.width; text: c.label || ""; color: menuPal.ink; elide: Text.ElideRight; font { family: subtitleFont.name; pixelSize: spx(16) } }
+                    Text { width: parent.width; text: { var e = grid.rev; var ee = settingsEpoch; return card.style === "drop" ? grid.display(c) : ""; } color: menuPal.dim; elide: Text.ElideRight; font { family: subtitleFont.name; pixelSize: spx(15) } }
+                }
+                Text {
+                    visible: card.style === "drop"
+                    anchors { right: parent.right; rightMargin: vpx(14); verticalCenter: parent.verticalCenter }
+                    text: "⌄"; color: menuPal.dim; font.pixelSize: spx(20)
+                }
                 Row {
-                    visible: c.kind === "value"
+                    visible: c.kind === "value" && card.style !== "check" && card.style !== "drop"
                     anchors.verticalCenter: parent.verticalCenter
                     anchors.right: c.label ? parent.right : undefined
                     anchors.rightMargin: vpx(14)
@@ -398,7 +496,8 @@ id: grid
                         grid.forceActiveFocus();
                         if (index !== grid.current) { grid.wantCol = c.col; grid.current = index; playNav(); return; }
                         // Mouse: the ‹ arrow steps back, anywhere else forward.
-                        if (c.kind === "value") {
+                        if (c.kind === "value" && (card.style === "check" || card.style === "drop")) { grid.toggleEdit(); }
+                        else if (c.kind === "value") {
                             var p = mapToItem(leftArrow, mouse.x, mouse.y);
                             grid.step(c, (p.x > -vpx(10) && p.x < leftArrow.width + vpx(10)) ? -1 : 1);
                         }

@@ -106,9 +106,12 @@ id: root
     Rectangle {
         visible: root.pill && promptList.width > 0
         anchors { right: parent.right; rightMargin: -vpx(14); top: parent.top; topMargin: -vpx(7) }
-        width: promptList.contentWidth + vpx(28); height: vpx(44)
+        width: promptList.contentWidth + vpx(28); height: vpx(40)
         radius: vpx(6)
-        color: "#000000"; opacity: 0.72
+        // The console's: black, a little over half opaque (measured 45-55 %
+        // over its dashboard; 0.55 reads right over art and over the dark
+        // Settings background).
+        color: "#000000"; opacity: 0.55
     }
 
     // Right-aligned, first entry rightmost. A Row, not a ListView: A and B
