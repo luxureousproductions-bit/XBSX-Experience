@@ -6,7 +6,16 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 164) · version 1.0
+## Unreleased — main (build 165) · version 1.0
+
+- **Jump back in: Tile size instead of a tile count.** The row always holds the console's nine. Settings › General › Personalization › Home › Tile size:
+  - **Console** is the console's own grid: nine across, the focused tile grown 5:3, the row spanning the width with or without focus.
+  - **Larger** uses the seven-across tile size. The row scrolls by whole tiles to keep the focused one on screen, with the next one peeking past the edge, and returns to the start when focus leaves.
+  "Top row tiles" is gone.
+- **Defaults from the screen size.** The theme reads the panel's physical size (logged as `[screen] 7.9 in 1920x1080`; shown in System › Console info). Under 11 inches (handhelds, tablets), Tile size starts on Larger and Text size on Medium; on a TV or monitor, Console and Small. Only for a setting you've never saved.
+- **Tile names** on the top row are one readable size that follows Text size, and wrap to two lines on the grown tile, instead of shrinking with the tile.
+
+## build 164
 
 - **Back to top** looks like the console's: a plain dark box (274×91 at 1080p) with "BACK TO TOP" centred in capitals, no arrow.
 - **Points badge is a P** (for RetroAchievements points) and shows your total points, hardcore plus softcore, on Home and in the Guide menu.

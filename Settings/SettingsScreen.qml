@@ -159,9 +159,9 @@ id: root
     id: homeModel
         ListElement { settingName: "Jump back in"; setting: ""; header: true }
         ListElement {
-            settingName: "Top row tiles"
-            label: "Top row tiles"
-            setting: "4,5,6,7,8,9"
+            settingName: "Jump back in tile size"
+            label: "Tile size"
+            setting: "Console,Larger"
         }
         ListElement {
             settingName: "Show apps in Jump back in"
@@ -581,7 +581,7 @@ id: root
             ["Theme build", BuildInfo.build + " (" + BuildInfo.branch + ", " + BuildInfo.date + ")"],
             ["Frontend",    platform.frontendLine],
             ["Features",    platform.featureLine],
-            ["Display",     platform.os + ", " + Math.round(root.width) + "x" + Math.round(root.height) + ", text size " + settings.UiScale + ", HQ " + (hqMode ? "on" : "off")],
+            ["Display",     platform.os + ", " + screenLine + ", text size " + settings.UiScale + ", HQ " + (hqMode ? "on" : "off")],
             ["Library",     api.allGames.count + " games, " + api.collections.count + " collections"]
         ];
     }
@@ -591,7 +591,7 @@ id: root
         case "Theme build":  return "Theme build " + BuildInfo.build + " (" + BuildInfo.branch + ", " + BuildInfo.date + ")";
         case "Frontend":     return "Frontend: " + platform.frontendLine;
         case "Features":     return "Features: " + platform.featureLine;
-        case "Display":      return "Display: " + platform.os + ", " + Math.round(root.width) + "x" + Math.round(root.height) + ", text size " + settings.UiScale + ", HQ " + (hqMode ? "on" : "off");
+        case "Display":      return "Display: " + platform.os + ", " + screenLine + ", text size " + settings.UiScale + ", HQ " + (hqMode ? "on" : "off");
         case "Library size": return "Library: " + api.allGames.count + " games, " + api.collections.count + " collections";
         }
         return name;
@@ -845,6 +845,13 @@ id: root
     }
 
     function infoText(name) {
+        if (name === "Jump back in tile size") {
+            return "How big the tiles in Jump back in are\n"
+                 + "\n"
+                 + "Console is the console's own grid: nine tiles across the screen. Larger uses the seven-across size, and the row scrolls to reach the rest\n"
+                 + "\n"
+                 + "A screen under 11 inches starts on Larger; a TV or monitor on Console (" + screenLine + ")";
+        }
         if (name === "UI Scale") {
             return "Makes the theme's text bigger, for reading on a handheld\n"
                  + "\n"
@@ -1292,6 +1299,7 @@ id: root
 
     function hasInfo(name) {
         return name === "Grid background dimming"
+            || name === "Jump back in tile size"
             || name === "Theme build" || name === "Frontend" || name === "Features"
             || name === "Display" || name === "Library size" || name === "Write diagnostics to log"
             || name === "Bottom fade"

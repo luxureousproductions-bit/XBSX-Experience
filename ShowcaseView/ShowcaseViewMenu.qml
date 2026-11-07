@@ -1094,7 +1094,7 @@ id: root
 
         // ── Top row: Jump back in ──────────────────────────────────────────
         // As on the console: the last played games, newest first, up to
-        // "Top row tiles" (4–9) of them, after anything pinned to Home. The
+        // nine of them, after anything pinned to Home. The
         // tile you're on grows in place (5:3, the console's hero) while the
         // row has focus, and shrinks back when focus leaves it. One tile
         // size whatever the count: the seven-across size (one grown, six
@@ -1109,15 +1109,32 @@ id: root
             readonly property int n: jumpTiles
             readonly property real gap: homeGap
             readonly property real growth: 5 / 3
-            readonly property int fitN: Math.max(n, 7)
+            // Tile size (Settings › Home › Tile size). Console: the console's
+            // nine across the content width, the grown one 5:3 of the rest.
+            // Larger: the seven-across size, still nine games; the row
+            // scrolls to the ones past the edge.
+            readonly property bool larger: jumpLarger
+            readonly property int fitN: larger ? 7 : 9
             readonly property real small: (homeContentW - (fitN - 1) * gap) / (growth + fitN - 1)
             readonly property real big: small * growth
             readonly property bool grown: activeFocus && tiles.length > 0
             // Tile pitch. With focus, the gap is the console's and the grown
-            // tile takes the rest. Without, the same tiles spread so the row
-            // still spans the whole width (first tile on the left margin,
-            // last on the right), as on the console.
-            readonly property real stride: grown ? small + gap : (homeContentW - small) / (fitN - 1)
+            // tile takes the rest. Without, on Console, the nine spread so
+            // the row still spans the whole width (first tile on the left
+            // margin, last on the right), as on the console. Larger keeps
+            // the gap: the tiles past the edge are what the row scrolls to.
+            readonly property real stride: (grown || larger) ? small + gap : (homeContentW - small) / (fitN - 1)
+            // Larger: scroll by whole tiles so the focused one is wholly on
+            // screen and the first visible tile sits on the left margin, a
+            // sliver of the next one past the edge; back to the start
+            // without focus.
+            readonly property real viewW: root.width - homeMargin - vpx(14)
+            readonly property real scrollX: {
+                if (!larger || !grown) return 0;
+                var left = cur * stride, right = left + big;
+                var k = Math.ceil((right - viewW) / stride - 0.001);
+                return Math.max(0, Math.min(cur, k)) * stride;
+            }
             readonly property real cornerR: vpx(6)
             property int cur: 0
             property int savedCur: 0
@@ -1227,9 +1244,19 @@ id: root
                 if (api.keys.isAccept(event) && !event.isAutoRepeat) { event.accepted = true; activateCurrent(); }
             }
 
+            // The strip clips at the screen's edge (Larger), with room for the
+            // focus frame's glow on every side so it is never cut.
             Item {
-            id: tileStrip
-                x: homeMargin; width: homeContentW; height: parent.height
+            id: tileClip
+                readonly property real pad: vpx(14)
+                x: homeMargin - pad; y: -pad
+                width: root.width - x; height: parent.height + pad * 2
+                clip: topRow.larger
+                Item {
+                id: tileStrip
+                    x: tileClip.pad - topRow.scrollX; y: tileClip.pad
+                    width: homeContentW; height: topRow.height
+                    Behavior on x { NumberAnimation { duration: animMs(180); easing.type: Easing.OutCubic } }
                 Repeater {
                     model: topRow.tiles.length
                     delegate: Item {
@@ -1323,7 +1350,9 @@ id: root
                                 anchors { left: parent.left; leftMargin: vpx(8); right: parent.right; rightMargin: vpx(6); verticalCenter: parent.verticalCenter }
                                 text: tile.isSys ? (tile.coll ? tile.coll.name : "") : (tile.game ? tile.game.title : "")
                                 color: "white"; font.family: subtitleFont.name
-                                font.pixelSize: Math.max(fpx(11), topRow.big * 0.075)
+                                // One readable size whatever the tile is
+                                // (follows Text size); two lines, then an ellipsis.
+                                font.pixelSize: fpx(14)
                                 wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
                             }
                         }
@@ -1343,6 +1372,7 @@ id: root
                         }
                     }
                 }
+            }
             }
         }
 
@@ -1669,7 +1699,7 @@ id: root
         var list = null;
         if (mainList.currentIndex === topRow.myIndex) {
             var t = topRow.currentTile(); if (!t) return -1;
-            return homeMargin + topRow.cur * topRow.stride + (topRow.big) / 2;
+            return homeMargin + topRow.cur * topRow.stride + (topRow.big) / 2 - topRow.scrollX;
         }
         if (mainList.currentIndex === boxRow.myIndex) {
             var b = boxRow.currentBox(); if (!b) return -1;
@@ -1705,7 +1735,7 @@ id: root
     function navPreset(destIndex, screenX) {
         if (screenX < 0) return;
         if (destIndex === topRow.myIndex) {
-            var unit = topRow.stride, k = Math.round((screenX - homeMargin - topRow.small / 2) / unit);
+            var unit = topRow.stride, k = Math.round((screenX + topRow.scrollX - homeMargin - topRow.small / 2) / unit);
             topRow.savedCur = Math.max(0, Math.min(topRow.tileCount - 1, k));
         } else if (destIndex === boxRow.myIndex) {
             var bu = boxRow.boxW + boxRow.gap, bk = Math.round((screenX - homeMargin - boxRow.boxW / 2) / bu);

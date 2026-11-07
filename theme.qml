@@ -487,7 +487,7 @@ id: root
     readonly property string menuSoundsDefault: platform.isWindows ? "No"  : "Yes"
     readonly property var settingDefaults: ({
         // ── Home (build 155+) ──
-        "Top row tiles":                             "9",
+        "Jump back in tile size":                    "Console",
         "Show apps in Jump back in":                 "Yes",
         "System badges on Home":                     "No",
         // ── Library (build 40): All Games and Systems are set separately ──
@@ -1507,7 +1507,37 @@ id: root
         if (i >= 0) settingsStore.set("Top row tilesIndex", i);
         settingsStore.set("Top row tiles migrated", "1");
     }
-    readonly property int jumpTiles: { var e = settingsEpoch; var n = parseInt(settingsStore.get("Top row tiles", "9")); return isNaN(n) ? 9 : Math.max(4, Math.min(9, n)); }
+    // Jump back in always holds the console's nine. Its tile size is a
+    // setting (Console = the console's 155 px grid; Larger = the seven-across
+    // size, the row scrolling), with a default picked from the screen size.
+    readonly property int jumpTiles: 9
+    readonly property bool jumpLarger: { var e = settingsEpoch; return settingsStore.get("Jump back in tile size", "Console") === "Larger"; }
+
+    // ── Screen size ──────────────────────────────────────────────────────
+    // The panel's diagonal in inches from Qt's physical size (0 when the
+    // platform doesn't report one). Under 11 in is a handheld or tablet:
+    // those get Larger tiles and Medium text by default; a TV or monitor
+    // gets the console's own sizes. Only ever applied to a setting that
+    // was never saved.
+    readonly property real screenInches: {
+        var pd = Screen.pixelDensity;   // px per mm
+        if (!(pd > 0)) return 0;
+        var wmm = Screen.width / pd, hmm = Screen.height / pd;
+        return Math.sqrt(wmm * wmm + hmm * hmm) / 25.4;
+    }
+    readonly property bool smallScreen: screenInches > 0 && screenInches < 11
+    readonly property string screenLine: Math.round(Screen.width) + "×" + Math.round(Screen.height) + (screenInches > 0 ? ", " + screenInches.toFixed(1) + " in" : "")
+    function applyDeviceDefaults() {
+        console.log("[screen] " + (screenInches > 0 ? screenInches.toFixed(1) + " in" : "size unknown") + " " + Math.round(Screen.width) + "x" + Math.round(Screen.height));
+        if (!settingsStore.has("Jump back in tile size")) {
+            settingsStore.set("Jump back in tile size", smallScreen ? "Larger" : "Console");
+            settingsStore.set("Jump back in tile sizeIndex", smallScreen ? 1 : 0);
+        }
+        if (!settingsStore.has("UI Scale") && smallScreen) {
+            settingsStore.set("UI Scale", "Medium");
+            settingsStore.set("UI ScaleIndex", 1);
+        }
+    }
     // System badges on Home's tiles (Jump back in, group and collection
     // rows). Off by default: the console's Home tiles carry none.
     readonly property bool homeBadges: { var e = settingsEpoch; return settingsStore.get("System badges on Home", "No") === "Yes"; }
@@ -2362,6 +2392,9 @@ id: root
             + " | HQ: " + (hqMode ? "on" : "off"));
         migrateTextSize();
         migrateTopRowIndex();
+        // After the migrations: a fresh "Medium" must not be read as build
+        // 156's Medium (1.1) by migrateTextSize.
+        applyDeviceDefaults();
         // "Gradient" is no longer a color option. Clear it if it was saved, so
         // Settings shows the default color instead of the last one in the list.
         ["Color Background", "Color Layout"].forEach(function(k) {
