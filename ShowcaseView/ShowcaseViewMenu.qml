@@ -1125,7 +1125,10 @@ id: root
             property var tiles: []
             readonly property int tileCount: tiles.length
             function rebuildTiles() {
-                var out = [], i, seen = {};
+                // Slot 1 is always the game you played last. Pins take slots
+                // 2–5 (in pin order, up to four), then the rest of the last
+                // played follow. With nothing played yet, the pins lead.
+                var i, seen = {}, recent = [], pinned = [];
                 var pinGames = {};
                 for (i = 0; i < listPinned.games.count; i++) { var pg = listPinned.currentGame(i); if (pg) pinGames[shelfId(pg)] = pg; }
                 var pins = homePins;
@@ -1134,8 +1137,8 @@ id: root
                     if (k.indexOf("sys:") === 0) {
                         var sn = k.substring(4), ci = -1;
                         for (var c = 0; c < api.collections.count; c++) if (api.collections.get(c).shortName === sn) { ci = c; break; }
-                        if (ci >= 0) out.push({ sys: true, coll: api.collections.get(ci), idx: ci, key: k, pinned: true });
-                    } else if (pinGames[k]) { out.push({ sys: false, game: pinGames[k], key: k, pinned: true }); seen[k] = true; }
+                        if (ci >= 0) pinned.push({ sys: true, coll: api.collections.get(ci), idx: ci, key: k, pinned: true });
+                    } else if (pinGames[k]) { pinned.push({ sys: false, game: pinGames[k], key: k, pinned: true }); seen[k] = true; }
                 }
                 // The theme's own launch record wins when it's newer than what
                 // Pegasus reports (see rememberLaunch in theme.qml).
@@ -1144,13 +1147,17 @@ id: root
                 if (rec && rec.game && rec.game !== first && jumpAllows(rec.game)) {
                     var gt = (first && first.lastPlayed) ? first.lastPlayed.getTime() : NaN;
                     var rk = shelfId(rec.game);
-                    if ((!first || isNaN(gt) || rec.t > gt) && !seen[rk] && out.length < n) { out.push({ sys: false, game: rec.game, key: rk, pinned: false }); seen[rk] = true; }
+                    if ((!first || isNaN(gt) || rec.t > gt) && !seen[rk]) { recent.push({ sys: false, game: rec.game, key: rk, pinned: false }); seen[rk] = true; }
                 }
-                for (i = 0; i < listJump.games.count && out.length < n; i++) {
+                for (i = 0; i < listJump.games.count && recent.length < n; i++) {
                     var g = listJump.currentGame(i); if (!g) continue;
                     var gk = shelfId(g); if (seen[gk]) continue;
-                    out.push({ sys: false, game: g, key: gk, pinned: false }); seen[gk] = true;
+                    recent.push({ sys: false, game: g, key: gk, pinned: false }); seen[gk] = true;
                 }
+                var out = [];
+                if (recent.length > 0) out.push(recent[0]);
+                for (i = 0; i < pinned.length && out.length < n; i++) out.push(pinned[i]);
+                for (i = 1; i < recent.length && out.length < n; i++) out.push(recent[i]);
                 tiles = out;
                 if (cur >= out.length) cur = Math.max(0, out.length - 1);
                 if (selected && focus) updateTopRowBackground(tiles[cur]);

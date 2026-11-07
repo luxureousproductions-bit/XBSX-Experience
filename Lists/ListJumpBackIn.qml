@@ -6,7 +6,7 @@
 //
 // Cheap on purpose: the played games are picked in C++ (playCount), sorted
 // in C++ (lastPlayed), and only those few hundred rows see the JavaScript
-// check. An ExpressionFilter runs on EVERY row of its model, so it never
+// check; the row reads just its first `max` of them. An ExpressionFilter runs on EVERY row of its model, so it never
 // sits on api.allGames here.
 import QtQuick 2.15
 import SortFilterProxyModel 0.2
@@ -14,13 +14,13 @@ import SortFilterProxyModel 0.2
 Item {
 id: root
 
-    property alias games: capped
+    property alias games: exact
     property int max: 9
     property var hideRows: ({})       // theme.qml homeHideRows
     property var excludeIds: ({})     // pinned + hidden game ids
     property bool showApps: true
 
-    function currentGame(index) { return api.allGames.get(played.mapToSource(exact.mapToSource(capped.mapToSource(index)))); }
+    function currentGame(index) { return api.allGames.get(played.mapToSource(exact.mapToSource(index))); }
 
     SortFilterProxyModel {
     id: played
@@ -44,11 +44,11 @@ id: root
             }
         }
     }
-    SortFilterProxyModel {
-    id: capped
-        sourceModel: exact
-        filters: IndexFilter { maximumIndex: root.max - 1 }
-    }
+    // No cap here: the row takes its first `max` (ShowcaseViewMenu
+    // rebuildTiles). An IndexFilter was tried and isn't re-run for the rows
+    // that move up when one above them goes (a game taken off the row), so
+    // the row shrank instead of refilling; and this SFPM build can't
+    // re-filter it on demand.
 
-    property var collection: ({ name: "Jump back in", shortName: "jumpbackin", games: capped })
+    property var collection: ({ name: "Jump back in", shortName: "jumpbackin", games: exact })
 }

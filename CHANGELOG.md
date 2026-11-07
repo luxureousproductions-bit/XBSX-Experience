@@ -6,7 +6,13 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 161) · version 1.0
+## Unreleased — main (build 162) · version 1.0
+
+- **Jump back in refills.** "Remove from this list" takes the game off the row and the next most recently played one steps in, so the row stays at its set count. Root cause: the row's cap was an IndexFilter, which isn't re-run for the rows that move up when one above them goes, so the row shrank by one each time. The cap is gone from the model; the row reads its first N itself.
+- **Pins sit in slots 2–5.** Slot 1 is always the game you played last (not pinned, not removed). Pins fill the slots after it, in pin order, up to four; the rest of the last played follow. With nothing played yet, the pins lead. A pinned game isn't repeated further along the row. The four-pin cap is unchanged.
+- glowcheck passes on Home's top row (grown tile), the boxes and Back to top.
+
+## build 161
 
 Settings, brought in line with the October 2026 console.
 
