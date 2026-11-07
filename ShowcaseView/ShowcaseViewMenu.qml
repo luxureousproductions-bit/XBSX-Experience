@@ -1094,7 +1094,7 @@ id: root
 
         // ── Top row: Jump back in ──────────────────────────────────────────
         // As on the console: the last played games, newest first, up to
-        // nine of them, after anything pinned to Home. The
+        // "Top row tiles" (4–9) of them, after anything pinned to Home. The
         // tile you're on grows in place (5:3, the console's hero) while the
         // row has focus, and shrinks back when focus leaves it. One tile
         // size whatever the count: the seven-across size (one grown, six
@@ -1109,32 +1109,15 @@ id: root
             readonly property int n: jumpTiles
             readonly property real gap: homeGap
             readonly property real growth: 5 / 3
-            // Tile size (Settings › Home › Tile size). Console: the console's
-            // nine across the content width, the grown one 5:3 of the rest.
-            // Larger: the seven-across size, still nine games; the row
-            // scrolls to the ones past the edge.
-            readonly property bool larger: jumpLarger
-            readonly property int fitN: larger ? 7 : 9
+            readonly property int fitN: Math.max(n, 7)
             readonly property real small: (homeContentW - (fitN - 1) * gap) / (growth + fitN - 1)
             readonly property real big: small * growth
             readonly property bool grown: activeFocus && tiles.length > 0
             // Tile pitch. With focus, the gap is the console's and the grown
-            // tile takes the rest. Without, on Console, the nine spread so
-            // the row still spans the whole width (first tile on the left
-            // margin, last on the right), as on the console. Larger keeps
-            // the gap: the tiles past the edge are what the row scrolls to.
-            readonly property real stride: (grown || larger) ? small + gap : (homeContentW - small) / (fitN - 1)
-            // Larger: scroll by whole tiles so the focused one is wholly on
-            // screen and the first visible tile sits on the left margin, a
-            // sliver of the next one past the edge; back to the start
-            // without focus.
-            readonly property real viewW: root.width - homeMargin - vpx(14)
-            readonly property real scrollX: {
-                if (!larger || !grown) return 0;
-                var left = cur * stride, right = left + big;
-                var k = Math.ceil((right - viewW) / stride - 0.001);
-                return Math.max(0, Math.min(cur, k)) * stride;
-            }
+            // tile takes the rest. Without, the same tiles spread so the row
+            // still spans the whole width (first tile on the left margin,
+            // last on the right), as on the console.
+            readonly property real stride: grown ? small + gap : (homeContentW - small) / (fitN - 1)
             readonly property real cornerR: vpx(6)
             property int cur: 0
             property int savedCur: 0
@@ -1244,19 +1227,9 @@ id: root
                 if (api.keys.isAccept(event) && !event.isAutoRepeat) { event.accepted = true; activateCurrent(); }
             }
 
-            // The strip clips at the screen's edge (Larger), with room for the
-            // focus frame's glow on every side so it is never cut.
             Item {
-            id: tileClip
-                readonly property real pad: vpx(14)
-                x: homeMargin - pad; y: -pad
-                width: root.width - x; height: parent.height + pad * 2
-                clip: topRow.larger
-                Item {
-                id: tileStrip
-                    x: tileClip.pad - topRow.scrollX; y: tileClip.pad
-                    width: homeContentW; height: topRow.height
-                    Behavior on x { NumberAnimation { duration: animMs(180); easing.type: Easing.OutCubic } }
+            id: tileStrip
+                x: homeMargin; width: homeContentW; height: parent.height
                 Repeater {
                     model: topRow.tiles.length
                     delegate: Item {
@@ -1350,9 +1323,7 @@ id: root
                                 anchors { left: parent.left; leftMargin: vpx(8); right: parent.right; rightMargin: vpx(6); verticalCenter: parent.verticalCenter }
                                 text: tile.isSys ? (tile.coll ? tile.coll.name : "") : (tile.game ? tile.game.title : "")
                                 color: "white"; font.family: subtitleFont.name
-                                // One readable size whatever the tile is
-                                // (follows Text size); two lines, then an ellipsis.
-                                font.pixelSize: fpx(14)
+                                font.pixelSize: Math.max(fpx(11), topRow.big * 0.075)
                                 wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
                             }
                         }
@@ -1372,7 +1343,6 @@ id: root
                         }
                     }
                 }
-            }
             }
         }
 
@@ -1699,7 +1669,7 @@ id: root
         var list = null;
         if (mainList.currentIndex === topRow.myIndex) {
             var t = topRow.currentTile(); if (!t) return -1;
-            return homeMargin + topRow.cur * topRow.stride + (topRow.big) / 2 - topRow.scrollX;
+            return homeMargin + topRow.cur * topRow.stride + (topRow.big) / 2;
         }
         if (mainList.currentIndex === boxRow.myIndex) {
             var b = boxRow.currentBox(); if (!b) return -1;
@@ -1735,7 +1705,7 @@ id: root
     function navPreset(destIndex, screenX) {
         if (screenX < 0) return;
         if (destIndex === topRow.myIndex) {
-            var unit = topRow.stride, k = Math.round((screenX + topRow.scrollX - homeMargin - topRow.small / 2) / unit);
+            var unit = topRow.stride, k = Math.round((screenX - homeMargin - topRow.small / 2) / unit);
             topRow.savedCur = Math.max(0, Math.min(topRow.tileCount - 1, k));
         } else if (destIndex === boxRow.myIndex) {
             var bu = boxRow.boxW + boxRow.gap, bk = Math.round((screenX - homeMargin - boxRow.boxW / 2) / bu);
@@ -2188,7 +2158,7 @@ id: root
             label: cur ? cur.title : (pass ? "New on Game Pass" : "Xbox news")
             function activate() {
                 if (xboxFeed.open()) { playAccept(); return; }
-                playBack(); xboxFeed.refresh(true);
+                playAccept(); xboxFeed.refresh(true); showToast("Refreshing…");
             }
             // Two layers, cross-faded, as the slideshow does.
             art:  xboxFeed.flip ? (prev ? prev.image : "") : (cur ? cur.image : "")
@@ -2209,8 +2179,15 @@ id: root
                 }
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    text: xboxFeed.failed ? (fb.pass ? "Can't reach Game Pass right now" : "Can't reach Xbox Wire right now") : "Loading…"
+                    text: (xboxFeed.failed && !xboxFeed.busy) ? (fb.pass ? "Can't reach Game Pass right now" : "Can't reach Xbox news right now") : "Loading…"
                     color: "white"; opacity: 0.8; font.family: subtitleFont.name; font.pixelSize: fpx(13)
+                }
+                // Why, small: a device test reads the cause off the tile.
+                Text {
+                    visible: xboxFeed.failed && !xboxFeed.busy && xboxFeed.why !== ""
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: "(" + xboxFeed.why + ") · A to retry"
+                    color: "white"; opacity: 0.6; font.family: subtitleFont.name; font.pixelSize: fpx(11)
                 }
             }
             // The source, top-left, like the console's GAME PASS mark.
@@ -2231,7 +2208,7 @@ id: root
                         anchors.verticalCenter: parent.verticalCenter
                     }
                     Text {
-                        text: fb.pass ? "GAME PASS · NEW" : "XBOX WIRE"
+                        text: fb.pass ? "GAME PASS · NEW" : xboxFeed.newsSource.toUpperCase()
                         color: "white"; font.family: subtitleFont.name; font.pixelSize: fpx(11); font.bold: true
                         anchors.verticalCenter: parent.verticalCenter
                     }

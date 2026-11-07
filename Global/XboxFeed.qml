@@ -35,6 +35,12 @@ id: feed
     property var passItems: []
     property bool newsFailed: false
     property bool passFailed: false
+    // Why the last fetch failed, shown on the tile ("HTTP 403", "no
+    // connection", "not a feed"…), so a device test says what went wrong.
+    property string newsWhy: ""
+    property string passWhy: ""
+    readonly property string why: mode === "gamepass" ? passWhy : newsWhy
+    property bool busy: false
     readonly property var items: mode === "gamepass" ? passItems : newsItems
     readonly property bool failed: mode === "gamepass" ? passFailed : newsFailed
     property int index: 0
@@ -52,7 +58,7 @@ id: feed
     // ── Cache ────────────────────────────────────────────────────────────
     function loadCache() {
         var n = api.memory.has("Xbox news cache") ? api.memory.get("Xbox news cache") : null;
-        if (n && n.items) newsItems = n.items;
+        if (n && n.items) { newsItems = n.items; if (n.source) newsSource = n.source; }
         var p = api.memory.has("Game Pass cache") ? api.memory.get("Game Pass cache") : null;
         if (p && p.items) passItems = p.items;
     }
@@ -80,9 +86,12 @@ id: feed
             if (xhr.readyState !== XMLHttpRequest.DONE) return;
             if (t) { t.stop(); t.destroy(); t = null; }
             var ok = (xhr.status === 200 || (xhr.status === 0 && u.indexOf("file://") === 0 && xhr.responseText !== ""));
-            done(ok ? xhr.responseText : null);
+            var reason = ok ? "" : timedOut ? "timed out" : xhr.status === 0 ? "no connection" : "HTTP " + xhr.status;
+            console.log("[feed] GET " + u.split("?")[0] + " -> " + (ok ? "200, " + xhr.responseText.length + " bytes" : reason));
+            done(ok ? xhr.responseText : null, reason);
         };
-        t.triggered.connect(function() { if (t) { t = null; xhr.abort(); } });
+        var timedOut = false;
+        t.triggered.connect(function() { if (t) { t = null; timedOut = true; xhr.abort(); } });
         xhr.open("GET", u, true);
         xhr.send();
         t.start();
@@ -108,19 +117,55 @@ id: feed
             var b = parts[i].split("</item>")[0];
             var title = decode(tag(b, "title")), link = decode(tag(b, "link"));
             if (!title || !link) continue;
-            var img = "", body = tag(b, "content:encoded"), mi = /<img[^>]+src=["']([^"']+)["']/i.exec(body);
-            if (mi) img = mi[1].replace(/&amp;/g, "&");
-            out.push({ title: title, link: link, image: img, date: decode(tag(b, "pubDate")) });
+            out.push({ title: title, link: link, image: itemImage(b), date: decode(tag(b, "pubDate")) });
         }
         return out;
     }
-    function fetchNews() {
-        get(url("https://news.xbox.com/en-us/feed/", "xboxwire.xml"), function(text) {
-            var list = text ? parseNews(text) : [];
-            if (list.length === 0) { newsFailed = true; console.log("[feed] Xbox Wire: no items (" + (text ? "parse" : "network") + ")"); return; }
-            newsFailed = false; newsItems = list; index = 0; prevIndex = -1;
-            api.memory.set("Xbox news cache", { t: Date.now(), items: list });
-            console.log("[feed] Xbox Wire: " + list.length + " items");
+    // Sources, tried in order until one gives items: Xbox Wire itself; the
+    // same feed through rss2json (a public feed-to-JSON service, for when
+    // xbox.com turns away a non-browser client); Pure Xbox's feed.
+    readonly property var newsSources: [
+        { name: "Xbox Wire", kind: "rss",  url: "https://news.xbox.com/en-us/feed/" },
+        { name: "Xbox Wire", kind: "json", url: "https://api.rss2json.com/v1/api.json?rss_url=https%3A%2F%2Fnews.xbox.com%2Fen-us%2Ffeed%2F" },
+        { name: "Pure Xbox", kind: "rss",  url: "https://www.purexbox.com/feeds/latest" }
+    ]
+    property string newsSource: "Xbox Wire"
+    function parseNewsJson(text) {
+        var out = [];
+        try {
+            var j = JSON.parse(text), it = j.items || [];
+            for (var i = 0; i < it.length && out.length < 8; i++) {
+                var img = it[i].thumbnail || (it[i].enclosure && it[i].enclosure.link) || "";
+                if (!img) { var mi = /<img[^>]+src=["']([^"']+)["']/i.exec(it[i].content || it[i].description || ""); if (mi) img = mi[1]; }
+                if (it[i].title && it[i].link) out.push({ title: decode(it[i].title), link: it[i].link, image: img, date: it[i].pubDate || "" });
+            }
+        } catch (e) {}
+        return out;
+    }
+    // Pure Xbox (and most feeds) carry the picture as media:content /
+    // media:thumbnail / enclosure; Xbox Wire only in the post's body.
+    function itemImage(b) {
+        var m = /<media:(?:content|thumbnail)[^>]+url=["']([^"']+)["']/i.exec(b) || /<enclosure[^>]+url=["']([^"']+)["']/i.exec(b)
+             || /<img[^>]+src=["']([^"']+)["']/i.exec(tag(b, "content:encoded") || tag(b, "description"));
+        return m ? m[1].replace(/&amp;/g, "&") : "";
+    }
+    function fetchNews(step) {
+        step = step || 0;
+        if (step >= newsSources.length) return;
+        var src = newsSources[step];
+        busy = true;
+        get(url(src.url, step === 0 ? "xboxwire.xml" : "none"), function(text, reason) {
+            var list = !text ? [] : src.kind === "json" ? parseNewsJson(text) : parseNews(text);
+            if (list.length === 0) {
+                if (fixtureDir === "" && step + 1 < newsSources.length) { fetchNews(step + 1); return; }
+                busy = false; newsFailed = true; newsWhy = text ? "not a feed" : reason;
+                console.log("[feed] news: no source worked (" + newsWhy + ")");
+                return;
+            }
+            busy = false; newsFailed = false; newsWhy = ""; newsSource = src.name;
+            newsItems = list; index = 0; prevIndex = -1;
+            api.memory.set("Xbox news cache", { t: Date.now(), items: list, source: src.name });
+            console.log("[feed] news: " + list.length + " items from " + src.name + (src.kind === "json" ? " (rss2json)" : ""));
         });
     }
 
@@ -141,12 +186,13 @@ id: feed
     }
     function fetchPass() {
         var listUrl = "https://catalog.gamepass.com/sigls/v2?id=" + cloudNewList + "&language=" + lang + "&market=" + market;
-        get(url(listUrl, "gamepass_sigl.json"), function(text) {
+        busy = true;
+        get(url(listUrl, "gamepass_sigl.json"), function(text, reason) {
             var ids = [];
             try { var a = JSON.parse(text); for (var i = 0; i < a.length && ids.length < 8; i++) if (a[i].id) ids.push(a[i].id); } catch (e) {}
-            if (ids.length === 0) { passFailed = true; console.log("[feed] Game Pass list: " + (text ? "parse" : "network") + " failure"); return; }
+            if (ids.length === 0) { busy = false; passFailed = true; passWhy = text ? "unexpected list" : reason; console.log("[feed] Game Pass list: " + passWhy); return; }
             var prodUrl = "https://displaycatalog.mp.microsoft.com/v7.0/products?bigIds=" + ids.join(",") + "&market=" + market + "&languages=" + lang;
-            get(url(prodUrl, "gamepass_products.json"), function(t2) {
+            get(url(prodUrl, "gamepass_products.json"), function(t2, reason2) {
                 var out = [];
                 try {
                     var p = JSON.parse(t2).Products || [];
@@ -156,8 +202,9 @@ id: feed
                         out.push({ title: lp.ProductTitle, id: p[j].ProductId, image: pickImage(lp.Images || []), link: playUrl(lp.ProductTitle, p[j].ProductId) });
                     }
                 } catch (e) {}
-                if (out.length === 0) { passFailed = true; console.log("[feed] Game Pass products: " + (t2 ? "parse" : "network") + " failure"); return; }
-                passFailed = false; passItems = out; index = 0; prevIndex = -1;
+                busy = false;
+                if (out.length === 0) { passFailed = true; passWhy = t2 ? "unexpected products" : reason2; console.log("[feed] Game Pass products: " + passWhy); return; }
+                passFailed = false; passWhy = ""; passItems = out; index = 0; prevIndex = -1;
                 api.memory.set("Game Pass cache", { t: Date.now(), items: out });
                 console.log("[feed] Game Pass: " + out.length + " games");
             });

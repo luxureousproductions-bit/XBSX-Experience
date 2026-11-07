@@ -487,7 +487,7 @@ id: root
     readonly property string menuSoundsDefault: platform.isWindows ? "No"  : "Yes"
     readonly property var settingDefaults: ({
         // ── Home (build 155+) ──
-        "Jump back in tile size":                    "Console",
+        "Top row tiles":                             "9",
         "Show apps in Jump back in":                 "Yes",
         "Home tile 4":                               "Xbox news",
         "System badges on Home":                     "No",
@@ -1508,18 +1508,13 @@ id: root
         if (i >= 0) settingsStore.set("Top row tilesIndex", i);
         settingsStore.set("Top row tiles migrated", "1");
     }
-    // Jump back in always holds the console's nine. Its tile size is a
-    // setting (Console = the console's 155 px grid; Larger = the seven-across
-    // size, the row scrolling), with a default picked from the screen size.
-    readonly property int jumpTiles: 9
-    readonly property bool jumpLarger: { var e = settingsEpoch; return settingsStore.get("Jump back in tile size", "Console") === "Larger"; }
+    readonly property int jumpTiles: { var e = settingsEpoch; var n = parseInt(settingsStore.get("Top row tiles", "9")); return isNaN(n) ? 9 : Math.max(4, Math.min(9, n)); }
 
     // ── Screen size ──────────────────────────────────────────────────────
     // The panel's diagonal in inches from Qt's physical size (0 when the
     // platform doesn't report one). Under 11 in is a handheld or tablet:
-    // those get Larger tiles and Medium text by default; a TV or monitor
-    // gets the console's own sizes. Only ever applied to a setting that
-    // was never saved.
+    // those start on Medium text; a TV or monitor on Small. Only ever
+    // applied to a setting that was never saved.
     readonly property real screenInches: {
         var pd = Screen.pixelDensity;   // px per mm
         if (!(pd > 0)) return 0;
@@ -1530,10 +1525,6 @@ id: root
     readonly property string screenLine: Math.round(Screen.width) + "×" + Math.round(Screen.height) + (screenInches > 0 ? ", " + screenInches.toFixed(1) + " in" : "")
     function applyDeviceDefaults() {
         console.log("[screen] " + (screenInches > 0 ? screenInches.toFixed(1) + " in" : "size unknown") + " " + Math.round(Screen.width) + "x" + Math.round(Screen.height));
-        if (!settingsStore.has("Jump back in tile size")) {
-            settingsStore.set("Jump back in tile size", smallScreen ? "Larger" : "Console");
-            settingsStore.set("Jump back in tile sizeIndex", smallScreen ? 1 : 0);
-        }
         if (!settingsStore.has("UI Scale") && smallScreen) {
             settingsStore.set("UI Scale", "Medium");
             settingsStore.set("UI ScaleIndex", 1);

@@ -6,7 +6,14 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 166) · version 1.0
+## Unreleased — main (build 167) · version 1.0
+
+- **Jump back in is back to build 164's row.** "Top row tiles" (4–9) returns; build 165's Tile size setting and the scrolling Larger mode are gone. The screen size detection stays: Console info shows it, and a fresh install on a screen under 11 inches starts on Medium text.
+- **Fourth tile, more ways to get news.** On the device the news tile stayed empty. The tile now tries three sources in turn: Xbox Wire's own feed; the same feed through rss2json (a public feed-to-JSON service, for when xbox.com turns a non-browser client away); then Pure Xbox's feed. The source's name shows on the tile.
+- **The tile says why it failed**, e.g. "(HTTP 403) · A to retry" or "(no connection)", and every request is logged as `[feed] GET … -> …` in lastrun.log. A on a failed tile retries, with a "Refreshing…" toast so it's clear something happened.
+- Game Pass mode reports its failure reason the same way.
+
+## build 166
 
 - **Home's fourth tile shows live Xbox content.** Settings › General › Personalization › Home › Fourth tile shows:
   - **Xbox news** (default): the latest Xbox Wire headlines (news.xbox.com RSS) with each post's image, changing every 20 seconds with a cross-fade. A opens the article.

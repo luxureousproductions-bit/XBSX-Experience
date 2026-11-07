@@ -159,9 +159,9 @@ id: root
     id: homeModel
         ListElement { settingName: "Jump back in"; setting: ""; header: true }
         ListElement {
-            settingName: "Jump back in tile size"
-            label: "Tile size"
-            setting: "Console,Larger"
+            settingName: "Top row tiles"
+            label: "Top row tiles"
+            setting: "4,5,6,7,8,9"
         }
         ListElement {
             settingName: "Show apps in Jump back in"
@@ -859,13 +859,6 @@ id: root
                  + "\n"
                  + "Play something new: a game from your library you've never played";
         }
-        if (name === "Jump back in tile size") {
-            return "How big the tiles in Jump back in are\n"
-                 + "\n"
-                 + "Console is the console's own grid: nine tiles across the screen. Larger uses the seven-across size, and the row scrolls to reach the rest\n"
-                 + "\n"
-                 + "A screen under 11 inches starts on Larger; a TV or monitor on Console (" + screenLine + ")";
-        }
         if (name === "UI Scale") {
             return "Makes the theme's text bigger, for reading on a handheld\n"
                  + "\n"
@@ -1313,7 +1306,6 @@ id: root
 
     function hasInfo(name) {
         return name === "Grid background dimming"
-            || name === "Jump back in tile size"
             || name === "Home tile 4"
             || name === "Theme build" || name === "Frontend" || name === "Features"
             || name === "Display" || name === "Library size" || name === "Write diagnostics to log"
