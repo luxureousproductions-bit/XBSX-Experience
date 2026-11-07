@@ -196,8 +196,13 @@ id: root
         }
         ListElement {
             settingName: "Home box: Play something new"
-            label: "Play something new"
+            label: "Fourth tile"
             setting: "Yes,No"
+        }
+        ListElement {
+            settingName: "Home tile 4"
+            label: "Fourth tile shows"
+            setting: "Xbox news,New on Game Pass,Play something new"
         }
         ListElement { settingName: "Rows"; setting: ""; header: true }
         ListElement {
@@ -845,6 +850,15 @@ id: root
     }
 
     function infoText(name) {
+        if (name === "Home tile 4") {
+            return "What the fourth tile under Jump back in shows\n"
+                 + "\n"
+                 + "Xbox news: the latest posts from Xbox Wire, one at a time; A opens the article\n"
+                 + "\n"
+                 + "New on Game Pass: games just added to Xbox Cloud Gaming; A starts the game in the cloud (browser or the Xbox app). Experimental: it reads Microsoft's unofficial catalog, which can change and stop working\n"
+                 + "\n"
+                 + "Play something new: a game from your library you've never played";
+        }
         if (name === "Jump back in tile size") {
             return "How big the tiles in Jump back in are\n"
                  + "\n"
@@ -1300,6 +1314,7 @@ id: root
     function hasInfo(name) {
         return name === "Grid background dimming"
             || name === "Jump back in tile size"
+            || name === "Home tile 4"
             || name === "Theme build" || name === "Frontend" || name === "Features"
             || name === "Display" || name === "Library size" || name === "Write diagnostics to log"
             || name === "Bottom fade"

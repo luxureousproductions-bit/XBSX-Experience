@@ -81,6 +81,25 @@ serves console game lists with subsets, and unofficial achievements. Box art and
 load (they come from media.retroachievements.org). Real data still needs a
 check on a device.
 
+## Xbox news / Game Pass tile (no network)
+
+Home's fourth tile fetches Xbox Wire's RSS feed or the Game Pass catalog
+(Global/XboxFeed.qml). The harness can't reach either, so `androidrun.sh`
+reads saved responses from `tools/harness/fixtures/` instead:
+
+```bash
+NETFIX=1 NETROTATE=4000 bash tools/harness/androidrun.sh nf_news '{}' wait:6000 shot:n1
+NETFIX=1 bash tools/harness/androidrun.sh nf_gp '{"Home tile 4":"New on Game Pass"}' wait:6000 shot:g1
+NETFIX=off bash tools/harness/androidrun.sh nf_off '{}' wait:6000 shot:o1   # every request fails
+```
+
+`NETFIX=1` copies the fixtures to `$HARNESS/netfixtures` (filling in `@DIR@`
+in the image paths), points the harness copy of XboxFeed's `fixtureDir` at
+it and sets `QML_XHR_ALLOW_FILE_READ=1`; `NETFIX=off` points it at an empty
+folder. `NETROTATE` (ms) shortens the 20 s rotation. The theme's own file is
+never changed. `[feed]` log lines (fetch counts, failures, the URL A opens)
+go to `results/<label>/feed.log`. Real endpoints still need a device check.
+
 ## The standard scenario
 
 `scenario.sh` boots, rests on Home, opens a system and holds Down for 5 s.

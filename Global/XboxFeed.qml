@@ -1,0 +1,173 @@
+// XBSX-Experience – XboxFeed.qml
+// Live Xbox content for Home's fourth tile (Settings › Home › Fourth tile):
+//   "news"     Xbox Wire's RSS feed (news.xbox.com/en-us/feed/): headline,
+//              link and the post's first image (the feed has no media tags;
+//              the image is the first <img> in content:encoded).
+//   "gamepass" Game Pass' "Recently added" cloud list. Microsoft's own
+//              catalog endpoints, the ones the Xbox app uses; unofficial and
+//              undocumented, so they may change without notice:
+//                catalog.gamepass.com/sigls/v2?id=<list>  -> product ids
+//                displaycatalog.mp.microsoft.com/v7.0/products?bigIds=...
+//                                                         -> titles, art
+//              A opens the game in Xbox Cloud Gaming:
+//                https://www.xbox.com/<locale>/play/launch/<slug>/<productId>
+// Requests start a moment after Home shows, at most every 30 min (news) or
+// 1 h (Game Pass). What was fetched is kept in api.memory so the tile shows
+// at once next start, and offline.
+import QtQuick 2.15
+
+Item {
+id: feed
+    property string mode: "news"            // "news" | "gamepass" | ""
+    property bool live: false               // Home is showing: fetch / rotate only then
+    // Harness only: a folder of saved responses read instead of the network
+    // (tools/harness/fixtures; androidrun sets it). Empty on a device.
+    property string fixtureDir: ""
+    property int rotateMs: 20000
+
+    readonly property string market: "US"
+    readonly property string lang: "en-us"
+    // The cloud catalog's "Recently added" list.
+    readonly property string cloudNewList: "f13cf6b4-57e6-4459-89df-6aec18cf0538"
+
+    // [{ title, link, image, date }] / [{ title, id, image, link }]
+    property var newsItems: []
+    property var passItems: []
+    property bool newsFailed: false
+    property bool passFailed: false
+    readonly property var items: mode === "gamepass" ? passItems : newsItems
+    readonly property bool failed: mode === "gamepass" ? passFailed : newsFailed
+    property int index: 0
+    property int prevIndex: -1
+    property bool flip: false
+    readonly property var current: items.length > 0 ? items[index % items.length] : null
+    readonly property var previous: (items.length > 1 && prevIndex >= 0) ? items[prevIndex % items.length] : null
+
+    function next() {
+        if (items.length < 2) return;
+        prevIndex = index; index = (index + 1) % items.length; flip = !flip;
+    }
+    Timer { interval: feed.rotateMs; repeat: true; running: feed.live && feed.items.length > 1; onTriggered: feed.next() }
+
+    // ── Cache ────────────────────────────────────────────────────────────
+    function loadCache() {
+        var n = api.memory.has("Xbox news cache") ? api.memory.get("Xbox news cache") : null;
+        if (n && n.items) newsItems = n.items;
+        var p = api.memory.has("Game Pass cache") ? api.memory.get("Game Pass cache") : null;
+        if (p && p.items) passItems = p.items;
+    }
+    function cacheAge(key) {
+        var c = api.memory.has(key) ? api.memory.get(key) : null;
+        return (c && c.t) ? Date.now() - c.t : 1e12;
+    }
+    Component.onCompleted: loadCache()
+
+    // A moment after Home is up, then whenever it comes back, if stale.
+    Timer { id: kick; interval: 2000; onTriggered: feed.refresh(false) }
+    onLiveChanged: if (live) kick.restart()
+    onModeChanged: if (live) kick.restart()
+    function refresh(force) {
+        if (mode === "news" && (force || cacheAge("Xbox news cache") > 30 * 60000)) fetchNews();
+        if (mode === "gamepass" && (force || cacheAge("Game Pass cache") > 60 * 60000)) fetchPass();
+    }
+
+    // ── Requests ─────────────────────────────────────────────────────────
+    function url(real, fixture) { return fixtureDir !== "" ? "file://" + fixtureDir + "/" + fixture : real; }
+    function get(u, done) {
+        var xhr = new XMLHttpRequest();
+        var t = timeoutTimer.createObject(feed);
+        xhr.onreadystatechange = function() {
+            if (xhr.readyState !== XMLHttpRequest.DONE) return;
+            if (t) { t.stop(); t.destroy(); t = null; }
+            var ok = (xhr.status === 200 || (xhr.status === 0 && u.indexOf("file://") === 0 && xhr.responseText !== ""));
+            done(ok ? xhr.responseText : null);
+        };
+        t.triggered.connect(function() { if (t) { t = null; xhr.abort(); } });
+        xhr.open("GET", u, true);
+        xhr.send();
+        t.start();
+    }
+    Component { id: timeoutTimer; Timer { interval: 15000 } }
+
+    // ── Xbox Wire ────────────────────────────────────────────────────────
+    function decode(s) {
+        s = String(s || "").replace(/^\s*<!\[CDATA\[/, "").replace(/\]\]>\s*$/, "");
+        return s.replace(/<[^>]+>/g, "")
+                .replace(/&#(\d+);/g, function(m, n) { return String.fromCharCode(parseInt(n, 10)); })
+                .replace(/&#x([0-9a-f]+);/gi, function(m, n) { return String.fromCharCode(parseInt(n, 16)); })
+                .replace(/&quot;/g, "\"").replace(/&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+                .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").trim();
+    }
+    function tag(block, name) {
+        var m = new RegExp("<" + name + "(?:\\s[^>]*)?>([\\s\\S]*?)</" + name + ">").exec(block);
+        return m ? m[1] : "";
+    }
+    function parseNews(xml) {
+        var out = [], parts = String(xml).split("<item>");
+        for (var i = 1; i < parts.length && out.length < 8; i++) {
+            var b = parts[i].split("</item>")[0];
+            var title = decode(tag(b, "title")), link = decode(tag(b, "link"));
+            if (!title || !link) continue;
+            var img = "", body = tag(b, "content:encoded"), mi = /<img[^>]+src=["']([^"']+)["']/i.exec(body);
+            if (mi) img = mi[1].replace(/&amp;/g, "&");
+            out.push({ title: title, link: link, image: img, date: decode(tag(b, "pubDate")) });
+        }
+        return out;
+    }
+    function fetchNews() {
+        get(url("https://news.xbox.com/en-us/feed/", "xboxwire.xml"), function(text) {
+            var list = text ? parseNews(text) : [];
+            if (list.length === 0) { newsFailed = true; console.log("[feed] Xbox Wire: no items (" + (text ? "parse" : "network") + ")"); return; }
+            newsFailed = false; newsItems = list; index = 0; prevIndex = -1;
+            api.memory.set("Xbox news cache", { t: Date.now(), items: list });
+            console.log("[feed] Xbox Wire: " + list.length + " items");
+        });
+    }
+
+    // ── Game Pass (cloud, recently added) ────────────────────────────────
+    function slug(t) { return String(t || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, ""); }
+    function playUrl(title, id) { return "https://www.xbox.com/en-US/play/launch/" + slug(title) + "/" + id; }
+    function pickImage(imgs) {
+        var order = ["SuperHeroArt", "TitledHeroArt", "Screenshot", "BoxArt", "Poster"];
+        for (var o = 0; o < order.length; o++)
+            for (var i = 0; i < imgs.length; i++)
+                if (imgs[i].ImagePurpose === order[o] && imgs[i].Uri) {
+                    var u = imgs[i].Uri;
+                    u = u.indexOf("//") === 0 ? "https:" + u : u;
+                    // Microsoft's image server scales on request: no 4K hero for a tile.
+                    return u.indexOf("store-images.s-microsoft.com") >= 0 ? u + (u.indexOf("?") < 0 ? "?w=960" : "&w=960") : u;
+                }
+        return "";
+    }
+    function fetchPass() {
+        var listUrl = "https://catalog.gamepass.com/sigls/v2?id=" + cloudNewList + "&language=" + lang + "&market=" + market;
+        get(url(listUrl, "gamepass_sigl.json"), function(text) {
+            var ids = [];
+            try { var a = JSON.parse(text); for (var i = 0; i < a.length && ids.length < 8; i++) if (a[i].id) ids.push(a[i].id); } catch (e) {}
+            if (ids.length === 0) { passFailed = true; console.log("[feed] Game Pass list: " + (text ? "parse" : "network") + " failure"); return; }
+            var prodUrl = "https://displaycatalog.mp.microsoft.com/v7.0/products?bigIds=" + ids.join(",") + "&market=" + market + "&languages=" + lang;
+            get(url(prodUrl, "gamepass_products.json"), function(t2) {
+                var out = [];
+                try {
+                    var p = JSON.parse(t2).Products || [];
+                    for (var j = 0; j < p.length; j++) {
+                        var lp = (p[j].LocalizedProperties || [])[0] || {};
+                        if (!lp.ProductTitle) continue;
+                        out.push({ title: lp.ProductTitle, id: p[j].ProductId, image: pickImage(lp.Images || []), link: playUrl(lp.ProductTitle, p[j].ProductId) });
+                    }
+                } catch (e) {}
+                if (out.length === 0) { passFailed = true; console.log("[feed] Game Pass products: " + (t2 ? "parse" : "network") + " failure"); return; }
+                passFailed = false; passItems = out; index = 0; prevIndex = -1;
+                api.memory.set("Game Pass cache", { t: Date.now(), items: out });
+                console.log("[feed] Game Pass: " + out.length + " games");
+            });
+        });
+    }
+
+    function open() {
+        if (!current) return false;
+        console.log("[feed] open " + current.link);
+        Qt.openUrlExternally(current.link);
+        return true;
+    }
+}

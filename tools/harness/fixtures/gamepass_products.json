@@ -1,0 +1,188 @@
+{
+ "BigIds": [
+  "9NBLGGH4R315",
+  "9P2N57MC619K",
+  "9NMQGXJ6Q4SM",
+  "9PF1L2DHCF8T",
+  "9N1VZKLCBVFK",
+  "9NZ5X0HFGGSF"
+ ],
+ "HasMorePages": false,
+ "Products": [
+  {
+   "ProductId": "9NBLGGH4R315",
+   "LocalizedProperties": [
+    {
+     "ProductTitle": "Ninja Gaiden 2 Black",
+     "DeveloperName": "",
+     "Images": [
+      {
+       "ImagePurpose": "Logo",
+       "Uri": "file://@DIR@/gp1.jpg",
+       "Width": 300,
+       "Height": 300
+      },
+      {
+       "ImagePurpose": "SuperHeroArt",
+       "Uri": "file://@DIR@/gp1.jpg",
+       "Width": 1920,
+       "Height": 1080
+      },
+      {
+       "ImagePurpose": "BoxArt",
+       "Uri": "file://@DIR@/gp1.jpg",
+       "Width": 1080,
+       "Height": 1080
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "ProductId": "9P2N57MC619K",
+   "LocalizedProperties": [
+    {
+     "ProductTitle": "Ori and the Will of the Wisps",
+     "DeveloperName": "",
+     "Images": [
+      {
+       "ImagePurpose": "Logo",
+       "Uri": "file://@DIR@/gp2.jpg",
+       "Width": 300,
+       "Height": 300
+      },
+      {
+       "ImagePurpose": "SuperHeroArt",
+       "Uri": "file://@DIR@/gp2.jpg",
+       "Width": 1920,
+       "Height": 1080
+      },
+      {
+       "ImagePurpose": "BoxArt",
+       "Uri": "file://@DIR@/gp2.jpg",
+       "Width": 1080,
+       "Height": 1080
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "ProductId": "9NMQGXJ6Q4SM",
+   "LocalizedProperties": [
+    {
+     "ProductTitle": "Forza Horizon 5",
+     "DeveloperName": "",
+     "Images": [
+      {
+       "ImagePurpose": "Logo",
+       "Uri": "file://@DIR@/gp3.jpg",
+       "Width": 300,
+       "Height": 300
+      },
+      {
+       "ImagePurpose": "SuperHeroArt",
+       "Uri": "file://@DIR@/gp3.jpg",
+       "Width": 1920,
+       "Height": 1080
+      },
+      {
+       "ImagePurpose": "BoxArt",
+       "Uri": "file://@DIR@/gp3.jpg",
+       "Width": 1080,
+       "Height": 1080
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "ProductId": "9PF1L2DHCF8T",
+   "LocalizedProperties": [
+    {
+     "ProductTitle": "Hollow Knight: Silksong",
+     "DeveloperName": "",
+     "Images": [
+      {
+       "ImagePurpose": "Logo",
+       "Uri": "file://@DIR@/gp1.jpg",
+       "Width": 300,
+       "Height": 300
+      },
+      {
+       "ImagePurpose": "SuperHeroArt",
+       "Uri": "file://@DIR@/gp1.jpg",
+       "Width": 1920,
+       "Height": 1080
+      },
+      {
+       "ImagePurpose": "BoxArt",
+       "Uri": "file://@DIR@/gp1.jpg",
+       "Width": 1080,
+       "Height": 1080
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "ProductId": "9N1VZKLCBVFK",
+   "LocalizedProperties": [
+    {
+     "ProductTitle": "Clair Obscur: Expedition 33",
+     "DeveloperName": "",
+     "Images": [
+      {
+       "ImagePurpose": "Logo",
+       "Uri": "file://@DIR@/gp2.jpg",
+       "Width": 300,
+       "Height": 300
+      },
+      {
+       "ImagePurpose": "SuperHeroArt",
+       "Uri": "file://@DIR@/gp2.jpg",
+       "Width": 1920,
+       "Height": 1080
+      },
+      {
+       "ImagePurpose": "BoxArt",
+       "Uri": "file://@DIR@/gp2.jpg",
+       "Width": 1080,
+       "Height": 1080
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "ProductId": "9NZ5X0HFGGSF",
+   "LocalizedProperties": [
+    {
+     "ProductTitle": "Avowed",
+     "DeveloperName": "",
+     "Images": [
+      {
+       "ImagePurpose": "Logo",
+       "Uri": "file://@DIR@/gp3.jpg",
+       "Width": 300,
+       "Height": 300
+      },
+      {
+       "ImagePurpose": "SuperHeroArt",
+       "Uri": "file://@DIR@/gp3.jpg",
+       "Width": 1920,
+       "Height": 1080
+      },
+      {
+       "ImagePurpose": "BoxArt",
+       "Uri": "file://@DIR@/gp3.jpg",
+       "Width": 1080,
+       "Height": 1080
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "TotalResultCount": 6
+}

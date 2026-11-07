@@ -489,6 +489,7 @@ id: root
         // ── Home (build 155+) ──
         "Jump back in tile size":                    "Console",
         "Show apps in Jump back in":                 "Yes",
+        "Home tile 4":                               "Xbox news",
         "System badges on Home":                     "No",
         // ── Library (build 40): All Games and Systems are set separately ──
         "AllGames Tile titles":                      "On focus",
@@ -1542,6 +1543,8 @@ id: root
     // rows). Off by default: the console's Home tiles carry none.
     readonly property bool homeBadges: { var e = settingsEpoch; return settingsStore.get("System badges on Home", "No") === "Yes"; }
     readonly property bool jumpShowApps: { var e = settingsEpoch; return settingsStore.get("Show apps in Jump back in", "Yes") === "Yes"; }
+    // What Home's fourth tile shows (Settings › Home › Fourth tile).
+    readonly property string homeTile4: { var e = settingsEpoch; return settingsStore.get("Home tile 4", "Xbox news"); }
     readonly property var homeBoxesOn: {
         var e = settingsEpoch;
         return [settingsStore.get("Home box: Browse your games", "Yes") === "Yes",

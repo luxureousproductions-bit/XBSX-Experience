@@ -1422,7 +1422,7 @@ id: root
                         visible: active
                         x: Math.max(0, slot) * (boxRow.boxW + boxRow.gap)
                         width: boxRow.boxW; height: boxRow.boxH
-                        sourceComponent: index === 0 ? browseBox : index === 1 ? raBox : index === 2 ? slideBox : newBox
+                        sourceComponent: index === 0 ? browseBox : index === 1 ? raBox : index === 2 ? slideBox : (xboxFeed.mode === "" ? newBox : feedBox)
                         MouseArea {
                             anchors.fill: parent
                             hoverEnabled: settings.MouseHover == "Yes"
@@ -2160,6 +2160,86 @@ id: root
             }
         }
     }
+    // ── The fourth tile: Xbox news, New on Game Pass, or Play something new
+    // (Settings › Home › Fourth tile). Global/XboxFeed.qml fetches and keeps
+    // the live ones; the tile cross-fades between its items like the
+    // slideshow, and A opens the article / the game in the cloud.
+    XboxFeed {
+    id: xboxFeed
+        mode: homeTile4 === "Play something new" ? "" : homeTile4 === "New on Game Pass" ? "gamepass" : "news"
+        live: root.visible && homeBoxesOn[3] && mode !== ""
+    }
+    // The Xbox / Game Pass app, if Pegasus imported it: More options on the
+    // Game Pass tile can open it.
+    function xboxAppEntry() {
+        var pk = ["com.gamepass", "com.microsoft.xboxone.smartglass", "com.microsoft.xcloud"], idx = appLib.appIndex;
+        for (var i = 0; i < idx.length; i++) if (pk.indexOf(idx[i].pkg) >= 0) return idx[i].g;
+        return null;
+    }
+    Component {
+    id: feedBox
+        HomeBox {
+        id: fb
+            selected: parent ? parent.selected : false
+            readonly property bool pass: xboxFeed.mode === "gamepass"
+            readonly property var cur: xboxFeed.current
+            readonly property var prev: xboxFeed.previous
+            labelLines: cur ? 2 : 1
+            label: cur ? cur.title : (pass ? "New on Game Pass" : "Xbox news")
+            function activate() {
+                if (xboxFeed.open()) { playAccept(); return; }
+                playBack(); xboxFeed.refresh(true);
+            }
+            // Two layers, cross-faded, as the slideshow does.
+            art:  xboxFeed.flip ? (prev ? prev.image : "") : (cur ? cur.image : "")
+            art2: xboxFeed.flip ? (cur ? cur.image : "") : (prev ? prev.image : "")
+            art2On: xboxFeed.flip
+            // Nothing fetched yet and none kept: the sphere and a line.
+            Column {
+                visible: !fb.cur
+                anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: parent.height * 0.18 }
+                spacing: vpx(8)
+                Image {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    source: "../assets/images/Xbox-logo2.png"
+                    sourceClipRect: Qt.rect(0, 0, 165, 165)
+                    height: fb.height * 0.26; width: height
+                    fillMode: Image.PreserveAspectFit
+                    asynchronous: true; smooth: true
+                }
+                Text {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: xboxFeed.failed ? (fb.pass ? "Can't reach Game Pass right now" : "Can't reach Xbox Wire right now") : "Loading…"
+                    color: "white"; opacity: 0.8; font.family: subtitleFont.name; font.pixelSize: fpx(13)
+                }
+            }
+            // The source, top-left, like the console's GAME PASS mark.
+            Rectangle {
+                anchors { left: parent.left; leftMargin: vpx(10); top: parent.top; topMargin: vpx(9) }
+                width: srcRow.width + vpx(16); height: srcRow.height + vpx(8)
+                radius: vpx(6); color: "#B3000000"
+                Row {
+                id: srcRow
+                    anchors.centerIn: parent
+                    spacing: vpx(6)
+                    Image {
+                        source: "../assets/images/Xbox-logo2.png"
+                        sourceClipRect: Qt.rect(0, 0, 165, 165)
+                        height: fpx(11) * 1.5; width: height
+                        fillMode: Image.PreserveAspectFit
+                        asynchronous: true; smooth: true
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                    Text {
+                        text: fb.pass ? "GAME PASS · NEW" : "XBOX WIRE"
+                        color: "white"; font.family: subtitleFont.name; font.pixelSize: fpx(11); font.bold: true
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                }
+            }
+        }
+    }
+
     // Play something new: a game you've never played, picked each time Home
     // is built (and on Refresh). A opens its details.
     property var newGame: null
@@ -2207,6 +2287,7 @@ id: root
         var i = mainList.currentIndex, it = mainList.currentItem;
         if (!mainList.activeFocus || !it) return { game: null, tile: null, groupKey: "" };
         if (i === topRow.myIndex) { var t = topRow.currentTile(); return { game: (t && !t.sys) ? t.game : null, tile: t, groupKey: "" }; }
+        if (i === boxRow.myIndex && boxRow.shown[boxRow.cur] === 3 && xboxFeed.mode !== "") return { game: null, tile: { feed: true }, groupKey: "" };
         if (it.collectionList && it.search) return { game: it.search.currentGame(it.currentIndex), tile: null, groupKey: it.key || "" };
         return { game: null, tile: null, groupKey: "" };
     }
@@ -2218,7 +2299,8 @@ id: root
     }
     function closeHomeSheet() { playBack(); homeSheet.open = false; sheetPage = ""; sheetGame = null; sheetTile = null; mainList.forceActiveFocus(); if (mainList.currentItem) mainList.currentItem.forceActiveFocus(); }
     readonly property string sheetTitle: sheetPage === "groups" ? "Add to a group"
-        : sheetGame ? sheetGame.title : (sheetTile && sheetTile.sys && sheetTile.coll) ? sheetTile.coll.name : "Home"
+        : sheetGame ? sheetGame.title : (sheetTile && sheetTile.sys && sheetTile.coll) ? sheetTile.coll.name
+        : (sheetTile && sheetTile.feed) ? (xboxFeed.current ? xboxFeed.current.title : (xboxFeed.mode === "gamepass" ? "New on Game Pass" : "Xbox news")) : "Home"
     readonly property var homeSheetItems: {
         var e = homeEpoch, se = shelfEpoch, sp = sheetPage, g = sheetGame, t = sheetTile, a = [], i;
         if (sp === "groups") {
@@ -2237,6 +2319,11 @@ id: root
             a.push({ act: "groups", text: "Add to a group", icon: fluentDir + "add.svg", sub: true });
             a.push({ act: "pin",    text: pinned ? "Remove from Home" : "Add to Home", icon: fluentDir + (pinned ? "subtract_circle.svg" : "home_add.svg") });
             if (t && !t.pinned) a.push({ act: "hide", text: "Remove from this list", icon: fluentDir + "dismiss.svg" });
+        } else if (t && t.feed) {
+            var gp = xboxFeed.mode === "gamepass";
+            if (xboxFeed.current) a.push({ act: "feedopen", text: gp ? "Play in the cloud" : "Read on Xbox Wire", icon: fluentDir + (gp ? "games.svg" : "news.svg") });
+            if (gp && xboxAppEntry()) a.push({ act: "xboxapp", text: "Open the Xbox app", icon: fluentDir + "apps.svg" });
+            a.push({ act: "feednext", text: "Refresh", icon: fluentDir + "arrow_sync.svg" });
         } else if (t && t.sys) {
             a.push({ act: "open", text: "Open " + t.coll.name, icon: fluentDir + "library.svg" });
             a.push({ act: "pin",  text: "Remove from Home", icon: fluentDir + "subtract_circle.svg" });
@@ -2268,6 +2355,9 @@ id: root
         if (it.act === "hide") { playToggle(); setHomeHidden(shelfId(g), true); showToast("Removed from Jump back in"); closeHomeSheet(); return; }
         if (it.act === "unpingroup") { playToggle(); toggleHomeGroup(sheetGroupKey); showToast("Removed from Home"); closeHomeSheet(); mainList.currentIndex = 1; return; }
         if (it.act === "custom") { homeSheet.open = false; sheetPage = ""; settingsStartPage = "Home"; settingsScreen(); return; }
+        if (it.act === "feedopen") { closeHomeSheet(); xboxFeed.open(); return; }
+        if (it.act === "xboxapp")  { var xa = xboxAppEntry(); closeHomeSheet(); if (xa) launchGame(xa); return; }
+        if (it.act === "feednext") { closeHomeSheet(); xboxFeed.refresh(true); showToast("Refreshing…"); return; }
     }
     OptionsSheet {
     id: homeSheet

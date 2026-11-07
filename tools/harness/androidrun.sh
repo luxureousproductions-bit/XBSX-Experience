@@ -89,6 +89,22 @@ META
 fi
 # Stand-in app icons (and one banner), added once.
 python3 -I $T/appicons.py $AF >/dev/null
+# NETFIX=<dir|off>: Home's live tile (Global/XboxFeed.qml) reads saved
+# responses (tools/harness/fixtures, with @DIR@ filled in) instead of the
+# network, which the harness can't reach; "off" points it at an empty folder
+# (offline). NETROTATE=<ms> speeds up its rotation. Harness copy only.
+XF=config/themes/$THEME/Global/XboxFeed.qml
+cp $XF $HARNESS/XboxFeed.qml.keep
+if [ -n "$NETFIX" ]; then
+  FX=$HARNESS/netfixtures; rm -rf $FX; mkdir -p $FX
+  if [ "$NETFIX" != "off" ]; then
+    cp $(dirname "$0")/fixtures/* $FX/ 2>/dev/null || cp $REPO/tools/harness/fixtures/* $FX/
+    sed -i "s#@DIR@#$FX#g" $FX/*.xml $FX/*.json
+  fi
+  sed -i "s#property string fixtureDir: \"\"#property string fixtureDir: \"$FX\"#" $XF
+  [ -n "$NETROTATE" ] && sed -i "s#property int rotateMs: 20000#property int rotateMs: $NETROTATE#" $XF
+  export QML_XHR_ALLOW_FILE_READ=1
+fi
 cp config/game_dirs.txt $HARNESS/game_dirs.keep
 printf "%s\n%s\n%s\n" $HARNESS/testenv/androidfake/import $HARNESS/testenv/androidfake/myapps $HARNESS/testenv/androidfake/mygames >> config/game_dirs.txt
 rm -f config/theme_settings/*.json; echo "$J" > config/theme_settings/$THEME.json
@@ -104,6 +120,7 @@ if [ "${RES:-1280x720}" != "1280x720" ]; then
 fi
 DISPLAY=:99 SHOTS=$P/results/$L python3 -I $T/xkeys.py wait:3500 $SETTLE "$@" > results/$L/actions.log
 cp run.out results/$L/run.out; ./stop.sh >/dev/null
-cp $HARNESS/game_dirs.keep config/game_dirs.txt; cp $HARNESS/Platform.qml.keep $PF
+cp $HARNESS/game_dirs.keep config/game_dirs.txt; cp $HARNESS/Platform.qml.keep $PF; cp $HARNESS/XboxFeed.qml.keep $XF
+grep -a "\[feed\]" results/$L/run.out | sed 's/.*\[feed\] //' > results/$L/feed.log
 grep -a "\[apps\]" results/$L/run.out | sed 's/.*\[apps\] //' > results/$L/apps.log
 grep -aiE 'qml|error|warn|TypeError|ReferenceError' results/$L/run.out | grep -v "perf\|\[apps\]\|onFoo\|ALSA\|XDG\|Pulse\|pw.conf\|GStreamer" | sort | uniq -c | sort -rn | head -15

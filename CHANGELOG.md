@@ -6,7 +6,17 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 165) · version 1.0
+## Unreleased — main (build 166) · version 1.0
+
+- **Home's fourth tile shows live Xbox content.** Settings › General › Personalization › Home › Fourth tile shows:
+  - **Xbox news** (default): the latest Xbox Wire headlines (news.xbox.com RSS) with each post's image, changing every 20 seconds with a cross-fade. A opens the article.
+  - **New on Game Pass** (experimental): the cloud catalog's "Recently added" games, from Microsoft's unofficial catalog endpoints. A opens the game in Xbox Cloud Gaming (`xbox.com/en-US/play/launch/<game>/<id>`); More options adds "Open the Xbox app" when it's in your apps.
+  - **Play something new**: the tile as before.
+  What was fetched is cached, so the tile fills at once on start and offline. With nothing cached and no connection it says so instead of going blank. More options › Refresh fetches again.
+- The hide switch for the tile is now called "Fourth tile".
+- Harness: `NETFIX`/`NETROTATE` serve saved responses to the feed tile (tools/harness/fixtures, README). ROADMAP notes a rename for Home's "boxes".
+
+## build 165
 
 - **Jump back in: Tile size instead of a tile count.** The row always holds the console's nine. Settings › General › Personalization › Home › Tile size:
   - **Console** is the console's own grid: nine across, the focused tile grown 5:3, the row spanning the width with or without focus.

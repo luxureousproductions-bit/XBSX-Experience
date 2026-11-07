@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:wfw="http://wellformedweb.org/CommentAPI/" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:sy="http://purl.org/rss/1.0/modules/syndication/" xmlns:slash="http://purl.org/rss/1.0/modules/slash/">
+<channel><title>Xbox Wire</title><link>https://news.xbox.com/en-us/</link><description>Your source for all things Xbox</description><lastBuildDate>Thu, 05 Nov 2026 18:00:00 +0000</lastBuildDate>
+	<item>
+		<title>EA Play in November: Plants vs. Zombies: Replanted, MySims &amp; more</title>
+		<link>https://news.xbox.com/en-us/2026/11/05/ea-play-november/</link>
+		<dc:creator><![CDATA[Xbox Wire Staff]]></dc:creator>
+		<pubDate>Thu, 05 Nov 2026 18:00:00 +0000</pubDate>
+		<category><![CDATA[Xbox Game Pass]]></category>
+		<guid isPermaLink="false">https://news.xbox.com/en-us/?p=227704</guid>
+		<description><![CDATA[<p>Summary paragraph for item 1.</p>]]></description>
+		<content:encoded><![CDATA[<p>Intro text.</p><figure class="wp-block-image"><img decoding="async" width="1920" height="1080" src="file://@DIR@/wire1.jpg" alt="" class="wp-image-1"/></figure><p>Body.</p>]]></content:encoded>
+		<post-id xmlns="com-wordpress:feed-additions:1">227704</post-id>
+	</item>
+	<item>
+		<title>A Faster, Simpler Xbox Experience on PC and in the Cloud</title>
+		<link>https://news.xbox.com/en-us/2026/11/05/xbox-pc-app-cloud-update/</link>
+		<dc:creator><![CDATA[Xbox Wire Staff]]></dc:creator>
+		<pubDate>Thu, 05 Nov 2026 17:00:00 +0000</pubDate>
+		<category><![CDATA[Xbox Game Pass]]></category>
+		<guid isPermaLink="false">https://news.xbox.com/en-us/?p=227703</guid>
+		<description><![CDATA[<p>Summary paragraph for item 2.</p>]]></description>
+		<content:encoded><![CDATA[<p>Intro text.</p><figure class="wp-block-image"><img decoding="async" width="1920" height="1080" src="file://@DIR@/wire2.jpg" alt="" class="wp-image-1"/></figure><p>Body.</p>]]></content:encoded>
+		<post-id xmlns="com-wordpress:feed-additions:1">227703</post-id>
+	</item>
+	<item>
+		<title>Coming to Xbox Game Pass: November Wave 1 &#8211; Ten Games Including a Day One Launch</title>
+		<link>https://news.xbox.com/en-us/2026/11/04/xbox-game-pass-november-2026-wave-1/</link>
+		<dc:creator><![CDATA[Xbox Wire Staff]]></dc:creator>
+		<pubDate>Wed, 04 Nov 2026 16:00:00 +0000</pubDate>
+		<category><![CDATA[Xbox Game Pass]]></category>
+		<guid isPermaLink="false">https://news.xbox.com/en-us/?p=227702</guid>
+		<description><![CDATA[<p>Summary paragraph for item 3.</p>]]></description>
+		<content:encoded><![CDATA[<p>Intro text.</p><figure class="wp-block-image"><img decoding="async" width="1920" height="1080" src="file://@DIR@/wire3.jpg" alt="" class="wp-image-1"/></figure><p>Body.</p>]]></content:encoded>
+		<post-id xmlns="com-wordpress:feed-additions:1">227702</post-id>
+	</item>
+	<item>
+		<title>This Week on Xbox: All the News &#038; Releases</title>
+		<link>https://news.xbox.com/en-us/2026/11/03/this-week-on-xbox/</link>
+		<dc:creator><![CDATA[Xbox Wire Staff]]></dc:creator>
+		<pubDate>Tue, 03 Nov 2026 16:00:00 +0000</pubDate>
+		<category><![CDATA[Xbox Game Pass]]></category>
+		<guid isPermaLink="false">https://news.xbox.com/en-us/?p=227701</guid>
+		<description><![CDATA[<p>Summary paragraph for item 4.</p>]]></description>
+		<content:encoded><![CDATA[<p>Intro text.</p><figure class="wp-block-image"><img decoding="async" width="1920" height="1080" src="file://@DIR@/wire4.jpg" alt="" class="wp-image-1"/></figure><p>Body.</p>]]></content:encoded>
+		<post-id xmlns="com-wordpress:feed-additions:1">227701</post-id>
+	</item>
+</channel></rss>

@@ -9,6 +9,7 @@ id: plate
     property bool selected: false
     property string label: ""
     property string icon: ""
+    property int labelLines: 1               // a headline may take two
     default property alias content: inner.data
     // The art: one image, cropped and rounded in one shader pass; a second
     // for a cross-fade (art2 shows while art2On).
@@ -46,7 +47,7 @@ id: plate
     // The label's band, square top, rounded bottom corners.
     Item {
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-        height: Math.max(vpx(44), parent.height * 0.3)
+        height: Math.max(vpx(44), parent.height * 0.3) + (plate.labelLines > 1 ? vpx(22) : 0)
         Rectangle { anchors { left: parent.left; right: parent.right; top: parent.top } height: parent.height - plate.r
             gradient: Gradient { GradientStop { position: 0; color: "#00000000" } GradientStop { position: 1; color: "#B3000000" } } }
         Item { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: plate.r; clip: true
@@ -66,7 +67,9 @@ id: plate
                 anchors.verticalCenter: parent.verticalCenter
                 width: plate.width - vpx(44)
                 text: plate.label
-                color: "white"; font.family: subtitleFont.name; font.pixelSize: fpx(19)
+                color: "white"; font.family: subtitleFont.name; font.pixelSize: plate.labelLines > 1 ? fpx(17) : fpx(19)
+                wrapMode: plate.labelLines > 1 ? Text.WordWrap : Text.NoWrap
+                maximumLineCount: plate.labelLines
                 elide: Text.ElideRight
             }
         }
