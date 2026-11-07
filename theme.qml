@@ -1982,7 +1982,7 @@ id: root
     // Light backdrop (White, Silver): text drawn straight on it turns dark.
     readonly property bool settingsBgLight: (0.299 * settingsBg.r + 0.587 * settingsBg.g + 0.114 * settingsBg.b) > 0.5
     function fpx(n) { return vpx(n) * textMult(n, uiScale); }
-    property real helpMargin: buttonbar.height
+    property real helpMargin: buttonbar.height + buttonbar.anchors.bottomMargin
     property int transitionTime: 100
 
     // State settings
@@ -2726,10 +2726,13 @@ id: root
         onLeftPromptClicked: root.toggleAppDrawer()
 
         height: vpx(50)
+        // Settings: the console's Search pill sits up and in from the corner
+        // (its right edge 95 % across, its bottom 94 % down).
+        readonly property bool settingsPos: root.state === "settingsscreen"
         anchors {
             left: parent.left; leftMargin: globalMargin
-            right: parent.right; rightMargin: globalMargin
-            bottom: parent.bottom
+            right: parent.right; rightMargin: settingsPos ? vpx(63) : globalMargin
+            bottom: parent.bottom; bottomMargin: settingsPos ? vpx(37) : 0
         }
         visible: settings.HideButtonHelp === "No" && root.state !== "launchgamescreen"
 
@@ -2747,7 +2750,8 @@ id: root
         // rather than sitting there alone.
         // Select: the Guide Menu (the App drawer). In My games & apps it's the
         // pill's first prompt (ButtonHelpBar), clear of the rail's corner.
-        leftPromptText: (drawerOpen || hideAppsPrompt) ? "" : "Guide Menu"
+        // Settings shows only Y Search, as the console does.
+        leftPromptText: (drawerOpen || hideAppsPrompt || root.state === "settingsscreen") ? "" : "Guide Menu"
         // Path is relative to ButtonHelpBar.qml, NOT this file: the string is
         // converted to a url by the `source:` binding inside that component, so
         // it resolves against that component's folder. Same "../" the delegate

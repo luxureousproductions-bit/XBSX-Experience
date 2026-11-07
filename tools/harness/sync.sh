@@ -43,6 +43,20 @@ for f in glob.glob(f"{H}/RetroAchievements/*.qml") + [f"{H}/theme.qml"]:
 patch("Global/DynamicGridItem.qml", [
     ('import QtQuick 2.15', 'import QtQuick 2.15\nimport "probe.js" as Probe'),
     ('    Component.onCompleted: takeGame()', '    Component.onCompleted: { takeGame(); Probe.created++; }\n    Component.onDestruction: Probe.destroyed++')])
+# Start (Qt.Key_Menu, 1048587) can't be sent by xkeys: the M key stands in.
+import re
+for f in [f"{H}/ShowcaseView/AllGamesMenu.qml", f"{H}/ShowcaseView/ShowcaseViewMenu.qml"]:
+    t = open(f).read()
+    t = t.replace("event.key === 1048587", "(event.key === 1048587 || event.key === Qt.Key_M /* TEST HARNESS */)")
+    open(f, "w").write(t)
+# Focus frame: logs its screen rect (the art it rings) whenever it's laid
+# out, for glowcheck.py. "[glow] <ms> x y w h".
+patch("Global/FocusFrame.qml", [
+    ('    readonly property bool failed: status === ShaderEffect.Error && log.length > 0',
+     '''    function glowLog() { var p = mapToItem(null, m, m); console.log("[glow]", Date.now(), Math.round(p.x), Math.round(p.y), Math.round(width - 2 * m), Math.round(height - 2 * m)); } // TEST HARNESS
+    Timer { interval: 120; running: true; repeat: true; onTriggered: glowLog() } // TEST HARNESS: logs the settled scene rect
+    Component.onDestruction: console.log("[glow] gone")
+    readonly property bool failed: status === ShaderEffect.Error && log.length > 0''')])
 PY
 [ $? -eq 0 ] || exit 1
 echo "synced to $H"

@@ -48,10 +48,9 @@ id: root
     // row lives, and what it's called, follows the console.
     // ═════════════════════════════════════════════════════════════════════
 
-    // ── General › Personalization ──
+    // ── General › Personalization › My color & theme ──
     ListModel {
-    id: personalizationModel
-        ListElement { settingName: "My color & theme"; setting: ""; header: true }
+    id: colorThemeModel
         ListElement {
             settingName: "Color Layout"
             label: "My color"
@@ -68,18 +67,10 @@ id: root
             label: "System theme"
             setting: "Dark,Light"
         }
-        ListElement { settingName: "My background"; setting: ""; header: true }
-        ListElement {
-            settingName: "Grid background dimming"
-            label: "Background dimming"
-            setting: "Off,Light,Medium,Strong"
-        }
-        ListElement {
-            settingName: "Bottom fade"
-            label: "Bottom fade"
-            setting: "Off,Light,Medium,Strong"
-        }
-        ListElement { settingName: "Tiles"; setting: ""; header: true }
+    }
+    // ── General › Personalization › Games & apps (tiles) ──
+    ListModel {
+    id: tilesModel
         ListElement {
             settingName: "Tile Halo"
             label: "Frame glow"
@@ -94,6 +85,52 @@ id: root
             settingName: "Game Counter"
             label: "Show game count"
             setting: "Yes,No"
+        }
+    }
+    // ── General › Personalization › My background ──
+    ListModel {
+    id: backgroundModel
+        ListElement { settingName: "Behind the tiles"; setting: ""; header: true }
+        ListElement {
+            settingName: "Grid background dimming"
+            label: "Background dimming"
+            setting: "Off,Light,Medium,Strong"
+        }
+        ListElement {
+            settingName: "Bottom fade"
+            label: "Bottom fade"
+            setting: "Off,Light,Medium,Strong"
+        }
+        ListElement { settingName: "Home background"; setting: ""; header: true }
+        ListElement {
+            settingName: "Showcase Background Art"
+            label: "Fanart background"
+            setting: "Yes,No"
+        }
+        ListElement {
+            settingName: "Screenshot Fallback"
+            label: "Screenshot fallback"
+            setting: "No,Yes"
+        }
+        ListElement {
+            settingName: "Randomize System Tile Fanart"
+            label: "Random system fanart"
+            setting: "No,Yes"
+        }
+        ListElement {
+            settingName: "Custom Background"
+            label: "Custom background"
+            setting: "No,Yes"
+        }
+        ListElement {
+            settingName: "Dynamic Background"
+            label: "Dynamic background"
+            setting: "No,Yes"
+        }
+        ListElement {
+            settingName: "Showcase Background Opacity"
+            label: "Background opacity"
+            setting: "0.55,0.60,0.65,0.70,0.75,0.80,0.85,0.90,0.95,1.00,0.10,0.15,0.20,0.25,0.30,0.35,0.40,0.45,0.50"
         }
     }
 
@@ -198,37 +235,6 @@ id: root
             label: "Hide emulators from Home"
             setting: "No,Yes"
         }
-        ListElement { settingName: "Background"; setting: ""; header: true }
-        ListElement {
-            settingName: "Showcase Background Art"
-            label: "Fanart background"
-            setting: "Yes,No"
-        }
-        ListElement {
-            settingName: "Screenshot Fallback"
-            label: "Screenshot fallback"
-            setting: "No,Yes"
-        }
-        ListElement {
-            settingName: "Randomize System Tile Fanart"
-            label: "Random system fanart"
-            setting: "No,Yes"
-        }
-        ListElement {
-            settingName: "Custom Background"
-            label: "Custom background"
-            setting: "No,Yes"
-        }
-        ListElement {
-            settingName: "Dynamic Background"
-            label: "Dynamic background"
-            setting: "No,Yes"
-        }
-        ListElement {
-            settingName: "Showcase Background Opacity"
-            label: "Background opacity"
-            setting: "0.55,0.60,0.65,0.70,0.75,0.80,0.85,0.90,0.95,1.00,0.10,0.15,0.20,0.25,0.30,0.35,0.40,0.45,0.50"
-        }
     }
 
     // ── General › Home rows ──
@@ -320,11 +326,6 @@ id: root
         ListElement {
             settingName: "Startup intro"
             label: "Startup intro"
-            setting: "Yes,No"
-        }
-        ListElement {
-            settingName: "Start up chime"
-            label: "Welcome toast"
             setting: "Yes,No"
         }
         ListElement {
@@ -469,11 +470,6 @@ id: root
             label: "Text size"
             setting: "Small,Medium,Large"
         }
-        ListElement {
-            settingName: "Hide button help"
-            label: "Hide button prompts"
-            setting: "No,Yes"
-        }
     }
 
     // Rows of the grid pages, kept as models so Search can find them and
@@ -530,15 +526,20 @@ id: root
     // page: { pageName, listmodel } or { pageName, grid: "previews"|"library" }.
     readonly property var categories: [
         { name: "General", panels: [
-            { title: "Personalization",       icon: "personalization", page: { pageName: "Personalization",       listmodel: personalizationModel, lead: "Your color, the theme and how tiles are drawn." } },
+            // The console's Personalisation: a page of plain panels, each its own sub page.
+            { title: "Personalization",       icon: "personalization", page: { pageName: "Personalization", hub: [
+                { title: "Home",              page: { pageName: "Home",              listmodel: homeModel,               lead: "The top row, its four boxes and the rows." } },
+                { title: "Games & apps",      page: { pageName: "Games & apps",      listmodel: tilesModel,              lead: "How tiles are drawn." } },
+                { title: "Home rows",         page: { pageName: "Home rows",         listmodel: collectionsSettingsModel, lead: "What each Home row shows and how its tiles look." } },
+                { title: "My profile",        page: { pageName: "My profile",        listmodel: profileModel,            lead: "What the top-left corner of Home shows." } },
+                { title: "My color & theme",  page: { pageName: "My color & theme",  listmodel: colorThemeModel,         lead: "Your color and the theme." } },
+                { title: "My background",     page: { pageName: "My background",     listmodel: backgroundModel,         lead: "What shows behind the tiles, and Home's background art." } }
+            ], lead: "" } },
             { title: "TV & display options",  icon: "tv_display",      page: { pageName: "TV & display options",  listmodel: displayModel,         lead: "Text size and picture quality." } },
-            { title: "Volume & audio output", icon: "volume",          page: { pageName: "Volume & audio output", grid: "previews",                lead: "The menu's sounds, and where video previews play." } },
-            { title: "Home",                  icon: "home",            page: { pageName: "Home",                  listmodel: homeModel,            lead: "The top row, its four boxes, the rows and the background." } },
-            { title: "Home rows",             icon: "tiles",           page: { pageName: "Home rows",             listmodel: collectionsSettingsModel, lead: "What each Home row shows and how its tiles look." } }
+            { title: "Volume & audio output", icon: "volume",          page: { pageName: "Volume & audio output", grid: "previews",                lead: "The menu's sounds, and where video previews play." } }
         ] },
         { name: "Account", panels: [
-            { title: "Sign-in & security",    icon: "lock",            page: { pageName: "Sign-in & security",    listmodel: signInModel,          lead: "Your RetroAchievements account." } },
-            { title: "Profile",               icon: "person",          page: { pageName: "Profile",               listmodel: profileModel,         lead: "What the top-left corner of Home shows." } }
+            { title: "Sign-in & security",    icon: "lock",            page: { pageName: "Sign-in & security",    listmodel: signInModel,          lead: "Your RetroAchievements account." } }
         ] },
         { name: "System", panels: [
             { title: "Console info",          icon: "console_info",    page: { pageName: "Console info",          listmodel: consoleInfoModel,     lead: "This build, the frontend and your library, for bug reports." } },
@@ -568,6 +569,10 @@ id: root
     readonly property var  currentPage: openPanel ? openPanel.page : null
     readonly property string gridPage: (currentPage && currentPage.grid) ? currentPage.grid : ""
     readonly property bool subOpen: openPanel !== null
+    // A hub page (Personalization): plain panels, each opening its own page.
+    readonly property bool hubOpen: !!currentPage && !!currentPage.hub
+    property var hubParent: null                       // the hub a page was opened from (B goes back to it)
+    property int hubCur: 0
 
     // Diagnostics on the System page: the panel's lines (name, value).
     function diagLines() {
@@ -707,21 +712,34 @@ id: root
     // ── Moving about ──────────────────────────────────────────────────────
     function focusContent() {
         if (!subOpen) { panelGrid.forceActiveFocus(); rebuildHelpbar(); return; }
-        if (gridPage !== "") settingsGrid.forceActiveFocus();
+        if (hubOpen) hubGrid.forceActiveFocus();
+        else if (gridPage !== "") settingsGrid.forceActiveFocus();
         else settingsList.forceActiveFocus();
         rebuildHelpbar();
     }
     // Opens a panel's page (A on a panel, a deep link, a search result).
-    function openPanelAt(ci, pi, row) {
+    function openPanelAt(ci, pi, row, hi) {
         if (ci < 0 || ci >= categories.length) return;
         var p = categories[ci].panels[pi]; if (!p) return;
         catIndex = ci; panelCur = pi;
+        hubParent = null;
+        if (p.page.hub && hi !== undefined && hi >= 0) { hubParent = p; hubCur = hi; p = p.page.hub[hi]; }
         openPanel = p;
+        if (p.page.hub) { hubCur = 0; hubGrid.forceActiveFocus(); rebuildHelpbar(); return; }
         settingsList.settingsVersion++;
         settingsList.currentIndex = (row !== undefined && row >= 0) ? row : settingsList.firstSelectable();
         focusContent();
     }
+    function openHubAt(hi) {
+        var h = openPanel; if (!h || !h.page.hub || !h.page.hub[hi]) return;
+        hubParent = h; hubCur = hi;
+        openPanel = h.page.hub[hi];
+        settingsList.settingsVersion++;
+        settingsList.currentIndex = settingsList.firstSelectable();
+        focusContent();
+    }
     function closePanel() {
+        if (hubParent) { openPanel = hubParent; hubParent = null; hubGrid.forceActiveFocus(); rebuildHelpbar(); return; }
         openPanel = null;
         panelGrid.forceActiveFocus();
         rebuildHelpbar();
@@ -729,9 +747,14 @@ id: root
     // A page by name (settingsStartPage: "Home", "Retro Achievements" …).
     function openPageNamed(name) {
         if (name === "Retro Achievements") name = "Sign-in & security";
+        if (name === "Profile") name = "My profile";
         for (var c = 0; c < categories.length; c++)
-            for (var p = 0; p < categories[c].panels.length; p++)
-                if (categories[c].panels[p].page.pageName === name) { openPanelAt(c, p); return true; }
+            for (var p = 0; p < categories[c].panels.length; p++) {
+                var pg = categories[c].panels[p].page;
+                if (pg.pageName === name) { openPanelAt(c, p); return true; }
+                if (pg.hub) for (var h = 0; h < pg.hub.length; h++)
+                    if (pg.hub[h].page.pageName === name) { openPanelAt(c, p, undefined, h); return true; }
+            }
         return false;
     }
 
@@ -744,12 +767,13 @@ id: root
         searchModel.clear();
         if (q === "") return;
         var seen = {};
-        function add(m, ci, pi, grid) {
+        function add(m, ci, pi, grid, hub) {
+            var where = categories[ci].name + " › " + categories[ci].panels[pi].title + (hub !== undefined ? " › " + categories[ci].panels[pi].page.hub[hub].title : "");
             for (var i = 0; i < m.count; i++) {
                 var e = m.get(i);
                 if (e.header === true || e.panel === true) continue;
                 var lab = (e.label !== undefined && e.label !== "") ? e.label : e.settingName;
-                var hay = (lab + " " + e.settingName + " " + categories[ci].name + " " + categories[ci].panels[pi].title).toLowerCase();
+                var hay = (lab + " " + e.settingName + " " + where).toLowerCase();
                 if (hay.indexOf(q) < 0) continue;
                 var key = e.settingName + "|" + ci + "|" + pi;
                 if (seen[key]) continue; seen[key] = true;
@@ -757,14 +781,15 @@ id: root
                     settingName: e.settingName, label: lab, setting: e.setting || "",
                     header: false, panel: false, tip: e.tip === true, pages: e.pages === true,
                     item: e.item !== undefined ? e.item : "", inputType: e.inputType !== undefined ? e.inputType : "",
-                    masked: e.masked === true, note: categories[ci].name + " › " + categories[ci].panels[pi].title,
-                    ci: ci, pi: pi, grid: grid
+                    masked: e.masked === true, note: where,
+                    ci: ci, pi: pi, grid: grid, hi: hub !== undefined ? hub : -1
                 });
             }
         }
         for (var c = 0; c < categories.length; c++)
             for (var p = 0; p < categories[c].panels.length; p++) {
                 var pg = categories[c].panels[p].page;
+                if (pg.hub) { for (var h = 0; h < pg.hub.length; h++) add(pg.hub[h].page.listmodel, c, p, "", h); continue; }
                 if (pg.listmodel) add(pg.listmodel, c, p, "");
                 else if (pg.grid === "previews") add(previewsSettingsModel, c, p, "previews");
                 else if (pg.grid === "library") add(librarySettingsModel, c, p, "library");
@@ -1465,6 +1490,9 @@ id: root
         visible: !subOpen
         x: railTextX - vpx(2); y: topLine - height / 2
         spacing: vpx(10)
+        // Signed in = credentials saved (verify() only runs after they're edited), as Home reads it.
+        readonly property bool signedIn: cheevosData.raUserName !== ""
+        readonly property string who: cheevosData.verifyState === "ok" && cheevosData.verifyName !== "" ? cheevosData.verifyName : cheevosData.raUserName
         Image {
             anchors.verticalCenter: parent.verticalCenter
             width: vpx(22); height: width
@@ -1474,13 +1502,32 @@ id: root
             layer.enabled: settingsBgLight
             layer.effect: ColorOverlay { color: settingsTextColor }
         }
+        // The console's gamerpic: your RA avatar, round, beside the gear.
+        Item {
+            visible: railHeader.signedIn
+            anchors.verticalCenter: parent.verticalCenter
+            width: vpx(26); height: width
+            Rectangle { anchors.fill: parent; radius: width / 2; color: menuPal.light ? "#D0D0D0" : "#3A3A3A"; visible: avatarImg.status !== Image.Ready
+                Text { anchors.centerIn: parent; text: railHeader.signedIn ? railHeader.who.charAt(0).toUpperCase() : ""; color: menuPal.ink; font.family: subtitleFont.name; font.pixelSize: spx(13); font.bold: true } }
+            Image {
+            id: avatarImg
+                anchors.fill: parent
+                source: cheevosData.avatarUrl
+                fillMode: Image.PreserveAspectCrop
+                smooth: true; asynchronous: true
+                sourceSize { width: hrpx(52); height: hrpx(52) }
+                visible: status === Image.Ready
+                layer.enabled: status === Image.Ready
+                layer.effect: OpacityMask { maskSource: Rectangle { width: avatarImg.width; height: avatarImg.height; radius: width / 2 } }
+            }
+        }
         Text {
             anchors.verticalCenter: parent.verticalCenter
-            text: cheevosData.verifyState === "ok" && cheevosData.verifyName !== "" ? cheevosData.verifyName : "XBSX|Experience"
+            text: railHeader.signedIn ? railHeader.who : "XBSX|Experience"
             color: settingsTextColor
             font.family: subtitleFont.name
             font.pixelSize: spx(16)
-            width: railW - railTextX - vpx(20)
+            width: railW - railTextX - vpx(20) - (railHeader.signedIn ? vpx(36) : 0)
             elide: Text.ElideRight
         }
     }
@@ -1497,17 +1544,13 @@ id: root
             readonly property bool selected: ListView.isCurrentItem
             readonly property bool railFocused: selected && rail.activeFocus
             width: railW; height: srow(45)
-            // The console: a solid block in your color while the rail has
-            // focus; a grey plate with a colored edge while you're in its page.
-            Rectangle { anchors.fill: parent; visible: railFocused; color: theme.accent }
-            Rectangle {
-                anchors.fill: parent; visible: selected && !railFocused; color: menuPal.cardSel
-                Rectangle { anchors { right: parent.right; top: parent.top; bottom: parent.bottom } width: vpx(4); color: theme.accent }
-            }
+            // The console: a solid block in your color, no frame; a little
+            // darker while the page, not the rail, has focus.
+            Rectangle { anchors.fill: parent; visible: selected; color: theme.accent; opacity: railFocused ? 1 : 0.62 }
             Text {
                 anchors { left: parent.left; leftMargin: railTextX; verticalCenter: parent.verticalCenter }
                 text: modelData.name
-                color: railFocused ? (accentIsLight ? "#111111" : "white") : selected ? menuPal.ink : (settingsBgLight ? "#1a1a1a" : "#d2d2d2")
+                color: selected ? (accentIsLight ? "#111111" : "white") : (settingsBgLight ? "#1a1a1a" : "#d2d2d2")
                 width: parent.width - railTextX - vpx(12)
                 elide: Text.ElideRight
                 font.family: subtitleFont.name
@@ -1647,12 +1690,80 @@ id: root
     // ── A sub page: controls left, description right ──────────────────────
     readonly property real subTop: panelsTop
     readonly property real listW: vpx(420)
+    // The focus frame reaches this far past a control (Global/FocusFrame
+    // reach, plus one): every clipping view pads by it.
+    readonly property real glowPad: vpx(13)
     Item {
     id: content
         visible: subOpen
         x: railTextX; y: subTop
         width: parent.width - x - vpx(40)
         height: parent.height - y - helpMargin
+    }
+
+    // ── A hub page (the console's Personalisation): plain panels, three
+    // across, each opening its own page ──────────────────────────────────
+    FocusScope {
+    id: hubGrid
+        visible: subOpen && hubOpen
+        anchors.fill: content
+        readonly property int cols: 3
+        readonly property var items: hubOpen ? currentPage.hub : []
+        readonly property int n: items.length
+        readonly property real w: vpx(270)
+        readonly property real h: srow(60)
+        readonly property real gap: vpx(10)
+        Repeater {
+            model: hubGrid.items
+            delegate: Item {
+                readonly property bool cur: index === hubCur
+                readonly property bool lit: cur && hubGrid.activeFocus
+                x: (index % hubGrid.cols) * (hubGrid.w + hubGrid.gap)
+                y: Math.floor(index / hubGrid.cols) * (hubGrid.h + hubGrid.gap)
+                width: hubGrid.w; height: hubGrid.h
+                Rectangle {
+                    anchors.fill: parent
+                    radius: vpx(3)
+                    color: lit ? menuPal.cardSel : menuPal.card
+                    Text {
+                        anchors { left: parent.left; leftMargin: vpx(14); right: parent.right; rightMargin: vpx(12); verticalCenter: parent.verticalCenter }
+                        text: modelData.title
+                        color: menuPal.ink
+                        font.family: subtitleFont.name
+                        font.pixelSize: spx(16.5)
+                        elide: Text.ElideRight
+                    }
+                }
+                Loader {
+                    anchors.fill: parent
+                    active: lit
+                    z: 2
+                    sourceComponent: Item { FocusFrame { anchors.fill: parent; artRadius: vpx(3); glowStrength: tileHaloLive ? 0.45 : 0 } }
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    hoverEnabled: settings.MouseHover == "Yes"
+                    onEntered: { if (!hubGrid.activeFocus) hubGrid.forceActiveFocus(); if (hubCur !== index) { playNav(); hubCur = index; } }
+                    onClicked: { hubCur = index; playAccept(); openHubAt(index); }
+                }
+            }
+        }
+        function move(d) {
+            var i = hubCur + d;
+            if (i < 0 || i >= n) return false;
+            hubCur = i; playNav(); return true;
+        }
+        Keys.onLeftPressed:  { if (hubCur % cols !== 0) move(-1); }
+        Keys.onRightPressed: { if (hubCur % cols !== cols - 1) move(1); }
+        Keys.onUpPressed:    { move(-cols); }
+        Keys.onDownPressed:  { move(cols); }
+        Keys.onPressed: {
+            if (event.isAutoRepeat) return;
+            if (api.keys.isAccept(event)) { event.accepted = true; playAccept(); openHubAt(hubCur); }
+            else if (api.keys.isCancel(event)) { event.accepted = true; playBack(); closePanel(); }
+            else if (api.keys.isFilters(event)) { event.accepted = true; openSearch(); }
+        }
+        onActiveFocusChanged: rebuildHelpbar()
     }
 
     // Grid pages: Volume & audio output, Library (full width, their own
@@ -1699,7 +1810,7 @@ id: root
     // The description of the focused control, on the right.
     Item {
     id: describe
-        visible: subOpen && gridPage === ""
+        visible: subOpen && gridPage === "" && !hubOpen
         anchors { top: content.top; topMargin: vpx(6); left: content.left; leftMargin: listW + vpx(60); right: content.right; bottom: content.bottom }
         readonly property var entry: {
             var v = settingsList.settingsVersion, i = settingsList.currentIndex, m = settingsList.model;
@@ -1777,12 +1888,13 @@ id: root
         property int settingsVersion: 0   // increment to force delegate savedIndex refresh
         model: currentPage && currentPage.listmodel ? currentPage.listmodel : null
         delegate: settingsDelegate
-        visible: subOpen && gridPage === ""
-        anchors { top: content.top; bottom: content.bottom; left: content.left; leftMargin: -vpx(8) }
-        width: listW + vpx(16)
-        // Room for the focus frame, which sits just outside the control.
-        topMargin: vpx(8); bottomMargin: vpx(8)
-        leftMargin: vpx(8); rightMargin: vpx(8)
+        visible: subOpen && gridPage === "" && !hubOpen
+        anchors { top: content.top; bottom: content.bottom; left: content.left; leftMargin: -glowPad }
+        width: listW + glowPad * 2
+        // Room for the focus frame and its glow, which reach vpx(12) past
+        // the control (FocusFrame.reach); this view clips.
+        topMargin: glowPad; bottomMargin: glowPad
+        leftMargin: glowPad; rightMargin: glowPad
         spacing: vpx(6)
         orientation: ListView.Vertical
         preferredHighlightBegin: settingsList.height / 2 - itemheight
@@ -1912,7 +2024,7 @@ id: root
                     }
                 }
 
-                width: ListView.view.width - vpx(16)
+                width: ListView.view.width - glowPad * 2
                 readonly property real rowH: isHeader ? srow(36) : isPanel ? diagCol.height + vpx(26)
                                            : (isDrop || isTextInput || isPages) ? srow(68) : srow(46)
                 height: rowH
@@ -1953,13 +2065,10 @@ id: root
                     visible: isCheck || isTip
                     anchors.fill: parent
                     opacity: rowDisabled ? 0.38 : 1
-                    Rectangle {
+                    CheckBoxMark {
                         visible: isCheck
                         x: vpx(4); anchors.verticalCenter: parent.verticalCenter
-                        width: vpx(22); height: vpx(22); radius: vpx(3)
-                        color: isOn ? theme.accent : "transparent"
-                        border.width: Math.max(1, vpx(1.5)); border.color: isOn ? theme.accent : (menuPal.light ? "#666666" : "#9A9A9A")
-                        Text { anchors.centerIn: parent; visible: isOn; text: "✓"; color: accentIsLight ? "#111111" : "white"; font.pixelSize: vpx(16); font.bold: true }
+                        on: isOn; light: menuPal.light
                     }
                     Text {
                         anchors { left: parent.left; leftMargin: isCheck ? vpx(40) : vpx(6); right: parent.right; rightMargin: vpx(30); verticalCenter: parent.verticalCenter }
@@ -1969,10 +2078,13 @@ id: root
                         font.pixelSize: spx(16.5)
                         elide: Text.ElideRight
                     }
-                    Text {
+                    Image {
                         visible: isTip
                         anchors { right: parent.right; rightMargin: vpx(10); verticalCenter: parent.verticalCenter }
-                        text: "›"; color: menuPal.dim; font.pixelSize: spx(20)
+                        width: vpx(16); height: width
+                        source: "../assets/images/fluent/chevron_right.svg"
+                        sourceSize: Qt.size(vpx(32), vpx(32)); smooth: true
+                        opacity: 0.7
                     }
                 }
 
@@ -2011,18 +2123,21 @@ id: root
                                 elide: Text.ElideRight
                             }
                         }
-                        Text {
+                        Image {
                         id: chevron
                             anchors { right: parent.right; rightMargin: vpx(14); verticalCenter: parent.verticalCenter }
-                            text: isTextInput ? "✎" : isPages ? "›" : "⌄"
-                            color: menuPal.dim
-                            font.pixelSize: spx(isTextInput ? 16 : 20)
+                            width: vpx(18); height: width
+                            source: "../assets/images/fluent/" + (isTextInput ? "pencil" : isPages ? "chevron_right" : "chevron_down") + ".svg"
+                            sourceSize: Qt.size(vpx(36), vpx(36)); smooth: true
+                            opacity: 0.75
+                            layer.enabled: menuPal.light
+                            layer.effect: ColorOverlay { color: "#1A1A1A" }
                         }
                     }
                 }
                 // Focus: the console's frame, around the box or the whole row.
                 Loader {
-                    anchors.fill: (isDrop || isTextInput || isPages) ? valueBox : parent
+                    anchors.fill: parent      // valueBox fills the row too; anchoring to it (a nephew) fails and left a dot
                     active: selected && !isDecor
                     z: 2
                     sourceComponent: Item { FocusFrame { anchors.fill: parent; artRadius: vpx(3); glowStrength: tileHaloLive ? 0.45 : 0 } }
@@ -2156,8 +2271,11 @@ id: root
                 Item { width: 1; height: vpx(8) }
                 ListView {
                 id: olist
-                    width: parent.width
-                    height: Math.min(contentHeight, root.height - vpx(180))
+                    // This view clips: the rows sit glowPad inside it so the
+                    // first and last keep their whole frame.
+                    width: parent.width + glowPad * 2; x: -glowPad
+                    height: Math.min(contentHeight + glowPad * 2, root.height - vpx(180))
+                    topMargin: glowPad; bottomMargin: glowPad; leftMargin: glowPad; rightMargin: glowPad
                     clip: true
                     model: optionPicker.options
                     currentIndex: optionPicker.cur
@@ -2165,7 +2283,7 @@ id: root
                     delegate: Rectangle {
                         readonly property bool cur: index === optionPicker.cur
                         readonly property bool on: index === optionPicker.was
-                        width: olist.width; height: srow(40); radius: vpx(3)
+                        width: olist.width - glowPad * 2; height: srow(40); radius: vpx(3)
                         color: cur ? (menuPal.light ? "#FFFFFF" : "#474747") : "transparent"
                         RAFocus { on: parent.cur }
                         Text {
@@ -2174,10 +2292,12 @@ id: root
                             text: optionPicker.shown(modelData)
                             color: menuPal.ink; font.family: subtitleFont.name; font.pixelSize: fpx(16)
                         }
-                        Text {
+                        Image {
                             visible: on
                             anchors { right: parent.right; rightMargin: vpx(12); verticalCenter: parent.verticalCenter }
-                            text: "✓"; color: theme.accent; font.pixelSize: vpx(17); font.bold: true
+                            width: vpx(18); height: width
+                            source: "../assets/images/fluent/" + (menuPal.light ? "checkmark_dark" : "checkmark") + ".svg"
+                            sourceSize: Qt.size(vpx(36), vpx(36)); smooth: true
                         }
                         MouseArea { anchors.fill: parent; onClicked: optionPicker.pick(index) }
                     }
@@ -2231,16 +2351,10 @@ id: root
                         color: cur ? (menuPal.light ? "#FFFFFF" : "#474747") : "transparent"
                         RAFocus { on: parent.cur }
                         // The tick box, as a console toggle list draws it.
-                        Rectangle {
+                        CheckBoxMark {
                             x: vpx(10); anchors.verticalCenter: parent.verticalCenter
-                            width: vpx(20); height: vpx(20); radius: vpx(3)
-                            color: on ? theme.accent : "transparent"
-                            border.width: Math.max(1, vpx(1.5)); border.color: on ? theme.accent : (menuPal.light ? "#666666" : "#9A9A9A")
-                            Text {
-                                anchors.centerIn: parent
-                                visible: on
-                                text: "\u2713"; color: "white"; font.pixelSize: vpx(15); font.bold: true
-                            }
+                            width: vpx(20); height: vpx(20)
+                            on: parent.on; light: menuPal.light
                         }
                         Text {
                             x: vpx(42); anchors.verticalCenter: parent.verticalCenter

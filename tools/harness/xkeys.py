@@ -47,7 +47,7 @@ if "x" in ws:
     if not best[1]: sys.exit(1)          # no window yet: the caller retries
     ww,hh=[int(v) for v in ws.split("x")]; X.XMoveResizeWindow(d, best[1], 0, 0, ww, hh)
 X.XFlush(d)
-NAMES={"right":"Right","left":"Left","up":"Up","down":"Down","enter":"Return","esc":"Escape","i":"i","f":"f","q":"q","e":"e","pgup":"Prior","pgdn":"Next","f1":"F1","tab":"Tab","bksp":"BackSpace"}
+NAMES={"m":"m","right":"Right","left":"Left","up":"Up","down":"Down","enter":"Return","esc":"Escape","i":"i","f":"f","q":"q","e":"e","pgup":"Prior","pgdn":"Next","f1":"F1","tab":"Tab","bksp":"BackSpace"}
 def kc(name): return X.XKeysymToKeycode(d, X.XStringToKeysym(NAMES.get(name,name).encode()))
 def ev(code,down): XT.XTestFakeKeyEvent(d, code, 1 if down else 0, 0); X.XFlush(d)
 def log(*a): print(time.strftime("%H:%M:%S"), f"{time.time():.3f}", *a, flush=True)

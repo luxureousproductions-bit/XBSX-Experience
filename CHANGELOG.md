@@ -6,7 +6,19 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 160) · version 1.0
+## Unreleased — main (build 161) · version 1.0
+
+Settings, brought in line with the October 2026 console.
+
+- **Focus frames are never cut off again.** Root cause, the third time round: views that clip (the settings list, the dropdown list, the Audio grid) left less room than the frame needs. The frame and its glow reach vpx(12) past a control (`FocusFrame.reach`); every clipping view in Settings now pads by `glowPad` (vpx 13), and the Audio grid scrolls its last card fully into view. New harness check `tools/harness/glowcheck.py` reads the frame's on-screen rect (sync.sh logs it) and fails a screenshot whose ring is missing on any side; it ran on the rail, panels, list first/last rows, dropdown first/last entries, the Audio columns, More options first/last rows, the Groups row, the Full library grid and Home's top row, boxes and Back to top.
+- **The dot on list rows is gone.** The frame around a dropdown row was anchored to an item QML can't anchor to (not a sibling or parent), so it sat 0×0 in the row's corner and drew a dot instead of a frame. It fills the row now.
+- **Glyphs and check boxes.** The chevron, pencil, tick and › were font characters the Android fonts don't have, so they drew as boxes. They're Fluent SVGs now, and a checked box is the console's: filled white with a dark tick (`Global/CheckBoxMark.qml`, used by every check box in Settings).
+- **Top level like the console.** Gear, your round RA avatar and name in the header when signed in; the rail's selected row is a solid block in your color with no frame (a little darker while the page has focus); Settings shows only Y Search, in the console's spot up and in from the corner.
+- **Personalization is the console's hub:** plain panels, three across — Home, Games & apps, Home rows, My profile, My color & theme, My background — each its own page. Profile moved here from Account; Home and Home rows from the General grid.
+- **One place per setting.** Hide button prompts: Devices & connections › Controller & mouse only. The welcome toast: the Audio page only (it left Startup). Text size stays in both TV & display options and Accessibility, as on the console. Audio is one page reached from General and Accessibility.
+- Harness: `m` stands in for Start in xkeys; sync.sh patches the FocusFrame rect log.
+
+## build 160
 
 - **Prompt pill** at the console's transparency: black at 45% (was 55%).
 

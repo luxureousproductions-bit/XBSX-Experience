@@ -39,7 +39,7 @@ id: grid
     // Column widths as fractions of the width (gaps come out of them).
     property var colWidths: [1]
     property real gap: vpx(8)
-    readonly property real edge: vpx(8)
+    readonly property real edge: vpx(13)   // the focus frame's reach (FocusFrame.reach + 1): this grid clips
     property real rowH: srow(45)
     property real headerH: srow(34)
     property real colHeadH: srow(24)
@@ -248,7 +248,9 @@ id: grid
         // On the last card, show whatever sits below it too (a closing note).
         var last = true;
         for (var k = current + 1; k < cells.length; k++) if (interactive(cells[k])) { last = false; break; }
-        if (last && current >= 0) { flick.contentY = Math.max(0, contentH - gap - vis); return; }
+        // (The card's own bottom, or the content's if a note follows, lands
+        // at the visible bottom; the edge below keeps the frame whole.)
+        if (last && current >= 0) { flick.contentY = Math.max(0, Math.max(y + h, contentH) - vis); return; }
         if (y - pad < top) flick.contentY = Math.max(0, y - pad);
         else if (y + h > top + vis) flick.contentY = Math.min(Math.max(0, contentH - gap - vis), y + h - vis);
     }
@@ -433,15 +435,12 @@ id: grid
                     font { family: subtitleFont.name; pixelSize: spx(17) }
                 }
                 // The console's checkbox row: a square on the right, ticked when on.
-                Rectangle {
+                CheckBoxMark {
                     visible: card.style === "check"
                     anchors { right: parent.right; rightMargin: vpx(16); verticalCenter: parent.verticalCenter }
-                    width: vpx(22); height: vpx(22); radius: vpx(3)
-                    readonly property bool on: { var e = grid.rev; var ee = settingsEpoch; return card.style === "check" && grid.readValue(c) === (c.onValue || "Yes"); }
-                    color: on ? grid.accent : "transparent"
-                    border.width: Math.max(1, vpx(1.5)); border.color: on ? grid.accent : (menuPal.light ? "#666666" : "#9A9A9A")
+                    on: { var e = grid.rev; var ee = settingsEpoch; return card.style === "check" && grid.readValue(c) === (c.onValue || "Yes"); }
+                    light: menuPal.light
                     opacity: card.dis ? 0.38 : 1
-                    Text { anchors.centerIn: parent; visible: parent.on; text: "✓"; color: "white"; font.pixelSize: vpx(16); font.bold: true }
                 }
                 // The console's dropdown row: the name over the value in grey, a chevron right.
                 Column {
@@ -452,10 +451,12 @@ id: grid
                     Text { width: parent.width; text: c.label || ""; color: menuPal.ink; elide: Text.ElideRight; font { family: subtitleFont.name; pixelSize: spx(16) } }
                     Text { width: parent.width; text: { var e = grid.rev; var ee = settingsEpoch; return card.style === "drop" ? grid.display(c) : ""; } color: menuPal.dim; elide: Text.ElideRight; font { family: subtitleFont.name; pixelSize: spx(15) } }
                 }
-                Text {
+                Image {
                     visible: card.style === "drop"
                     anchors { right: parent.right; rightMargin: vpx(14); verticalCenter: parent.verticalCenter }
-                    text: "⌄"; color: menuPal.dim; font.pixelSize: spx(20)
+                    width: vpx(18); height: width
+                    source: "../assets/images/fluent/chevron_down.svg"
+                    sourceSize: Qt.size(vpx(36), vpx(36)); smooth: true; opacity: 0.75
                 }
                 Row {
                     visible: c.kind === "value" && card.style !== "check" && card.style !== "drop"
