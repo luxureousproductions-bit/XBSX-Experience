@@ -848,7 +848,7 @@ id: root
                             opacity: showcaseWhiteBackground ? 0.8 : 1
                         }
                         Text {
-                            text: cheevosData.raFmt(cheevosData.hardcorePoints > 0 ? cheevosData.hardcorePoints : cheevosData.softcorePoints)
+                            text: cheevosData.raFmt(cheevosData.hardcorePoints + cheevosData.softcorePoints)
                             color: showcaseText
                             font.family: subtitleFont.name
                             font.pixelSize: fpx(12)
@@ -1626,8 +1626,8 @@ id: root
         }
 
         // ── Back to top ──────────────────────────────────────────────────
-        // The console's: a dark rounded box at the rows' left margin, as
-        // wide as one of the boxes above, an up arrow and the words; the
+        // The console's: a plain dark rounded box at the rows' left margin,
+        // 274 x 91 at 1080p, "BACK TO TOP" centred in capitals, no icon; the
         // green frame when you're on it. A goes back to the top row.
         FocusScope {
         id: backTop
@@ -1643,25 +1643,12 @@ id: root
             Rectangle {
             id: backBox
                 x: homeMargin; y: vpx(6)
-                width: (homeContentW - vpx(24) * 3) / 4; height: vpx(60); radius: vpx(6)
-                color: backTop.focus ? "#3A3A3E" : "#2A2A2E"
-                border.width: vpx(1); border.color: "#19FFFFFF"
-                Row {
-                id: backRow
-                    anchors { left: parent.left; leftMargin: vpx(18); verticalCenter: parent.verticalCenter }
-                    spacing: vpx(12)
-                    Image {
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: vpx(18); height: vpx(18)
-                        source: "../assets/images/fluent/arrow_up.svg"
-                        sourceSize: Qt.size(hrpx(44), hrpx(44))
-                        smooth: true
-                    }
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: "Back to top"
-                        color: "white"; font.family: subtitleFont.name; font.pixelSize: fpx(17)
-                    }
+                width: vpx(183); height: vpx(60); radius: vpx(6)
+                color: backTop.focus ? "#3C3C3C" : "#313131"
+                Text {
+                    anchors.centerIn: parent
+                    text: "BACK TO TOP"
+                    color: "white"; font.family: subtitleFont.name; font.pixelSize: fpx(16); font.letterSpacing: 0.5
                 }
                 Loader {
                     anchors.fill: parent

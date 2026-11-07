@@ -48,7 +48,7 @@ Item {
     // Only when the frontend reports one (Global/Platform.qml headsetOn);
     // never guessed.
     readonly property bool headsetOn: platform.headsetOn && statusItemOn(page, "Headset")
-    readonly property bool pointsOn:  guide && cheevosData.raUserName !== "" && cheevosData.hardcorePoints > 0
+    readonly property bool pointsOn:  guide && cheevosData.raUserName !== "" && (cheevosData.hardcorePoints + cheevosData.softcorePoints) > 0
     readonly property string clockFormat: settings.ShowClock === "24hr" ? "HH:mm" : "h:mm AP"
     property string clockText: Qt.formatTime(new Date(), clockFormat)
     onClockFormatChanged: clockText = Qt.formatTime(new Date(), clockFormat)
@@ -67,7 +67,7 @@ Item {
         height: Math.max(statusCluster.smallPx * 1.25, statusCluster.iconPx)
         spacing: statusCluster.gapPx
 
-        // RA points, "G 489,181"-style (the Guide menu only).
+        // RA points, "P 4,740"-style: the console's gamerscore badge with a P (the Guide menu only).
         Row {
             visible: statusCluster.pointsOn
             spacing: vpx(5)
@@ -80,7 +80,7 @@ Item {
                 opacity: statusCluster.dark ? 0.85 : 1
             }
             Text {
-                text: cheevosData.raFmt(cheevosData.hardcorePoints)
+                text: cheevosData.raFmt(cheevosData.hardcorePoints + cheevosData.softcorePoints)
                 color: statusCluster.fg
                 font.pixelSize: statusCluster.smallPx
                 font.family: subtitleFont.name

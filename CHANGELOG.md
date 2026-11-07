@@ -6,7 +6,12 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 163) · version 1.0
+## Unreleased — main (build 164) · version 1.0
+
+- **Back to top** looks like the console's: a plain dark box (274×91 at 1080p) with "BACK TO TOP" centred in capitals, no arrow.
+- **Points badge is a P** (for RetroAchievements points) and shows your total points, hardcore plus softcore, on Home and in the Guide menu.
+
+## build 163
 
 - **Status bar, the console's.** The top-right cluster is now Wi-Fi · headset · battery · clock at the console's small size and spacing (clock 21 px at 1080p), on every page, following the 12/24 h setting and Settings › Status bar's "show on" lists. The Wi-Fi arcs and the charging bolt are SVGs now (no Canvas).
 - **Guide menu status.** While the App drawer is open, the top-right shows the console's Guide form: RA points ("G 489,181") · headset · battery, with the big clock under them. The page's own cluster fades out and this one fades in. A new "Guide menu" entry in each item's "show on" list controls it.
