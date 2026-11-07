@@ -1,292 +1,231 @@
 import QtQuick 2.15
+import QtGraphicalEffects 1.15   // ColorOverlay: the white icons on a light page
 
-// Reusable status cluster: clock + battery% + wifi, identical to the Showcase
-// header and driven by the SAME settings (ShowClock / ShowBattery / ShowWifi),
-// so toggling those in Settings affects every page that shows this cluster.
+// The status cluster, as on the console's dashboard: Wi-Fi · headset ·
+// battery · clock in one small line at the top-right. Every page shows the
+// same component, driven by the same settings (ShowClock / ShowBattery /
+// ShowWifi) and by Settings › Status bar's "show on" lists (statusItemOn).
 //
-// Drop into any screen and anchor it to fill that screen, e.g.:
-//     StatusCluster { anchors.fill: parent; z: 50 }
-// The three indicators pin themselves to this item's top-right.
+//     StatusCluster { page: "Home"; anchors.fill: parent; z: 50 }
+//
+// The Guide menu (App drawer) shows the console's other form instead
+// (guide: true): RA points · headset · battery on the first line and a large
+// clock under it. Pages fade their own cluster out while the drawer is open,
+// so the two cross-fade rather than stack.
+//
+// Sizes are the console's at 1080p, in vpx (720-based): small text 21 px
+// (vpx 14), the big clock 50 px (vpx 33), icons about 23 px, 19 px apart.
 Item {
     id: statusCluster
 
     // When true (set by a page with a white background), normally-white
     // chrome flips to black so it stays visible. Status colors (charging
-    // green, low-battery red) and glyphs over the battery fill are left alone.
+    // green, low-battery red) are left alone.
     property bool dark: false
     property color fg: dark ? "black" : "white"
     // The page this bar is on ("Home", "My games & apps", "Game details",
-    // "Settings", "RetroAchievements"): Settings › Status bar can turn each
-    // item off per page (theme.qml statusItemOn). "" means always on.
+    // "Settings", "RetroAchievements", "Guide"): Settings › Status bar can
+    // turn each item off per page (theme.qml statusItemOn). "" = always on.
     property string page: ""
     // Top offset: Home's bar sits lower, on the console's line.
     property real topInset: vpx(12)
+    // Right inset: pages pass their own margin; the console's Home uses the
+    // content margin.
+    property real rightInset: vpx(25)
+    // The Guide menu's two-line form.
+    property bool guide: false
+    // Pages fade out while the drawer shows its own cluster.
+    property bool hideWhileDrawer: !guide
 
-    // Clock — top-right
-    Text {
-        id: sysTime
+    readonly property real smallPx: fpx(14)
+    readonly property real bigPx: fpx(33)
+    readonly property real iconPx: vpx(15)
+    readonly property real gapPx: vpx(13)
 
-        visible: settings.ShowClock !== "No" && statusItemOn(statusCluster.page, "Clock")
-        // 24hr = military style; anything else (12hr, legacy "Yes") = 12-hour
-        property string clockFormat: settings.ShowClock === "24hr" ? "HH:mm" : "h:mm AP"
-        text: Qt.formatTime(new Date(), clockFormat)
-
-        function set() {
-            sysTime.text = Qt.formatTime(new Date(), clockFormat);
-        }
-        onClockFormatChanged: set()
-
-        Timer {
-            interval: 60000
-            repeat: true
-            running: true
-            triggeredOnStart: true
-            onTriggered: sysTime.set()
-        }
-
-        anchors {
-            top: parent.top; topMargin: statusCluster.topInset
-            right: parent.right; rightMargin: vpx(25)
-        }
-        color: statusCluster.fg
-        font.pixelSize: fpx(22)
-        font.family: subtitleFont.name
-        horizontalAlignment: Text.Right
+    readonly property bool clockOn:   settings.ShowClock !== "No" && statusItemOn(page, "Clock")
+    readonly property bool wifiOn:    settings.ShowWifi !== "No" && statusItemOn(page, "Wi-Fi")
+    readonly property bool battOn:    settings.ShowBattery !== "No" && batteryDisplay.batteryAvailable && statusItemOn(page, "Battery")
+    // Only when the frontend reports one (Global/Platform.qml headsetOn);
+    // never guessed.
+    readonly property bool headsetOn: platform.headsetOn && statusItemOn(page, "Headset")
+    readonly property bool pointsOn:  guide && cheevosData.raUserName !== "" && cheevosData.hardcorePoints > 0
+    readonly property string clockFormat: settings.ShowClock === "24hr" ? "HH:mm" : "h:mm AP"
+    property string clockText: Qt.formatTime(new Date(), clockFormat)
+    onClockFormatChanged: clockText = Qt.formatTime(new Date(), clockFormat)
+    Timer {
+        interval: 60000; repeat: true; running: true; triggeredOnStart: true
+        onTriggered: statusCluster.clockText = Qt.formatTime(new Date(), statusCluster.clockFormat)
     }
 
-    // Battery — Xbox-dashboard-style icon: outlined body + terminal cap,
-    // proportional fill, and the charge bolt (charging) or percentage shown
-    // INSIDE the body. Plain Rectangles only — shader-free.
-    Item {
-        id: batteryDisplay
+    opacity: (hideWhileDrawer && drawerOpen) ? 0 : 1
+    Behavior on opacity { NumberAnimation { duration: animMs(180) } }
 
-        property bool batteryAvailable: !isNaN(api.device.batteryPercent) && api.device.batteryPercent >= 0
-        property int  pct: batteryAvailable ? Math.round(api.device.batteryPercent * 100) : 0
-        property bool charging: api.device.batteryCharging
-        // Fill: green while charging, red when critically low, white otherwise
-        property color fillColor: charging ? "#3DD13D" : (pct <= 20 ? "#EF5350" : statusCluster.fg)
+    // ── Line 1 ───────────────────────────────────────────────────────────
+    Row {
+        id: line1
+        anchors { top: parent.top; topMargin: statusCluster.topInset; right: parent.right; rightMargin: statusCluster.rightInset }
+        height: Math.max(statusCluster.smallPx * 1.25, statusCluster.iconPx)
+        spacing: statusCluster.gapPx
 
-        // Display style from the Advanced tab ("Show Battery Percentage"):
-        // "Battery Only" (icon), "Percentage Only" (text like the original
-        // layout), "Combined" (icon with the % inside). A legacy stored
-        // "Yes" maps to Battery Only.
-        property string mode: settings.ShowBattery === "Percentage Only" ? "Percentage Only"
-                            : settings.ShowBattery === "Combined" ? "Combined" : "Battery Only"
-
-        width: mode === "Percentage Only" ? pctRow.width : vpx(38)
-        height: mode === "Percentage Only" ? pctRow.height : vpx(16)
-        anchors {
-            // Reflow: if the clock is disabled, slide into its position
-            right: sysTime.visible ? sysTime.left : parent.right
-            rightMargin: sysTime.visible ? vpx(14) : vpx(25)
-            // Icon modes centre on the clock; Percentage Only top-aligns to
-            // the clock (same font + size) so the digit bottoms share the
-            // same line as the clock and wifi
-            verticalCenter: mode === "Percentage Only" ? undefined : sysTime.verticalCenter
-            top: mode === "Percentage Only" ? sysTime.top : undefined
-        }
-        // Hide when no battery is present or setting is disabled
-        visible: settings.ShowBattery !== "No" && batteryAvailable && statusItemOn(statusCluster.page, "Battery")
-
-        // Body outline (icon modes only)
-        Rectangle {
-            id: batteryBody
-            visible: batteryDisplay.mode !== "Percentage Only"
-            anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
-            width: parent.width - vpx(4)
-            radius: vpx(3)
-            color: "transparent"
-            border.color: statusCluster.fg
-            border.width: vpx(1.5)
-
-            // Charge-level fill
-            Rectangle {
-                anchors { left: parent.left; top: parent.top; bottom: parent.bottom; margins: vpx(2.5) }
-                width: Math.max(0, (batteryBody.width - vpx(5)) * (batteryDisplay.pct / 100))
-                radius: vpx(2)
-                color: batteryDisplay.fillColor
-                opacity: 0.85
-                Behavior on width { NumberAnimation { duration: 300 } }
-            }
-
-            // Inside label — Combined mode only (hidden while charging; the
-            // bolt takes its place). Outlined so it stays readable over both
-            // fill and empty regions.
-            Text {
-                anchors.centerIn: parent
-                visible: batteryDisplay.mode === "Combined" && !batteryDisplay.charging
-                text: batteryDisplay.pct + "%"
-                color: "white"
-                style: Text.Outline
-                styleColor: Qt.rgba(0, 0, 0, 0.75)
-                font.pixelSize: fpx(10)
-                font.family: subtitleFont.name
-                font.bold: true
-            }
-
-            // Charging bolt — drawn on a Canvas so it's ALWAYS white. (The
-            // \u26A1 glyph renders as a fixed-color yellow emoji on Android
-            // and ignores Text.color entirely.)
-            Canvas {
-                id: chargeBolt
-                visible: batteryDisplay.charging
-                anchors.centerIn: parent
-                width: vpx(8)
-                height: vpx(11)
-                onVisibleChanged: requestPaint()
-                property bool dk: statusCluster.dark
-                onDkChanged: requestPaint()
-                Component.onCompleted: requestPaint()
-                onPaint: {
-                    var ctx = getContext("2d");
-                    ctx.reset();
-                    var w = width, h = height;
-                    ctx.beginPath();
-                    ctx.moveTo(w * 0.62, 0);
-                    ctx.lineTo(w * 0.10, h * 0.58);
-                    ctx.lineTo(w * 0.44, h * 0.58);
-                    ctx.lineTo(w * 0.34, h);
-                    ctx.lineTo(w * 0.92, h * 0.40);
-                    ctx.lineTo(w * 0.52, h * 0.40);
-                    ctx.closePath();
-                    ctx.fillStyle = statusCluster.dark ? "black" : "white";
-                    ctx.strokeStyle = Qt.rgba(0, 0, 0, 0.6);
-                    ctx.lineWidth = 1;
-                    ctx.fill();
-                    ctx.stroke();
-                }
-            }
-        }
-
-        // Positive terminal cap (icon modes only)
-        Rectangle {
-            visible: batteryDisplay.mode !== "Percentage Only"
-            anchors {
-                left: batteryBody.right; leftMargin: vpx(1)
-                verticalCenter: parent.verticalCenter
-            }
-            width: vpx(3)
-            height: parent.height * 0.45
-            radius: vpx(1)
-            color: statusCluster.fg
-        }
-
-        // Percentage Only — plain text like the pre-icon layout, in the
-        // clock's font and size so the digit bottoms line up with the clock
-        // (and the wifi icon, which sits on the clock's baseline).
+        // RA points, "G 489,181"-style (the Guide menu only).
         Row {
-            id: pctRow
-            visible: batteryDisplay.mode === "Percentage Only"
+            visible: statusCluster.pointsOn
             spacing: vpx(5)
-            anchors { right: parent.right; top: parent.top }
-
-            // White charging bolt (Canvas — the \u26A1 glyph is a fixed
-            // yellow emoji on Android)
-            Canvas {
-                id: pctBolt
-                visible: batteryDisplay.charging
-                width: vpx(11)
-                height: vpx(15)
+            anchors.verticalCenter: parent.verticalCenter
+            Image {
+                source: "../assets/images/fluent/points.svg"
+                width: statusCluster.iconPx; height: width
+                sourceSize: Qt.size(Math.round(hrpx(24)), Math.round(hrpx(24)))
                 anchors.verticalCenter: parent.verticalCenter
-                onVisibleChanged: requestPaint()
-                property bool dk: statusCluster.dark
-                onDkChanged: requestPaint()
-                Component.onCompleted: requestPaint()
-                onPaint: {
-                    var ctx = getContext("2d");
-                    ctx.reset();
-                    var w = width, h = height;
-                    ctx.beginPath();
-                    ctx.moveTo(w * 0.62, 0);
-                    ctx.lineTo(w * 0.10, h * 0.58);
-                    ctx.lineTo(w * 0.44, h * 0.58);
-                    ctx.lineTo(w * 0.34, h);
-                    ctx.lineTo(w * 0.92, h * 0.40);
-                    ctx.lineTo(w * 0.52, h * 0.40);
-                    ctx.closePath();
-                    ctx.fillStyle = statusCluster.dark ? "black" : "white";
-                    ctx.strokeStyle = Qt.rgba(0, 0, 0, 0.6);
-                    ctx.lineWidth = 1;
-                    ctx.fill();
-                    ctx.stroke();
+                opacity: statusCluster.dark ? 0.85 : 1
+            }
+            Text {
+                text: cheevosData.raFmt(cheevosData.hardcorePoints)
+                color: statusCluster.fg
+                font.pixelSize: statusCluster.smallPx
+                font.family: subtitleFont.name
+                anchors.verticalCenter: parent.verticalCenter
+            }
+        }
+
+        // Wi-Fi (the console's small line only; the Guide form has none).
+        Image {
+            id: wifiIndicator
+            visible: statusCluster.wifiOn && !statusCluster.guide
+            source: "../assets/images/fluent/wifi.svg"
+            width: statusCluster.iconPx * 1.15; height: width
+            sourceSize: Qt.size(Math.round(hrpx(28)), Math.round(hrpx(28)))
+            anchors.verticalCenter: parent.verticalCenter
+            // One poll for the whole theme (theme.qml netOnline): dimmed when
+            // offline.
+            opacity: netOnline ? 1 : 0.35
+            // A white-stroke SVG; on a light page it's drawn through a dark
+            // tint instead of a second asset.
+            layer.enabled: statusCluster.dark
+            layer.effect: ColorOverlay { color: "black" }
+        }
+
+        // Headset: shown only while the frontend reports a headset.
+        Image {
+            visible: statusCluster.headsetOn
+            source: "../assets/images/fluent/headset.svg"
+            width: statusCluster.iconPx * 1.15; height: width
+            sourceSize: Qt.size(Math.round(hrpx(28)), Math.round(hrpx(28)))
+            anchors.verticalCenter: parent.verticalCenter
+            layer.enabled: statusCluster.dark
+            layer.effect: ColorOverlay { color: "black" }
+        }
+
+        // Battery — the console's icon: outlined body + terminal cap, a
+        // proportional fill, the charge bolt or percentage inside. Plain
+        // Rectangles only.
+        Item {
+            id: batteryDisplay
+            property bool batteryAvailable: !isNaN(api.device.batteryPercent) && api.device.batteryPercent >= 0
+            property int  pct: batteryAvailable ? Math.round(api.device.batteryPercent * 100) : 0
+            property bool charging: api.device.batteryCharging
+            property color fillColor: charging ? "#3DD13D" : (pct <= 20 ? "#EF5350" : statusCluster.fg)
+            // "Battery Only" (icon), "Percentage Only" (text), "Combined"
+            // (icon with the % inside). A legacy "Yes" maps to Battery Only.
+            property string mode: settings.ShowBattery === "Percentage Only" ? "Percentage Only"
+                                : settings.ShowBattery === "Combined" ? "Combined" : "Battery Only"
+            visible: statusCluster.battOn
+            width: mode === "Percentage Only" ? pctRow.width : vpx(24)
+            height: mode === "Percentage Only" ? pctRow.height : vpx(12)
+            anchors.verticalCenter: parent.verticalCenter
+
+            Rectangle {
+                id: batteryBody
+                visible: batteryDisplay.mode !== "Percentage Only"
+                anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
+                width: parent.width - vpx(3)
+                radius: vpx(2.5)
+                color: "transparent"
+                border.color: statusCluster.fg
+                border.width: vpx(1.4)
+                Rectangle {
+                    anchors { left: parent.left; top: parent.top; bottom: parent.bottom; margins: vpx(2.2) }
+                    width: Math.max(0, (batteryBody.width - vpx(4.4)) * (batteryDisplay.pct / 100))
+                    radius: vpx(1.5)
+                    color: batteryDisplay.fillColor
+                    opacity: 0.9
+                    Behavior on width { NumberAnimation { duration: 300 } }
+                }
+                Text {
+                    anchors.centerIn: parent
+                    visible: batteryDisplay.mode === "Combined" && !batteryDisplay.charging
+                    text: batteryDisplay.pct + "%"
+                    color: "white"
+                    style: Text.Outline
+                    styleColor: Qt.rgba(0, 0, 0, 0.75)
+                    font.pixelSize: fpx(8)
+                    font.family: subtitleFont.name
+                    font.bold: true
+                }
+                // Charging bolt: an SVG (the ⚡ glyph is a fixed yellow
+                // emoji on Android, and Canvas is unreliable there).
+                Image {
+                    visible: batteryDisplay.charging
+                    anchors.centerIn: parent
+                    width: vpx(7); height: vpx(9)
+                    source: "../assets/images/fluent/bolt.svg"
+                    sourceSize: Qt.size(Math.round(hrpx(14)), Math.round(hrpx(18)))
+                    layer.enabled: statusCluster.dark
+                    layer.effect: ColorOverlay { color: "black" }
                 }
             }
-
-            Text {
-                text: batteryDisplay.pct + "%"
-                // Turn red when critically low and not charging
-                color: (batteryDisplay.pct <= 20 && !batteryDisplay.charging) ? "#EF5350" : statusCluster.fg
-                font.pixelSize: fpx(22)
-                font.family: subtitleFont.name
+            // Terminal cap
+            Rectangle {
+                visible: batteryDisplay.mode !== "Percentage Only"
+                anchors { left: batteryBody.right; leftMargin: vpx(0.8); verticalCenter: parent.verticalCenter }
+                width: vpx(2.2)
+                height: parent.height * 0.45
+                radius: vpx(1)
+                color: statusCluster.fg
             }
+            // Percentage Only — text in the clock's size.
+            Row {
+                id: pctRow
+                visible: batteryDisplay.mode === "Percentage Only"
+                spacing: vpx(4)
+                Image {
+                    visible: batteryDisplay.charging
+                    width: vpx(8); height: vpx(11)
+                    anchors.verticalCenter: parent.verticalCenter
+                    source: "../assets/images/fluent/bolt.svg"
+                    sourceSize: Qt.size(Math.round(hrpx(16)), Math.round(hrpx(22)))
+                    layer.enabled: statusCluster.dark
+                    layer.effect: ColorOverlay { color: "black" }
+                }
+                Text {
+                    text: batteryDisplay.pct + "%"
+                    color: (batteryDisplay.pct <= 20 && !batteryDisplay.charging) ? "#EF5350" : statusCluster.fg
+                    font.pixelSize: statusCluster.smallPx
+                    font.family: subtitleFont.name
+                }
+            }
+        }
+
+        // The small clock (not in the Guide form, which has the big one).
+        Text {
+            id: sysTime
+            visible: statusCluster.clockOn && !statusCluster.guide
+            text: statusCluster.clockText
+            color: statusCluster.fg
+            font.pixelSize: statusCluster.smallPx
+            font.family: subtitleFont.name
+            anchors.verticalCenter: parent.verticalCenter
         }
     }
 
-    // WiFi signal indicator — three concentric arcs drawn via Canvas.
-    // Connectivity is checked every 30 s with a HEAD request to 1.1.1.1;
-    // arcs show full-brightness when reachable, dimmed when offline.
-    Canvas {
-        id: wifiIndicator
-
-        width: vpx(26)
-        height: vpx(20)
-        visible: settings.ShowWifi !== "No" && statusItemOn(statusCluster.page, "Wi-Fi")
-        anchors {
-            // Reflow: chain to the nearest enabled neighbour on the right,
-            // all the way to the screen edge if both are disabled
-            right: batteryDisplay.visible ? batteryDisplay.left
-                 : (sysTime.visible ? sysTime.left : parent.right)
-            rightMargin: batteryDisplay.visible ? vpx(14)
-                       : (sysTime.visible ? vpx(14) : vpx(25))
-            bottom: sysTime.baseline
-        }
-
-        // One poll for the whole theme (theme.qml netOnline): each cluster
-        // used to run its own 30 s request, on hidden screens too, and with
-        // the indicator turned off.
-        readonly property bool online: netOnline
-
-        onPaint: {
-            var ctx = getContext("2d");
-            ctx.reset();
-
-            var cx         = width / 2;
-            var cy         = height - vpx(1);            // arcs radiate upward from here
-            var outerR     = cy - vpx(2);                // largest radius fits within canvas
-            var startAngle = Math.PI * 1.25;             // 225° — upper-left
-            var endAngle   = Math.PI * 1.75;             // 315° — upper-right
-            var alpha      = online ? 0.9 : 0.3;
-
-            ctx.strokeStyle = statusCluster.dark ? "black" : "white";
-            ctx.lineCap     = "round";
-            ctx.globalAlpha = alpha;
-
-            // Outer arc
-            ctx.lineWidth = vpx(2);
-            ctx.beginPath();
-            ctx.arc(cx, cy, outerR, startAngle, endAngle, false);
-            ctx.stroke();
-
-            // Middle arc
-            ctx.beginPath();
-            ctx.arc(cx, cy, outerR * 0.64, startAngle, endAngle, false);
-            ctx.stroke();
-
-            // Inner arc
-            ctx.beginPath();
-            ctx.arc(cx, cy, outerR * 0.31, startAngle, endAngle, false);
-            ctx.stroke();
-
-            // Centre dot
-            ctx.fillStyle = statusCluster.dark ? "black" : "white";
-            ctx.beginPath();
-            ctx.arc(cx, cy, vpx(2), 0, Math.PI * 2, false);
-            ctx.fill();
-        }
-
-        property bool dk: statusCluster.dark
-        onDkChanged: requestPaint()
-        onOnlineChanged: requestPaint()
-        Component.onCompleted: requestPaint()
+    // ── Line 2: the Guide menu's big clock ────────────────────────────────
+    Text {
+        visible: statusCluster.guide && statusCluster.clockOn
+        text: statusCluster.clockText
+        color: statusCluster.fg
+        font.pixelSize: statusCluster.bigPx
+        font.family: subtitleFont.name
+        font.bold: true
+        anchors { top: line1.bottom; topMargin: vpx(2); right: line1.right }
     }
 }

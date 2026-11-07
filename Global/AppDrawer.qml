@@ -394,6 +394,21 @@ id: root
         }
     }
 
+    // The console's Guide status: RA points · headset · battery, with the
+    // big clock under them, top-right over the scrim. The page's own cluster
+    // fades out while the drawer is open (StatusCluster.hideWhileDrawer), so
+    // the two cross-fade.
+    StatusCluster {
+        anchors.fill: parent
+        z: 1
+        guide: true
+        page: "Guide menu"
+        topInset: vpx(66) - smallPx * 1.25 / 2
+        rightInset: vpx(80)
+        opacity: root.slide
+        visible: root.slide > 0.001
+    }
+
     // ── Panel ─────────────────────────────────────────────────────────────
     Rectangle {
     id: panel

@@ -33,6 +33,20 @@ id: platform
     readonly property bool instantReturn: has("instantReturn")   // the theme stays loaded while a game runs
     readonly property bool atomicMemory:  has("atomicMemory")    // settings saves are coalesced + atomic
 
+    // ── Audio output (headset) ────────────────────────────────────────────
+    // Stock Pegasus exposes nothing about audio devices (api.device has only
+    // the battery), and no public Pegasus X build does either. The status
+    // bar's headset icon therefore waits on a property the frontend would
+    // have to add; this probe reads it the moment it exists:
+    //   api.device.audioOutput = { kind: "bluetooth" | "wired" | "speaker" | "hdmi",
+    //                              name: "WH-1000XM5" }
+    // (or a "audioOutput" entry in frontendInfo.features). TODO(pegasus-fork):
+    // expose it from Android's AudioManager (getDevices(GET_DEVICES_OUTPUTS)
+    // + ACTION_HEADSET_PLUG / BluetoothHeadset) with a notify signal.
+    readonly property var audioOutput: (typeof api.device !== "undefined" && api.device
+                                        && typeof api.device.audioOutput !== "undefined") ? api.device.audioOutput : null
+    readonly property bool headsetOn: !!audioOutput && (audioOutput.kind === "bluetooth" || audioOutput.kind === "wired")
+
     // One line for lastrun.log and the Diagnostics page.
     readonly property string frontendLine: isPegasusX
         ? frontendName + " " + frontendVersion + (frontendBuild ? " build " + frontendBuild : "")

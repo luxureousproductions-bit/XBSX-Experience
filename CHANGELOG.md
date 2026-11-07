@@ -6,7 +6,14 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 162) · version 1.0
+## Unreleased — main (build 163) · version 1.0
+
+- **Status bar, the console's.** The top-right cluster is now Wi-Fi · headset · battery · clock at the console's small size and spacing (clock 21 px at 1080p), on every page, following the 12/24 h setting and Settings › Status bar's "show on" lists. The Wi-Fi arcs and the charging bolt are SVGs now (no Canvas).
+- **Guide menu status.** While the App drawer is open, the top-right shows the console's Guide form: RA points ("G 489,181") · headset · battery, with the big clock under them. The page's own cluster fades out and this one fades in. A new "Guide menu" entry in each item's "show on" list controls it.
+- **Headset icon.** The slot is wired but stays empty: stock Pegasus exposes nothing about audio devices (api.device has only the battery) and no public Pegasus X build does either. The theme reads `api.device.audioOutput { kind, name }` the moment a frontend provides it (Global/Platform.qml); a Settings row "Headset: show on" is ready for it.
+- **Home top-left**, like the console's profile: gamerpic, name, and "G points" under it. Rank and "Member since" stay on the RA page.
+
+## build 162
 
 - **Jump back in refills.** "Remove from this list" takes the game off the row and the next most recently played one steps in, so the row stays at its set count. Root cause: the row's cap was an IndexFilter, which isn't re-run for the rows that move up when one above them goes, so the row shrank by one each time. The cap is gone from the model; the row reads its first N itself.
 - **Pins sit in slots 2–5.** Slot 1 is always the game you played last (not pinned, not removed). Pins fill the slots after it, in pin order, up to four; the rest of the last played follow. With nothing played yet, the pins lead. A pinned game isn't repeated further along the row. The four-pin cap is unchanged.

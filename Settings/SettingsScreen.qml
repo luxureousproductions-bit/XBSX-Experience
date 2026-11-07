@@ -344,6 +344,7 @@ id: root
         ListElement { settingName: "Wi-Fi pages"; label: "Wi-Fi: show on"; setting: ""; pages: true; item: "Wi-Fi" }
         ListElement { settingName: "Show Battery Percentage"; label: "Battery indicator"; setting: "Battery Only,Percentage Only,Combined,No" }
         ListElement { settingName: "Battery pages"; label: "Battery: show on"; setting: ""; pages: true; item: "Battery" }
+        ListElement { settingName: "Headset pages"; label: "Headset: show on"; setting: ""; pages: true; item: "Headset" }
     }
 
     // ── Devices & connections › Apps & App drawer ──
@@ -544,7 +545,7 @@ id: root
         { name: "System", panels: [
             { title: "Console info",          icon: "console_info",    page: { pageName: "Console info",          listmodel: consoleInfoModel,     lead: "This build, the frontend and your library, for bug reports." } },
             { title: "Startup",               icon: "startup",         page: { pageName: "Startup",               listmodel: startupModel,         lead: "What happens when the theme starts and when a game launches." } },
-            { title: "Status bar",            icon: "status_bar",      page: { pageName: "Status bar",            listmodel: statusBarModel,       lead: "The clock, Wi-Fi and battery in the top corner, and which pages show them." } }
+            { title: "Status bar",            icon: "status_bar",      page: { pageName: "Status bar",            listmodel: statusBarModel,       lead: "The clock, Wi-Fi, battery and headset in the top corner, and which pages show them." } }
         ] },
         { name: "Devices & connections", panels: [
             { title: "Apps & App drawer",     icon: "apps",            page: { pageName: "Apps & App drawer",     listmodel: appsModel,            lead: "How apps launch and what the App drawer reads." } },
@@ -700,7 +701,7 @@ id: root
 
     // ── Status bar: which pages show each item ──
     // The keys the theme reads (statusItemOn): "<item> on <page>" = Yes/No.
-    readonly property var statusPages: ["Home", "My games & apps", "Game details", "Settings", "RetroAchievements"]
+    readonly property var statusPages: ["Home", "Guide menu", "My games & apps", "Game details", "Settings", "RetroAchievements"]
     function pagesSummary(item) {
         var e = settingsList.settingsVersion, on = [];
         for (var i = 0; i < statusPages.length; i++) if (settingsStore.get(item + " on " + statusPages[i], "Yes") === "Yes") on.push(statusPages[i]);
@@ -1145,6 +1146,11 @@ id: root
         if (name === "Show Clock") {
             return "The clock in the top corner: 12-hour, 24-hour, or off";
         }
+        if (name === "Headset pages") {
+            return "Where the headset symbol shows when a headset is connected\n"
+                 + "\n"
+                 + "Pegasus doesn't yet report the audio output, so the symbol stays off until a build does";
+        }
         if (name === "Theme build" || name === "Frontend" || name === "Features" || name === "Display" || name === "Library size")
             return diagnosticsText();
         if (name === "Write diagnostics to log")
@@ -1351,6 +1357,7 @@ id: root
             || name === "Show WiFi Indicator"
             || name === "Show Battery Percentage"
             || name === "Show Clock"
+            || name === "Headset pages"
             || tipTexts.hasOwnProperty(name);
     }
 

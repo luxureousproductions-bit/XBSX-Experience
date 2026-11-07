@@ -793,9 +793,9 @@ id: root
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: vpx(10)
 
-                // Circular avatar with accent ring
+                // Circular avatar (the console's gamerpic size)
                 Item {
-                    width: vpx(40); height: vpx(40)
+                    width: vpx(28); height: vpx(28)
                     anchors.verticalCenter: parent.verticalCenter
                     visible: cheevosData.avatarUrl !== ""
                     Image {
@@ -818,38 +818,42 @@ id: root
                         anchors.fill: parent
                         color: "transparent"
                         border.color: theme.accent
-                        border.width: vpx(2)
+                        border.width: vpx(1.5)
                         radius: width / 2
                     }
                 }
 
-                // Username / points / member-since
+                // Name over "G points", as the console shows gamertag over
+                // Gamerscore. (Rank and member-since stay on the RA page.)
                 Column {
                     anchors.verticalCenter: parent.verticalCenter
-                    spacing: vpx(2)
+                    spacing: vpx(1)
                     visible: cheevosData.raUserName !== ""
 
                     Text {
                         text: cheevosData.raUserName
                         color: showcaseText
                         font.family: subtitleFont.name
-                        font.pixelSize: fpx(15); font.bold: true
+                        font.pixelSize: fpx(13)
                         elide: Text.ElideRight
                     }
-                    // Points, alternating with Rank # when RA has one.
-                    RAStatLine {
-                        color: showcaseText
-                        fontFamily: subtitleFont.name
-                        pixelSize: fpx(12)
-                        opacity: 0.7
-                    }
-                    Text {
-                        text: cheevosData.memberText
-                        color: showcaseText
-                        font.family: subtitleFont.name
-                        font.pixelSize: fpx(10)
-                        opacity: 0.5
-                        visible: cheevosData.memberText !== ""
+                    Row {
+                        spacing: vpx(4)
+                        visible: cheevosData.hardcorePoints > 0 || cheevosData.softcorePoints > 0
+                        Image {
+                            source: "../assets/images/fluent/points.svg"
+                            width: vpx(11); height: width
+                            sourceSize: Qt.size(Math.round(hrpx(22)), Math.round(hrpx(22)))
+                            anchors.verticalCenter: parent.verticalCenter
+                            opacity: showcaseWhiteBackground ? 0.8 : 1
+                        }
+                        Text {
+                            text: cheevosData.raFmt(cheevosData.hardcorePoints > 0 ? cheevosData.hardcorePoints : cheevosData.softcorePoints)
+                            color: showcaseText
+                            font.family: subtitleFont.name
+                            font.pixelSize: fpx(12)
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
                     }
                 }
             }
@@ -1051,12 +1055,13 @@ id: root
         // Shared status cluster (clock / battery / wifi) — the global component,
         // identical to every other page. Self-anchors to this container's top-right.
         StatusCluster {
+        id: homeStatus
             page: "Home"
             anchors.fill: parent
-            anchors.rightMargin: homeMargin - vpx(25)
             z: 50
             dark: showcaseWhiteBackground
-            topInset: homeTopLine - fpx(22) * 0.62
+            rightInset: homeMargin
+            topInset: homeTopLine - smallPx * 1.25 / 2
         }
     }
 
