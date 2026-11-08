@@ -37,8 +37,10 @@ Item {
     // Pages fade out while the drawer shows its own cluster.
     property bool hideWhileDrawer: !guide
 
-    readonly property real smallPx: fpx(14)
-    readonly property real bigPx: fpx(33)
+    // Text sizes per theme.qml textCurves: Home's own curve, the Guide's
+    // slight bump; other pages the plain step.
+    readonly property real smallPx: guide ? fpxCurve(14, "guideStatus") : page === "Home" ? fpxCurve(14, "homeStatus") : fpx(14)
+    readonly property real bigPx: guide ? fpxCurve(33, "guideStatus") : fpx(33)
     readonly property real iconPx: vpx(15)
     readonly property real gapPx: vpx(13)
 
@@ -264,7 +266,7 @@ Item {
                     color: "white"
                     style: Text.Outline
                     styleColor: Qt.rgba(0, 0, 0, 0.75)
-                    font.pixelSize: fpx(8)
+                    font.pixelSize: statusCluster.guide ? fpxCurve(8, "guideStatus") : statusCluster.page === "Home" ? fpxCurve(8, "homeStatus") : fpx(8)
                     font.family: subtitleFont.name
                     font.bold: true
                 }

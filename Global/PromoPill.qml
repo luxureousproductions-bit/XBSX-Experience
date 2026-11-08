@@ -25,7 +25,7 @@ id: pill
         }
         Text {
             text: pill.text
-            color: "white"; font.family: subtitleFont.name; font.pixelSize: fpx(11.5)
+            color: "white"; font.family: subtitleFont.name; font.pixelSize: fpxCurve(11.5, "promoPill")   // Small at every step (theme.qml textCurves)
             anchors.verticalCenter: parent.verticalCenter
         }
     }

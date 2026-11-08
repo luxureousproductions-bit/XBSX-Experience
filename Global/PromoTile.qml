@@ -89,7 +89,7 @@ id: plate
                 anchors.verticalCenter: parent.verticalCenter
                 width: plate.width - vpx(31) - (plate.icon !== "" ? vpx(22) : 0)
                 text: plate.label
-                color: "white"; font.family: subtitleFont.name; font.pixelSize: plate.labelLines > 1 ? fpx(15) : fpx(16)
+                color: "white"; font.family: subtitleFont.name; font.pixelSize: plate.labelLines > 1 ? fpxCurve(15, "promoLabel") : fpxCurve(16, "promoLabel")
                 wrapMode: plate.labelLines > 1 ? Text.WordWrap : Text.NoWrap
                 maximumLineCount: plate.labelLines
                 elide: Text.ElideRight

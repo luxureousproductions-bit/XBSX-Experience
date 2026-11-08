@@ -6,7 +6,34 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 179) · version 1.0
+## Unreleased — main (build 180) · version 1.0
+
+- **Per-element text curves on Home.** The text-size steps stay Small 1.08 / Medium 1.25 / Large 1.5. Some of Home's text now follows its own curve, set in one table, `textCurves` in theme.qml, so each can be retuned or frozen in one place (for example if the Text size option goes).
+  - **New helpers next to `fpx`:** `fpxScaleAt(n, scale)`, `fpxLocked(n)` (always the Small size), `fpxAt(n, small, medium, large)` (multipliers on Small), and `fpxCurve(n, name)`. fpx's taper still applies.
+  - **Jump back in's tile name:** Small now reads as Large did. Medium and Large grow by the plain step's ratios, capped at 12 % of the focused tile so two lines still fit its name bar. A long title wraps to two lines and ends in "…".
+  - **Promo labels and collection rows:** the plain step, unchanged.
+  - **Promo pills (GAME PASS) and Back to top:** locked at Small.
+  - **RA name and points in Home's header, and Home's status bar text:** Large is what Medium was; Medium is halfway between Small and that. The avatar and the status icons don't change.
+  - **Guide menu status line and big clock:** +4 % at Medium and +8 % at Large over Small.
+- **News tile: the headline is back**, picture and headline. Only the XBOX WIRE pill is off by default: Settings › Home › "News tile: show Xbox Wire label" turns it on. Build 178's "show headline" setting is no longer read, so a saved value can't hide the headline.
+
+Sizes in px at 1080p, build 179 → 180:
+
+| Element (px at 1080p) | Small before → after | Medium before → after | Large before → after |
+|---|---|---|---|
+| Top row tile name | 19.3 → 24.8 | 20.6 → 28.7 | 24.8 → 31.0 |
+| Promo label (1 line) | 25.9 → 25.9 | 30.0 → 30.0 | 36.0 → 36.0 |
+| Promo label (2 lines, news) | 24.3 → 24.3 | 28.1 → 28.1 | 33.8 → 33.8 |
+| Promo pill (GAME PASS) | 18.6 → 18.6 | 21.6 → 18.6 | 25.9 → 18.6 |
+| Back to top | 25.9 → 25.9 | 30.0 → 25.9 | 36.0 → 25.9 |
+| RA header name | 27.5 → 27.5 | 31.7 → 29.6 | 37.8 → 31.7 |
+| RA header points | 24.3 → 24.3 | 28.1 → 26.2 | 33.8 → 28.1 |
+| Home status text (clock) | 22.7 → 22.7 | 26.2 → 24.5 | 31.5 → 26.2 |
+| Guide status line | 22.7 → 22.7 | 26.2 → 23.6 | 31.5 → 24.5 |
+| Guide big clock | 51.3 → 51.3 | 55.0 → 53.3 | 60.6 → 55.4 |
+| Collection/group row titles | 29.0 → 29.0 | 33.3 → 33.3 | 39.6 → 39.6 |
+
+## build 179
 
 Promo tiles no longer vanish while Pegasus' own menu is open.
 

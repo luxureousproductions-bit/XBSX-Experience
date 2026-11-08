@@ -842,7 +842,7 @@ id: root
                         text: cheevosData.raUserName
                         color: showcaseText
                         font.family: subtitleFont.name
-                        font.pixelSize: fpx(17)
+                        font.pixelSize: fpxCurve(17, "raHeader")
                         elide: Text.ElideRight
                     }
                     Row {
@@ -859,7 +859,7 @@ id: root
                             text: cheevosData.raFmt(cheevosData.hardcorePoints + cheevosData.softcorePoints)
                             color: showcaseText
                             font.family: subtitleFont.name
-                            font.pixelSize: fpx(15)
+                            font.pixelSize: fpxCurve(15, "raHeader")
                             anchors.verticalCenter: parent.verticalCenter
                         }
                     }
@@ -1334,7 +1334,9 @@ id: root
                                 anchors { left: parent.left; leftMargin: vpx(8); right: parent.right; rightMargin: vpx(6); verticalCenter: parent.verticalCenter }
                                 text: tile.isSys ? (tile.coll ? tile.coll.name : "") : (tile.game ? tile.game.title : "")
                                 color: "white"; font.family: subtitleFont.name
-                                font.pixelSize: Math.max(fpx(11), topRow.big * 0.075)
+                                // textCurves.topRowName, capped so two lines fit the bar
+                                // without covering much more than a third of the tile.
+                                font.pixelSize: Math.min(fpxCurve(11, "topRowName"), topRow.big * 0.12)
                                 wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
                             }
                         }
@@ -1668,7 +1670,7 @@ id: root
                 Text {
                     anchors.centerIn: parent
                     text: "BACK TO TOP"
-                    color: "white"; font.family: subtitleFont.name; font.pixelSize: fpx(16); font.letterSpacing: 0.5
+                    color: "white"; font.family: subtitleFont.name; font.pixelSize: fpxCurve(16, "backToTop"); font.letterSpacing: 0.5
                 }
                 Loader {
                     anchors.fill: parent
@@ -2263,9 +2265,9 @@ id: root
             readonly property bool pass: !!fd && fd.mode === "gamepass"
             readonly property var cur: fd ? fd.current : null
             readonly property var prev: fd ? fd.previous : null
-            // News shows its headline only by choice (or while it has no
-            // picture to show instead).
-            readonly property bool headline: pass || newsHeadline || !cur || !cur.image
+            // News always shows its headline (build 180); its XBOX WIRE pill
+            // only by choice.
+            readonly property bool headline: true
             labelLines: cur && !pass ? 2 : 1
             // Game Pass reads as the console's "Play Hi-fi RUSH".
             label: cur ? (pass ? "Play " + cur.title : (headline ? cur.title : "")) : (pass ? "New on Game Pass" : "Xbox news")
@@ -2305,11 +2307,11 @@ id: root
                     color: "white"; opacity: 0.6; font.family: subtitleFont.name; font.pixelSize: fpx(11)
                 }
             }
-            // Game Pass: the console's GAME PASS mark. News: picture only,
-            // like the console's own promo tiles, unless Settings › Home ›
-            // "News tile: show headline" brings the source and headline back.
+            // Game Pass: the console's GAME PASS mark. News: picture and
+            // headline; its source pill (XBOX WIRE) only with Settings › Home ›
+            // "News tile: show Xbox Wire label".
             PromoPill {
-                visible: fb.pass || (fb.headline && fb.cur)
+                visible: fb.pass || (newsWireLabel && !!fb.cur)
                 text: fb.pass ? "GAME PASS" : (fb.fd ? fb.fd.newsSource.toUpperCase() : "")
             }
         }

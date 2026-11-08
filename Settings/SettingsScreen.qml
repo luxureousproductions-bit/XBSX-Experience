@@ -232,8 +232,8 @@ id: root
             setting: "Xbox news,Play something new"
         }
         ListElement {
-            settingName: "News tile: show headline"
-            label: "News tile: show headline"
+            settingName: "News tile: show Xbox Wire label"
+            label: "News tile: show Xbox Wire label"
             setting: "No,Yes"
         }
         ListElement { settingName: "Rows"; setting: ""; header: true }
@@ -919,10 +919,10 @@ id: root
                  + "\n"
                  + "Play something new: a game from your library you've never played";
         }
-        if (name === "News tile: show headline") {
-            return "The news tile shows just the story's picture, like the console's own promo tiles. On: the source (XBOX WIRE) and the headline too\n"
+        if (name === "News tile: show Xbox Wire label") {
+            return "The news tile shows the story's picture and headline. On: the source's label (XBOX WIRE) in its corner too\n"
                  + "\n"
-                 + "A still opens the story in the reader, with everything";
+                 + "A opens the story in the reader";
         }
         if (name === "Home tile 2") {
             return "What the second promo tile under Jump back in shows\n"
@@ -1339,7 +1339,7 @@ id: root
             return settingsStore.get("Home tile 3", "Retro Game Pass") === "Game Pass";
         if (settingName === "Play cloud games with")
             return settingsStore.get("Home tile 3", "Retro Game Pass") !== "Game Pass";
-        if (settingName === "News tile: show headline")
+        if (settingName === "News tile: show Xbox Wire label")
             return settingsStore.get("Home tile 4", "Xbox news") === "Play something new";
         // All games' tile rows: Box Art greys art + logo; Square greys ratio.
         if (settingName === "AllGames Tile Style" || settingName === "AllGames Tile Ratio"
@@ -1437,7 +1437,7 @@ id: root
 
     function hasInfo(name) {
         return name === "Grid background dimming"
-            || name === "Home tile 4" || name === "Home tile 3" || name === "Home tile 2" || name === "News tile: show headline" || name === "Play cloud games with"
+            || name === "Home tile 4" || name === "Home tile 3" || name === "Home tile 2" || name === "News tile: show Xbox Wire label" || name === "Play cloud games with"
             || name === "Theme build" || name === "Frontend" || name === "Features"
             || name === "Display" || name === "Library size" || name === "Write diagnostics to log"
             || name === "Bottom fade"

@@ -504,7 +504,7 @@ id: root
         "Home tile 4":                               "Xbox news",
         "Home tile 3":                               "Retro Game Pass",
         "Home tile 2":                               "RetroAchievements",
-        "News tile: show headline":                  "No",
+        "News tile: show Xbox Wire label":           "No",
         "Retro Game Pass: games from":               "All games",
         "Retro Game Pass: change every":             "20 s",
         "System badges on Home":                     "No",
@@ -1556,10 +1556,11 @@ id: root
     // (Microsoft's live "Recently added" cloud list). Fourth: Xbox news or
     // Play something new.
     readonly property string homeTile4: { var e = settingsEpoch; var v = settingsStore.get("Home tile 4", "Xbox news"); return v === "Play something new" ? v : "Xbox news"; }
-    // The news tile is picture only, like the console's promo tiles;
-    // Settings › Home › "News tile: show headline" brings back the source
-    // pill and the headline.
-    readonly property bool newsHeadline: { var e = settingsEpoch; return settingsStore.get("News tile: show headline", "No") === "Yes"; }
+    // The news tile shows its picture and headline; the XBOX WIRE pill only
+    // by choice (Settings › Home › "News tile: show Xbox Wire label"). Build
+    // 178's "News tile: show headline" is no longer read: the headline
+    // always shows.
+    readonly property bool newsWireLabel: { var e = settingsEpoch; return settingsStore.get("News tile: show Xbox Wire label", "No") === "Yes"; }
     readonly property string homeTile2: { var e = settingsEpoch; return settingsStore.get("Home tile 2", "RetroAchievements") === "Random genre" ? "Random genre" : "RetroAchievements"; }
     readonly property string homeTile3: { var e = settingsEpoch; return settingsStore.get("Home tile 3", "Retro Game Pass") === "Game Pass" ? "Game Pass" : "Retro Game Pass"; }
     readonly property string retroFrom: { var e = settingsEpoch; return settingsStore.get("Retro Game Pass: games from", "All games"); }
@@ -2100,6 +2101,42 @@ id: root
     // Light backdrop (White, Silver): text drawn straight on it turns dark.
     readonly property bool settingsBgLight: (0.299 * settingsBg.r + 0.587 * settingsBg.g + 0.114 * settingsBg.b) > 0.5
     function fpx(n) { return vpx(n) * textMult(n, uiScale); }
+
+    // ── Per-element text curves (build 180) ──────────────────────────────
+    // Some of Home's text follows its own curve instead of the plain step,
+    // set in one table so each can be retuned (or frozen, if the Text size
+    // option goes) in one place. fpx's taper still applies to every curve.
+    //   scales: the text-size scale used at Small / Medium / Large, through
+    //           the same taper as fpx ([1.08, 1.25, 1.5] = plain fpx)
+    //   mult:   multipliers on the Small size (fpxLocked) at each step
+    readonly property int textStepIdx: uiScale >= 1.5 ? 2 : uiScale >= 1.25 ? 1 : 0
+    function fpxScaleAt(n, s) { return vpx(n) * textMult(n, s); }
+    // Always the size fpx gives at Small.
+    function fpxLocked(n) { return fpxScaleAt(n, textSteps["Small"]); }
+    // Per-step multipliers on the Small size.
+    function fpxAt(n, small, medium, large) { return fpxLocked(n) * [small, medium, large][textStepIdx]; }
+    readonly property var textCurves: ({
+        // Jump back in's tile name: Small reads as Large did (build 179),
+        // Medium / Large grow from there by the plain step's ratios (1.157,
+        // 1.389). The tile caps it (topRow.nameCap) so two lines still fit.
+        topRowName:  { mult: [1.389, 1.608, 1.929] },
+        // Promo tile labels: the plain step.
+        promoLabel:  { scales: [1.08, 1.25, 1.5] },
+        // Promo pills (GAME PASS…) and Back to top: Small at every step.
+        promoPill:   { scales: [1.08, 1.08, 1.08] },
+        backToTop:   { scales: [1.08, 1.08, 1.08] },
+        // The RA name and points in Home's header, and Home's status bar:
+        // Large = what Medium was, Medium halfway between Small and that.
+        raHeader:    { scales: [1.08, 1.165, 1.25] },
+        homeStatus:  { scales: [1.08, 1.165, 1.25] },
+        // The Guide menu's status line and big clock: a slight bump only.
+        guideStatus: { mult: [1, 1.04, 1.08] }
+    })
+    function fpxCurve(n, name) {
+        var c = textCurves[name];
+        if (!c) return fpx(n);
+        return c.scales ? fpxScaleAt(n, c.scales[textStepIdx]) : fpxAt(n, c.mult[0], c.mult[1], c.mult[2]);
+    }
     property real helpMargin: buttonbar.height + buttonbar.anchors.bottomMargin
     property int transitionTime: 100
 
