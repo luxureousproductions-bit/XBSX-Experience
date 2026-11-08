@@ -2551,6 +2551,24 @@ id: root
         playAccept();
         homeSheet.show();
     }
+    // ── Android's Home button (Pegasus X, theme.qml homeButtonPressed) ─────
+    // Something open over Home: the More options sheet or the news reader.
+    function overlayOpen() { return homeSheet.open || newsReaderOpen; }
+    function closeOverlays() {
+        if (newsReaderOpen) { newsReaderOpen = false; readerLoader.active = false; currentHelpbarModel = gridviewHelpModel; }
+        if (homeSheet.open) { homeSheet.open = false; sheetPage = ""; sheetGame = null; sheetTile = null; }
+    }
+    // Home from the top: Jump back in's first tile, nothing remembered.
+    function resetToTop() {
+        closeOverlays();
+        mainList.navJump = false;
+        topRow.cur = 0; topRow.savedCur = 0;
+        storedHomePrimaryIndex = topRow.myIndex; storedHomeSecondaryIndex = 0;
+        mainList.forceActiveFocus();
+        mainList.currentIndex = topRow.myIndex;
+        mainList.positionViewAtBeginning();
+        if (mainList.currentItem) mainList.currentItem.forceActiveFocus();
+    }
     function closeHomeSheet() { playBack(); homeSheet.open = false; sheetPage = ""; sheetGame = null; sheetTile = null; mainList.forceActiveFocus(); if (mainList.currentItem) mainList.currentItem.forceActiveFocus(); }
     readonly property string sheetTitle: sheetPage === "groups" ? "Add to a group"
         : sheetGame ? sheetGame.title : (sheetTile && sheetTile.sys && sheetTile.coll) ? sheetTile.coll.name

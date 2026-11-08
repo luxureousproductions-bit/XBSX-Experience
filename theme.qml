@@ -439,6 +439,10 @@ id: root
     // behaves as before. All of them update by themselves (bindings).
     readonly property bool pgx:   typeof api.device.wifiLevel !== "undefined"
     readonly property bool pgxBt: typeof api.device.bluetoothEnabled !== "undefined"
+    // Pegasus X with the Home button forwarded (api.device.homePressed,
+    // fired when Android's Home is pressed while Pegasus X, the default
+    // launcher, is already on screen).
+    readonly property bool pgxHome: typeof api.device.homePressed === "function"
     // Severe heat (thermalStatus 3 = severe and up): a warning in the status
     // bar, and the heavy effects off: promo-tile cross-fades, the drawer's
     // blur, video previews.
@@ -2200,6 +2204,34 @@ id: root
         genreSelected = [];
         requestLibraryScope(currentCollectionIndex);
         navigator.go("allgamesscreen");
+    }
+
+    // Android's Home button (Pegasus X): on Home with nothing over it, the
+    // Guide (opened, or closed if it's open), as the console's Guide button;
+    // anywhere else, or with a sheet / the reader / search / the Guide over
+    // Home, close it all and land on Home from the top, nothing remembered.
+    function homeButtonPressed() {
+        var from = root.state, home = showcaseLoader.item;
+        var overHome = searchOpen || (home && typeof home.overlayOpen === "function" && home.overlayOpen());
+        if (from === "showcasescreen" && !overHome) {
+            console.log("[home] pressed -> guide from " + from + (drawerOpen ? " (closing it)" : ""));
+            toggleAppDrawer();
+            return;
+        }
+        console.log("[home] pressed -> home from " + from + (drawerOpen ? " (drawer open)" : "") + (overHome ? " (overlay open)" : ""));
+        if (searchOpen) librarySearch.closeSearch();
+        if (drawerOpen) closeAppDrawer();
+        libPageState = null; storedAllGamesIndex = 0; libraryScope = -1;
+        searchReturnDepth = -1;
+        if (from !== "showcasescreen") { playBack(); navigator.home("showcasescreen"); }
+        if (home && typeof home.resetToTop === "function") Qt.callLater(home.resetToTop);
+    }
+    Connections {
+        // Only on Pegasus X with the signal; stock Pegasus has no target, so
+        // nothing to warn about.
+        target: pgxHome ? api.device : null
+        ignoreUnknownSignals: true
+        onHomePressed: root.homeButtonPressed()
     }
 
     function showcaseScreen() {

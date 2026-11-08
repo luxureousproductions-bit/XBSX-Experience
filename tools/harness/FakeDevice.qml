@@ -9,6 +9,9 @@ import QtQuick 2.15
 
 QtObject {
     property var cfg: ({})
+    // Android's Home button (Pegasus X build with it). The harness fires it
+    // with xkeys' "home" token (F12, a Shortcut androidrun adds).
+    signal homePressed()
     function c(k, d) { return cfg[k] !== undefined ? cfg[k] : d; }
     // Stock values, passed through from the real api.device.
     readonly property real batteryPercent: api.device.batteryPercent

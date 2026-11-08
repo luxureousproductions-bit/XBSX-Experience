@@ -10,6 +10,11 @@
   - Console info shows the device, storage with bars, and the Bluetooth devices.
   - One difference from 3b: on stock Pegasus the Wi-Fi symbol stays as it was (the theme's own reachability check, dimmed when offline), because the ground rule says stock must look as before.
 - 1, 2, 5 and 6: not started.
+- **Android's Home button (build 182)**: needs a Pegasus X build that adds `api.device.homePressed()`, fired when Android's Home is pressed while Pegasus X, as the default launcher, is already on screen. The Pegasus side is handled in a separate chat.
+  - The theme connects only when `pgxHome` (`typeof api.device.homePressed === "function"`) is true, with an old-style `onHomePressed` handler on a null target otherwise, so stock Pegasus shows no warning.
+  - On Home with nothing open over it, Home opens the Guide, or closes it if it's open.
+  - Anywhere else, or with a More options sheet, the news reader, search or the Guide over another page, it closes them and lands on Home from the top: Jump back in's first tile, with the library's "where you were" forgotten.
+  - It's logged as `[home] pressed -> guide|home from <screen>`.
 
 ```text
 GROUND RULE: the theme must keep working on stock Pegasus FE. Every Pegasus X-only

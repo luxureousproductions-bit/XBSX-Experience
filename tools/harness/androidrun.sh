@@ -126,7 +126,7 @@ if [ -n "$PGX" ]; then
   sed -i "s#    property var cfg: ({})#    property var cfg: ($PS)#" $H/Global/FakeDevice.qml
   python3 - "$H/theme.qml" <<'PY'
 import sys; p=sys.argv[1]; s=open(p).read()
-s=s.replace("\nid: root\n", "\nid: root\n    FakeDevice { id: pgxFake }  // TEST HARNESS (PGX=1)\n", 1)
+s=s.replace("\nid: root\n", "\nid: root\n    FakeDevice { id: pgxFake }  // TEST HARNESS (PGX=1)\n    Shortcut { sequence: \"F12\"; context: Qt.ApplicationShortcut; onActivated: { console.log(\"[harness] home key\"); pgxFake.homePressed(); } }  // TEST HARNESS: xkeys home\n", 1)
 open(p,"w").write(s)
 PY
 fi

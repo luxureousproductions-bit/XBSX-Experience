@@ -118,4 +118,5 @@ Items 3 and 4 are done (build 176); the rest are not started. Everything must st
 4. ~~**Bluetooth**~~: **done in build 176**: the status bar symbol, a headset's battery, and the devices in Console info (`pgxBt`).
 5. **Home focus bug**: after B out of My games & apps, Home stops responding to the stick and A. **Worth checking on stock Pegasus too**; not fixed yet.
 6. **Audio spectrum**: for visualizers, if wanted.
+7. ~~**Android's Home button**~~: theme side done in build 182; needs a Pegasus X build with `api.device.homePressed()`.
 

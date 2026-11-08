@@ -6,7 +6,15 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 181) · version 1.0
+## Unreleased — main (build 182) · version 1.0
+
+- **Android's Home button (needs Pegasus X with `api.device.homePressed`).** When Pegasus X is the default launcher and already on screen, pressing Home now reaches the theme. On stock Pegasus and older Pegasus X builds nothing changes: the theme connects only when `pgxHome` is true, and stock Pegasus shows no warning.
+  - **On Home with nothing open over it:** the Guide opens, or closes if it's already open, as the console's Guide button does.
+  - **Anywhere else** (My games & apps, Game details, Settings, RetroAchievements, Discover), or with More options, the news reader, search or the Guide open: it all closes and you land on Home from the top, on Jump back in's first tile, with the library's "where you were" forgotten.
+  - Logged as `[home] pressed -> guide|home from <screen>`. Recorded in docs/PEGASUS_X.md.
+  - **Harness:** with PGX=1, FakeDevice has the signal and xkeys' `home` token fires it (F12).
+
+## build 181
 
 - **Promo labels one step smaller.** Large is what Medium was (30.0 px, or 28.1 for a two-line headline), Medium is what Small was (25.9 / 24.3), and Small is 5 % under that (24.6 / 23.1). Only `textCurves.promoLabel` changed.
 - **Imported Android apps as square tiles.** Launcher icons come masked as a squircle or circle, or on a transparent background. Drawn alone they left the plate showing in the tile's corners (Files, Play Store, Kodi…).
