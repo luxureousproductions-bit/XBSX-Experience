@@ -6,7 +6,19 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 177) · version 1.0
+## Unreleased — main (build 178) · version 1.0
+
+Home matched to a 1920×1080 console capture, measured by overlaying the two images.
+
+- **Rows at the console's height.** The top row and the promo tiles were the console's size already: unfocused top-row tiles 154×153, promo tiles 404×228 against the console's 399×224, with the same gaps. They sat 45 px too high (top row 590–743 against the console's 635–788; promo row 776–1002 against 821–1045), because build 157 lifted them clear of the prompt pill, which the console's Home doesn't have. With prompts hidden (Settings › Hide button help) Home now sits exactly where the console's does, promo tiles 821–1045. With prompts showing it stays 45 px higher, so the pill doesn't cover the promo labels.
+- **Nav icons 88 px apart** (were 81), centred at 782 / 871 / 959 / 1047 / 1135 against the console's 783 / 872 / 959 / 1044 / 1135. They have no plate at rest, as on the console; only the focused one gets its disc and ring. Other pages' headers keep the plate.
+- **Promo labels at the console's size and place:** 26 px text (was 24), 29 px in from the left (was 19), baseline 25 px above the tile's bottom (was 21). "Browse your games" now covers x 130–350, y 1003–1026, against the console's 132–351, 1003–1025.
+- **GAME PASS pill, lighter.** A new Global/PromoPill.qml: 30 px tall, the sphere at 20 px, regular-weight 18 px text, 16 px in from the corner, a smaller radius. The old pill was 36 px tall with bold text. Retro Game Pass and the news source pill use it too.
+- **News tile: picture only**, like the console's own promo tiles: no XBOX WIRE pill and no headline. A still opens the reader with everything. Settings › Home › "News tile: show headline" (off by default) brings both back. A story with no picture still shows its headline.
+- **Browse your games: a collage**, as on the console: four of your games side by side as portrait slices (box art, else hero art), with the controller on top. They are the four you played last; short of four, your Go-to games, then random games.
+- **Genre icons match by keyword.** Stock car, Formula 1, truck, bike, street → racing; helicopter, pilot, jet → flight; light gun, sniper → shooter; volleyball, billiards, pool… → sports; word, brain, hidden object → puzzle; point and click, visual novel, open world → adventure. "Stock Car games" was getting the grey fallback.
+
+## build 177
 
 - **No bubble over the promo row after a genre change.**
   - **Cause:** the "name bubble" was Home's toast. Pick another genre showed the new genre's name in it, and Refresh showed "Refreshed". The toast rises at the bottom centre of the screen, which on Home is over the promo row.

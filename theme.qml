@@ -504,6 +504,7 @@ id: root
         "Home tile 4":                               "Xbox news",
         "Home tile 3":                               "Retro Game Pass",
         "Home tile 2":                               "RetroAchievements",
+        "News tile: show headline":                  "No",
         "Retro Game Pass: games from":               "All games",
         "Retro Game Pass: change every":             "20 s",
         "System badges on Home":                     "No",
@@ -1555,6 +1556,10 @@ id: root
     // (Microsoft's live "Recently added" cloud list). Fourth: Xbox news or
     // Play something new.
     readonly property string homeTile4: { var e = settingsEpoch; var v = settingsStore.get("Home tile 4", "Xbox news"); return v === "Play something new" ? v : "Xbox news"; }
+    // The news tile is picture only, like the console's promo tiles;
+    // Settings › Home › "News tile: show headline" brings back the source
+    // pill and the headline.
+    readonly property bool newsHeadline: { var e = settingsEpoch; return settingsStore.get("News tile: show headline", "No") === "Yes"; }
     readonly property string homeTile2: { var e = settingsEpoch; return settingsStore.get("Home tile 2", "RetroAchievements") === "Random genre" ? "Random genre" : "RetroAchievements"; }
     readonly property string homeTile3: { var e = settingsEpoch; return settingsStore.get("Home tile 3", "Retro Game Pass") === "Game Pass" ? "Game Pass" : "Retro Game Pass"; }
     readonly property string retroFrom: { var e = settingsEpoch; return settingsStore.get("Retro Game Pass: games from", "All games"); }
@@ -2186,11 +2191,11 @@ id: root
     // matched on words in its name; the first match wins.
     readonly property var genreStyles: [
         { re: /beat|brawl|fight|versus|boxing|wrestl|martial/i, icon: "fighting",    c1: "#9C27B0", c2: "#3B0A4D" },
-        { re: /rac|driv|kart|motor|rally/i,                     icon: "racing",      c1: "#D7263D", c2: "#6E0B17" },
-        { re: /flight|flying|plane|aviat|\bair/i,                 icon: "flight",      c1: "#1E88E5", c2: "#0B3B70" },
-        { re: /shoot|shmup|fps|gun|run.?and.?gun/i,             icon: "shooter",     c1: "#E8590C", c2: "#6E2A05" },
+        { re: /rac|driv|kart|motor|rally|\bcars?\b|stock ?car|formula|\bf1\b|nascar|truck|bike|street/i, icon: "racing", c1: "#D7263D", c2: "#6E0B17" },
+        { re: /flight|flying|plane|aviat|\bair|pilot|jet\b|aircraft|helicopter|space ?sim/i, icon: "flight", c1: "#1E88E5", c2: "#0B3B70" },
+        { re: /shoot|shmup|fps|tps|gun|sniper|run.?and.?gun|light ?gun|bullet/i, icon: "shooter", c1: "#E8590C", c2: "#6E2A05" },
         { re: /platform|jump/i,                                  icon: "platformer",  c1: "#2E9E44", c2: "#0F4D1E" },
-        { re: /puzzle|logic|match|tetris/i,                      icon: "puzzle",      c1: "#00A3A3", c2: "#004A4A" },
+        { re: /puzzle|logic|match|tetris|block|brain|word|hidden object/i, icon: "puzzle", c1: "#00A3A3", c2: "#004A4A" },
         { re: /rpg|role/i,                                       icon: "rpg",         c1: "#6A3FB5", c2: "#26124A" },
         { re: /strateg|tactic|war|4x|tower/i,                    icon: "strategy",    c1: "#A07A3C", c2: "#3E2D12" },
         { re: /simul|manag|life|build|tycoon|farm/i,             icon: "simulation",  c1: "#2F80ED", c2: "#123A70" },
@@ -2201,9 +2206,9 @@ id: root
         { re: /card|board|casino|table|mahjong|trivia|quiz|chess|pachinko/i, icon: "cards", c1: "#1B8A5A", c2: "#0A3D27" },
         { re: /educat|learn|edutain|school/i,                    icon: "educational", c1: "#3D7BD9", c2: "#17386A" },
         { re: /compil|collect/i,                                 icon: "compilation", c1: "#5C6B7A", c2: "#22282E" },
-        { re: /sport|soccer|football|basket|golf|tennis|hockey|baseball|skat|ski|bowling|fishing|olymp/i, icon: "sports", c1: "#0F9D58", c2: "#05452A" },
+        { re: /sport|soccer|football|basket|golf|tennis|hockey|baseball|skat|ski|bowling|fishing|olymp|volley|cricket|rugby|billiard|pool|athlet|surf|snowboard/i, icon: "sports", c1: "#0F9D58", c2: "#05452A" },
         { re: /action/i,                                         icon: "action",      c1: "#E64A19", c2: "#6B1E06" },
-        { re: /adventure|explor|metroid/i,                       icon: "adventure",   c1: "#16A085", c2: "#0A4A3E" }
+        { re: /adventure|explor|metroid|point.{0,6}click|visual novel|story|narrative|open world/i, icon: "adventure", c1: "#16A085", c2: "#0A4A3E" }
     ]
     // How a genre reads on its tile and page: "<Name> games", with the
     // acronyms and plurals the scrapers spell many ways put right

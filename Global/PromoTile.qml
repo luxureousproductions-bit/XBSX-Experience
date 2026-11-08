@@ -60,8 +60,10 @@ id: plate
         fillMode: Image.PreserveAspectFit
         smooth: true; asynchronous: true
     }
-    // The label's band, square top, rounded bottom corners.
+    // The label's band, square top, rounded bottom corners. A tile with no
+    // label (the news tile, picture only) has none.
     Item {
+        visible: plate.label !== ""
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
         // At the scale of the tiles' name bars and the row titles (build
         // 171; the label was 19 and read much bigger than everything else).
@@ -71,7 +73,9 @@ id: plate
         Item { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: plate.r; clip: true
             Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: plate.r * 2; radius: plate.r; color: "#B3000000" } }
         Row {
-            anchors { left: parent.left; leftMargin: vpx(12); bottom: parent.bottom; bottomMargin: vpx(10) }
+            // The console's: 26 px text at 1080p, 29 px in from the left, its
+            // baseline 25 px above the tile's bottom (build 178).
+            anchors { left: parent.left; leftMargin: vpx(19); bottom: parent.bottom; bottomMargin: vpx(13) }
             spacing: vpx(8)
             Image {
                 visible: plate.icon !== ""
@@ -83,9 +87,9 @@ id: plate
             }
             Text {
                 anchors.verticalCenter: parent.verticalCenter
-                width: plate.width - vpx(24) - (plate.icon !== "" ? vpx(22) : 0)
+                width: plate.width - vpx(31) - (plate.icon !== "" ? vpx(22) : 0)
                 text: plate.label
-                color: "white"; font.family: subtitleFont.name; font.pixelSize: plate.labelLines > 1 ? fpx(14) : fpx(15)
+                color: "white"; font.family: subtitleFont.name; font.pixelSize: plate.labelLines > 1 ? fpx(15) : fpx(16)
                 wrapMode: plate.labelLines > 1 ? Text.WordWrap : Text.NoWrap
                 maximumLineCount: plate.labelLines
                 elide: Text.ElideRight

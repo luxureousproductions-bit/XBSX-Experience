@@ -20,6 +20,9 @@ id: pill
     property string iconFilled: ""        // "" = the same icon both ways
     property real iconSize: Math.round(width * 2 / 3)
     property bool light: false            // light page background: light pill, black icon
+    // The faint round pill at rest. Home's nav has none, as on the console
+    // (only the focused button gets its disc); other headers keep it.
+    property bool restPlate: true
 
     readonly property real ringW: Math.max(1.5, vpx(2.2))
     readonly property real gap: Math.max(1.5, vpx(2))
@@ -35,6 +38,7 @@ id: pill
         radius: width / 2
         color: pill.focused
                ? (pill.light ? Qt.rgba(1, 1, 1, 0.92) : Qt.rgba(0.04, 0.04, 0.04, 0.9))
+               : !pill.restPlate ? "transparent"
                : (pill.light ? Qt.rgba(1, 1, 1, 0.45) : Qt.rgba(0.16, 0.16, 0.16, 0.42))
     }
 

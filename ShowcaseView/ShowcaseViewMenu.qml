@@ -744,6 +744,9 @@ id: root
     // Where the top line sits (the nav icons' centre): 108 px down at 1080p
     // on the console, 72 in 720-based vpx.
     readonly property real homeTopLine: vpx(72)
+    // The nav icons' spacing: 88 px centre to centre at 1080p, the console's
+    // (build 178; was 81).
+    readonly property real navStep: vpx(88 / 1.5)
     Item {
     id: header
 
@@ -878,10 +881,10 @@ id: root
         Rectangle {
         id: homebutton
             color: "transparent"
-            NavPill { focused: homebutton.focus; light: showcaseWhiteBackground; icon: "../assets/images/icon_gamesandapps.svg"; iconFilled: "../assets/images/icon_gamesandapps_fill.svg" }
+            NavPill { focused: homebutton.focus; restPlate: false; light: showcaseWhiteBackground; icon: "../assets/images/icon_gamesandapps.svg"; iconFilled: "../assets/images/icon_gamesandapps_fill.svg" }
 
             width:  vpx(36); height: vpx(36); radius: height / 2
-            anchors { verticalCenter: parent.top; verticalCenterOffset: homeTopLine; horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: -vpx(108) }
+            anchors { verticalCenter: parent.top; verticalCenterOffset: homeTopLine; horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: -navStep * 2 }
 
             onFocusChanged: {
                 if (focus) playNav();
@@ -905,10 +908,10 @@ id: root
         Rectangle {
         id: discoverbutton
             color: "transparent"
-            NavPill { focused: discoverbutton.focus; light: showcaseWhiteBackground; icon: "../assets/images/icon_discover.svg" }
+            NavPill { focused: discoverbutton.focus; restPlate: false; light: showcaseWhiteBackground; icon: "../assets/images/icon_discover.svg" }
 
             width:  vpx(36); height: vpx(36); radius: height / 2
-            anchors { verticalCenter: parent.top; verticalCenterOffset: homeTopLine; horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: -vpx(54) }
+            anchors { verticalCenter: parent.top; verticalCenterOffset: homeTopLine; horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: -navStep }
 
             onFocusChanged: {
                 if (focus) playNav();
@@ -933,7 +936,7 @@ id: root
         Rectangle {
         id: achievementsbutton
             color: "transparent"
-            NavPill { focused: achievementsbutton.focus; light: showcaseWhiteBackground; icon: "../assets/images/trophy_outline.svg"; iconFilled: "../assets/images/trophy_fill.svg" }
+            NavPill { focused: achievementsbutton.focus; restPlate: false; light: showcaseWhiteBackground; icon: "../assets/images/trophy_outline.svg"; iconFilled: "../assets/images/trophy_fill.svg" }
 
             width:  vpx(36); height: vpx(36); radius: height / 2
             anchors { verticalCenter: parent.top; verticalCenterOffset: homeTopLine; horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: 0 }
@@ -963,10 +966,10 @@ id: root
         Rectangle {
         id: searchbutton
             color: "transparent"
-            NavPill { focused: searchbutton.focus; light: showcaseWhiteBackground; icon: "../assets/images/icon_search.svg" }
+            NavPill { focused: searchbutton.focus; restPlate: false; light: showcaseWhiteBackground; icon: "../assets/images/icon_search.svg" }
 
             width:  vpx(36); height: vpx(36); radius: height / 2
-            anchors { verticalCenter: parent.top; verticalCenterOffset: homeTopLine; horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: vpx(54) }
+            anchors { verticalCenter: parent.top; verticalCenterOffset: homeTopLine; horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: navStep }
 
             onFocusChanged: {
                 if (focus) playNav();
@@ -991,10 +994,10 @@ id: root
         Rectangle {
         id: settingsbutton
             color: "transparent"
-            NavPill { focused: settingsbutton.focus; light: showcaseWhiteBackground; icon: "../assets/images/settingsicon.svg"; iconFilled: "../assets/images/settingsicon_fill.svg" }
+            NavPill { focused: settingsbutton.focus; restPlate: false; light: showcaseWhiteBackground; icon: "../assets/images/settingsicon.svg"; iconFilled: "../assets/images/settingsicon_fill.svg" }
 
             width:  vpx(36); height: vpx(36); radius: height / 2
-            anchors { verticalCenter: parent.top; verticalCenterOffset: homeTopLine; horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: vpx(108) }
+            anchors { verticalCenter: parent.top; verticalCenterOffset: homeTopLine; horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: navStep * 2 }
 
             onFocusChanged: {
                 if (focus) playNav();
@@ -1088,13 +1091,16 @@ id: root
         // When every collection is hidden, this grows to push the hero/system
         // row down to the bottom of the screen instead of leaving it stranded
         // near the top with empty space below it.
-        // The top row's bottom lands at 744 of 1080 (vpx 496; the console
-        // puts it at 789, but its Home has no prompt bar): the promo tiles then end
-        // just above the pill. The row below them sits off screen until you
-        // scroll (the promo row's bottom padding), as on the console.
+        // The top row's bottom lands at 789 of 1080 (vpx 526), the
+        // console's: its promo tiles then run 821-1045, 35 px off the bottom
+        // (build 178). The console's Home has no prompt pill; with ours
+        // showing (Settings › Hide button help off) the rows sit 45 px higher
+        // (vpx 496, as before), so the pill doesn't cover the promo tiles'
+        // labels. The row below them sits off screen until you scroll (the
+        // promo row's bottom padding), as on the console.
         Item {
             width: parent.width
-            height: Math.max(homeTopLine + vpx(40), vpx(496) - topRow.height)
+            height: Math.max(homeTopLine + vpx(40), (settings.HideButtonHelp === "No" ? vpx(496) : vpx(526)) - topRow.height)
         }
 
         // ── Top row: Jump back in ──────────────────────────────────────────
@@ -1998,25 +2004,55 @@ id: root
     onVisibleChanged: if (visible) focusCheck.restart()
 
     // ── The promo tiles' contents (Global/PromoTile.qml is the plate) ────────────────
-    // Browse your games: one of your games' art, picked once per build.
-    property string browseArt: ""
+    // Browse your games: as the console, four of your games side by side,
+    // portrait slices (box art, else the hero art), the controller on top.
+    // The four you played last; short of four, your Go-to games, then
+    // random ones.
+    property var browseGames: []
     function pickBrowseArt() {
-        var n = api.allGames.count, a = "";
-        for (var t = 0; t < 30 && n > 0 && a === ""; t++) {
-            var g = api.allGames.get(Math.floor(Math.random() * n));
-            if (g && !isAppEntry(g)) a = heroArtSource(g);
+        var out = [], seen = {}, i, g;
+        function add(x) {
+            if (!x || out.length >= 4 || isAppEntry(x) || seen[x.title]) return;
+            if (!(x.assets.boxFront || heroArtSource(x))) return;
+            seen[x.title] = true; out.push(x);
         }
-        browseArt = a;
+        for (i = 0; i < listLastPlayed.max && out.length < 4; i++) add(listLastPlayed.currentGame(i));
+        if (out.length < 4) {
+            var ids = loadIdList("GoTo", 20), rows = idRows();
+            for (i = 0; i < ids.length && out.length < 4; i++) if (rows[ids[i]] !== undefined) add(api.allGames.get(rows[ids[i]]));
+        }
+        var n = api.allGames.count;
+        for (var t = 0; t < 40 && n > 0 && out.length < 4; t++) add(api.allGames.get(Math.floor(Math.random() * n)));
+        browseGames = out;
+        console.log("[promo] browse collage: " + out.map(function(x) { return x.title; }).join(", "));
     }
     Component {
     id: browsePromo
         PromoTile {
+        id: bt
             selected: parent ? parent.selected : false
             label: root.browseTileName
             glyph: root.controllerIcon
             // My games & apps on its Games page (the Go-to list).
             function activate() { allGamesScreen(); }
-            art: root.browseArt; artOpacity: 0.7
+            Item {
+                anchors.fill: parent
+                layer.enabled: true
+                layer.effect: OpacityMask { maskSource: Rectangle { width: bt.width; height: bt.height; radius: vpx(6) } }
+                Row {
+                    anchors.fill: parent
+                    Repeater {
+                        model: root.browseGames
+                        delegate: Image {
+                            width: bt.width / Math.max(1, root.browseGames.length); height: bt.height
+                            source: modelData.assets.boxFront || heroArtSource(modelData)
+                            fillMode: Image.PreserveAspectCrop
+                            sourceSize: Qt.size(decodePxFor(width * 1.6), decodePxFor(height * 1.6))
+                            asynchronous: true; smooth: true
+                        }
+                    }
+                }
+            }
         }
     }
     // RetroAchievements: your profile and the game you played last on RA;
@@ -2192,29 +2228,7 @@ id: root
                 visible: source != ""
             }
             // The console's "GAME PASS" mark, top-left.
-            Rectangle {
-                anchors { left: parent.left; leftMargin: vpx(10); top: parent.top; topMargin: vpx(9) }
-                width: badgeRow.width + vpx(16); height: badgeRow.height + vpx(8)
-                radius: vpx(6); color: "#B3000000"
-                Row {
-                id: badgeRow
-                    anchors.centerIn: parent
-                    spacing: vpx(6)
-                    Image {
-                        source: "../assets/images/Xbox-logo2.png"
-                        sourceClipRect: Qt.rect(0, 0, 165, 165)
-                        height: fpx(11) * 1.5; width: height
-                        fillMode: Image.PreserveAspectFit
-                        asynchronous: true; smooth: true
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
-                    Text {
-                        text: "GAME PASS"
-                        color: "white"; font.family: subtitleFont.name; font.pixelSize: fpx(11); font.bold: true
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
-                }
-            }
+            PromoPill { text: "GAME PASS" }
         }
     }
     // ── The live tiles: Game Pass on the third (Settings › Home › Third
@@ -2244,9 +2258,12 @@ id: root
             readonly property bool pass: !!fd && fd.mode === "gamepass"
             readonly property var cur: fd ? fd.current : null
             readonly property var prev: fd ? fd.previous : null
-            labelLines: cur ? 2 : 1
+            // News shows its headline only by choice (or while it has no
+            // picture to show instead).
+            readonly property bool headline: pass || newsHeadline || !cur || !cur.image
+            labelLines: cur && !pass ? 2 : 1
             // Game Pass reads as the console's "Play Hi-fi RUSH".
-            label: cur ? (pass ? "Play " + cur.title : cur.title) : (pass ? "New on Game Pass" : "Xbox news")
+            label: cur ? (pass ? "Play " + cur.title : (headline ? cur.title : "")) : (pass ? "New on Game Pass" : "Xbox news")
             function activate() {
                 if (!fd) return;
                 if (!fb.pass && fd.current) { playAccept(); openNewsReader(fd.current); return; }
@@ -2283,29 +2300,12 @@ id: root
                     color: "white"; opacity: 0.6; font.family: subtitleFont.name; font.pixelSize: fpx(11)
                 }
             }
-            // The source, top-left, like the console's GAME PASS mark.
-            Rectangle {
-                anchors { left: parent.left; leftMargin: vpx(10); top: parent.top; topMargin: vpx(9) }
-                width: srcRow.width + vpx(16); height: srcRow.height + vpx(8)
-                radius: vpx(6); color: "#B3000000"
-                Row {
-                id: srcRow
-                    anchors.centerIn: parent
-                    spacing: vpx(6)
-                    Image {
-                        source: "../assets/images/Xbox-logo2.png"
-                        sourceClipRect: Qt.rect(0, 0, 165, 165)
-                        height: fpx(11) * 1.5; width: height
-                        fillMode: Image.PreserveAspectFit
-                        asynchronous: true; smooth: true
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
-                    Text {
-                        text: fb.pass ? "GAME PASS" : (fb.fd ? fb.fd.newsSource.toUpperCase() : "")
-                        color: "white"; font.family: subtitleFont.name; font.pixelSize: fpx(11); font.bold: true
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
-                }
+            // Game Pass: the console's GAME PASS mark. News: picture only,
+            // like the console's own promo tiles, unless Settings › Home ›
+            // "News tile: show headline" brings the source and headline back.
+            PromoPill {
+                visible: fb.pass || (fb.headline && fb.cur)
+                text: fb.pass ? "GAME PASS" : (fb.fd ? fb.fd.newsSource.toUpperCase() : "")
             }
         }
     }
