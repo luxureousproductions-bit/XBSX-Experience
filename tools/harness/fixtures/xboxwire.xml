@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:wfw="http://wellformedweb.org/CommentAPI/" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:sy="http://purl.org/rss/1.0/modules/syndication/" xmlns:slash="http://purl.org/rss/1.0/modules/slash/">
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:wfw="http://wellformedweb.org/CommentAPI/" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:sy="http://purl.org/rss/1.0/modules/syndication/" xmlns:slash="http://purl.org/rss/1.0/modules/slash/">
 <channel><title>Xbox Wire</title><link>https://news.xbox.com/en-us/</link><description>Your source for all things Xbox</description><lastBuildDate>Thu, 05 Nov 2026 18:00:00 +0000</lastBuildDate>
 	<item>
 		<title>EA Play in November: Plants vs. Zombies: Replanted, MySims &amp; more</title>
@@ -8,7 +8,22 @@
 		<category><![CDATA[Xbox Game Pass]]></category>
 		<guid isPermaLink="false">https://news.xbox.com/en-us/?p=227704</guid>
 		<description><![CDATA[<p>Summary paragraph for item 1.</p>]]></description>
-		<content:encoded><![CDATA[<p>Intro text.</p><figure class="wp-block-image"><img decoding="async" width="1920" height="1080" src="file://@DIR@/wire1.jpg" alt="" class="wp-image-1"/></figure><p>Body.</p>]]></content:encoded>
+		<content:encoded><![CDATA[<p class="has-drop-cap">Every month, <strong>EA Play</strong> members get more games, more rewards and more ways to play &#8211; and November is no exception. Here&#8217;s everything joining the EA Play library on Xbox Series X|S, Xbox One and PC this month.</p>
+<figure class="wp-block-image size-large"><img decoding="async" width="1920" height="1080" src="file://@DIR@/wire1.jpg" alt="" class="wp-image-1" srcset="file://@DIR@/wire1.jpg 1920w" sizes="(max-width: 1920px) 100vw, 1920px" /></figure>
+<h2 class="wp-block-heading">Plants vs. Zombies: Replanted &#8211; November 11</h2>
+<p>The lawn is back. <em>Replanted</em> remasters the original garden defence classic in 4K, with a brand-new co-op mode, a <a href="https://example.com/rest">Rest Mode</a> that lets you set up your defences without the clock running, and every mini-game from the original release.</p>
+<style>.wp-block-image{margin:0}</style><script>console.log("tracker")</script>
+<p>Here&#8217;s what&#8217;s included with your membership:</p>
+<ul class="wp-block-list"><li>Unlimited play of the full game for as long as you&#8217;re a member</li><li>10% off digital purchases of <strong>Plants vs. Zombies: Replanted</strong></li><li>Monthly in-game rewards, starting with the &#8220;Golden Sunflower&#8221; skin</li></ul>
+<figure class="wp-block-image size-large"><img loading="lazy" decoding="async" width="1920" height="1080" src="file://@DIR@/wire2.jpg" alt="Co-op mode" class="wp-image-2" /><figcaption class="wp-element-caption">Two players, one lawn.</figcaption></figure>
+<h3 class="wp-block-heading">MySims: Cozy Bundle &#8211; November 18</h3>
+<blockquote class="wp-block-quote"><p>&#8220;We wanted MySims to feel like coming home &#8211; the same charm, just a lot more comfortable on a big screen.&#8221;</p><cite>The MySims team</cite></blockquote>
+<p>Both games in the <b>Cozy Bundle</b> come with improved controls, a new photo mode and cross-saves between Xbox and PC.<br>Check out the trailer below.</p>
+<figure class="wp-block-embed is-type-video is-provider-youtube wp-block-embed-youtube"><div class="wp-block-embed__wrapper"><iframe title="MySims: Cozy Bundle &#8211; Official Trailer" width="500" height="281" src="https://www.youtube.com/embed/dQw4w9WgXcQ?feature=oembed" frameborder="0" allowfullscreen></iframe></div></figure>
+<ol><li>Open the Xbox app or Microsoft Store</li><li>Search for <i>EA Play</i></li><li>Download and play</li></ol>
+<form action="https://example.com/sub"><input type="email"/><button>Subscribe</button></form>
+<svg width="10" height="10"><circle r="4"/></svg>
+<p>That&#8217;s it for November. See you next month &#8211; and happy gardening!</p>]]></content:encoded>
 		<post-id xmlns="com-wordpress:feed-additions:1">227704</post-id>
 	</item>
 	<item>
@@ -19,7 +34,13 @@
 		<category><![CDATA[Xbox Game Pass]]></category>
 		<guid isPermaLink="false">https://news.xbox.com/en-us/?p=227703</guid>
 		<description><![CDATA[<p>Summary paragraph for item 2.</p>]]></description>
-		<content:encoded><![CDATA[<p>Intro text.</p><figure class="wp-block-image"><img decoding="async" width="1920" height="1080" src="file://@DIR@/wire2.jpg" alt="" class="wp-image-1"/></figure><p>Body.</p>]]></content:encoded>
+		<content:encoded><![CDATA[<p>Today we&#8217;re rolling out an update to the Xbox app on PC and to Xbox Cloud Gaming that makes everything <strong>faster</strong> and <em>simpler</em>.</p>
+<figure class="wp-block-image"><img decoding="async" width="1920" height="1080" src="file://@DIR@/wire2.jpg" alt="" /></figure>
+<h2>What&#8217;s new</h2>
+<p>Library pages load up to twice as fast, and your recently played games now appear first.</p>
+<ul><li>A new home page built around your games</li><li>Cloud play straight from the store page</li></ul>
+<figure class="wp-block-image"><img decoding="async" width="1600" height="900" src="file://@DIR@/wire3.jpg" alt="" /></figure>
+<p>We&#8217;d love to hear what you think. Send feedback any time from the app&#8217;s settings.</p>]]></content:encoded>
 		<post-id xmlns="com-wordpress:feed-additions:1">227703</post-id>
 	</item>
 	<item>
@@ -29,8 +50,8 @@
 		<pubDate>Wed, 04 Nov 2026 16:00:00 +0000</pubDate>
 		<category><![CDATA[Xbox Game Pass]]></category>
 		<guid isPermaLink="false">https://news.xbox.com/en-us/?p=227702</guid>
-		<description><![CDATA[<p>Summary paragraph for item 3.</p>]]></description>
-		<content:encoded><![CDATA[<p>Intro text.</p><figure class="wp-block-image"><img decoding="async" width="1920" height="1080" src="file://@DIR@/wire3.jpg" alt="" class="wp-image-1"/></figure><p>Body.</p>]]></content:encoded>
+		<description><![CDATA[<p>Ten games are coming to Xbox Game Pass in the first half of November, including a day one launch, a fan-favourite racer and two indie gems. Here&#8217;s the full list, with dates, platforms and what&#8217;s leaving at the end of the month.</p>]]></description>
+		<media:content url="file://@DIR@/wire3.jpg" medium="image"/>
 		<post-id xmlns="com-wordpress:feed-additions:1">227702</post-id>
 	</item>
 	<item>

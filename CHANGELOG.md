@@ -6,7 +6,12 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 167) · version 1.0
+## Unreleased — main (build 168) · version 1.0
+
+- **Read Xbox news inside the theme.** A on the news tile (or More options › Read) opens the story full screen: its picture with the headline over it, the source and date, then the article in a centred column (paragraphs, headings, lists, quotes, pictures; a YouTube embed shows as a "Video: …" line). Up / Down scroll a third of the screen (hold to keep going), LB / RB go to the previous / next story, X or the button at the end opens it in the browser, B comes back to the tile. Works on stock Pegasus FE: no web view, the text comes from the feed itself. A story with only a summary (Pure Xbox, or one kept from the last start before the feed reloads) shows the summary and "Read the full story". More options keeps "Open in browser".
+- **News tile: 10 seconds per story, a slower fade.** Each story stays 10 s (was 20) and the change between them fades over 1.8 s (was 0.9). The background slideshow is unchanged.
+
+## build 167
 
 - **Jump back in is back to build 164's row.** "Top row tiles" (4–9) returns; build 165's Tile size setting and the scrolling Larger mode are gone. The screen size detection stays: Console info shows it, and a fresh install on a screen under 11 inches starts on Medium text.
 - **Fourth tile, more ways to get news.** On the device the news tile stayed empty. The tile now tries three sources in turn: Xbox Wire's own feed; the same feed through rss2json (a public feed-to-JSON service, for when xbox.com turns a non-browser client away); then Pure Xbox's feed. The source's name shows on the tile.

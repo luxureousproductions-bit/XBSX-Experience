@@ -17,6 +17,7 @@ id: plate
     property real artOpacity: 1
     property string art2: ""
     property bool art2On: false
+    property int fadeMs: 900                 // the cross-fade between art and art2
     readonly property real r: vpx(6)
     Rectangle { anchors.fill: parent; radius: plate.r; color: "#2A2A2E"; border.width: vpx(1); border.color: "#19FFFFFF" }
     Image {
@@ -28,7 +29,7 @@ id: plate
         asynchronous: true; smooth: true; cache: true
         visible: status === Image.Ready && artFx.failed
         opacity: (status === Image.Ready ? plate.artOpacity : 0) * (plate.art2On ? 0 : 1)
-        Behavior on opacity { NumberAnimation { duration: 900 } }
+        Behavior on opacity { NumberAnimation { duration: plate.fadeMs } }
     }
     RoundedArt { id: artFx; anchors.fill: artImg; source: artImg; crop: true; radius: plate.r; opacity: artImg.opacity; visible: artImg.status === Image.Ready && !failed }
     Image {
@@ -40,7 +41,7 @@ id: plate
         asynchronous: true; smooth: true; cache: true
         visible: status === Image.Ready && art2Fx.failed
         opacity: (status === Image.Ready && plate.art2On) ? plate.artOpacity : 0
-        Behavior on opacity { NumberAnimation { duration: 900 } }
+        Behavior on opacity { NumberAnimation { duration: plate.fadeMs } }
     }
     RoundedArt { id: art2Fx; anchors.fill: art2Img; source: art2Img; crop: true; radius: plate.r; opacity: art2Img.opacity; visible: art2Img.status === Image.Ready && !failed }
     Item { id: inner; anchors.fill: parent }

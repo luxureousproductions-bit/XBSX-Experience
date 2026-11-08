@@ -1960,7 +1960,7 @@ id: root
     // True when this screen has focus but neither the nav bar nor the
     // current row does: the keys that move and select have nowhere to go.
     function focusLost() {
-        return root.activeFocus && !headerFocused()
+        return root.activeFocus && !headerFocused() && !newsReaderOpen
             && !(mainList.activeFocus && mainList.currentItem && mainList.currentItem.activeFocus);
     }
     function reseatFocus() {
@@ -2150,6 +2150,7 @@ id: root
     id: feedBox
         HomeBox {
         id: fb
+            fadeMs: 1800                       // a slower, softer change of story than the slideshow
             selected: parent ? parent.selected : false
             readonly property bool pass: xboxFeed.mode === "gamepass"
             readonly property var cur: xboxFeed.current
@@ -2157,6 +2158,7 @@ id: root
             labelLines: cur ? 2 : 1
             label: cur ? cur.title : (pass ? "New on Game Pass" : "Xbox news")
             function activate() {
+                if (!fb.pass && xboxFeed.current) { playAccept(); openNewsReader(xboxFeed.current); return; }
                 if (xboxFeed.open()) { playAccept(); return; }
                 playAccept(); xboxFeed.refresh(true); showToast("Refreshing…");
             }
@@ -2298,7 +2300,8 @@ id: root
             if (t && !t.pinned) a.push({ act: "hide", text: "Remove from this list", icon: fluentDir + "dismiss.svg" });
         } else if (t && t.feed) {
             var gp = xboxFeed.mode === "gamepass";
-            if (xboxFeed.current) a.push({ act: "feedopen", text: gp ? "Play in the cloud" : "Read on Xbox Wire", icon: fluentDir + (gp ? "games.svg" : "news.svg") });
+            if (xboxFeed.current && !gp) a.push({ act: "feedread", text: "Read", icon: fluentDir + "news.svg" });
+            if (xboxFeed.current) a.push({ act: "feedopen", text: gp ? "Play in the cloud" : "Open in browser", icon: fluentDir + (gp ? "games.svg" : "link.svg") });
             if (gp && xboxAppEntry()) a.push({ act: "xboxapp", text: "Open the Xbox app", icon: fluentDir + "apps.svg" });
             a.push({ act: "feednext", text: "Refresh", icon: fluentDir + "arrow_sync.svg" });
         } else if (t && t.sys) {
@@ -2332,6 +2335,7 @@ id: root
         if (it.act === "hide") { playToggle(); setHomeHidden(shelfId(g), true); showToast("Removed from Jump back in"); closeHomeSheet(); return; }
         if (it.act === "unpingroup") { playToggle(); toggleHomeGroup(sheetGroupKey); showToast("Removed from Home"); closeHomeSheet(); mainList.currentIndex = 1; return; }
         if (it.act === "custom") { homeSheet.open = false; sheetPage = ""; settingsStartPage = "Home"; settingsScreen(); return; }
+        if (it.act === "feedread") { var cur = xboxFeed.current; homeSheet.open = false; sheetPage = ""; sheetGame = null; sheetTile = null; playAccept(); openNewsReader(cur); return; }
         if (it.act === "feedopen") { closeHomeSheet(); xboxFeed.open(); return; }
         if (it.act === "xboxapp")  { var xa = xboxAppEntry(); closeHomeSheet(); if (xa) launchGame(xa); return; }
         if (it.act === "feednext") { closeHomeSheet(); xboxFeed.refresh(true); showToast("Refreshing…"); return; }
@@ -2347,12 +2351,51 @@ id: root
     }
 
     // A line of text that rises at the bottom for a moment.
+    // ── News reader ──────────────────────────────────────────────────────
+    // A on the news tile (or More options › Read) reads the story here; B
+    // comes back to the tile. Loaded only while open.
+    property bool newsReaderOpen: false
+    function openNewsReader(it) {
+        if (!it) return;
+        newsReaderOpen = true;
+        readerLoader.active = true;
+        readerLoader.item.show(it);
+        readerLoader.item.forceActiveFocus();
+        currentHelpbarModel = readerHelpModel;
+        console.log("[reader] open");
+    }
+    function closeNewsReader() {
+        playBack();
+        newsReaderOpen = false;
+        readerLoader.active = false;
+        currentHelpbarModel = gridviewHelpModel;
+        mainList.forceActiveFocus();
+        if (mainList.currentItem) mainList.currentItem.forceActiveFocus();
+        console.log("[reader] closed");
+    }
+    ListModel {
+    id: readerHelpModel
+        ListElement { name: "Open in browser"; button: "details"; icon: "" }
+        ListElement { name: "Previous"; button: "prevPage"; icon: "" }
+        ListElement { name: "Next"; button: "nextPage"; icon: "" }
+    }
+    Loader {
+    id: readerLoader
+        active: false
+        z: 100
+        anchors.fill: parent
+        sourceComponent: NewsReader {
+            feed: xboxFeed
+            onClosed: root.closeNewsReader()
+        }
+    }
+
     property string toastText: ""
     function showToast(t) { toastText = t; toastTimer.restart(); }
     Timer { id: toastTimer; interval: 2200; onTriggered: root.toastText = "" }
     Rectangle {
         visible: root.toastText !== ""
-        z: 40
+        z: 101
         anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: helpMargin + vpx(16) }
         width: toastLbl.implicitWidth + vpx(36); height: vpx(40); radius: vpx(4)
         color: menuPal.light ? "#FFFFFF" : "#2C2C2C"

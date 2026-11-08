@@ -23,15 +23,24 @@ id: feed
     // Harness only: a folder of saved responses read instead of the network
     // (tools/harness/fixtures; androidrun sets it). Empty on a device.
     property string fixtureDir: ""
-    property int rotateMs: 20000
+    property int rotateMs: 10000
 
     readonly property string market: "US"
     readonly property string lang: "en-us"
     // The cloud catalog's "Recently added" list.
     readonly property string cloudNewList: "f13cf6b4-57e6-4459-89df-6aec18cf0538"
 
-    // [{ title, link, image, date }] / [{ title, id, image, link }]
+    // [{ title, link, image, date, summary }] / [{ title, id, image, link }]
     property var newsItems: []
+    // Each article's full HTML (Xbox Wire's content:encoded, rss2json's
+    // content), by link: kept in memory only, so the saved cache stays small.
+    // An item with none (Pure Xbox carries a summary; a cached item from a
+    // previous start) shows its summary in the reader.
+    property var bodies: ({})
+    property bool bodiesFetched: false      // this start: a fetch has filled bodies
+    property int bodiesRev: 0
+    signal newsLoaded()
+    function bodyOf(it) { return (it && bodies[it.link]) ? bodies[it.link] : ""; }
     property var passItems: []
     property bool newsFailed: false
     property bool passFailed: false
@@ -52,6 +61,7 @@ id: feed
     function next() {
         if (items.length < 2) return;
         prevIndex = index; index = (index + 1) % items.length; flip = !flip;
+        console.log("[feed] rotate " + index + " at " + Date.now());
     }
     Timer { interval: feed.rotateMs; repeat: true; running: feed.live && feed.items.length > 1; onTriggered: feed.next() }
 
@@ -107,6 +117,7 @@ id: feed
                 .replace(/&quot;/g, "\"").replace(/&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
                 .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").trim();
     }
+    function cdata(s) { return String(s || "").replace(/^\s*<!\[CDATA\[/, "").replace(/\]\]>\s*$/, "").trim(); }
     function tag(block, name) {
         var m = new RegExp("<" + name + "(?:\\s[^>]*)?>([\\s\\S]*?)</" + name + ">").exec(block);
         return m ? m[1] : "";
@@ -117,7 +128,10 @@ id: feed
             var b = parts[i].split("</item>")[0];
             var title = decode(tag(b, "title")), link = decode(tag(b, "link"));
             if (!title || !link) continue;
-            out.push({ title: title, link: link, image: itemImage(b), date: decode(tag(b, "pubDate")) });
+            var body = cdata(tag(b, "content:encoded"));
+            if (body) bodies[link] = body;
+            out.push({ title: title, link: link, image: itemImage(b), date: decode(tag(b, "pubDate")),
+                       summary: decode(tag(b, "description")).substring(0, 600) });
         }
         return out;
     }
@@ -137,7 +151,10 @@ id: feed
             for (var i = 0; i < it.length && out.length < 8; i++) {
                 var img = it[i].thumbnail || (it[i].enclosure && it[i].enclosure.link) || "";
                 if (!img) { var mi = /<img[^>]+src=["']([^"']+)["']/i.exec(it[i].content || it[i].description || ""); if (mi) img = mi[1]; }
-                if (it[i].title && it[i].link) out.push({ title: decode(it[i].title), link: it[i].link, image: img, date: it[i].pubDate || "" });
+                if (!it[i].title || !it[i].link) continue;
+                if (it[i].content) bodies[it[i].link] = it[i].content;
+                out.push({ title: decode(it[i].title), link: it[i].link, image: img, date: it[i].pubDate || "",
+                           summary: decode(it[i].description || "").substring(0, 600) });
             }
         } catch (e) {}
         return out;
@@ -160,12 +177,15 @@ id: feed
                 if (fixtureDir === "" && step + 1 < newsSources.length) { fetchNews(step + 1); return; }
                 busy = false; newsFailed = true; newsWhy = text ? "not a feed" : reason;
                 console.log("[feed] news: no source worked (" + newsWhy + ")");
+                newsLoaded();
                 return;
             }
             busy = false; newsFailed = false; newsWhy = ""; newsSource = src.name;
+            bodiesFetched = true; bodiesRev++;      // readers re-read bodyOf()
             newsItems = list; index = 0; prevIndex = -1;
             api.memory.set("Xbox news cache", { t: Date.now(), items: list, source: src.name });
             console.log("[feed] news: " + list.length + " items from " + src.name + (src.kind === "json" ? " (rss2json)" : ""));
+            newsLoaded();
         });
     }
 

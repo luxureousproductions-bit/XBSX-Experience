@@ -102,7 +102,7 @@ if [ -n "$NETFIX" ]; then
     sed -i "s#@DIR@#$FX#g" $FX/*.xml $FX/*.json
   fi
   sed -i "s#property string fixtureDir: \"\"#property string fixtureDir: \"$FX\"#" $XF
-  [ -n "$NETROTATE" ] && sed -i "s#property int rotateMs: 20000#property int rotateMs: $NETROTATE#" $XF
+  [ -n "$NETROTATE" ] && sed -i "s#property int rotateMs: 10000#property int rotateMs: $NETROTATE#" $XF
   export QML_XHR_ALLOW_FILE_READ=1
 fi
 cp config/game_dirs.txt $HARNESS/game_dirs.keep
