@@ -1861,7 +1861,7 @@ id: root
     function helpAction(button) {
         if (button === "filters") { settingsScreen(); return true; }
         if (button === "details") { refreshLists(); return true; }
-        if (button === "menu")    { if (mainList.activeFocus) openHomeSheet(); return true; }
+        if (button === "menu")    { if (hasHomeSheet()) openHomeSheet(); return true; }
         if (button !== "accept") return false;
         if (homebutton.activeFocus)         allGamesScreen();
         else if (discoverbutton.activeFocus)     discoverScreen();
@@ -1902,10 +1902,15 @@ id: root
             event.accepted = true;
             refreshLists();
         }
-        // Start / Menu — More options for the tile you're on
+        // Start / Menu — More options for the tile you're on. Only a tile
+        // that has one takes Start (a game or app, a pinned system, a group
+        // row's game, the live tile); anywhere else (the nav bar, Back to
+        // top, the other boxes) it is left to Pegasus, which opens its own
+        // menu (themes, settings, quit).
         if (event.key === 1048587 && !event.isAutoRepeat) {
+            if (!hasHomeSheet()) return;
             event.accepted = true;
-            if (mainList.activeFocus) openHomeSheet();
+            openHomeSheet();
             return;
         }
         // B is left to Pegasus, which opens its own menu (themes, settings,
@@ -1925,6 +1930,8 @@ id: root
     // Helpbar buttons
     ListModel {
         id: gridviewHelpModel
+        // No More options prompt where Start has nothing to open.
+        property bool menuOff: !root.sheetHere
 
         // `icon` must be declared on the FIRST element: a ListModel fixes its
         // roles from element one, so a role introduced later is ignored.
@@ -2269,6 +2276,13 @@ id: root
         if (i === boxRow.myIndex && boxRow.shown[boxRow.cur] === 3 && xboxFeed.mode !== "") return { game: null, tile: { feed: true }, groupKey: "" };
         if (it.collectionList && it.search) return { game: it.search.currentGame(it.currentIndex), tile: null, groupKey: it.key || "" };
         return { game: null, tile: null, groupKey: "" };
+    }
+    // The focused thing has a More options sheet (Start opens it; the
+    // prompt shows only then).
+    readonly property bool sheetHere: { var e = homeEpoch; return hasHomeSheet(); }
+    function hasHomeSheet() {
+        var c = sheetContext();
+        return !!(c.game || (c.tile && (c.tile.feed || c.tile.sys)) || c.groupKey !== "");
     }
     function openHomeSheet() {
         var c = sheetContext();

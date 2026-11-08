@@ -6,7 +6,12 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 169) · version 1.0
+## Unreleased — main (build 170) · version 1.0
+
+- **Start opens Pegasus' menu wherever the theme has no use for it.** Start opens More options only on something that has one: a game, app or group tile, a pinned system, a group row's game, the news tile, a tile in My games & apps, or an app in the drawer. Everywhere else the theme leaves Start for Pegasus, which opens its own menu (themes, settings, quit): the nav bar, Back to top, the Home boxes without a menu, My games & apps' rail, toolbar, "Add games" cell and empty tabs, the drawer's nav and actions, the news reader, game details, Settings, RetroAchievements and Discover. Before, Home and My games & apps took Start everywhere, and the reader swallowed every key. Home's More options prompt now shows only when Start would open something. A Start the theme doesn't use is logged as `[start] not used by the theme here`.
+- **Fix:** Start on My games & apps' "Add games" cell, or on an empty tab, opened More options for the last game focused elsewhere.
+
+## build 169
 
 - **Every news story has a picture.** Some Xbox Wire posts showed none (Free Play Days). The cause: the feed writes the "&" in a store picture's address as `&#038;`, which the tile didn't decode, so the address was broken. Free Play Days also has no picture of its own in the feed, only small box-art badges. The tile and the reader now read every form a post uses: `src`, `srcset` (the widest copy at most 1600 px), lazy-loading `data-src` / `data-lazy-src` / `data-srcset`, and `<picture><source>`. Relative addresses are resolved; trackers, 1×1 pixels, SVG icons and the "Play Anywhere" mark are skipped. A post with no picture of its own gets the one from its web page (`og:image`), fetched once and kept. Until that arrives, or if it can't be fetched, the tile uses the post's YouTube trailer thumbnail, then its first box-art badge. Old saved stories with a broken address are repaired on load.
 - **Reader: the picture keeps its head.** The hero was cropped from the middle, so the top of the picture (often a face) was cut off. It now shows full width at its own shape, at most 60% of the screen tall; when it is taller than that, only the bottom is cut. Pictures in the article are never cropped: they are as wide as the column (or their own width, if smaller), and a tall one narrows to stay within 60% of the screen. Store badges show as box-art cards. A YouTube trailer shows its thumbnail with a play mark above the link.

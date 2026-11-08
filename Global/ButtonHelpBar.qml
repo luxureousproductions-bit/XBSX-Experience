@@ -42,13 +42,16 @@ id: root
     readonly property var shown: {
         var e = modelEpoch, m = currentHelpbarModel, out = [], menu = [];
         if (!m || m.count === undefined) return out;
+        // A model can drop its More options prompt while what's focused has
+        // none (menuOff: Start then goes to Pegasus' own menu).
+        var menuOff = m.menuOff === true;
         for (var i = 0; i < m.count; i++) {
             var it = m.get(i); if (!it) continue;
             var b = it.button;
             // A screen can keep one (keep: true): Settings shows Y Search, as the console does.
             if ((b === "accept" || b === "cancel" || b === "filters") && it.keep !== true) continue;
             var o = { name: it.name, button: b, icon: (it.icon !== undefined && it.icon !== null) ? it.icon : "" };
-            if (b === "menu") menu.push(o); else out.push(o);
+            if (b === "menu") { if (!menuOff) menu.push(o); } else out.push(o);
         }
         return out.concat(menu);   // right to left: the last is leftmost
     }

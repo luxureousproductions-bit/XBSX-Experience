@@ -46,7 +46,7 @@ id: root
             return true;
         }
         if (button === "details") { if (gamesFocused && currentGame) detailsCurrent(); else openFilters(); return true; }
-        if (button === "menu")    { if (gamesFocused && currentGame) openShelfSheet(); return true; }
+        if (button === "menu")    { if (tileHasSheet()) openShelfSheet(); return true; }
         if (button === "filters") { openSearch(); return true; }
         return false;
     }
@@ -871,6 +871,13 @@ id: root
         if (it.cat) return it.cat !== "__auto" && appCatOf(currentGame) === it.cat;
         if (it.act) return false;
         return it.v !== "" && shelfStatus(currentGame) === it.v;
+    }
+    // A real tile is focused (not the "Add games" cell, not an empty tab):
+    // it has More options, so Start is the theme's.
+    function tileHasSheet() {
+        if (!currentGame) return false;
+        if (groupGrid.focus) return true;
+        return gamegrid.focus && displayModel.count > 0 && !onAddCell();
     }
     function openShelfSheet() {
         if (!currentGame) return;
@@ -3786,9 +3793,12 @@ id: root
             if (!panelUp) openSearch();
         }
         // Start / Menu — the shelf sheet for the highlighted tile
+        // Only on a tile (it has More options); elsewhere Start is left to
+        // Pegasus' own menu.
         if (event.key === 1048587 && !event.isAutoRepeat) {
+            if (panelUp || !tileHasSheet()) return;
             event.accepted = true;
-            if (!panelUp && (gamegrid.focus || groupGrid.focus) && currentGame) openShelfSheet();
+            openShelfSheet();
             return;
         }
         // LT / RT — previous / next letter group
@@ -3849,7 +3859,7 @@ id: root
                           manageHelpModel.setProperty(0, "button", (zone === "mlist" && manageRows[manageRow].x) ? "details" : "cancel");
                           currentHelpbarModel = manageHelpModel; return; }
         var want = pickGroup !== "" ? pickHelpModel
-                 : ((zone === "grid" && (gamegrid.focus || groupGrid.focus) && currentGame) ? allGamesTileHelpModel
+                 : ((zone === "grid" && tileHasSheet()) ? allGamesTileHelpModel
                  : groupsGrid ? groupsHelpModel : allGamesGridHelpModel);
         // Only on a change: a tile step calls this, and a new model rebuilds the bar.
         if (currentHelpbarModel !== want) currentHelpbarModel = want;

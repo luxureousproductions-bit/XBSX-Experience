@@ -3169,6 +3169,11 @@ id: root
             return;
         }
 
+        // Start that no page took (nothing focused has More options): it goes
+        // on to Pegasus, which opens its own menu. Logged so a device test
+        // shows the hand-over.
+        if (event.key === 1048587 || event.key === Qt.Key_Menu) { console.log("[start] not used by the theme here: Pegasus' menu " + Date.now()); return; }
+
         if (appDrawerKeys.indexOf(event.key) === -1) return;
         event.accepted = true;
         toggleAppDrawer();

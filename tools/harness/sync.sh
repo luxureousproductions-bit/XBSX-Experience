@@ -45,9 +45,12 @@ patch("Global/DynamicGridItem.qml", [
     ('    Component.onCompleted: takeGame()', '    Component.onCompleted: { takeGame(); Probe.created++; }\n    Component.onDestruction: Probe.destroyed++')])
 # Start (Qt.Key_Menu, 1048587) can't be sent by xkeys: the M key stands in.
 import re
-for f in [f"{H}/ShowcaseView/AllGamesMenu.qml", f"{H}/ShowcaseView/ShowcaseViewMenu.qml"]:
+import glob
+for f in glob.glob(f"{H}/**/*.qml", recursive=True):
     t = open(f).read()
+    if "1048587" not in t: continue
     t = t.replace("event.key === 1048587", "(event.key === 1048587 || event.key === Qt.Key_M /* TEST HARNESS */)")
+    t = t.replace("event.key === quickMenuKey", "(event.key === quickMenuKey || event.key === Qt.Key_M /* TEST HARNESS */)")
     open(f, "w").write(t)
 # Focus frame: logs its screen rect (the art it rings) whenever it's laid
 # out, for glowcheck.py. "[glow] <ms> x y w h".

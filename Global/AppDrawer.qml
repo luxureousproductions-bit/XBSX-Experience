@@ -1691,9 +1691,11 @@ ListView {
         }
 
         // Start opens the quick menu on the highlighted app.
+        // On another zone (nav, tabs, actions) Start is left to Pegasus.
         if (isQuickKey(event)) {
+            if (zone !== zoneApps || list.currentIndex < 0 || list.currentIndex >= filteredApps.length) return;
             event.accepted = true;
-            if (zone === zoneApps) playToggle();
+            playToggle();
             openQuickMenu();
             return;
         }

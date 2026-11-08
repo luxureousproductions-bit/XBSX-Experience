@@ -212,6 +212,8 @@ id: reader
             return;
         }
         // Everything else stays here: the Home grid underneath must not move.
+        // Start, which the reader has no use for, goes on to Pegasus' menu.
+        if (event.key === 1048587 || event.key === Qt.Key_Menu) return;
         event.accepted = true;
     }
 
