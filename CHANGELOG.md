@@ -6,7 +6,17 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 183) · version 1.0
+## Unreleased — main (build 184) · version 1.0
+
+- **An app icon on white gets a white tile.** Chrome's multicolour circle on a white squircle was getting a green tile (183 took the rim's commonest colour).
+  - **In general:** if the very edge of an icon's opaque area is mostly white or light grey, the tile is white. The same goes when the rim has no one colour and what lies outside the circle is white. This only applies to icons that fill their square; a white glyph on nothing keeps its fallback.
+  - **Overrides (Global/AppColors.qml `overrides`):** a package → colour map, matched against the icon's path, that wins whatever the icon measures. It is seeded with Chrome, Play Store, YouTube and Gmail, all white. Add a line to extend it.
+  - A white tile's name text turns dark (AppArt reads the tile colour's lightness, not the old plate's).
+  - The cache key is now "App colors 3", so every icon is measured again once.
+  - Logged as `[appcolors] <icon> rim #rrggbb [-> override #rrggbb]`.
+- **Harness:** the Chrome-like stand-in is now a multicolour circle on a white squircle, as on the device. Without the override it measures white (`rim #ffffff`).
+
+## build 183
 
 - **App tiles: one solid color behind the icon, no more streaks.** Build 181's tiles smeared rays and wedges on device (Files, Chrome, a band across Better xCloud's wide tile).
   - **Cause:** AppSquare carried each icon's edge pixel outward along its own direction, so any detail touching the rim (rays, color segments, a glyph) was stretched into a streak to the tile's edge.

@@ -42,7 +42,7 @@ id: art
     // drew streaks and rays from real icons.)
     readonly property color plateColor: plate ? (plate.rim || plate.c) : "#2b2b2b"
     readonly property bool uniform: plate ? plate.u : false
-    readonly property color textColor: plate && plate.light ? "#1a1a1a" : "#ffffff"
+    readonly property color textColor: plate && (plate.rl !== undefined ? plate.rl : plate.light) ? "#1a1a1a" : "#ffffff"
     readonly property bool bannerOn: shape === "wide" && banner !== "" && bannerImg.status !== Image.Error
 
     Rectangle {

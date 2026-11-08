@@ -50,8 +50,8 @@ icons = {
  # A green squircle with a white glyph (Better xCloud-like).
  "com.dsemu.drastic": ("squircle", bg((40, 160, 40, 255)), lambda d: (d.rectangle((70, 50, 92, 142), fill="white"), d.rectangle((104, 50, 126, 142), fill="white"), d.polygon([(92, 90), (104, 80), (104, 100), (92, 110)], fill=(220, 240, 220)))),
  "org.ppsspp.ppsspp": ("legacy", Image.new("RGBA", (S, S), (0, 0, 0, 0)), lambda d: (d.rounded_rectangle((26, 60, 166, 132), 30, fill=(240, 140, 30, 255)), d.ellipse((50, 82, 74, 106), fill="white"), d.ellipse((118, 82, 142, 106), fill="white"))),
- # A multicolour circle (Chrome-like): three coloured segments round a ring and a blue centre.
- "com.google.android.youtube": ("circle", bg((255, 255, 255, 255)), lambda d: (d.pieslice((0, 0, S - 1, S - 1), -90, 30, fill=(219, 50, 54)), d.pieslice((0, 0, S - 1, S - 1), 30, 150, fill=(252, 201, 52)), d.pieslice((0, 0, S - 1, S - 1), 150, 270, fill=(30, 165, 80)), d.ellipse((54, 54, 138, 138), fill="white"), d.ellipse((66, 66, 126, 126), fill=(26, 115, 232)))),
+ # Chrome-like: a multicolour circle (three coloured segments round a ring and a blue centre) on a white squircle.
+ "com.google.android.youtube": ("squircle", bg((255, 255, 255, 255)), lambda d: (d.pieslice((22, 22, S - 23, S - 23), -90, 30, fill=(219, 50, 54)), d.pieslice((22, 22, S - 23, S - 23), 30, 150, fill=(252, 201, 52)), d.pieslice((22, 22, S - 23, S - 23), 150, 270, fill=(30, 165, 80)), d.ellipse((54, 54, 138, 138), fill="white"), d.ellipse((66, 66, 126, 126), fill=(26, 115, 232)))),
  "com.android.settings": ("circle", bg((60, 66, 82, 255)), lambda d: (d.ellipse((56, 56, 136, 136), outline="white", width=16), d.ellipse((84, 84, 108, 108), fill="white"))),
  # Files-like: a blue squircle with light rays from a corner and a white glyph.
  "com.google.android.documentsui": ("squircle", bg((25, 118, 230, 255)), lambda d: ([d.polygon([(S, 0), (S - 10 - k * 30, S), (S + 10 - k * 30, S)], fill=(120, 180, 250)) for k in range(0, 7, 2)], d.rounded_rectangle((52, 62, 140, 132), 12, fill=(250, 210, 60)), d.ellipse((70, 76, 122, 128), fill="white"))),

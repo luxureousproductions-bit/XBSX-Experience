@@ -39,9 +39,43 @@ id: svc
     property var queue: []
     property var queued: ({})
     property string current: ""
-    // "2": entries carry the rim colour (build 183); the old key's entries
-    // are measured again, once.
-    readonly property string memKey: "App colors 2"
+    // "2": entries carry the rim colour (build 183); "3": a white edge
+    // makes a white tile (build 184). Older keys' entries are measured
+    // again, once.
+    readonly property string memKey: "App colors 3"
+
+    // Apps whose tile colour is fixed, whatever their icon measures: package
+    // -> colour. Google's multicolour icons sit on white. Matched against
+    // the icon's path (an Android icon's path carries its package name).
+    // Add a line to extend it.
+    readonly property var overrides: ({
+        "com.android.chrome": "#ffffff",
+        "com.android.vending": "#ffffff",            // Play Store
+        "com.google.android.youtube": "#ffffff",
+        "com.google.android.gm": "#ffffff"           // Gmail
+    })
+    function overrideOf(src) {
+        for (var pkg in overrides) {
+            var at = src.indexOf(pkg);
+            // The package whole: "com.android.chrome" not "...chromecast".
+            if (at >= 0 && !/[A-Za-z0-9_]/.test(src.charAt(at + pkg.length))) return overrides[pkg];
+        }
+        return "";
+    }
+    // The entry with its override applied and rl (is the tile colour light,
+    // so its text goes dark).
+    function settle(src, e) {
+        var o = overrideOf(String(src));
+        if (o !== "") e.rim = o;
+        e.rl = lightOf(e.rim || e.c);
+        return e;
+    }
+    function lightOf(hex) {
+        var h = String(hex).replace("#", "");
+        if (h.length !== 6) return false;
+        var r = parseInt(h.substr(0, 2), 16), g = parseInt(h.substr(2, 2), 16), b = parseInt(h.substr(4, 2), 16);
+        return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 > 0.6;
+    }
 
     Component.onCompleted: {
         var saved = api.memory.has(memKey) ? api.memory.get(memKey) : null;
@@ -49,7 +83,7 @@ id: svc
             var c = {};
             for (var k in saved) {
                 var v = String(saved[k]).split("|");
-                if (v[0]) c[k] = { c: v[0], u: v[1] === "1", light: v[2] === "1", rim: v[3] || v[0] };
+                if (v[0]) c[k] = settle(k, { c: v[0], u: v[1] === "1", light: v[2] === "1", rim: v[3] || v[0] });
             }
             cache = c;
         }
@@ -116,7 +150,10 @@ id: svc
     function finish(src, res) {
         watchdog.stop();
         var c = cache;
-        c[src] = res || { c: "#2b2b2b", u: false, light: false };
+        var e = res || { c: "#2b2b2b", u: false, light: false };
+        var measured = e.rim || e.c;
+        c[src] = settle(src, e);
+        console.log("[appcolors] " + src + " rim " + measured + (c[src].rim !== measured ? " -> override " + c[src].rim : ""));
         cache = c;
         current = "";
         version++;
@@ -165,6 +202,16 @@ id: svc
         // The rim: every pixel in a thin ring just inside the icon's edge,
         // averaged (opaque ones), and how many of its pixels were opaque.
         var rimR = 0, rimG = 0, rimB = 0, rimN = 0, rimAll = 0;
+        // The very edge of the opaque area (opaque pixels next to a
+        // transparent one or the image's border), and how many are white or
+        // light grey; the same for the opaque pixels outside the circle (a
+        // squircle's corners).
+        var edgeN = 0, edgeLight = 0, outN = 0, outLight = 0;
+        function opaque(x, y) { return x >= 0 && y >= 0 && x < n && y < n && d[(y * n + x) * 4 + 3] >= 200; }
+        function pale(r, g, b) {
+            return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 > 0.85
+                && Math.max(r, g, b) - Math.min(r, g, b) < 40;
+        }
         function add(map, r, g, b) {
             var k = (r >> 5) * 64 + (g >> 5) * 8 + (b >> 5);
             var e = map[k];
@@ -185,6 +232,10 @@ id: svc
                 if (d[i + 3] < 200) continue;
                 if (inRim) { rimR += d[i]; rimG += d[i + 1]; rimB += d[i + 2]; rimN++; }
                 var r = d[i], g = d[i + 1], b = d[i + 2];
+                if (!opaque(x - 1, y) || !opaque(x + 1, y) || !opaque(x, y - 1) || !opaque(x, y + 1)) {
+                    edgeN++; if (pale(r, g, b)) edgeLight++;
+                }
+                if (dr > 0.46) { outN++; if (pale(r, g, b)) outLight++; }
                 add(all, r, g, b); allN++;
                 var dist = Math.sqrt((x + 0.5 - n / 2) * (x + 0.5 - n / 2) + (y + 0.5 - n / 2) * (y + 0.5 - n / 2)) / n;
                 if (dist >= 0.30 && dist <= 0.46) { add(ring, r, g, b); ringN++; }
@@ -216,6 +267,14 @@ id: svc
                 res.rim = plate(ringTop.r / ringTop.n, ringTop.g / ringTop.n, ringTop.b / ringTop.n, false).c;
             else if (!(aL > 0.92 && !res.u)) res.rim = plate(ar, ag, ab, false).c;
         }
+        // An icon on white (Chrome's circle on a white squircle): a white
+        // tile. Either its very edge is mostly white or light grey, or its
+        // rim has no one colour and what lies outside the circle is white.
+        // Only for an icon that fills its square (its rim mostly opaque): a
+        // white glyph on nothing has a white edge too, and stays as it was.
+        var mixed = ringTop && ringN >= 20 && ringTop.n / ringN < 0.5;
+        if (rimN >= rimAll * 0.5 && (edgeN >= 12 && edgeLight / edgeN >= 0.6) || (mixed && outN >= 8 && outLight / outN >= 0.5))
+            res.rim = "#ffffff";
         return res;
     }
     function plate(r, g, b, uniform) {
