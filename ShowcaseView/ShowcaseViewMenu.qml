@@ -2153,6 +2153,8 @@ id: root
         return a;
     }
     function promoTick() {
+        // Too hot (Pegasus X thermalStatus >= 3): no cross-fades at all.
+        if (deviceHot) return;
         var now = Date.now(), turns = promoTurns(), due = {}, best = null, i;
         for (i = 0; i < turns.length; i++) {
             var t = turns[i];

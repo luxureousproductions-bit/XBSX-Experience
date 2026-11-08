@@ -377,6 +377,15 @@ id: root
         ListElement { settingName: "Show Battery Percentage"; label: "Battery indicator"; setting: "Battery Only,Percentage Only,Combined,No" }
         ListElement { settingName: "Battery pages"; label: "Battery: show on"; setting: ""; pages: true; item: "Battery" }
         ListElement { settingName: "Headset pages"; label: "Headset: show on"; setting: ""; pages: true; item: "Headset" }
+        // Pegasus X only: rows for its new symbols (stock Pegasus has
+        // nothing to show for them, so the rows aren't there at all).
+        Component.onCompleted: {
+            if (pgxBt) append({ settingName: "Bluetooth pages", label: "Bluetooth: show on", setting: "", pages: true, item: "Bluetooth" });
+            if (pgx) {
+                append({ settingName: "Controllers pages", label: "Controllers: show on", setting: "", pages: true, item: "Controllers" });
+                append({ settingName: "Heat warning pages", label: "Heat warning: show on", setting: "", pages: true, item: "Heat warning" });
+            }
+        }
     }
 
     // ── Devices & connections › Apps & App drawer ──
@@ -615,7 +624,28 @@ id: root
             ["Features",    platform.featureLine],
             ["Display",     platform.os + ", " + screenLine + ", text size " + settings.UiScale + ", HQ " + (hqMode ? "on" : "off")],
             ["Library",     api.allGames.count + " games, " + api.collections.count + " collections"]
-        ];
+        ].concat(pgxLines());
+    }
+    // Pegasus X: the device, its storage (with a bar, as the console's
+    // storage page draws it) and the connected Bluetooth devices.
+    function gb(b) { return (b / 1073741824).toFixed(b >= 107374182400 ? 0 : 1) + " GB"; }
+    function pgxLines() {
+        if (!pgx) return [];
+        var out = [], d = api.device, i;
+        // Label and value on one line (the 4th field), so the panel stays
+        // short enough for the page.
+        if (d.deviceModel) out.push(["Device", String(d.deviceModel), -1, true]);
+        var st = d.storage || [];
+        for (i = 0; i < st.length; i++) {
+            var e = st[i]; if (!e || !(e.total > 0)) continue;
+            out.push([e.name || "Storage", gb(e.free) + " free of " + gb(e.total), 1 - e.free / e.total, true]);
+        }
+        if (pgxBt) {
+            var bt = d.bluetoothDevices || [], names = [];
+            for (i = 0; i < bt.length; i++) if (bt[i]) names.push(bt[i].name + (bt[i].battery >= 0 ? " (" + bt[i].battery + "%)" : ""));
+            out.push(["Bluetooth", !d.bluetoothEnabled ? "Off" : names.length ? names.join(", ") : "On, nothing connected", -1, true]);
+        }
+        return out;
     }
     // Long-form labels (diagnosticsText and older callers).
     function diagLabel(name) {
@@ -1218,12 +1248,29 @@ id: root
             return "What the battery shows in the top corner: just the icon, just the number, both, or nothing";
         }
         if (name === "Show Clock") {
+            if (pgx) return "The clock in the top corner, on or off\n"
+                          + "\n"
+                          + "On Pegasus X the clock follows Android's own 12/24-hour setting, so 12hr and 24hr both show it as Android does";
             return "The clock in the top corner: 12-hour, 24-hour, or off";
         }
         if (name === "Headset pages") {
+            if (pgx) return "Where the headset symbol shows while headphones, a Bluetooth headset or a USB headset is the audio output\n"
+                          + "\n"
+                          + "Crossed out while the sound is muted, with the headset's battery when Bluetooth reports it. Muted on the speaker shows a muted speaker";
             return "Where the headset symbol shows when a headset is connected\n"
                  + "\n"
                  + "Pegasus doesn't yet report the audio output, so the symbol stays off until a build does";
+        }
+        if (name === "Bluetooth pages") {
+            return "Where the Bluetooth symbol shows while Bluetooth is on (with dots while something is connected)";
+        }
+        if (name === "Controllers pages") {
+            return "Where a controller symbol shows for each controller you've connected (not the handheld's own), with its battery when Android reports it (Android 12 and later)";
+        }
+        if (name === "Heat warning pages") {
+            return "Where the heat warning shows when the device runs severely hot\n"
+                 + "\n"
+                 + "While it's that hot the theme also turns off its heavier effects: the promo tiles' changes, the App drawer blur and video previews";
         }
         if (name === "Theme build" || name === "Frontend" || name === "Features" || name === "Display" || name === "Library size")
             return diagnosticsText();
@@ -1444,7 +1491,7 @@ id: root
             || name === "Show WiFi Indicator"
             || name === "Show Battery Percentage"
             || name === "Show Clock"
-            || name === "Headset pages"
+            || name === "Headset pages" || name === "Bluetooth pages" || name === "Controllers pages" || name === "Heat warning pages"
             || tipTexts.hasOwnProperty(name);
     }
 
@@ -2139,8 +2186,22 @@ id: root
                             model: isPanel ? root.diagLines() : []
                             delegate: Column {
                                 width: diagCol.width
-                                Text { text: modelData[0]; color: menuPal.dim; font { family: subtitleFont.name; pixelSize: spx(13) } }
-                                Text { width: parent.width; text: modelData[1]; color: menuPal.ink; wrapMode: Text.WordWrap; font { family: subtitleFont.name; pixelSize: spx(15) } }
+                                readonly property bool compact: modelData.length > 3 && modelData[3] === true
+                                Text { visible: !parent.compact; text: modelData[0]; color: menuPal.dim; font { family: subtitleFont.name; pixelSize: spx(13) } }
+                                Text { width: parent.width; text: parent.compact ? "<font color='" + menuPal.dim + "'>" + modelData[0] + "</font>&nbsp;&nbsp;" + modelData[1] : modelData[1]
+                                       textFormat: parent.compact ? Text.StyledText : Text.PlainText
+                                       color: menuPal.ink; wrapMode: Text.WordWrap; font { family: subtitleFont.name; pixelSize: spx(15) } }
+                                // A used/total bar (Pegasus X storage), the console's: accent on a dim track.
+                                Item {
+                                    visible: modelData.length > 2 && modelData[2] >= 0
+                                    width: parent.width; height: visible ? vpx(8) : 0
+                                    Rectangle {
+                                        anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter }
+                                        height: vpx(4); radius: height / 2; color: menuPal.edge
+                                        Rectangle { height: parent.height; radius: parent.radius; color: theme.accent
+                                                    width: parent.width * Math.max(0, Math.min(1, modelData.length > 2 ? modelData[2] : 0)) }
+                                    }
+                                }
                             }
                         }
                     }

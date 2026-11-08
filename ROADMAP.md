@@ -110,12 +110,12 @@ Mock up before starting.
 ## Pegasus X support (future)
 
 Notes from the Pegasus X chat, kept for later: [docs/PEGASUS_X.md](docs/PEGASUS_X.md).
-Not started. Everything must stay behind the `pgx` checks so stock Pegasus keeps working.
+Items 3 and 4 are done (build 176); the rest are not started. Everything must stay behind the `pgx` checks so stock Pegasus keeps working.
 
 1. **RA matches from `game.extra`**: read Pegasus X's saved RetroAchievements match (`ra-id`, `ra-match`…) before searching; a pick made in the theme is kept.
 2. **Live art bindings**: art and metadata that Pegasus X updates in place, without reloading the theme.
-3. **System status**: clock, Wi-Fi, audio output, gamepads, storage from `api.device` (the status cluster's headset slot waits on this).
-4. **Bluetooth**: on/off and devices (`pgxBt`).
+3. ~~**System status**~~: **done in build 176**: clock, Wi-Fi, audio output, gamepads, heat and storage from `api.device`.
+4. ~~**Bluetooth**~~: **done in build 176**: the status bar symbol, a headset's battery, and the devices in Console info (`pgxBt`).
 5. **Home focus bug**: after B out of My games & apps, Home stops responding to the stick and A. **Worth checking on stock Pegasus too**; not fixed yet.
 6. **Audio spectrum**: for visualizers, if wanted.
 

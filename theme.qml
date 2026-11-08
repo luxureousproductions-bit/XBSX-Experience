@@ -433,10 +433,22 @@ id: root
         return Math.max(1, Math.round(displayPx * (hqMode ? 1 : 1 / hiResScale)));
     }
 
+    // ── Pegasus X system status (build 176; docs/PEGASUS_X.md) ──────────
+    // Only Pegasus X (build 2210+) has these api.device values; everything
+    // that reads them sits behind these flags, so stock Pegasus looks and
+    // behaves as before. All of them update by themselves (bindings).
+    readonly property bool pgx:   typeof api.device.wifiLevel !== "undefined"
+    readonly property bool pgxBt: typeof api.device.bluetoothEnabled !== "undefined"
+    // Severe heat (thermalStatus 3 = severe and up): a warning in the status
+    // bar, and the heavy effects off: promo-tile cross-fades, the drawer's
+    // blur, video previews.
+    readonly property bool deviceHot: pgx && api.device.thermalStatus >= 3
+    onDeviceHotChanged: console.log("[thermal] status " + (pgx ? api.device.thermalStatus : "-") + (deviceHot ? ": hot, heavy effects off" : ": normal, effects back on"))
+
     // ── Previews & sound master switches ──────────────────────────────────
     // Off overrides every screen without rewriting its own choice. Discover
     // always plays its video; the sound master mutes it too.
-    readonly property bool previewsMaster: liveSetting("Video previews") !== "No"
+    readonly property bool previewsMaster: liveSetting("Video previews") !== "No" && !deviceHot
     readonly property bool previewSoundMaster: liveSetting("Preview sound") !== "No"
     function gatePreview(v) { return (previewsMaster && !videoUnsupported) ? v : "No"; }
     function gateSound(v)   { return (previewsMaster && previewSoundMaster && !videoUnsupported) ? v : "No"; }
@@ -3023,7 +3035,7 @@ id: root
     Loader {
         anchors.fill: parent
         z: 499
-        active: hqDrawerBlur
+        active: hqDrawerBlur && !deviceHot
         sourceComponent: Item {
             visible: drawerSlide > 0.001
             opacity: drawerSlide

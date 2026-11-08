@@ -6,7 +6,23 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 175) · version 1.0
+## Unreleased — main (build 176) · version 1.0
+
+- **Pegasus X system status** (Pegasus X build 2210+; docs/PEGASUS_X.md items 3–4). Everything new sits behind `pgx` / `pgxBt` in theme.qml. On stock Pegasus, Home, the Guide's status bar and Settings look as in build 175: harness shots of 175 and 176 differ only in the time, the build number and Home's random art.
+  - **Clock:** Android's own `clockText`, which changes right on the minute and follows Android's 12/24-hour setting. The theme's minute timer is off on Pegasus X. The Clock row's description says so; on stock Pegasus the row's 12hr/24hr still decides.
+  - **Wi-Fi:** 0–4 bars, a "no internet" mark, and airplane mode. Stock Pegasus keeps its own symbol, dimmed when offline.
+  - **Bluetooth:** the symbol while Bluetooth is on, with dots while something is connected.
+  - **Audio output:** Pegasus X sends a plain string ("speaker", "headphones", "bluetooth", "usb", "hdmi"). Platform.qml now reads that string, and the object form it probed before still works.
+    - The headset symbol shows for headphones, Bluetooth and USB, with its battery from Bluetooth's "audio" device.
+    - It is crossed out while muted. Muted on the speaker shows a muted speaker.
+  - **Controllers:** a controller symbol with battery for each external pad (built-in controls are skipped). Controllers come from `gamepads` and headsets from `bluetoothDevices`, so nothing shows twice.
+  - **Heat:** an orange warning at `thermalStatus >= 3`. At that level the promo tiles stop changing, the App drawer blur is off and video previews are off. Logged as `[thermal]`.
+  - **Settings › Status bar:** "Bluetooth / Controllers / Heat warning: show on" rows, on Pegasus X only.
+  - **Settings › System › Console info:** the device model, free and total space per storage entry with a used bar, and the connected Bluetooth devices with battery. Pegasus X only.
+  - New Fluent-style symbols: wifi_0–4, wifi_nointernet, airplane, bluetooth(_connected), headset_muted, speaker_muted, hot.
+  - **Harness:** `PGX=1 PGXSTATE='{"wifi":3,"bt":"connected",…}' androidrun.sh …` replaces api.device with tools/harness/FakeDevice.qml in the harness copy.
+
+## build 175
 
 - **First promo tile: "Browse your games"**, the console's name (`browseTileName`).
 - **Promo tiles take turns.**

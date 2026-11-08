@@ -181,3 +181,19 @@ Take a screenshot (`shot:`) of what you changed, at 1280x720 and with the
 `RES=1920x1080` start variable for desktop. Before pushing, also run
 `balance.py` and `dupprops.py` on changed QML, `scopecheck.py .` and
 `assetcheck.py`. CI runs the same checks.
+
+## Pegasus X system status (fake api.device)
+
+`PGX=1` swaps `api.device` for `tools/harness/FakeDevice.qml` in the harness
+copy (put back after the run); `PGXSTATE` sets its values:
+
+```bash
+PGX=1 PGXSTATE='{"wifi":3,"bt":"connected","audio":"bluetooth","pad":40}' bash tools/harness/androidrun.sh p1 fe '{}' wait:5000 shot:home tab wait:1500 shot:guide
+PGX=1 PGXSTATE='{"wifi":"nonet","bt":"on","audio":"speaker","muted":true,"pad":-1,"thermal":3}' ...
+PGX=1 PGXSTATE='{"wifi":"air","bt":"off","audio":"headphones","muted":true,"h24":true}' ...
+```
+
+wifi 0-4 / "nonet" / "air" / "off"; bt "off" / "on" / "connected" (a headset at
+60 % and a pad at 40 %); pad = the external pad's battery (-1 = none); thermal
+0-6; two storage entries. Without `PGX` the run is stock Pegasus.
+

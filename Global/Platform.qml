@@ -45,7 +45,11 @@ id: platform
     // + ACTION_HEADSET_PLUG / BluetoothHeadset) with a notify signal.
     readonly property var audioOutput: (typeof api.device !== "undefined" && api.device
                                         && typeof api.device.audioOutput !== "undefined") ? api.device.audioOutput : null
-    readonly property bool headsetOn: !!audioOutput && (audioOutput.kind === "bluetooth" || audioOutput.kind === "wired")
+    // Pegasus X (build 2210+) ships it as a plain string: "speaker",
+    // "headphones", "bluetooth", "usb", "hdmi". The object form above stays
+    // readable, in case a build ever sends one.
+    readonly property string audioKind: !audioOutput ? "" : (typeof audioOutput === "string" ? audioOutput : String(audioOutput.kind || ""))
+    readonly property bool headsetOn: ["headphones", "bluetooth", "usb", "wired"].indexOf(audioKind) >= 0
 
     // One line for lastrun.log and the Diagnostics page.
     readonly property string frontendLine: isPegasusX

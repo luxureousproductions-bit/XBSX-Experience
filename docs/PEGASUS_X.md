@@ -2,6 +2,15 @@
 
 > Notes from the Pegasus X chat (Pegasus X build 2210+). Not implemented yet; everything here must stay behind the pgx checks so stock Pegasus keeps working.
 
+**Status:**
+
+- 3 (system status) and 4 (Bluetooth): **done in build 176**, behind `pgx` / `pgxBt` in theme.qml.
+  - The status bar shows the clock from `clockText`, Wi-Fi bars, no internet and airplane mode, Bluetooth, the headset (with a muted mark and its Bluetooth battery), external controllers with battery, and a heat warning.
+  - At `thermalStatus >= 3` the heavy effects turn off.
+  - Console info shows the device, storage with bars, and the Bluetooth devices.
+  - One difference from 3b: on stock Pegasus the Wi-Fi symbol stays as it was (the theme's own reachability check, dimmed when offline), because the ground rule says stock must look as before.
+- 1, 2, 5 and 6: not started.
+
 ```text
 GROUND RULE: the theme must keep working on stock Pegasus FE. Every Pegasus X-only
 feature below sits behind a check; on stock Pegasus that part is hidden or falls back

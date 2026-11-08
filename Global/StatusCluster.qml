@@ -50,12 +50,43 @@ Item {
     readonly property bool headsetOn: platform.headsetOn && statusItemOn(page, "Headset")
     readonly property bool pointsOn:  guide && cheevosData.raUserName !== "" && (cheevosData.hardcorePoints + cheevosData.softcorePoints) > 0
     readonly property string clockFormat: settings.ShowClock === "24hr" ? "HH:mm" : "h:mm AP"
-    property string clockText: Qt.formatTime(new Date(), clockFormat)
-    onClockFormatChanged: clockText = Qt.formatTime(new Date(), clockFormat)
+    // Pegasus X formats the clock as Android is set (12/24 h) and changes it
+    // right on the minute; stock Pegasus: the theme's own, on a timer.
+    property string ownClockText: Qt.formatTime(new Date(), clockFormat)
+    readonly property string clockText: pgx ? String(api.device.clockText) : ownClockText
+    onClockFormatChanged: ownClockText = Qt.formatTime(new Date(), clockFormat)
     Timer {
-        interval: 60000; repeat: true; running: true; triggeredOnStart: true
-        onTriggered: statusCluster.clockText = Qt.formatTime(new Date(), statusCluster.clockFormat)
+        interval: 60000; repeat: true; running: !pgx; triggeredOnStart: true
+        onTriggered: statusCluster.ownClockText = Qt.formatTime(new Date(), statusCluster.clockFormat)
     }
+
+    // ── Pegasus X only (theme.qml pgx / pgxBt) ──────────────────────────
+    // Wi-Fi from Android: bars, no internet, airplane mode.
+    readonly property string pgxWifiIcon: {
+        if (!pgx) return "";
+        var d = api.device;
+        if (d.airplaneMode) return "airplane";
+        if (d.wifiConnected) return d.internet ? "wifi_" + Math.max(0, Math.min(4, d.wifiLevel)) : "wifi_nointernet";
+        if (d.network === "none" || !d.network) return d.wifiEnabled ? "wifi_0" : "";
+        return d.internet ? "" : "wifi_nointernet";      // mobile / ethernet: no Wi-Fi symbol
+    }
+    readonly property bool btOn: pgxBt && api.device.bluetoothEnabled && statusItemOn(page, "Bluetooth")
+    // External controllers (gamepads); headsets come from bluetoothDevices
+    // only, so nothing shows twice.
+    readonly property var pads: {
+        if (!pgx || !statusItemOn(page, "Controllers")) return [];
+        var g = api.device.gamepads || [], out = [];
+        for (var i = 0; i < g.length; i++) if (g[i] && !g[i].builtIn) out.push(g[i]);
+        return out;
+    }
+    readonly property int headsetBattery: {
+        if (!pgxBt) return -1;
+        var b = api.device.bluetoothDevices || [];
+        for (var i = 0; i < b.length; i++) if (b[i] && b[i].kind === "audio" && b[i].battery >= 0) return b[i].battery;
+        return -1;
+    }
+    readonly property bool muted: pgx && api.device.muted
+    readonly property bool hotOn: deviceHot && statusItemOn(page, "Heat warning")
 
     opacity: (hideWhileDrawer && drawerOpen) ? 0 : 1
     Behavior on opacity { NumberAnimation { duration: animMs(180) } }
@@ -88,10 +119,65 @@ Item {
             }
         }
 
+        // Pegasus X: heat warning (orange), controllers with battery,
+        // Bluetooth.
+        Image {
+            visible: statusCluster.hotOn
+            source: "../assets/images/fluent/hot.svg"
+            width: statusCluster.iconPx * 1.15; height: width
+            sourceSize: Qt.size(Math.round(hrpx(28)), Math.round(hrpx(28)))
+            anchors.verticalCenter: parent.verticalCenter
+            layer.enabled: true
+            layer.effect: ColorOverlay { color: "#FF9F1A" }
+        }
+        Repeater {
+            model: statusCluster.pads
+            delegate: Row {
+                spacing: vpx(3)
+                anchors.verticalCenter: parent.verticalCenter
+                Image {
+                    source: "../assets/images/icon_games.svg"
+                    width: statusCluster.iconPx * 1.25; height: width
+                    sourceSize: Qt.size(Math.round(hrpx(32)), Math.round(hrpx(32)))
+                    anchors.verticalCenter: parent.verticalCenter
+                    layer.enabled: statusCluster.dark
+                    layer.effect: ColorOverlay { color: "black" }
+                }
+                Text {
+                    visible: modelData.battery >= 0
+                    text: modelData.battery + "%"
+                    color: (modelData.battery <= 20 && !modelData.charging) ? "#EF5350" : statusCluster.fg
+                    font.pixelSize: statusCluster.smallPx * 0.85
+                    font.family: subtitleFont.name
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+            }
+        }
+        Image {
+            visible: statusCluster.btOn
+            source: "../assets/images/fluent/" + (api.device.bluetoothConnected ? "bluetooth_connected" : "bluetooth") + ".svg"
+            width: statusCluster.iconPx * 1.1; height: width
+            sourceSize: Qt.size(Math.round(hrpx(28)), Math.round(hrpx(28)))
+            anchors.verticalCenter: parent.verticalCenter
+            layer.enabled: statusCluster.dark
+            layer.effect: ColorOverlay { color: "black" }
+        }
+
         // Wi-Fi (the console's small line only; the Guide form has none).
+        // Pegasus X: bars from Android, no internet, airplane mode.
+        Image {
+            visible: pgx && statusCluster.wifiOn && !statusCluster.guide && statusCluster.pgxWifiIcon !== ""
+            source: statusCluster.pgxWifiIcon !== "" ? "../assets/images/fluent/" + statusCluster.pgxWifiIcon + ".svg" : ""
+            width: statusCluster.iconPx * 1.15; height: width
+            sourceSize: Qt.size(Math.round(hrpx(28)), Math.round(hrpx(28)))
+            anchors.verticalCenter: parent.verticalCenter
+            layer.enabled: statusCluster.dark
+            layer.effect: ColorOverlay { color: "black" }
+        }
+        // Stock Pegasus: the theme's own reachability check.
         Image {
             id: wifiIndicator
-            visible: statusCluster.wifiOn && !statusCluster.guide
+            visible: !pgx && statusCluster.wifiOn && !statusCluster.guide
             source: "../assets/images/fluent/wifi.svg"
             width: statusCluster.iconPx * 1.15; height: width
             sourceSize: Qt.size(Math.round(hrpx(28)), Math.round(hrpx(28)))
@@ -105,10 +191,21 @@ Item {
             layer.effect: ColorOverlay { color: "black" }
         }
 
-        // Headset: shown only while the frontend reports a headset.
+        // Headset: shown only while the frontend reports a headset; crossed
+        // out while muted (Pegasus X), with its battery when Bluetooth
+        // reports one. Muted with no headset: a muted speaker.
+        Image {
+            visible: statusCluster.muted && !statusCluster.headsetOn && statusItemOn(statusCluster.page, "Headset")
+            source: "../assets/images/fluent/speaker_muted.svg"
+            width: statusCluster.iconPx * 1.15; height: width
+            sourceSize: Qt.size(Math.round(hrpx(28)), Math.round(hrpx(28)))
+            anchors.verticalCenter: parent.verticalCenter
+            layer.enabled: statusCluster.dark
+            layer.effect: ColorOverlay { color: "black" }
+        }
         Image {
             visible: statusCluster.headsetOn
-            source: "../assets/images/fluent/headset.svg"
+            source: "../assets/images/fluent/" + (statusCluster.muted ? "headset_muted" : "headset") + ".svg"
             width: statusCluster.iconPx * 1.15; height: width
             sourceSize: Qt.size(Math.round(hrpx(28)), Math.round(hrpx(28)))
             anchors.verticalCenter: parent.verticalCenter
@@ -116,6 +213,15 @@ Item {
             layer.effect: ColorOverlay { color: "black" }
         }
 
+        // The headset's battery (Bluetooth), after its symbol.
+        Text {
+            visible: statusCluster.headsetOn && statusCluster.headsetBattery >= 0
+            text: statusCluster.headsetBattery + "%"
+            color: statusCluster.fg
+            font.pixelSize: statusCluster.smallPx * 0.85
+            font.family: subtitleFont.name
+            anchors.verticalCenter: parent.verticalCenter
+        }
         // Battery — the console's icon: outlined body + terminal cap, a
         // proportional fill, the charge bolt or percentage inside. Plain
         // Rectangles only.

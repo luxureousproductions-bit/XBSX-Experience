@@ -114,6 +114,22 @@ if [ -n "$NETFIX" ]; then
   [ -n "$NETROTATE" ] && sed -i "s#property int rotateMs: 10000#property int rotateMs: $NETROTATE#" $XF
   export QML_XHR_ALLOW_FILE_READ=1
 fi
+# PGX=1: Pegasus X's system status (build 2210+), faked: every "api.device"
+# in the harness copy of the theme reads tools/harness/FakeDevice.qml
+# instead, with PGXSTATE (JSON) setting its values. The copy is put back
+# after the run.
+if [ -n "$PGX" ]; then
+  rm -rf $HARNESS/theme.pgxkeep; cp -a $H $HARNESS/theme.pgxkeep
+  grep -rl "api\.device" $H --include=*.qml | xargs sed -i 's/api\.device/pgxFake/g'
+  cp $T/FakeDevice.qml $H/Global/FakeDevice.qml
+  PS=${PGXSTATE:-"{}"}
+  sed -i "s#    property var cfg: ({})#    property var cfg: ($PS)#" $H/Global/FakeDevice.qml
+  python3 - "$H/theme.qml" <<'PY'
+import sys; p=sys.argv[1]; s=open(p).read()
+s=s.replace("\nid: root\n", "\nid: root\n    FakeDevice { id: pgxFake }  // TEST HARNESS (PGX=1)\n", 1)
+open(p,"w").write(s)
+PY
+fi
 cp config/game_dirs.txt $HARNESS/game_dirs.keep
 printf "%s\n%s\n%s\n" $HARNESS/testenv/androidfake/import $HARNESS/testenv/androidfake/myapps $HARNESS/testenv/androidfake/mygames >> config/game_dirs.txt
 rm -f config/theme_settings/*.json; echo "$J" > config/theme_settings/$THEME.json
@@ -129,6 +145,7 @@ if [ "${RES:-1280x720}" != "1280x720" ]; then
 fi
 DISPLAY=:99 SHOTS=$P/results/$L python3 -I $T/xkeys.py wait:3500 $SETTLE "$@" > results/$L/actions.log
 cp run.out results/$L/run.out; ./stop.sh >/dev/null
+if [ -n "$PGX" ]; then rm -rf $H; mv $HARNESS/theme.pgxkeep $H; fi
 cp $HARNESS/game_dirs.keep config/game_dirs.txt; cp $HARNESS/Platform.qml.keep $PF; cp $HARNESS/XboxFeed.qml.keep $XF
 grep -a "\[feed\]" results/$L/run.out | sed 's/.*\[feed\] //' > results/$L/feed.log
 grep -a "\[apps\]" results/$L/run.out | sed 's/.*\[apps\] //' > results/$L/apps.log
