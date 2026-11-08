@@ -22,6 +22,21 @@ id: plate
     property string art2: ""
     property bool art2On: false
     property int fadeMs: 900                 // the cross-fade between art and art2
+    // The label changes with the picture (build 181): the old text fades
+    // out, the new one fades in, so two headlines are never on screen
+    // together. Off: the label just changes.
+    property bool fadeLabel: false
+    property string shownLabel: label
+    onLabelChanged: {
+        if (!fadeLabel || shownLabel === "" || label === "") { labelSwap.stop(); labelLine.opacity = 1; shownLabel = label; return; }
+        labelSwap.restart();
+    }
+    SequentialAnimation {
+    id: labelSwap
+        NumberAnimation { target: labelLine; property: "opacity"; to: 0; duration: plate.fadeMs * 0.4; easing.type: Easing.InQuad }
+        ScriptAction { script: plate.shownLabel = plate.label }
+        NumberAnimation { target: labelLine; property: "opacity"; to: 1; duration: plate.fadeMs * 0.4; easing.type: Easing.OutQuad }
+    }
     readonly property real r: vpx(6)
     Rectangle { anchors.fill: parent; radius: plate.r; color: "#2A2A2E"; border.width: vpx(1); border.color: "#19FFFFFF" }
     Image {
@@ -63,16 +78,22 @@ id: plate
     // The label's band, square top, rounded bottom corners. A tile with no
     // label (the news tile, picture only) has none.
     Item {
-        visible: plate.label !== ""
+        visible: plate.shownLabel !== ""
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
         // At the scale of the tiles' name bars and the row titles (build
         // 171; the label was 19 and read much bigger than everything else).
-        height: Math.max(vpx(36), parent.height * 0.26) + (plate.labelLines > 1 ? vpx(17) : 0)
+        // A two-line headline gets a taller band than a one-line label.
+        height: plate.labelLines > 1 ? parent.height * 0.6 : Math.max(vpx(36), parent.height * 0.26)
         Rectangle { anchors { left: parent.left; right: parent.right; top: parent.top } height: parent.height - plate.r
-            gradient: Gradient { GradientStop { position: 0; color: "#00000000" } GradientStop { position: 1; color: "#B3000000" } } }
+            // A headline (two lines) gets a deeper band: a story picture
+            // often carries its own words right where the headline sits.
+            gradient: Gradient { GradientStop { position: 0; color: "#00000000" }
+                                 GradientStop { position: plate.labelLines > 1 ? 0.4 : 0.45; color: plate.labelLines > 1 ? "#C0000000" : "#50000000" }
+                                 GradientStop { position: 1; color: plate.labelLines > 1 ? "#E6000000" : "#B3000000" } } }
         Item { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: plate.r; clip: true
-            Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: plate.r * 2; radius: plate.r; color: "#B3000000" } }
+            Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: plate.r * 2; radius: plate.r; color: plate.labelLines > 1 ? "#E6000000" : "#B3000000" } }
         Row {
+        id: labelLine
             // The console's: 26 px text at 1080p, 29 px in from the left, its
             // baseline 25 px above the tile's bottom (build 178).
             anchors { left: parent.left; leftMargin: vpx(19); bottom: parent.bottom; bottomMargin: vpx(13) }
@@ -88,7 +109,7 @@ id: plate
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 width: plate.width - vpx(31) - (plate.icon !== "" ? vpx(22) : 0)
-                text: plate.label
+                text: plate.shownLabel
                 color: "white"; font.family: subtitleFont.name; font.pixelSize: plate.labelLines > 1 ? fpxCurve(15, "promoLabel") : fpxCurve(16, "promoLabel")
                 wrapMode: plate.labelLines > 1 ? Text.WordWrap : Text.NoWrap
                 maximumLineCount: plate.labelLines

@@ -6,7 +6,23 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 180) · version 1.0
+## Unreleased — main (build 181) · version 1.0
+
+- **Promo labels one step smaller.** Large is what Medium was (30.0 px, or 28.1 for a two-line headline), Medium is what Small was (25.9 / 24.3), and Small is 5 % under that (24.6 / 23.1). Only `textCurves.promoLabel` changed.
+- **Imported Android apps as square tiles.** Launcher icons come masked as a squircle or circle, or on a transparent background. Drawn alone they left the plate showing in the tile's corners (Files, Play Store, Kodi…).
+  - A new Global/AppSquare.qml draws them in one shader pass with no offscreen layer. Around the icon, every pixel takes the icon's own colour just inside its rim in that direction, so a blue squircle makes a blue square. Where the icon is transparent there, AppColors' measured colour shows instead. The icon goes on top at full size.
+  - A zoomed copy of the icon was tried first; its logo peeked into the corners.
+  - **Where:** Jump back in; group and collection rows (AppArt square); and My games & apps (AppArt wide, the icon at 78 % of the height with its colour carried out to the sides; an app with a banner keeps it).
+  - **Focused Jump back in tile:** the icon sits whole above the name bar, its surround filling the tile.
+  - The texture is the same `appIconPx` request as before, one cached decode per app, so no new decode or pop-in.
+- **News tile: no two texts on top of each other.**
+  - **Cause, from the device photo:** the story's picture had words of its own ("Rake in…") right where the headline sits, and the light band let them show through.
+  - **Fix:** a two-line headline now has a taller, darker band. When the story changes, the old headline fades out before the new one fades in (`fadeLabel`), in step with the picture's 1.8 s cross-fade.
+  - Mid-fade frames show the two headlines are never legible together.
+- **Sports genres get their own icons:** pool, billiards, snooker, bowling → a cue and ball; golf → a flag; tennis (and table tennis, badminton, squash) → a ball; basketball; baseball (and softball, cricket); hockey; skate, snowboard, BMX, surf → a skateboard. Boxing and wrestling stay fighting. "Pool games" was getting the football.
+- **Harness:** `APPPLAYS=1` puts imported apps at the front of Jump back in. `PROMOFAST=<ms>` speeds up the news tile, to catch its fades. The fake Moonlight icon is now a white glyph on transparent.
+
+## build 180
 
 - **Per-element text curves on Home.** The text-size steps stay Small 1.08 / Medium 1.25 / Large 1.5. Some of Home's text now follows its own curve, set in one table, `textCurves` in theme.qml, so each can be retuned or frozen in one place (for example if the Text size option goes).
   - **New helpers next to `fpx`:** `fpxScaleAt(n, scale)`, `fpxLocked(n)` (always the Small size), `fpxAt(n, small, medium, large)` (multipliers on Small), and `fpxCurve(n, name)`. fpx's taper still applies.

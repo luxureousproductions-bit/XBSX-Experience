@@ -40,11 +40,34 @@ id: art
     readonly property color textColor: plate && plate.light ? "#1a1a1a" : "#ffffff"
     readonly property bool bannerOn: shape === "wide" && banner !== "" && bannerImg.status !== Image.Error
 
+    // Square (build 181): the icon fills the tile, its own colour reaching
+    // the corners (Global/AppSquare.qml), so no plate shows around a
+    // squircle or circle. Tall and wide keep the plate.
+    // Wide tiles (My games & apps) too, when there's no banner: the icon at
+    // 78 % of the height in the middle, its colour carried out to the sides.
+    readonly property bool squareOn: (shape === "square" || (shape === "wide" && !bannerOn)) && iconImg.status === Image.Ready && !appSq.failed
+    Image {
+    id: iconImg
+        visible: false
+        source: art.shape !== "tall" ? art.icon : ""
+        sourceSize { width: art.iconPx; height: art.iconPx }
+        asynchronous: true; smooth: true
+    }
+    AppSquare {
+    id: appSq
+        anchors.fill: parent
+        visible: art.squareOn
+        source: iconImg
+        radius: art.radius
+        plate: art.plateColor
+        fgSide: art.shape === "wide" ? height * 0.78 : Math.min(width, height)
+    }
+
     Rectangle {
     id: plateRect
         anchors.fill: parent
         radius: art.radius
-        visible: !art.bannerOn || bannerImg.status !== Image.Ready
+        visible: !art.squareOn && (!art.bannerOn || bannerImg.status !== Image.Ready)
         color: art.plateColor
         Behavior on color { ColorAnimation { duration: 160 } }
     }
@@ -53,7 +76,7 @@ id: art
     // the circle) is drawn, so no edge shows against the plate.
     Item {
     id: iconBox
-        visible: !art.bannerOn
+        visible: !art.bannerOn && !art.squareOn
         readonly property real side: art.shape === "tall" ? art.width * 0.62
                                    : Math.min(art.width, art.height) * (art.uniform ? 0.62 : 0.56)
         width: side; height: side

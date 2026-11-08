@@ -56,7 +56,8 @@ icons = {
  "com.magneticchen.daijishou": ("circle", grad((120, 60, 200), (240, 90, 140)), lambda d: d.regular_polygon((c, c, 46), 6, fill="white")),
  "com.chucklefish.stardewvalley": ("full", grad((90, 170, 230), (70, 150, 60)), lambda d: [(lambda x, y: d.ellipse((x, y, x + 30, y + 20), fill=(random.randint(40, 120), random.randint(120, 200), 40)))(random.randint(0, S), random.randint(90, S)) for _ in range(40)] + [d.rounded_rectangle((60, 40, 132, 100), 12, fill=(250, 220, 120))]),
  "com.mojang.minecraftpe": ("legacy", Image.new("RGBA", (S, S), (0, 0, 0, 0)), lambda d: (d.rectangle((40, 40, 152, 152), fill=(134, 96, 67, 255)), d.rectangle((40, 40, 152, 76), fill=(95, 159, 53, 255)))),
- "com.limelight": ("circle", bg((45, 45, 48, 255)), lambda d: (d.ellipse((60, 52, 140, 132), fill="white"), d.ellipse((80, 44, 152, 116), fill=(45, 45, 48)))),
+ # Transparent, a white glyph only (some launchers' monochrome icons).
+ "com.limelight": ("legacy", Image.new("RGBA", (S, S), (0, 0, 0, 0)), lambda d: (d.ellipse((56, 48, 144, 136), fill="white"), d.ellipse((80, 40, 156, 116), fill=(0, 0, 0, 0)))),
  "com.playdigious.deadcells.mobile": ("squircle", grad((30, 20, 40), (90, 30, 20)), lambda d: d.polygon([(c, 40), (150, 150), (42, 150)], fill=(255, 140, 40))),
 }
 random.seed(7)

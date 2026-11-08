@@ -130,6 +130,29 @@ s=s.replace("\nid: root\n", "\nid: root\n    FakeDevice { id: pgxFake }  // TEST
 open(p,"w").write(s)
 PY
 fi
+# PROMOFAST=<ms>: Home's news tile changes story every <ms> (20 s on a
+# device), to catch its cross-fade in shots. Harness copy only.
+SV=config/themes/$THEME/ShowcaseView/ShowcaseViewMenu.qml
+cp $SV $HARNESS/ShowcaseViewMenu.qml.keep
+[ -n "$PROMOFAST" ] && sed -i "s#rotateMs: 20000; hostRotates: true#rotateMs: $PROMOFAST; hostRotates: true#" $SV
+# APPPLAYS=1: a few imported Android apps played most recently, so they
+# fill Jump back in (the stats are put back after the run).
+cp config/stats.db $HARNESS/stats.keep 2>/dev/null
+if [ -n "$APPPLAYS" ]; then
+  python3 - config/stats.db "$AF" <<'PY'
+import sqlite3, sys, time
+db, af = sys.argv[1], sys.argv[2]
+pk = ["com.google.android.documentsui", "com.limelight", "com.dsemu.drastic", "com.google.android.youtube",
+      "com.retroarch", "org.ppsspp.ppsspp", "com.valvesoftware.steamlink", "com.chucklefish.stardewvalley"]
+c = sqlite3.connect(db); now = int(time.time())
+for i, p in enumerate(pk):
+    for path in ("android:" + p, af + "/import/android:" + p):
+        c.execute("INSERT OR IGNORE INTO paths(path) VALUES (?)", (path,))
+        pid = c.execute("SELECT id FROM paths WHERE path=?", (path,)).fetchone()[0]
+        c.execute("INSERT INTO plays(path_id, start_time, duration) VALUES (?,?,?)", (pid, now - 60 - i * 60, 600))
+c.commit()
+PY
+fi
 cp config/game_dirs.txt $HARNESS/game_dirs.keep
 printf "%s\n%s\n%s\n" $HARNESS/testenv/androidfake/import $HARNESS/testenv/androidfake/myapps $HARNESS/testenv/androidfake/mygames >> config/game_dirs.txt
 rm -f config/theme_settings/*.json; echo "$J" > config/theme_settings/$THEME.json
@@ -147,6 +170,8 @@ DISPLAY=:99 SHOTS=$P/results/$L python3 -I $T/xkeys.py wait:3500 $SETTLE "$@" > 
 cp run.out results/$L/run.out; ./stop.sh >/dev/null
 if [ -n "$PGX" ]; then rm -rf $H; mv $HARNESS/theme.pgxkeep $H; fi
 cp $HARNESS/game_dirs.keep config/game_dirs.txt; cp $HARNESS/Platform.qml.keep $PF; cp $HARNESS/XboxFeed.qml.keep $XF
+[ -f $HARNESS/stats.keep ] && cp $HARNESS/stats.keep config/stats.db
+cp $HARNESS/ShowcaseViewMenu.qml.keep $SV
 grep -a "\[feed\]" results/$L/run.out | sed 's/.*\[feed\] //' > results/$L/feed.log
 grep -a "\[apps\]" results/$L/run.out | sed 's/.*\[apps\] //' > results/$L/apps.log
 grep -aiE 'qml|error|warn|TypeError|ReferenceError' results/$L/run.out | grep -v "perf\|\[apps\]\|onFoo\|ALSA\|XDG\|Pulse\|pw.conf\|GStreamer" | sort | uniq -c | sort -rn | head -15

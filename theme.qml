@@ -2120,8 +2120,9 @@ id: root
         // Medium / Large grow from there by the plain step's ratios (1.157,
         // 1.389). The tile caps it (topRow.nameCap) so two lines still fit.
         topRowName:  { mult: [1.389, 1.608, 1.929] },
-        // Promo tile labels: the plain step.
-        promoLabel:  { scales: [1.08, 1.25, 1.5] },
+        // Promo tile labels (build 181): Large = what Medium was, Medium =
+        // what Small was, Small 5 % under that.
+        promoLabel:  { mult: [0.95, 1.0, 1.157] },
         // Promo pills (GAME PASS…) and Back to top: Small at every step.
         promoPill:   { scales: [1.08, 1.08, 1.08] },
         backToTop:   { scales: [1.08, 1.08, 1.08] },
@@ -2228,6 +2229,15 @@ id: root
     // matched on words in its name; the first match wins.
     readonly property var genreStyles: [
         { re: /beat|brawl|fight|versus|boxing|wrestl|martial/i, icon: "fighting",    c1: "#9C27B0", c2: "#3B0A4D" },
+        // Sports with their own icon (build 181), before the general ones:
+        // "Table tennis" is tennis, not a card game; "Mini golf" golf.
+        { re: /pool|billiard|snooker|bowling|\bcue/i,             icon: "billiards",   c1: "#0F7B4A", c2: "#053A22" },
+        { re: /golf/i,                                           icon: "golf",        c1: "#4CAF50", c2: "#1B5E20" },
+        { re: /tennis|badminton|squash|padel/i,                  icon: "tennis",      c1: "#C0CA33", c2: "#4A5212" },
+        { re: /basket/i,                                         icon: "basketball",  c1: "#F57C00", c2: "#6E3500" },
+        { re: /baseball|softball|cricket/i,                      icon: "baseball",    c1: "#3F6FB5", c2: "#16305A" },
+        { re: /hockey/i,                                         icon: "hockey",      c1: "#4FA3D9", c2: "#123D5C" },
+        { re: /skate|snowboard|bmx|extreme|surf|parkour/i,      icon: "extreme",     c1: "#7E57C2", c2: "#2E1A5C" },
         { re: /rac|driv|kart|motor|rally|\bcars?\b|stock ?car|formula|\bf1\b|nascar|truck|bike|street/i, icon: "racing", c1: "#D7263D", c2: "#6E0B17" },
         { re: /flight|flying|plane|aviat|\bair|pilot|jet\b|aircraft|helicopter|space ?sim/i, icon: "flight", c1: "#1E88E5", c2: "#0B3B70" },
         { re: /shoot|shmup|fps|tps|gun|sniper|run.?and.?gun|light ?gun|bullet/i, icon: "shooter", c1: "#E8590C", c2: "#6E2A05" },
