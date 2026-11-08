@@ -1377,10 +1377,15 @@ id: root
             property int cur: 0
             property int savedCur: 0
             focus: selected
-            enabled: shown.length > 0
-            visible: enabled
+            // Visibility and height come from the tile list, never from
+            // `enabled`: Pegasus disables the whole theme (enabled: focus on
+            // its Loader) while its own menu is open, and an inherited
+            // enabled=false would collapse this row until the menu closes.
+            readonly property bool hasTiles: shown.length > 0
+            enabled: hasTiles
+            visible: hasTiles
             width: root.width
-            height: enabled ? topPad + boxH + vpx(56) : 0   // the next row's title starts below the screen
+            height: hasTiles ? topPad + boxH + vpx(56) : 0   // the next row's title starts below the screen
 
             function currentTile() { return promoTiles.itemAt(shown[cur]) || null; }
             onFocusChanged: { if (focus) { cur = Math.min(savedCur, Math.max(0, shown.length - 1)); } else savedCur = cur; }

@@ -6,7 +6,14 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 178) · version 1.0
+## Unreleased — main (build 179) · version 1.0
+
+Promo tiles no longer vanish while Pegasus' own menu is open.
+
+- **Root cause:** Pegasus disables the whole theme while its menu (Settings / Help / Quit) is open: its theme Loader has `enabled: focus`. The promo row and Home's group rows used `visible: enabled` and `height: enabled ? … : 0`, and `enabled` is inherited from parents, so both collapsed to nothing until the menu closed, and the row underneath slid up into their place.
+- **Fix:** both rows now take their visibility and height from their own content (`hasTiles` / `hasKey`), never from `enabled`. Checked in the harness with Pegasus' real menu (F1): the row stays put behind the menu, before and after.
+
+## build 178
 
 Home matched to a 1920×1080 console capture, measured by overlaying the two images.
 

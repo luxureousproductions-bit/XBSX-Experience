@@ -28,12 +28,15 @@ id: row
 
     ownScreen: "showcasescreen"
     badges: homeBadges
-    enabled: key !== ""
-    visible: enabled
+    // Not `visible: enabled`: Pegasus disables the theme while its menu is
+    // open, and the inherited enabled=false would collapse the row.
+    readonly property bool hasKey: key !== ""
+    enabled: hasKey
+    visible: hasKey
     readonly property real tileW: (homeContentW - vpx(5) * 5) / 6.3
     itemWidth: tileW
     itemHeight: tileW
-    height: enabled ? itemHeight + vpx(40) + globalMargin : 0
+    height: hasKey ? itemHeight + vpx(40) + globalMargin : 0
     title: key !== "" ? homeGroupName(key) : ""
     search: key === "fav" ? favList : ids
     focus: selected
