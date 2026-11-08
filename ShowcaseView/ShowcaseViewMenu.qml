@@ -202,6 +202,7 @@ id: root
         listRecommended.refresh();
         listRandomSystem.refresh();
         pickBrowseArt(); pickNewGame(); pickSlideGame();
+        if (homeTile2 === "Random genre") pickGenre(true);
         currentHelpbarModel = gridviewHelpModel;
     }
 
@@ -1398,7 +1399,7 @@ id: root
                         width: promoRow.boxW; height: promoRow.boxH
                         // The live tiles' feed (Game Pass third, Xbox news fourth).
                         readonly property var feed: index === 2 ? passFeed : newsFeed
-                        sourceComponent: index === 0 ? browsePromo : index === 1 ? raPromo
+                        sourceComponent: index === 0 ? browsePromo : index === 1 ? (homeTile2 === "Random genre" ? genrePromo : raPromo)
                                        : index === 2 ? (homeTile3 === "Game Pass" ? feedPromo : retroPromo)
                                        : (homeTile4 === "Play something new" ? newPromo : feedPromo)
                         MouseArea {
@@ -2269,6 +2270,94 @@ id: root
         }
     }
 
+    // ── Random genre (Settings › Home › Second tile shows) ───────────────
+    // One of the library's genres (Pegasus' genre field, comma-separated;
+    // only genres with at least 4 games), picked when Home first shows, on
+    // Refresh, from More options, and again when the day changes. The tile
+    // cycles that genre's best games (rating, then play time) and reads
+    // "<Genre> games", like the console's "Racing and flying games". A
+    // opens Full library filtered to the genre.
+    property string genreName: ""
+    property var genreGames: []
+    property int genreIdx: 0
+    property bool genreFlip: false
+    property string genreDay: ""
+    readonly property string genreLabel: genreName === "" ? "" : (/games?$/i.test(genreName) ? genreName : genreName + " games")
+    function genreIsWanted() { return homeTile2 === "Random genre" && promoTilesOn[1]; }
+    function pickGenre(fresh) {
+        var t0 = Date.now(), n = api.allGames.count, count = {}, i, j, g, parts;
+        if (fresh || genreName === "") {
+            for (i = 0; i < n; i++) {
+                g = api.allGames.get(i);
+                if (!g || !g.genre || isAppEntry(g)) continue;
+                parts = g.genre.split(",");
+                for (j = 0; j < parts.length; j++) { var k = parts[j].trim(); if (k) count[k] = (count[k] || 0) + 1; }
+            }
+            var names = Object.keys(count).filter(function(k) { return count[k] >= 4 && k !== genreName; });
+            if (names.length === 0) names = Object.keys(count).filter(function(k) { return count[k] >= 4; });
+            genreName = names.length ? names[Math.floor(Math.random() * names.length)] : "";
+        }
+        // Its games: best rated first, then most played; ones with fanart.
+        var re = new RegExp("(^|,)\\s*" + genreName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*(,|$)", "i"), list = [];
+        for (i = 0; genreName !== "" && i < n; i++) {
+            g = api.allGames.get(i);
+            if (g && g.genre && re.test(g.genre) && !isAppEntry(g) && fanartFor(g) !== "") list.push(g);
+        }
+        list.sort(function(a, b) { return (b.rating - a.rating) || ((b.playTime || 0) - (a.playTime || 0)); });
+        genreGames = list.slice(0, 8);
+        genreIdx = 0;
+        genreDay = Qt.formatDate(new Date(), "yyyy-MM-dd");
+        console.log("[genre] " + (genreName || "none") + ": " + genreGames.length + " games shown, " + (genreName ? count[genreName] || list.length : 0) + " in the library, " + (Date.now() - t0) + " ms");
+    }
+    // Next picture, and a new genre once the day changes.
+    Timer {
+        interval: 8000; repeat: true
+        running: root.visible && genreIsWanted() && genreGames.length > 1
+        onTriggered: { root.genreIdx = (root.genreIdx + 1) % root.genreGames.length; root.genreFlip = !root.genreFlip; }
+    }
+    Timer {
+        interval: 60000; repeat: true; running: genreIsWanted()
+        onTriggered: if (root.genreDay !== "" && root.genreDay !== Qt.formatDate(new Date(), "yyyy-MM-dd")) root.pickGenre(true)
+    }
+    Component {
+    id: genrePromo
+        PromoTile {
+        id: gt
+            selected: parent ? parent.selected : false
+            label: root.genreName !== "" ? root.genreLabel : "No genres yet"
+            Component.onCompleted: if (root.genreName === "") Qt.callLater(function() { root.pickGenre(true); })
+            function activate() { if (root.genreName !== "") fullLibraryScreen(root.genreName); }
+            readonly property var cur: root.genreGames.length ? root.genreGames[root.genreIdx % root.genreGames.length] : null
+            readonly property var prev: root.genreGames.length > 1 ? root.genreGames[(root.genreIdx + root.genreGames.length - 1) % root.genreGames.length] : null
+            art:  root.genreFlip ? (prev ? fanartFor(prev) : "") : (cur ? fanartFor(cur) : "")
+            art2: root.genreFlip ? (cur ? fanartFor(cur) : "") : (prev ? fanartFor(prev) : "")
+            art2On: root.genreFlip
+            artOpacity: 0.85
+            // The genre mark, top-left, like the Game Pass pill.
+            Rectangle {
+                anchors { left: parent.left; leftMargin: vpx(10); top: parent.top; topMargin: vpx(9) }
+                width: genreRow.width + vpx(16); height: genreRow.height + vpx(8)
+                radius: vpx(6); color: "#B3000000"
+                Row {
+                id: genreRow
+                    anchors.centerIn: parent
+                    spacing: vpx(6)
+                    Image {
+                        source: "../assets/images/fluent/tag.svg"
+                        height: fpx(11) * 1.4; width: height
+                        sourceSize: Qt.size(hrpx(32), hrpx(32))
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                    Text {
+                        text: "GENRE"
+                        color: "white"; font.family: subtitleFont.name; font.pixelSize: fpx(11); font.bold: true
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                }
+            }
+        }
+    }
+
     // Play something new: a game you've never played, picked each time Home
     // is built (and on Refresh). A opens its details.
     property var newGame: null
@@ -2322,6 +2411,7 @@ id: root
         var i = mainList.currentIndex, it = mainList.currentItem;
         if (!mainList.activeFocus || !it) return { game: null, tile: null, groupKey: "" };
         if (i === topRow.myIndex) { var t = topRow.currentTile(); return { game: (t && !t.sys) ? t.game : null, tile: t, groupKey: "" }; }
+        if (i === promoRow.myIndex && promoRow.shown[promoRow.cur] === 1 && homeTile2 === "Random genre") return { game: null, tile: { genre: true }, groupKey: "" };
         if (i === promoRow.myIndex && promoRow.shown[promoRow.cur] === 3 && newsFeed.mode !== "") return { game: null, tile: { feed: newsFeed }, groupKey: "" };
         if (i === promoRow.myIndex && promoRow.shown[promoRow.cur] === 2 && passFeed.mode !== "") return { game: null, tile: { feed: passFeed }, groupKey: "" };
         if (it.collectionList && it.search) return { game: it.search.currentGame(it.currentIndex), tile: null, groupKey: it.key || "" };
@@ -2332,7 +2422,7 @@ id: root
     readonly property bool sheetHere: { var e = homeEpoch; return hasHomeSheet(); }
     function hasHomeSheet() {
         var c = sheetContext();
-        return !!(c.game || (c.tile && (c.tile.feed || c.tile.sys)) || c.groupKey !== "");
+        return !!(c.game || (c.tile && (c.tile.feed || c.tile.sys || c.tile.genre)) || c.groupKey !== "");
     }
     function openHomeSheet() {
         var c = sheetContext();
@@ -2343,6 +2433,7 @@ id: root
     function closeHomeSheet() { playBack(); homeSheet.open = false; sheetPage = ""; sheetGame = null; sheetTile = null; mainList.forceActiveFocus(); if (mainList.currentItem) mainList.currentItem.forceActiveFocus(); }
     readonly property string sheetTitle: sheetPage === "groups" ? "Add to a group"
         : sheetGame ? sheetGame.title : (sheetTile && sheetTile.sys && sheetTile.coll) ? sheetTile.coll.name
+        : (sheetTile && sheetTile.genre) ? (genreName !== "" ? genreLabel : "Random genre")
         : (sheetTile && sheetTile.feed) ? (sheetTile.feed.current ? sheetTile.feed.current.title : (sheetTile.feed.mode === "gamepass" ? "New on Game Pass" : "Xbox news")) : "Home"
     readonly property var homeSheetItems: {
         var e = homeEpoch, se = shelfEpoch, sp = sheetPage, g = sheetGame, t = sheetTile, a = [], i;
@@ -2369,6 +2460,9 @@ id: root
             if (gp && (xboxAppEntry() || platform.isWindows)) a.push({ act: "xboxapp", text: "Open the Xbox app", icon: fluentDir + "apps.svg" });
             if (gp && betterXcloudEntry()) a.push({ act: "bxapp", text: "Open Better xCloud", icon: fluentDir + "apps.svg" });
             a.push({ act: "feednext", text: "Refresh", icon: fluentDir + "arrow_sync.svg" });
+        } else if (t && t.genre) {
+            a.push({ act: "genrenew", text: "Pick another genre", icon: fluentDir + "arrow_sync.svg" });
+            a.push({ act: "genrerefresh", text: "Refresh", icon: fluentDir + "arrow_clockwise.svg" });
         } else if (t && t.sys) {
             a.push({ act: "open", text: "Open " + t.coll.name, icon: fluentDir + "library.svg" });
             a.push({ act: "pin",  text: "Remove from Home", icon: fluentDir + "subtract_circle.svg" });
@@ -2401,6 +2495,8 @@ id: root
         if (it.act === "unpingroup") { playToggle(); toggleHomeGroup(sheetGroupKey); showToast("Removed from Home"); closeHomeSheet(); mainList.currentIndex = 1; return; }
         if (it.act === "custom") { homeSheet.open = false; sheetPage = ""; settingsStartPage = "Home"; settingsScreen(); return; }
         var tf = t ? t.feed : null;
+        if (it.act === "genrenew")     { closeHomeSheet(); pickGenre(true); showToast(genreLabel); return; }
+        if (it.act === "genrerefresh") { closeHomeSheet(); pickGenre(false); showToast("Refreshed"); return; }
         if (it.act === "feedread") { var cur = tf.current; homeSheet.open = false; sheetPage = ""; sheetGame = null; sheetTile = null; playAccept(); openNewsReader(cur); return; }
         if (it.act === "feedopen") { closeHomeSheet(); tf.open(); return; }
         if (it.act === "xboxapp")  {

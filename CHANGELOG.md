@@ -6,7 +6,15 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 173) · version 1.0
+## Unreleased — main (build 174) · version 1.0
+
+- **Second promo tile: Random genre.** Settings › Home › "Second tile shows" picks RetroAchievements (the default) or **Random genre**.
+  - **How the genre is chosen:** from Pegasus' genre field, which is comma-separated; only genres with at least 4 games count. A genre is picked when Home first shows, again on Refresh (X) and from More options, and again when the day changes.
+  - **What the tile shows:** a GENRE pill, and a slow cross-fade through that genre's 8 best games' fanart, ranked by rating, then play time. The label reads "<Genre> games", like the console's "Racing and flying games".
+  - **A** opens Full library on All games, filtered to that genre.
+  - **More options:** Pick another genre; Refresh, which keeps the genre and re-reads its games.
+
+## build 173
 
 - **"Boxes" are now promo tiles.** Settings › Home › **Promo tiles** has rows named First, Second, Third and Fourth tile. The code follows: PromoTile.qml, promoRow, promoTilesOn. Saved keys keep their old "Home box: …" names, so nothing needed migrating.
 - **First promo tile: "Browse your library".** It now shows the console's controller outline centred on the tile, like the console, instead of the small library icon before the label. A opens My games & apps on its Games page. The name is set in one place (`browseTileName`); the console calls it "Browse your games".

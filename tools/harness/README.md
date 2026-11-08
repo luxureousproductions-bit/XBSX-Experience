@@ -83,13 +83,14 @@ check on a device.
 
 ## Xbox news / Game Pass tile (no network)
 
-Home's fourth tile fetches Xbox Wire's RSS feed or the Game Pass catalog
+Home's live promo tiles fetch the Game Pass catalog (third tile) and Xbox Wire's RSS feed (fourth)
 (Global/XboxFeed.qml). The harness can't reach either, so `androidrun.sh`
 reads saved responses from `tools/harness/fixtures/` instead:
 
 ```bash
 NETFIX=1 NETROTATE=4000 bash tools/harness/androidrun.sh nf_news '{}' wait:6000 shot:n1
-NETFIX=1 bash tools/harness/androidrun.sh nf_gp '{"Home tile 4":"New on Game Pass"}' wait:6000 shot:g1
+NETFIX=1 bash tools/harness/androidrun.sh nf_gp '{"Home tile 3":"Game Pass","Home tile 3Index":1}' wait:6000 shot:g1
+CLOUDAPPS=1 NETDROP="gamepass_products.json" ...   # Xbox app + Better xCloud "installed"; the main catalog host fails
 NETFIX=off bash tools/harness/androidrun.sh nf_off '{}' wait:6000 shot:o1   # every request fails
 ```
 
