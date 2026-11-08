@@ -178,16 +178,23 @@ id: root
             label: "System badges on Home tiles"
             setting: "No,Yes"
         }
-        ListElement { settingName: "Boxes"; setting: ""; header: true }
+        // Promo tiles (called "boxes" before build 173; the saved keys keep
+        // their old "Home box: …" names).
+        ListElement { settingName: "Promo tiles"; setting: ""; header: true }
         ListElement {
             settingName: "Home box: Browse your games"
-            label: "Browse your games"
+            label: "First tile (Browse your library)"
             setting: "Yes,No"
         }
         ListElement {
             settingName: "Home box: RetroAchievements"
-            label: "RetroAchievements"
+            label: "Second tile"
             setting: "Yes,No"
+        }
+        ListElement {
+            settingName: "Home tile 2"
+            label: "Second tile shows"
+            setting: "RetroAchievements,Random genre"
         }
         ListElement {
             settingName: "Home box: Fanart slideshow"
@@ -554,7 +561,7 @@ id: root
         { name: "General", panels: [
             // The console's Personalisation: a page of plain panels, each its own sub page.
             { title: "Personalization",       icon: "personalization", page: { pageName: "Personalization", hub: [
-                { title: "Home",              page: { pageName: "Home",              listmodel: homeModel,               lead: "The top row, its four boxes and the rows." } },
+                { title: "Home",              page: { pageName: "Home",              listmodel: homeModel,               lead: "The top row, the four promo tiles under it and the rows." } },
                 { title: "Games & apps",      page: { pageName: "Games & apps",      listmodel: tilesModel,              lead: "How tiles are drawn." } },
                 { title: "Home rows",         page: { pageName: "Home rows",         listmodel: collectionsSettingsModel, lead: "What each Home row shows and how its tiles look." } },
                 { title: "My profile",        page: { pageName: "My profile",        listmodel: profileModel,            lead: "What the top-left corner of Home shows." } },
@@ -871,14 +878,21 @@ id: root
 
     function infoText(name) {
         if (name === "Home tile 4") {
-            return "What the fourth tile under Jump back in shows\n"
+            return "What the fourth promo tile under Jump back in shows\n"
                  + "\n"
                  + "Xbox news: the latest posts from Xbox Wire, one at a time; A reads the story\n"
                  + "\n"
                  + "Play something new: a game from your library you've never played";
         }
+        if (name === "Home tile 2") {
+            return "What the second promo tile under Jump back in shows\n"
+                 + "\n"
+                 + "RetroAchievements: your RetroAchievements profile and the game you played last; A opens its progress\n"
+                 + "\n"
+                 + "Random genre: one of your library's genres, picked when Home opens, on Refresh and once a day, with its best-rated games; A opens Full library filtered to that genre";
+        }
         if (name === "Home tile 3") {
-            return "What the third tile under Jump back in shows\n"
+            return "What the third promo tile under Jump back in shows\n"
                  + "\n"
                  + "Retro Game Pass: a slideshow of your own games' fanart; A opens the game. Choose which games and how often it changes below\n"
                  + "\n"
@@ -1364,7 +1378,7 @@ id: root
 
     function hasInfo(name) {
         return name === "Grid background dimming"
-            || name === "Home tile 4" || name === "Home tile 3" || name === "Play cloud games with"
+            || name === "Home tile 4" || name === "Home tile 3" || name === "Home tile 2" || name === "Play cloud games with"
             || name === "Theme build" || name === "Frontend" || name === "Features"
             || name === "Display" || name === "Library size" || name === "Write diagnostics to log"
             || name === "Bottom fade"

@@ -491,6 +491,7 @@ id: root
         "Show apps in Jump back in":                 "Yes",
         "Home tile 4":                               "Xbox news",
         "Home tile 3":                               "Retro Game Pass",
+        "Home tile 2":                               "RetroAchievements",
         "Retro Game Pass: games from":               "All games",
         "Retro Game Pass: change every":             "20 s",
         "System badges on Home":                     "No",
@@ -1417,7 +1418,7 @@ id: root
     //   HomePins   up to 4 keys pinned to the front of Jump back in: a game
     //              id (shelfId) or "sys:<shortName>" for a system tile. The
     //              Groups page's "Pins" group is these games.
-    //   HomeGroups the group keys shown as rows under the wide boxes
+    //   HomeGroups the group keys shown as rows under the promo tiles
     //              ("fav", "list:goto", "own:<name>", "shelf:<status>").
     //   HomeHidden game ids taken off Jump back in ("Remove from this list").
     readonly property int homePinCap: 4
@@ -1542,6 +1543,7 @@ id: root
     // (Microsoft's live "Recently added" cloud list). Fourth: Xbox news or
     // Play something new.
     readonly property string homeTile4: { var e = settingsEpoch; var v = settingsStore.get("Home tile 4", "Xbox news"); return v === "Play something new" ? v : "Xbox news"; }
+    readonly property string homeTile2: { var e = settingsEpoch; return settingsStore.get("Home tile 2", "RetroAchievements") === "Random genre" ? "Random genre" : "RetroAchievements"; }
     readonly property string homeTile3: { var e = settingsEpoch; return settingsStore.get("Home tile 3", "Retro Game Pass") === "Game Pass" ? "Game Pass" : "Retro Game Pass"; }
     readonly property string retroFrom: { var e = settingsEpoch; return settingsStore.get("Retro Game Pass: games from", "All games"); }
     readonly property int retroEveryMs: { var e = settingsEpoch; var v = parseInt(settingsStore.get("Retro Game Pass: change every", "20 s"), 10); return (isNaN(v) ? 20 : v) * 1000; }
@@ -1608,7 +1610,7 @@ id: root
         return Qt.openUrlExternally(it.link);
     }
     QtObject { id: cloudSignals; signal cloudToast(string text) }
-    readonly property var homeBoxesOn: {
+    readonly property var promoTilesOn: {
         var e = settingsEpoch;
         return [settingsStore.get("Home box: Browse your games", "Yes") === "Yes",
                 settingsStore.get("Home box: RetroAchievements", "Yes") === "Yes",
@@ -2149,6 +2151,17 @@ id: root
         navigator.go("showcasescreen");
     }
 
+    // The nav bar's Full library button: My games & apps on its Full library
+    // page (All games). With a genre (the Random genre promo tile), that
+    // page opens filtered to it.
+    property string libraryGenrePending: ""
+    function fullLibraryScreen(genre) {
+        playAccept();
+        libraryGenrePending = genre || "";
+        requestLibraryScope(-1);
+        if (root.state === "allgamesscreen") return;
+        navigator.go("allgamesscreen");
+    }
     function allGamesScreen() {
         playAccept();
         requestLibraryScope(-3);                 // the Library button (and the drawer's) opens on Games

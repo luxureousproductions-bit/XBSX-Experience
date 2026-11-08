@@ -6,7 +6,17 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 172) · version 1.0
+## Unreleased — main (build 173) · version 1.0
+
+- **"Boxes" are now promo tiles.** Settings › Home › **Promo tiles** has rows named First, Second, Third and Fourth tile. The code follows: PromoTile.qml, promoRow, promoTilesOn. Saved keys keep their old "Home box: …" names, so nothing needed migrating.
+- **First promo tile: "Browse your library".** It now shows the console's controller outline centred on the tile, like the console, instead of the small library icon before the label. A opens My games & apps on its Games page. The name is set in one place (`browseTileName`); the console calls it "Browse your games".
+- **The nav bar's Full library button opens Full library.** It used to call the same function as the drawer's Library and the first promo tile, so it opened My games & apps on the Games page. It now opens the Full library page on All games.
+- **One controller icon in menus.** Play in the cloud, Game card, Go-to games and Add to Go-to games used the small rounded Fluent gamepad; they now use the console's controller outline, the same as the first promo tile.
+- **Game Pass tile.** The pill reads "GAME PASS" and the caption reads "Play <game>", as on the console.
+- **News reader.** LB Previous now sits to the left of RB Next. The help bar lays prompts out right to left, and the two had been listed in the wrong order.
+- **Home header: the RetroAchievements profile at the console's size.** Build 163 had shrunk the avatar to vpx 28 (42 px at 1080p) and the name to 13, sized against the status cluster's small icons rather than the console's Home. The avatar is now 56 px across at 1080p (vpx 37), the name 26 px (fpx 17) and the points line 23 px (fpx 15), centred on the nav icons' line. The text-size change in build 171 didn't cause it: the avatar is sized in vpx and doesn't follow text size.
+
+## build 172
 
 - **The third tile: Retro Game Pass or Game Pass.** In Settings › Home, the fanart slideshow is now called **Retro Game Pass**, and "Third tile shows" picks Retro Game Pass (the default) or **Game Pass**, the live "Recently added" cloud list. Retro Game Pass has two new options: **Games from** (All games, Favorites, Never played, Recently played, which is your 30 most recent) and **Change every** (10, 20 or 30 s). The fourth tile's list is now Xbox news or Play something new, so news and Game Pass can show side by side. A saved fourth tile of "New on Game Pass" moves to the third tile, and the fourth goes back to Xbox news.
 - **Game Pass, built to work on a device.** The product lookup now sends the `MS-CV` value that community clients send, and if Microsoft's main catalog host fails it tries the second host (`displaycatalog.md.mp.microsoft.com`). When both fail, the tile says why ("(HTTP 403) · A to retry"), as the news tile does. Each step is logged as `[feed] …`.

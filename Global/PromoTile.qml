@@ -1,7 +1,8 @@
-// XBSX-Experience – HomeBox.qml
-// One of Home's four wide boxes: the console's rounded plate, a label along
-// the bottom with an icon, the focus frame when you're on it. Put the box's
-// own art inside it; the label band draws over that.
+// XBSX-Experience – PromoTile.qml
+// One of Home's four promo tiles (the console's wide tiles under Jump back
+// in; called "boxes" before build 173): the rounded plate, a label along the
+// bottom with an optional icon, the focus frame when you're on it. Put the
+// tile's own art inside it; the label band draws over that.
 import QtQuick 2.15
 
 Item {
@@ -10,6 +11,9 @@ id: plate
     property string label: ""
     property string icon: ""
     property int labelLines: 1               // a headline may take two
+    // A large glyph centred on the tile, as the console's Browse your games
+    // tile carries its controller.
+    property string glyph: ""
     default property alias content: inner.data
     // The art: one image, cropped and rounded in one shader pass; a second
     // for a cross-fade (art2 shows while art2On).
@@ -45,6 +49,17 @@ id: plate
     }
     RoundedArt { id: art2Fx; anchors.fill: art2Img; source: art2Img; crop: true; radius: plate.r; opacity: art2Img.opacity; visible: art2Img.status === Image.Ready && !failed }
     Item { id: inner; anchors.fill: parent }
+    Image {
+        visible: plate.glyph !== ""
+        source: plate.glyph
+        height: Math.round(plate.height * 0.22); width: height
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.verticalCenter: parent.verticalCenter
+        anchors.verticalCenterOffset: -plate.height * 0.08
+        sourceSize: Qt.size(hrpx(96), hrpx(96))
+        fillMode: Image.PreserveAspectFit
+        smooth: true; asynchronous: true
+    }
     // The label's band, square top, rounded bottom corners.
     Item {
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom }

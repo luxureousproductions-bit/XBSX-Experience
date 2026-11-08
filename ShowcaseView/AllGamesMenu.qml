@@ -244,9 +244,14 @@ id: root
             Qt.callLater(settleEmpty);
             return;
         }
-        // A system tile on Home: Full library on that system.
+        // A system tile on Home, or the nav bar's Full library (-1, All
+        // games): Full library on that scope, filtered to a genre when the
+        // Random genre tile asked for one.
         if (railPage !== "library") { railCursor = 4; showRail(4); }
         applyScope(want);
+        var gp = libraryGenrePending;
+        libraryGenrePending = "";
+        if (gp !== "") { genreSelected = [gp]; gamesView.currentIndex = 0; console.log("[library] Full library, genre " + gp); }
     }
     // Rebuilds the grid's tiles on a scope change. Recycled tiles (reuseItems)
     // kept the previous system's cell size when the tiles-per-row differed,
@@ -828,7 +833,7 @@ id: root
         var a = [], i;
         if (!currentGame) return a;
         if (sp === "groups") {
-            a.push({ group: "list:goto", text: listInfo.goto.name, icon: fluentDir + "games.svg" });
+            a.push({ group: "list:goto", text: listInfo.goto.name, icon: "../assets/images/icon_games.svg" });
             a.push({ group: "list:pins", text: listInfo.pins.name, icon: fluentDir + "pin.svg" });
             var shelfIcons = { playing: "play_circle.svg", next: "bookmark.svg", done: "trophy.svg" };
             for (i = 0; i < shelfTabs.length; i++) a.push({ group: "shelf:" + shelfTabs[i], text: shelfNames[shelfTabs[i]], icon: fluentDir + shelfIcons[shelfTabs[i]] });
@@ -844,7 +849,7 @@ id: root
         }
         a.push({ act: "card",   text: "Game card",      icon: "../assets/images/icon_games.svg" });
         a.push({ act: "goto", text: inList("goto", currentGame) ? "Remove from Go-to games" : "Add to Go-to games",
-                 icon: fluentDir + (inList("goto", currentGame) ? "subtract_circle.svg" : "games.svg") });
+                 icon: inList("goto", currentGame) ? fluentDir + "subtract_circle.svg" : "../assets/images/icon_games.svg" });
         a.push({ act: "groups", text: "Add to a group", icon: fluentDir + "add.svg", sub: true });
         var pinned = homePinned(shelfId(currentGame));
         a.push({ act: "home",   text: pinned ? "Remove from Home" : "Add to Home", icon: fluentDir + (pinned ? "subtract_circle.svg" : "home_add.svg") });

@@ -78,11 +78,10 @@ The end goal is a close copy of the Xbox Series UI, page by page. For Home:
   up: shortcuts (All Games, Settings / Customize, Discover, Achievements), the
   last-played or a featured game, or drop them and start Collections 1–6
   there.
-- **Rename the "boxes".** The four wide tiles under Jump back in are called
-  "boxes" in code (HomeBox.qml, boxRow, homeBoxesOn, "Home box N" settings)
-  and in Settings labels, which says nothing about what they are. Pick a
-  descriptive name (e.g. "Spotlight tiles") and rename code, settings keys
-  (with a migration of the stored keys) and labels together. Not started.
+- ~~**Rename the "boxes".**~~ Done in build 173: they are **promo tiles**
+  (PromoTile.qml, promoRow, promoTilesOn; Settings › Home › Promo tiles).
+  The saved keys ("Home box: …") were kept as they are, so nothing needed
+  migrating; only what you see and the code names changed.
 - **Rows below** stay Collections 1–6, keeping the same left/right margins as
   the top row.
 

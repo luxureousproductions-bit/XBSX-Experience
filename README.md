@@ -335,7 +335,7 @@ Settings follows the console's: a rail of categories, each a page of panels, eac
 
 | Category | Panels |
 |---|---|
-| **General** | Personalization (My color, system theme, dimming, tiles), TV & display options (Text size: Small / Medium / Large, high quality mode, frame counter), Volume & audio output (video previews and their sound per screen, menu sounds), Home (Jump back in, the four boxes, rows, background), Home rows (each of the six rows) |
+| **General** | Personalization (My color, system theme, dimming, tiles), TV & display options (Text size: Small / Medium / Large, high quality mode, frame counter), Volume & audio output (video previews and their sound per screen, menu sounds), Home (Jump back in, the four promo tiles, rows, background), Home rows (each of the six rows) |
 | **Account** | Sign-in & security (RetroAchievements username and API key), Profile (the top-left corner) |
 | **System** | Console info (build, frontend, library, diagnostics), Startup (intro, welcome toast, launch delay), Status bar (clock, Wi-Fi, battery and which pages show them) |
 | **Devices & connections** | Apps & App drawer (added app launch, Android system tiles, drawer source, drawer blur), Controller & mouse (hover, button prompts) |

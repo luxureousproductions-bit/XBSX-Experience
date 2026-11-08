@@ -778,7 +778,7 @@ id: root
         id: raHeaderCard
 
             anchors { left: parent.left; leftMargin: homeMargin; verticalCenter: parent.top; verticalCenterOffset: homeTopLine }
-            width: vpx(250); height: vpx(64)
+            width: vpx(300); height: vpx(64)
             visible: settings.XboxLogo === "RetroAchievements"
 
             // Pull the profile if RA credentials exist but the avatar hasn't been fetched yet
@@ -793,9 +793,12 @@ id: root
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: vpx(10)
 
-                // Circular avatar (the console's gamerpic size)
+                // Circular avatar, the console's gamerpic: 56 px across at
+                // 1080p (vpx 37), its centre on the nav icons' line. Build
+                // 163 had cut it to vpx 28 (42 px), sized against the status
+                // cluster's small icons instead of the console's Home.
                 Item {
-                    width: vpx(28); height: vpx(28)
+                    width: vpx(37); height: vpx(37)
                     anchors.verticalCenter: parent.verticalCenter
                     visible: cheevosData.avatarUrl !== ""
                     Image {
@@ -804,7 +807,7 @@ id: root
                         source: cheevosData.avatarUrl
                         fillMode: Image.PreserveAspectCrop
                         smooth: true; asynchronous: true
-                        sourceSize { width: hrpx(64); height: hrpx(64) }
+                        sourceSize { width: hrpx(96); height: hrpx(96) }
                         layer.enabled: true
                         layer.smooth: true
                         layer.effect: OpacityMask {
@@ -818,7 +821,7 @@ id: root
                         anchors.fill: parent
                         color: "transparent"
                         border.color: theme.accent
-                        border.width: vpx(1.5)
+                        border.width: vpx(2)
                         radius: width / 2
                     }
                 }
@@ -830,11 +833,12 @@ id: root
                     spacing: vpx(1)
                     visible: cheevosData.raUserName !== ""
 
+                    // The gamertag: 26 px at 1080p; the score line under it 23.
                     Text {
                         text: cheevosData.raUserName
                         color: showcaseText
                         font.family: subtitleFont.name
-                        font.pixelSize: fpx(13)
+                        font.pixelSize: fpx(17)
                         elide: Text.ElideRight
                     }
                     Row {
@@ -842,8 +846,8 @@ id: root
                         visible: cheevosData.hardcorePoints > 0 || cheevosData.softcorePoints > 0
                         Image {
                             source: "../assets/images/fluent/points.svg"
-                            width: vpx(11); height: width
-                            sourceSize: Qt.size(Math.round(hrpx(22)), Math.round(hrpx(22)))
+                            width: vpx(13); height: width
+                            sourceSize: Qt.size(Math.round(hrpx(26)), Math.round(hrpx(26)))
                             anchors.verticalCenter: parent.verticalCenter
                             opacity: showcaseWhiteBackground ? 0.8 : 1
                         }
@@ -851,7 +855,7 @@ id: root
                             text: cheevosData.raFmt(cheevosData.hardcorePoints + cheevosData.softcorePoints)
                             color: showcaseText
                             font.family: subtitleFont.name
-                            font.pixelSize: fpx(12)
+                            font.pixelSize: fpx(15)
                             anchors.verticalCenter: parent.verticalCenter
                         }
                     }
@@ -885,7 +889,7 @@ id: root
             Keys.onDownPressed:  { playNav(); var r = mainList.navJump ? mainList.savedRow : 1; mainList.navJump = false; mainList.forceActiveFocus(); mainList.currentIndex = r; }
             Keys.onRightPressed: discoverbutton.focus = true;
             Keys.onPressed: {
-                if (api.keys.isAccept(event) && !event.isAutoRepeat) { event.accepted = true; allGamesScreen(); }
+                if (api.keys.isAccept(event) && !event.isAutoRepeat) { event.accepted = true; fullLibraryScreen(); }
                 if (api.keys.isCancel(event) && !event.isAutoRepeat) { event.accepted = true; if (mainList.navJump) { mainList.navJump = false; mainList.currentIndex = mainList.savedRow; } mainList.focus = true; }
                 if (api.keys.isNextPage(event) && !event.isAutoRepeat) { event.accepted = true; playNav(); discoverbutton.focus = true; }
                 if (api.keys.isPrevPage(event) && !event.isAutoRepeat) { event.accepted = true; playNav(); settingsbutton.focus = true; }
@@ -893,7 +897,7 @@ id: root
             MouseArea {
                 anchors.fill: parent; hoverEnabled: settings.MouseHover == "Yes"
                 onEntered: homebutton.focus = true; onExited: homebutton.focus = false;
-                onClicked: allGamesScreen();
+                onClicked: fullLibraryScreen();
             }
         }
 
@@ -1084,9 +1088,9 @@ id: root
         // row down to the bottom of the screen instead of leaving it stranded
         // near the top with empty space below it.
         // The top row's bottom lands at 744 of 1080 (vpx 496; the console
-        // puts it at 789, but its Home has no prompt bar): the boxes then end
+        // puts it at 789, but its Home has no prompt bar): the promo tiles then end
         // just above the pill. The row below them sits off screen until you
-        // scroll (the box row's bottom padding), as on the console.
+        // scroll (the promo row's bottom padding), as on the console.
         Item {
             width: parent.width
             height: Math.max(homeTopLine + vpx(40), vpx(496) - topRow.height)
@@ -1346,22 +1350,22 @@ id: root
             }
         }
 
-        // ── The four boxes under the row ───────────────────────────────────
+        // ── The four promo tiles under the row ─────────────────────────────────────────────────────────────────
         // Browse your games, RetroAchievements, a fanart slideshow, Play
         // something new; each can be turned off in Settings › Home, and the
         // rest close up from the left.
         FocusScope {
-        id: boxRow
+        id: promoRow
 
             property bool selected: ListView.isCurrentItem
             property int myIndex: ObjectModel.index
-            // The console's boxes: 398 x 225 at 1080p (0.565), 36 apart, 32
+            // The console's promo tiles: 398 x 225 at 1080p (0.565), 36 apart, 32
             // below the row.
             readonly property real topPad: vpx(21)
             readonly property real gap: vpx(24)
             readonly property real boxW: (homeContentW - gap * 3) / 4
             readonly property real boxH: boxW * 0.565
-            readonly property var on: homeBoxesOn
+            readonly property var on: promoTilesOn
             readonly property var shown: { var a = []; for (var i = 0; i < 4; i++) if (on[i]) a.push(i); return a; }
             property int cur: 0
             property int savedCur: 0
@@ -1371,39 +1375,39 @@ id: root
             width: root.width
             height: enabled ? topPad + boxH + vpx(56) : 0   // the next row's title starts below the screen
 
-            function currentBox() { return boxes.itemAt(shown[cur]) || null; }
+            function currentTile() { return promoTiles.itemAt(shown[cur]) || null; }
             onFocusChanged: { if (focus) { cur = Math.min(savedCur, Math.max(0, shown.length - 1)); } else savedCur = cur; }
             onSelectedChanged: if (selected) sysTileBgActive = false
-            function activateCurrent() { var b = currentBox(); if (b && b.item) b.item.activate(); }
+            function activateCurrent() { var b = currentTile(); if (b && b.item) b.item.activate(); }
             function helpAction(button) { if (button === "accept") { activateCurrent(); return true; } return false; }
             Keys.onLeftPressed:  { if (cur > 0) { cur--; playNav(); } }
             Keys.onRightPressed: { if (cur < shown.length - 1) { cur++; playNav(); } }
             Keys.onPressed: { if (api.keys.isAccept(event) && !event.isAutoRepeat) { event.accepted = true; activateCurrent(); } }
 
             Item {
-                x: homeMargin; y: boxRow.topPad; width: homeContentW; height: boxRow.boxH
+                x: homeMargin; y: promoRow.topPad; width: homeContentW; height: promoRow.boxH
                 Repeater {
-                id: boxes
+                id: promoTiles
                     model: 4
                     delegate: Loader {
-                        readonly property int slot: boxRow.shown.indexOf(index)
-                        readonly property bool selected: slot === boxRow.cur && boxRow.focus
-                        active: boxRow.on[index]
+                        readonly property int slot: promoRow.shown.indexOf(index)
+                        readonly property bool selected: slot === promoRow.cur && promoRow.focus
+                        active: promoRow.on[index]
                         visible: active
-                        x: Math.max(0, slot) * (boxRow.boxW + boxRow.gap)
-                        width: boxRow.boxW; height: boxRow.boxH
+                        x: Math.max(0, slot) * (promoRow.boxW + promoRow.gap)
+                        width: promoRow.boxW; height: promoRow.boxH
                         // The live tiles' feed (Game Pass third, Xbox news fourth).
                         readonly property var feed: index === 2 ? passFeed : newsFeed
-                        sourceComponent: index === 0 ? browseBox : index === 1 ? raBox
-                                       : index === 2 ? (homeTile3 === "Game Pass" ? feedBox : slideBox)
-                                       : (homeTile4 === "Play something new" ? newBox : feedBox)
+                        sourceComponent: index === 0 ? browsePromo : index === 1 ? raPromo
+                                       : index === 2 ? (homeTile3 === "Game Pass" ? feedPromo : retroPromo)
+                                       : (homeTile4 === "Play something new" ? newPromo : feedPromo)
                         MouseArea {
                             anchors.fill: parent
                             hoverEnabled: settings.MouseHover == "Yes"
-                            function hoverSelect() { if (selected || !pointerMoved() || slot < 0) return; playNav(); mainList.currentIndex = boxRow.myIndex; boxRow.cur = slot; }
+                            function hoverSelect() { if (selected || !pointerMoved() || slot < 0) return; playNav(); mainList.currentIndex = promoRow.myIndex; promoRow.cur = slot; }
                             onEntered: hoverSelect()
                             onPositionChanged: hoverSelect()
-                            onClicked: { if (selected) boxRow.activateCurrent(); else if (slot >= 0) { mainList.currentIndex = boxRow.myIndex; boxRow.cur = slot; } }
+                            onClicked: { if (selected) promoRow.activateCurrent(); else if (slot >= 0) { mainList.currentIndex = promoRow.myIndex; promoRow.cur = slot; } }
                         }
                     }
                 }
@@ -1675,8 +1679,8 @@ id: root
             var t = topRow.currentTile(); if (!t) return -1;
             return homeMargin + topRow.cur * topRow.stride + (topRow.big) / 2;
         }
-        if (mainList.currentIndex === boxRow.myIndex) {
-            var b = boxRow.currentBox(); if (!b) return -1;
+        if (mainList.currentIndex === promoRow.myIndex) {
+            var b = promoRow.currentTile(); if (!b) return -1;
             return b.mapToItem(root, b.width / 2, 0).x;
         }
         if (mainList.currentItem && mainList.currentItem.collectionList) list = mainList.currentItem.collectionList;
@@ -1711,9 +1715,9 @@ id: root
         if (destIndex === topRow.myIndex) {
             var unit = topRow.stride, k = Math.round((screenX - homeMargin - topRow.small / 2) / unit);
             topRow.savedCur = Math.max(0, Math.min(topRow.tileCount - 1, k));
-        } else if (destIndex === boxRow.myIndex) {
-            var bu = boxRow.boxW + boxRow.gap, bk = Math.round((screenX - homeMargin - boxRow.boxW / 2) / bu);
-            boxRow.savedCur = Math.max(0, Math.min(boxRow.shown.length - 1, bk));
+        } else if (destIndex === promoRow.myIndex) {
+            var bu = promoRow.boxW + promoRow.gap, bk = Math.round((screenX - homeMargin - promoRow.boxW / 2) / bu);
+            promoRow.savedCur = Math.max(0, Math.min(promoRow.shown.length - 1, bk));
         } else {
             var it = mainList.itemAtIndex(destIndex);
             if (!it || !it.collectionList) return;
@@ -1867,7 +1871,7 @@ id: root
         if (button === "details") { refreshLists(); return true; }
         if (button === "menu")    { if (hasHomeSheet()) openHomeSheet(); return true; }
         if (button !== "accept") return false;
-        if (homebutton.activeFocus)         allGamesScreen();
+        if (homebutton.activeFocus)         fullLibraryScreen();
         else if (discoverbutton.activeFocus)     discoverScreen();
         else if (achievementsbutton.activeFocus) achievementsScreen();
         else if (searchbutton.activeFocus)       openLibrarySearch();
@@ -1909,7 +1913,7 @@ id: root
         // Start / Menu — More options for the tile you're on. Only a tile
         // that has one takes Start (a game or app, a pinned system, a group
         // row's game, the live tile); anywhere else (the nav bar, Back to
-        // top, the other boxes) it is left to Pegasus, which opens its own
+        // top, the other promo tiles) it is left to Pegasus, which opens its own
         // menu (themes, settings, quit).
         if (event.key === 1048587 && !event.isAutoRepeat) {
             if (!hasHomeSheet()) return;
@@ -1992,7 +1996,7 @@ id: root
     }
     onVisibleChanged: if (visible) focusCheck.restart()
 
-    // ── The boxes' contents (Global/HomeBox.qml is the plate) ───────────
+    // ── The promo tiles' contents (Global/PromoTile.qml is the plate) ────────────────
     // Browse your games: one of your games' art, picked once per build.
     property string browseArt: ""
     function pickBrowseArt() {
@@ -2004,11 +2008,12 @@ id: root
         browseArt = a;
     }
     Component {
-    id: browseBox
-        HomeBox {
+    id: browsePromo
+        PromoTile {
             selected: parent ? parent.selected : false
-            label: "Browse your games"
-            icon: "../assets/images/fluent/library.svg"
+            label: root.browseTileName
+            glyph: root.controllerIcon
+            // My games & apps on its Games page (the Go-to list).
             function activate() { allGamesScreen(); }
             art: root.browseArt; artOpacity: 0.7
         }
@@ -2016,8 +2021,8 @@ id: root
     // RetroAchievements: your profile and the game you played last on RA;
     // signed out, the way in.
     Component {
-    id: raBox
-        HomeBox {
+    id: raPromo
+        PromoTile {
         id: raPlate
             selected: parent ? parent.selected : false
             readonly property bool signedIn: cheevosData.raUserName !== ""
@@ -2125,10 +2130,10 @@ id: root
     readonly property string slideFrom: retroFrom
     onSlideFromChanged: { slidePoolFor = ""; if (homeTile3 !== "Game Pass") pickSlideGame(); }
     property bool slideFlip: false
-    Timer { id: slideTimer; interval: retroEveryMs; repeat: true; running: root.visible && homeBoxesOn[2] && homeTile3 !== "Game Pass"; onTriggered: root.pickSlideGame() }
+    Timer { id: slideTimer; interval: retroEveryMs; repeat: true; running: root.visible && promoTilesOn[2] && homeTile3 !== "Game Pass"; onTriggered: root.pickSlideGame() }
     Component {
-    id: slideBox
-        HomeBox {
+    id: retroPromo
+        PromoTile {
         id: sb
             selected: parent ? parent.selected : false
             label: root.slideGame ? root.slideGame.title : ""
@@ -2181,16 +2186,16 @@ id: root
     XboxFeed {
     id: newsFeed
         mode: homeTile4 === "Play something new" ? "" : "news"
-        live: root.visible && homeBoxesOn[3] && mode !== ""
+        live: root.visible && promoTilesOn[3] && mode !== ""
     }
     XboxFeed {
     id: passFeed
         mode: homeTile3 === "Game Pass" ? "gamepass" : ""
-        live: root.visible && homeBoxesOn[2] && mode !== ""
+        live: root.visible && promoTilesOn[2] && mode !== ""
     }
     Component {
-    id: feedBox
-        HomeBox {
+    id: feedPromo
+        PromoTile {
         id: fb
             fadeMs: 1800                       // a slower, softer change of story than the slideshow
             selected: parent ? parent.selected : false
@@ -2199,7 +2204,8 @@ id: root
             readonly property var cur: fd ? fd.current : null
             readonly property var prev: fd ? fd.previous : null
             labelLines: cur ? 2 : 1
-            label: cur ? cur.title : (pass ? "New on Game Pass" : "Xbox news")
+            // Game Pass reads as the console's "Play Hi-fi RUSH".
+            label: cur ? (pass ? "Play " + cur.title : cur.title) : (pass ? "New on Game Pass" : "Xbox news")
             function activate() {
                 if (!fd) return;
                 if (!fb.pass && fd.current) { playAccept(); openNewsReader(fd.current); return; }
@@ -2254,7 +2260,7 @@ id: root
                         anchors.verticalCenter: parent.verticalCenter
                     }
                     Text {
-                        text: fb.pass ? "GAME PASS · NEW" : (fb.fd ? fb.fd.newsSource.toUpperCase() : "")
+                        text: fb.pass ? "GAME PASS" : (fb.fd ? fb.fd.newsSource.toUpperCase() : "")
                         color: "white"; font.family: subtitleFont.name; font.pixelSize: fpx(11); font.bold: true
                         anchors.verticalCenter: parent.verticalCenter
                     }
@@ -2275,8 +2281,8 @@ id: root
         newGame = pick;
     }
     Component {
-    id: newBox
-        HomeBox {
+    id: newPromo
+        PromoTile {
             selected: parent ? parent.selected : false
             label: "Play something new"
             icon: "../assets/images/fluent/diamond.svg"
@@ -2302,6 +2308,12 @@ id: root
     // in), then Customise Home. On a group's row, that group can be taken
     // off Home. Global/OptionsSheet.qml draws it.
     readonly property string fluentDir: "../assets/images/fluent/"
+    // The first promo tile's name, in one place. Esteban's choice; the
+    // console says "Browse your games".
+    readonly property string browseTileName: "Browse your library"
+    // The console's controller outline (the drawer's Games icon): the first
+    // promo tile's glyph and every controller icon in More options.
+    readonly property string controllerIcon: "../assets/images/icon_games.svg"
     property var sheetGame: null
     property var sheetTile: null
     property string sheetGroupKey: ""
@@ -2310,8 +2322,8 @@ id: root
         var i = mainList.currentIndex, it = mainList.currentItem;
         if (!mainList.activeFocus || !it) return { game: null, tile: null, groupKey: "" };
         if (i === topRow.myIndex) { var t = topRow.currentTile(); return { game: (t && !t.sys) ? t.game : null, tile: t, groupKey: "" }; }
-        if (i === boxRow.myIndex && boxRow.shown[boxRow.cur] === 3 && newsFeed.mode !== "") return { game: null, tile: { feed: newsFeed }, groupKey: "" };
-        if (i === boxRow.myIndex && boxRow.shown[boxRow.cur] === 2 && passFeed.mode !== "") return { game: null, tile: { feed: passFeed }, groupKey: "" };
+        if (i === promoRow.myIndex && promoRow.shown[promoRow.cur] === 3 && newsFeed.mode !== "") return { game: null, tile: { feed: newsFeed }, groupKey: "" };
+        if (i === promoRow.myIndex && promoRow.shown[promoRow.cur] === 2 && passFeed.mode !== "") return { game: null, tile: { feed: passFeed }, groupKey: "" };
         if (it.collectionList && it.search) return { game: it.search.currentGame(it.currentIndex), tile: null, groupKey: it.key || "" };
         return { game: null, tile: null, groupKey: "" };
     }
@@ -2337,7 +2349,7 @@ id: root
         if (sp === "groups") {
             if (!g) return a;
             a.push({ group: "fav",       text: "Favorites",   icon: fluentDir + "ribbon.svg", on: groupKeyHas("fav", g) });
-            a.push({ group: "list:goto", text: "Go-to games", icon: fluentDir + "games.svg",  on: groupKeyHas("list:goto", g) });
+            a.push({ group: "list:goto", text: "Go-to games", icon: controllerIcon,  on: groupKeyHas("list:goto", g) });
             var shelfIcons = { playing: "play_circle.svg", next: "bookmark.svg", done: "trophy.svg" }, st = ["playing", "next", "done"];
             for (i = 0; i < st.length; i++) a.push({ group: "shelf:" + st[i], text: shelfNames[st[i]], icon: fluentDir + shelfIcons[st[i]], on: groupKeyHas("shelf:" + st[i], g) });
             var own = ownGroupNamesAll();
@@ -2346,14 +2358,14 @@ id: root
         }
         if (g) {
             var id = shelfId(g), pinned = homePinned(id);
-            a.push({ act: "card",   text: "Game card",      icon: "../assets/images/icon_games.svg" });
+            a.push({ act: "card",   text: "Game card",      icon: controllerIcon });
             a.push({ act: "groups", text: "Add to a group", icon: fluentDir + "add.svg", sub: true });
             a.push({ act: "pin",    text: pinned ? "Remove from Home" : "Add to Home", icon: fluentDir + (pinned ? "subtract_circle.svg" : "home_add.svg") });
             if (t && !t.pinned) a.push({ act: "hide", text: "Remove from this list", icon: fluentDir + "dismiss.svg" });
         } else if (t && t.feed) {
             var fdc = t.feed, gp = fdc.mode === "gamepass";
             if (fdc.current && !gp) a.push({ act: "feedread", text: "Read", icon: fluentDir + "news.svg" });
-            if (fdc.current) a.push({ act: "feedopen", text: gp ? "Play in the cloud" : "Open in browser", icon: fluentDir + (gp ? "games.svg" : "link.svg") });
+            if (fdc.current) a.push({ act: "feedopen", text: gp ? "Play in the cloud" : "Open in browser", icon: gp ? controllerIcon : fluentDir + "link.svg" });
             if (gp && (xboxAppEntry() || platform.isWindows)) a.push({ act: "xboxapp", text: "Open the Xbox app", icon: fluentDir + "apps.svg" });
             if (gp && betterXcloudEntry()) a.push({ act: "bxapp", text: "Open Better xCloud", icon: fluentDir + "apps.svg" });
             a.push({ act: "feednext", text: "Refresh", icon: fluentDir + "arrow_sync.svg" });
@@ -2435,8 +2447,10 @@ id: root
     ListModel {
     id: readerHelpModel
         ListElement { name: "Open in browser"; button: "details"; icon: "" }
-        ListElement { name: "Previous"; button: "prevPage"; icon: "" }
+        // The bar lays prompts out right to left: Next is listed first so
+        // that LB Previous sits left of RB Next, as the bumpers do.
         ListElement { name: "Next"; button: "nextPage"; icon: "" }
+        ListElement { name: "Previous"; button: "prevPage"; icon: "" }
     }
     Loader {
     id: readerLoader
