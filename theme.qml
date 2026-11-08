@@ -2205,6 +2205,36 @@ id: root
         { re: /action/i,                                         icon: "action",      c1: "#E64A19", c2: "#6B1E06" },
         { re: /adventure|explor|metroid/i,                       icon: "adventure",   c1: "#16A085", c2: "#0A4A3E" }
     ]
+    // How a genre reads on its tile and page: "<Name> games", with the
+    // acronyms and plurals the scrapers spell many ways put right
+    // ("Role-playing game (RPG)" and "rpg" -> "RPG games", "Cards" ->
+    // "Card games", "Shmup" -> "Shoot 'em up games"). Anything not in the
+    // map keeps its own spelling.
+    readonly property var genreNames: ({
+        "rpg": "RPG", "role-playing": "RPG", "role-playing game": "RPG", "role playing game": "RPG",
+        "role-playing game (rpg)": "RPG", "role playing": "RPG", "jrpg": "JRPG", "action rpg": "Action RPG",
+        "arpg": "Action RPG", "mmo": "MMO", "mmorpg": "MMO", "fps": "FPS", "first-person shooter": "FPS",
+        "first person shooter": "FPS", "tps": "Third-person shooter", "rts": "RTS", "moba": "MOBA",
+        "beat 'em up": "Beat 'em up", "beat'em up": "Beat 'em up", "beat-'em-up": "Beat 'em up", "beat em up": "Beat 'em up",
+        "shoot 'em up": "Shoot 'em up", "shoot'em up": "Shoot 'em up", "shoot-'em-up": "Shoot 'em up", "shmup": "Shoot 'em up",
+        "shoot em up": "Shoot 'em up", "card": "Card", "cards": "Card", "card game": "Card", "board": "Board",
+        "board game": "Board", "card & board": "Card & board", "card and board": "Card & board",
+        "platform": "Platformer", "platforms": "Platformer", "race": "Racing", "sport": "Sports",
+        "puzzles": "Puzzle", "simulator": "Simulation", "sim": "Simulation", "vr": "VR", "hack and slash": "Hack and slash",
+        "hack & slash": "Hack and slash", "point and click": "Point and click", "point & click": "Point and click"
+    })
+    function genreDisplay(name) {
+        var n = String(name || "").trim(), low = n.toLowerCase();
+        if (genreNames[low] !== undefined) return genreNames[low];
+        return n;
+    }
+    function genreTileLabel(name) {
+        if (!name) return "";
+        var d = genreDisplay(name);
+        if (/games$/i.test(d)) return d;
+        if (/game$/i.test(d)) return d + "s";
+        return d + " games";
+    }
     function genreStyle(name) {
         for (var i = 0; i < genreStyles.length; i++)
             if (genreStyles[i].re.test(name || "")) return { icon: "../assets/images/genres/" + genreStyles[i].icon + ".svg", c1: genreStyles[i].c1, c2: genreStyles[i].c2 };

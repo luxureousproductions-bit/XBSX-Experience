@@ -69,7 +69,7 @@ id: reader
     // is now in feed.bodies, which `body` re-reads through bodiesRev).
     Connections {
         target: reader.feed
-        function onNewsLoaded() {
+        onNewsLoaded: {
             if (!reader.item) return;
             var list = reader.feed.newsItems;
             for (var k = 0; k < list.length; k++) if (list[k].link === reader.item.link) { reader.item = list[k]; break; }

@@ -2321,7 +2321,7 @@ id: root
     property string genreName: ""
     property int genreCount: 0
     property string genreDay: ""
-    readonly property string genreLabel: genreName === "" ? "" : (/games?$/i.test(genreName) ? genreName : genreName + " games")
+    readonly property string genreLabel: genreTileLabel(genreName)
     function genreIsWanted() { return homeTile2 === "Random genre" && promoTilesOn[1]; }
     property var genreCounts: null
     function countGenres() {
@@ -2584,8 +2584,10 @@ id: root
         if (it.act === "unpingroup") { playToggle(); toggleHomeGroup(sheetGroupKey); showToast("Removed from Home"); closeHomeSheet(); mainList.currentIndex = 1; return; }
         if (it.act === "custom") { homeSheet.open = false; sheetPage = ""; settingsStartPage = "Home"; settingsScreen(); return; }
         var tf = t ? t.feed : null;
-        if (it.act === "genrenew")     { closeHomeSheet(); pickGenre(true); showToast(genreLabel); return; }
-        if (it.act === "genrerefresh") { closeHomeSheet(); pickGenre(false); showToast("Refreshed"); return; }
+        // No toast: it rose over the promo row, a bubble the console's
+        // tiles never show. The tile's own fade says the genre changed.
+        if (it.act === "genrenew")     { closeHomeSheet(); pickGenre(true); return; }
+        if (it.act === "genrerefresh") { closeHomeSheet(); pickGenre(false); return; }
         if (it.act === "feedread") { var cur = tf.current; homeSheet.open = false; sheetPage = ""; sheetGame = null; sheetTile = null; playAccept(); openNewsReader(cur); return; }
         if (it.act === "feedopen") { closeHomeSheet(); tf.open(); return; }
         if (it.act === "xboxapp")  {
@@ -2651,7 +2653,7 @@ id: root
     property string toastText: ""
     function showToast(t) { toastText = t; toastTimer.restart(); }
     // playCloud (theme.qml) says where the game went.
-    Connections { target: cloudSignals; function onCloudToast(text) { root.showToast(text); } }
+    Connections { target: cloudSignals; onCloudToast: { console.log("[cloud] note: " + text); root.showToast(text); } }
     Timer { id: toastTimer; interval: 2200; onTriggered: root.toastText = "" }
     Rectangle {
         visible: root.toastText !== ""

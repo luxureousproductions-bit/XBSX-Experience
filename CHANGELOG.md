@@ -6,7 +6,19 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 176) · version 1.0
+## Unreleased — main (build 177) · version 1.0
+
+- **No bubble over the promo row after a genre change.**
+  - **Cause:** the "name bubble" was Home's toast. Pick another genre showed the new genre's name in it, and Refresh showed "Refreshed". The toast rises at the bottom centre of the screen, which on Home is over the promo row.
+  - **Fix:** both toasts are gone. The tile's own cross-fade shows the change, as on the console. Focusing a promo tile never showed a bubble.
+- **Genre names read properly.**
+  - A display-name map for acronyms and the many ways scrapers spell a genre ("rpg", "Role-playing game (RPG)" → RPG; MMORPG → MMO; FPS; RTS; Beat 'em up; Shoot 'em up / Shmup; "Cards", "Card game" → Card; Board; "Card & board"; Platform → Platformer…).
+  - A name already ending in "game"/"games" isn't doubled ("Strategy game" → "Strategy games"). Anything else keeps its own spelling: nothing is title-cased blindly.
+  - The tile, More options and the genre page share `genreTileLabel()`.
+- **Console info on Pegasus X.** A Pegasus X build that doesn't send `frontendInfo` showed "Frontend: stock Pegasus, Features: none". Platform.qml now reads theme.qml's `pgx` / `pgxBt`, so it shows "Pegasus X (build 2210 or later)" and adds "system status" and "Bluetooth" to the features.
+- **Connections:** the cloud-play note (build 172) and the news reader's reload (build 168) now use old-style `onXxx: {}` handlers, per the Pegasus X notes. The cloud note is also logged as `[cloud] note: …`.
+
+## build 176
 
 - **Pegasus X system status** (Pegasus X build 2210+; docs/PEGASUS_X.md items 3–4). Everything new sits behind `pgx` / `pgxBt` in theme.qml. On stock Pegasus, Home, the Guide's status bar and Settings look as in build 175: harness shots of 175 and 176 differ only in the time, the build number and Home's random art.
   - **Clock:** Android's own `clockText`, which changes right on the minute and follows Android's 12/24-hour setting. The theme's minute timer is off on Pegasus X. The Clock row's description says so; on stock Pegasus the row's 12hr/24hr still decides.

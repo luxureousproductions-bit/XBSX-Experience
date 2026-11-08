@@ -52,8 +52,17 @@ id: platform
     readonly property bool headsetOn: ["headphones", "bluetooth", "usb", "wired"].indexOf(audioKind) >= 0
 
     // One line for lastrun.log and the Diagnostics page.
+    // Pegasus X builds without frontendInfo still show themselves through
+    // their api.device values (theme.qml pgx / pgxBt, build 2210+).
     readonly property string frontendLine: isPegasusX
         ? frontendName + " " + frontendVersion + (frontendBuild ? " build " + frontendBuild : "")
-        : "stock Pegasus"
-    readonly property string featureLine: features.length ? features.join(", ") : "none"
+        : pgx ? "Pegasus X (build 2210 or later)" : "stock Pegasus"
+    readonly property var allFeatures: {
+        var f = [];
+        for (var i = 0; i < features.length; i++) f.push(features[i]);
+        if (pgx && f.indexOf("system status") < 0) f.push("system status");
+        if (pgxBt && f.indexOf("Bluetooth") < 0) f.push("Bluetooth");
+        return f;
+    }
+    readonly property string featureLine: allFeatures.length ? allFeatures.join(", ") : "none"
 }
