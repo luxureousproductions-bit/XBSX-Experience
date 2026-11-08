@@ -1,6 +1,60 @@
 <?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:wfw="http://wellformedweb.org/CommentAPI/" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:sy="http://purl.org/rss/1.0/modules/syndication/" xmlns:slash="http://purl.org/rss/1.0/modules/slash/">
 <channel><title>Xbox Wire</title><link>https://news.xbox.com/en-us/</link><description>Your source for all things Xbox</description><lastBuildDate>Thu, 05 Nov 2026 18:00:00 +0000</lastBuildDate>
 	<item>
+		<title>Free Play Days &#8211; Call of Duty: Modern Warfare 4 &#8211; DMZ, PAYDAY 3, Anno 117 and More</title>
+		<link>https://news.xbox.com/en-us/2026/11/06/free-play-days-11-04-2026/</link>
+		<dc:creator><![CDATA[Xbox Wire Staff]]></dc:creator>
+		<pubDate>Fri, 06 Nov 2026 17:00:00 +0000</pubDate>
+		<category><![CDATA[Xbox Game Pass]]></category>
+		<description><![CDATA[<p>Summary.</p>]]></description>
+		<content:encoded><![CDATA[<p>Skip the safe picks &#8211; play something daring with <strong>Free Play Days</strong>! <em>PAYDAY 3</em> and <em>Anno 117</em> are available this weekend.</p><div id="msp9npw26k5sx07" class=""><div class="ms-product-badge mspb-normal" data-product-id="9npw26k5sx07"><div class="mspb-primary-image"><a href="https://www.microsoft.com/en-us/store/apps/9npw26k5sx07" target="_blank"><img decoding="async" src="file://@DIR@/badge1.jpg?w=400&#038;h=600" alt="Call of Duty: Modern Warfare 4 - DMZ Free Trial" class="skip-lazy" /></a></div><div class="mspb-title">Call of Duty: Modern Warfare 4 - DMZ Free Trial</div></div></div><div id="msp9nhxx4jxqwl3" class=""><div class="ms-product-badge mspb-normal" data-product-id="9nhxx4jxqwl3"><div class="mspb-primary-image"><a href="https://www.microsoft.com/en-us/store/apps/9nhxx4jxqwl3" target="_blank"><img decoding="async" src="file://@DIR@/badge2.jpg?w=400&#038;h=600" alt="PAYDAY 3" class="skip-lazy" /></a></div><img decoding="async" src="https://news.xbox.com/en-us/wp-content/plugins/ms-product-badge/images/xpalogo_black.png" alt="Xbox Play Anywhere" class="skip-lazy" /><div class="mspb-title">PAYDAY 3</div></div></div><div id="msp9p8kz1jrl1lz" class=""><div class="ms-product-badge mspb-normal" data-product-id="9p8kz1jrl1lz"><div class="mspb-primary-image"><a href="https://www.microsoft.com/en-us/store/apps/9p8kz1jrl1lz" target="_blank"><img decoding="async" src="file://@DIR@/badge3.jpg?w=400&#038;h=600" alt="Anno 117: Pax Romana" class="skip-lazy" /></a></div><div class="mspb-title">Anno 117: Pax Romana</div></div></div><p>Free Play Days start Thursday at 12 AM PT and end Sunday at 11:59 PM PT.</p>]]></content:encoded>
+	</item>
+	<item>
+		<title>Inside the Studio: Where the Hero Picture Keeps Its Head</title>
+		<link>https://news.xbox.com/en-us/2026/11/06/hero-head/</link>
+		<dc:creator><![CDATA[Xbox Wire Staff]]></dc:creator>
+		<pubDate>Fri, 06 Nov 2026 16:00:00 +0000</pubDate>
+		<category><![CDATA[Xbox Game Pass]]></category>
+		<description><![CDATA[<p>Summary.</p>]]></description>
+		<content:encoded><![CDATA[<figure class="wp-block-image size-full"><img fetchpriority="high" decoding="async" width="1920" height="1080" src="file://@DIR@/hero_head.jpg" alt="Hero" class="wp-image-228048" /></figure><p>The hero now shows at its own shape, top kept. Below, a 4:5 picture in the body is shown whole, never cropped.</p><figure class="wp-block-image size-large"><img loading="lazy" decoding="async" width="1080" height="1350" src="file://@DIR@/tall_body.jpg" alt="Tall" class="wp-image-228049" /><figcaption class="wp-element-caption">A tall one.</figcaption></figure><p>End of the story.</p>]]></content:encoded>
+	</item>
+	<item>
+		<title>A srcset-Only Picture: the Largest at Most 1600 Wide Wins</title>
+		<link>https://news.xbox.com/en-us/2026/11/06/srcset-only/</link>
+		<dc:creator><![CDATA[Xbox Wire Staff]]></dc:creator>
+		<pubDate>Fri, 06 Nov 2026 15:00:00 +0000</pubDate>
+		<category><![CDATA[Xbox Game Pass]]></category>
+		<description><![CDATA[<p>Summary.</p>]]></description>
+		<content:encoded><![CDATA[<figure class="wp-block-image size-large"><img decoding="async" width="1920" height="1080" data-xwr-full-src="file://@DIR@/hero_head.jpg" src="file://@DIR@/srcset_800.jpg" alt="" class="wp-image-227986" srcset="file://@DIR@/srcset_800.jpg 800w, file://@DIR@/srcset_1600.jpg 1600w, file://@DIR@/hero_head.jpg 1920w" sizes="(max-width: 1920px) 100vw, 1920px" /></figure><p>Body text.</p>]]></content:encoded>
+	</item>
+	<item>
+		<title>Lazy Pictures: data-lazy-src Behind a Placeholder, a Tracker and an Icon Skipped</title>
+		<link>https://news.xbox.com/en-us/2026/11/06/lazy-src/</link>
+		<dc:creator><![CDATA[Xbox Wire Staff]]></dc:creator>
+		<pubDate>Fri, 06 Nov 2026 14:00:00 +0000</pubDate>
+		<category><![CDATA[Xbox Game Pass]]></category>
+		<description><![CDATA[<p>Summary.</p>]]></description>
+		<content:encoded><![CDATA[<p><img src="https://pixel.wp.com/g.gif?blog=1" width="1" height="1" alt="" /><img src="/wp-content/themes/xbox/icons/share.svg" alt="" /></p><figure class="wp-block-image"><img src="data:image/svg+xml,%3Csvg%3E%3C/svg%3E" data-lazy-src="file://@DIR@/lazy.jpg" data-lazy-srcset="file://@DIR@/lazy.jpg 1280w" class="lazyload wp-image-5" alt="" /></figure><p>Body.</p>]]></content:encoded>
+	</item>
+	<item>
+		<title>A Picture Element: the Source Set Is Read</title>
+		<link>https://news.xbox.com/en-us/2026/11/06/picture-source/</link>
+		<dc:creator><![CDATA[Xbox Wire Staff]]></dc:creator>
+		<pubDate>Fri, 06 Nov 2026 13:00:00 +0000</pubDate>
+		<category><![CDATA[Xbox Game Pass]]></category>
+		<description><![CDATA[<p>Summary.</p>]]></description>
+		<content:encoded><![CDATA[<figure><picture><source type="image/webp" srcset="file://@DIR@/picture.jpg 1280w" /><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="" /></picture></figure><p>Body.</p>]]></content:encoded>
+	</item>
+	<item>
+		<title>Only a Trailer: the YouTube Picture Stands In</title>
+		<link>https://news.xbox.com/en-us/2026/11/06/youtube-only/</link>
+		<dc:creator><![CDATA[Xbox Wire Staff]]></dc:creator>
+		<pubDate>Fri, 06 Nov 2026 12:00:00 +0000</pubDate>
+		<category><![CDATA[Xbox Game Pass]]></category>
+		<description><![CDATA[<p>Summary.</p>]]></description>
+		<content:encoded><![CDATA[<p>Watch the new trailer.</p><figure class="wp-block-embed is-provider-youtube"><div class="wp-block-embed__wrapper"><iframe loading="lazy" title="Official Trailer" width="500" height="281" src="https://www.youtube.com/embed/dQw4w9WgXcQ?feature=oembed" frameborder="0" allowfullscreen></iframe></div></figure><p>More soon.</p>]]></content:encoded>
+	</item>
+	<item>
 		<title>EA Play in November: Plants vs. Zombies: Replanted, MySims &amp; more</title>
 		<link>https://news.xbox.com/en-us/2026/11/05/ea-play-november/</link>
 		<dc:creator><![CDATA[Xbox Wire Staff]]></dc:creator>

@@ -68,7 +68,12 @@ id: feed
     // ── Cache ────────────────────────────────────────────────────────────
     function loadCache() {
         var n = api.memory.has("Xbox news cache") ? api.memory.get("Xbox news cache") : null;
-        if (n && n.items) { newsItems = n.items; if (n.source) newsSource = n.source; }
+        if (n && n.items) {
+            // Build 168 kept "&#038;" in some saved picture addresses.
+            var fixed = [];
+            for (var i = 0; i < n.items.length; i++) { var it = Object.assign({}, n.items[i]); it.image = ents(it.image || ""); fixed.push(it); }
+            newsItems = fixed; if (n.source) newsSource = n.source;
+        }
         var p = api.memory.has("Game Pass cache") ? api.memory.get("Game Pass cache") : null;
         if (p && p.items) passItems = p.items;
     }
@@ -124,13 +129,14 @@ id: feed
     }
     function parseNews(xml) {
         var out = [], parts = String(xml).split("<item>");
-        for (var i = 1; i < parts.length && out.length < 8; i++) {
+        for (var i = 1; i < parts.length && out.length < 10; i++) {
             var b = parts[i].split("</item>")[0];
             var title = decode(tag(b, "title")), link = decode(tag(b, "link"));
             if (!title || !link) continue;
             var body = cdata(tag(b, "content:encoded"));
             if (body) bodies[link] = body;
-            out.push({ title: title, link: link, image: itemImage(b), date: decode(tag(b, "pubDate")),
+            var pic = storyImage(b, body || cdata(tag(b, "description")), link);
+            out.push({ title: title, link: link, image: pic.image, page: pic.page, date: decode(tag(b, "pubDate")),
                        summary: decode(tag(b, "description")).substring(0, 600) });
         }
         return out;
@@ -148,23 +154,152 @@ id: feed
         var out = [];
         try {
             var j = JSON.parse(text), it = j.items || [];
-            for (var i = 0; i < it.length && out.length < 8; i++) {
-                var img = it[i].thumbnail || (it[i].enclosure && it[i].enclosure.link) || "";
-                if (!img) { var mi = /<img[^>]+src=["']([^"']+)["']/i.exec(it[i].content || it[i].description || ""); if (mi) img = mi[1]; }
+            for (var i = 0; i < it.length && out.length < 10; i++) {
                 if (!it[i].title || !it[i].link) continue;
+                var img = it[i].thumbnail || (it[i].enclosure && it[i].enclosure.link) || "", pg = false;
+                if (img && skipPic(ents(img), "")) img = "";
+                if (!img) { var pic = storyImage("", it[i].content || it[i].description || "", it[i].link); img = pic.image; pg = pic.page; }
                 if (it[i].content) bodies[it[i].link] = it[i].content;
-                out.push({ title: decode(it[i].title), link: it[i].link, image: img, date: it[i].pubDate || "",
+                out.push({ title: decode(it[i].title), link: it[i].link, image: absUrl(ents(img), it[i].link), page: pg, date: it[i].pubDate || "",
                            summary: decode(it[i].description || "").substring(0, 600) });
             }
         } catch (e) {}
         return out;
     }
-    // Pure Xbox (and most feeds) carry the picture as media:content /
-    // media:thumbnail / enclosure; Xbox Wire only in the post's body.
-    function itemImage(b) {
-        var m = /<media:(?:content|thumbnail)[^>]+url=["']([^"']+)["']/i.exec(b) || /<enclosure[^>]+url=["']([^"']+)["']/i.exec(b)
-             || /<img[^>]+src=["']([^"']+)["']/i.exec(tag(b, "content:encoded") || tag(b, "description"));
-        return m ? m[1].replace(/&amp;/g, "&") : "";
+    // ── Pictures ─────────────────────────────────────────────────────────
+    // Xbox Wire carries no media tags: a post's pictures are only in its
+    // body, in several shapes — <img src>, a srcset (WordPress' sizes), a
+    // lazy-loader's data-src / data-lazy-src / data-srcset behind a
+    // placeholder, <picture><source srcset>, store "product badges" (box art,
+    // class skip-lazy, query written as &#038;), YouTube embeds — or none at
+    // all (Free Play Days: badges only; its real picture is the page's
+    // og:image). These read every shape, for the tile and the reader alike.
+    function ents(s) {
+        return String(s || "").replace(/&#0*38;|&amp;/gi, "&")
+            .replace(/&#(\d+);/g, function(m, n) { return String.fromCharCode(parseInt(n, 10)); })
+            .replace(/&#x([0-9a-f]+);/gi, function(m, n) { return String.fromCharCode(parseInt(n, 16)); })
+            .replace(/&quot;/g, "\"").replace(/&apos;/g, "'");
+    }
+    function attrOf(tagText, name) {
+        var m = new RegExp("\\s" + name + "\\s*=\\s*(\"([^\"]*)\"|'([^']*)')", "i").exec(" " + tagText);
+        return m ? ents(m[2] !== undefined ? m[2] : m[3]).trim() : "";
+    }
+    // "//host/x" and "/x" made absolute against the story's own address.
+    function absUrl(u, base) {
+        u = String(u || "").trim();
+        if (u === "" || /^(https?|file):/i.test(u)) return u;
+        if (u.indexOf("//") === 0) return "https:" + u;
+        var o = /^(https?:\/\/[^\/]+)/i.exec(base || "") || ["", "https://news.xbox.com"];
+        return u.charAt(0) === "/" ? o[1] + u : (String(base || "").replace(/[^\/]*$/, "") || o[1] + "/") + u;
+    }
+    // A srcset's best candidate: the widest at most 1600 px (enough for a
+    // full-screen reader on a 1080p handheld), else the narrowest above.
+    function fromSrcset(ss) {
+        var best = "", bw = -1, over = "", ow = 1e9, parts = String(ss || "").split(/,\s+(?=\S)/);
+        for (var i = 0; i < parts.length; i++) {
+            var bits = parts[i].trim().split(/\s+/), u = bits[0], w = 0;
+            if (!u) continue;
+            var d = /^(\d+)w$/.exec(bits[1] || ""), x = /^([\d.]+)x$/.exec(bits[1] || "");
+            w = d ? parseInt(d[1], 10) : x ? Math.round(parseFloat(x[1]) * 1000) : 1000;
+            if (w <= 1600 && w > bw) { best = u; bw = w; }
+            if (w > 1600 && w < ow) { over = u; ow = w; }
+        }
+        return best || over;
+    }
+    function skipPic(u, tagText) {
+        if (!u || /^data:/i.test(u)) return true;
+        if (/\.svg(\?|#|$)/i.test(u)) return true;
+        if (attrOf(tagText, "width") === "1" || attrOf(tagText, "height") === "1") return true;
+        // Trackers, avatars and the store badge's "Play Anywhere" mark.
+        return /pixel\.|\/pixel|stats\.wp\.com|feedburner|gravatar\.com|\/g\.gif|1x1|xpalogo|spacer\.gif/i.test(u);
+    }
+    // The picture an <img> / <source> tag stands for, or "".
+    function picOf(tagText, base) {
+        var cands = [fromSrcset(attrOf(tagText, "data-lazy-srcset")), fromSrcset(attrOf(tagText, "data-srcset")),
+                     fromSrcset(attrOf(tagText, "srcset")), attrOf(tagText, "data-lazy-src"),
+                     attrOf(tagText, "data-src"), attrOf(tagText, "data-xwr-full-src"), attrOf(tagText, "src")];
+        for (var i = 0; i < cands.length; i++) {
+            var u = absUrl(cands[i], base);
+            if (!skipPic(u, tagText)) return u;
+        }
+        return "";
+    }
+    function youTubeId(s) {
+        var m = /(?:youtube(?:-nocookie)?\.com\/(?:embed\/|watch\?v=|shorts\/)|youtu\.be\/)([\w-]{6,})/i.exec(String(s || ""));
+        return m ? m[1] : "";
+    }
+    function youTubeThumb(id) {
+        if (!id) return "";
+        return fixtureDir !== "" ? "file://" + fixtureDir + "/yt_" + id + ".jpg" : "https://img.youtube.com/vi/" + id + "/hqdefault.jpg";
+    }
+    // A store product badge's box art (portrait), not a story picture.
+    function isBadge(tagText, u) {
+        return /skip-lazy/.test(attrOf(tagText, "class")) || /store-images\.s-microsoft\.com/i.test(u);
+    }
+    // Every picture in a body, in order: [{ src, badge }]. <picture> counts
+    // once (its first usable <source>, else its <img>).
+    function bodyPics(html, base) {
+        var out = [], re = /<picture\b[\s\S]*?<\/picture\s*>|<img\b[^>]*>/gi, m;
+        var s = String(html || "");
+        while ((m = re.exec(s)) !== null) {
+            var u = "", t = m[0];
+            if (/^<picture/i.test(t)) {
+                var srcs = t.match(/<(?:source|img)\b[^>]*>/gi) || [];
+                for (var i = 0; i < srcs.length && u === ""; i++) { u = picOf(srcs[i], base); t = srcs[i]; }
+            } else u = picOf(t, base);
+            if (u !== "") out.push({ src: u, badge: isBadge(t, u) });
+        }
+        return out;
+    }
+    // The tile's picture for a story: a feed media tag, the body's first
+    // real picture, else (until the page's og:image is found) its first
+    // YouTube trailer's thumbnail or its first product badge.
+    // { image, page }: page = worth asking the story's page for og:image.
+    function storyImage(b, body, link) {
+        var m = /<media:(?:content|thumbnail)[^>]+url=["']([^"']+)["']/i.exec(b) || /<enclosure[^>]+url=["']([^"']+)["']/i.exec(b);
+        if (m && !skipPic(ents(m[1]), "")) return { image: absUrl(ents(m[1]), link), page: false };
+        var pics = bodyPics(body, link), firstBadge = "";
+        for (var i = 0; i < pics.length; i++) {
+            if (!pics[i].badge) return { image: pics[i].src, page: false };
+            if (firstBadge === "") firstBadge = pics[i].src;
+        }
+        var stand = youTubeThumb(youTubeId(body)) || firstBadge;
+        return { image: stand, page: /news\.xbox\.com/i.test(link) };
+    }
+    // Stories with no picture of their own: read og:image off each one's
+    // page, one at a time, and keep it in the saved list.
+    function ogImage(html, base) {
+        var m = /<meta[^>]+(?:property|name)=["']og:image(?::url)?["'][^>]*>/i.exec(String(html || ""));
+        if (!m) m = /<meta[^>]+(?:property|name)=["']twitter:image["'][^>]*>/i.exec(String(html || ""));
+        var u = m ? absUrl(attrOf(m[0], "content"), base) : "";
+        return skipPic(u, "") ? "" : u;
+    }
+    property var pageQueue: []
+    function lookUpPages() {
+        var q = [];
+        for (var i = 0; i < newsItems.length; i++) if (newsItems[i].page) q.push(newsItems[i].link);
+        pageQueue = q;
+        nextPage();
+    }
+    function nextPage() {
+        if (pageQueue.length === 0) return;
+        var q = pageQueue.slice(), link = q.shift();
+        pageQueue = q;
+        var fx = "page_" + String(link).replace(/\/+$/, "").split("/").pop() + ".html";
+        get(url(link, fx), function(text, reason) {
+            var img = text ? ogImage(text, link) : "";
+            console.log("[feed] og:image " + link + " -> " + (img !== "" ? img : "none (" + (reason || "no tag") + ")"));
+            var list = newsItems.slice(), changed = false;
+            for (var k = 0; k < list.length; k++) if (list[k].link === link) {
+                var it = Object.assign({}, list[k]);
+                it.page = false;                    // asked once per fetch
+                if (img !== "") { it.image = img; changed = true; }
+                list[k] = it;
+            }
+            newsItems = list;
+            if (changed) api.memory.set("Xbox news cache", { t: Date.now(), items: list, source: newsSource });
+            nextPage();
+        });
     }
     function fetchNews(step) {
         step = step || 0;
@@ -185,7 +320,10 @@ id: feed
             newsItems = list; index = 0; prevIndex = -1;
             api.memory.set("Xbox news cache", { t: Date.now(), items: list, source: src.name });
             console.log("[feed] news: " + list.length + " items from " + src.name + (src.kind === "json" ? " (rss2json)" : ""));
+            for (var q = 0; q < list.length; q++)
+                console.log("[feed] picture " + q + " " + (list[q].image || "none") + (list[q].page ? " (+ page)" : ""));
             newsLoaded();
+            lookUpPages();
         });
     }
 

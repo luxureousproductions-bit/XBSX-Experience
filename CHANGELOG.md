@@ -6,7 +6,12 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 168) · version 1.0
+## Unreleased — main (build 169) · version 1.0
+
+- **Every news story has a picture.** Some Xbox Wire posts showed none (Free Play Days). The cause: the feed writes the "&" in a store picture's address as `&#038;`, which the tile didn't decode, so the address was broken. Free Play Days also has no picture of its own in the feed, only small box-art badges. The tile and the reader now read every form a post uses: `src`, `srcset` (the widest copy at most 1600 px), lazy-loading `data-src` / `data-lazy-src` / `data-srcset`, and `<picture><source>`. Relative addresses are resolved; trackers, 1×1 pixels, SVG icons and the "Play Anywhere" mark are skipped. A post with no picture of its own gets the one from its web page (`og:image`), fetched once and kept. Until that arrives, or if it can't be fetched, the tile uses the post's YouTube trailer thumbnail, then its first box-art badge. Old saved stories with a broken address are repaired on load.
+- **Reader: the picture keeps its head.** The hero was cropped from the middle, so the top of the picture (often a face) was cut off. It now shows full width at its own shape, at most 60% of the screen tall; when it is taller than that, only the bottom is cut. Pictures in the article are never cropped: they are as wide as the column (or their own width, if smaller), and a tall one narrows to stay within 60% of the screen. Store badges show as box-art cards. A YouTube trailer shows its thumbnail with a play mark above the link.
+
+## build 168
 
 - **Read Xbox news inside the theme.** A on the news tile (or More options › Read) opens the story full screen: its picture with the headline over it, the source and date, then the article in a centred column (paragraphs, headings, lists, quotes, pictures; a YouTube embed shows as a "Video: …" line). Up / Down scroll a third of the screen (hold to keep going), LB / RB go to the previous / next story, X or the button at the end opens it in the browser, B comes back to the tile. Works on stock Pegasus FE: no web view, the text comes from the feed itself. A story with only a summary (Pure Xbox, or one kept from the last start before the feed reloads) shows the summary and "Read the full story". More options keeps "Open in browser".
 - **News tile: 10 seconds per story, a slower fade.** Each story stays 10 s (was 20) and the change between them fades over 1.8 s (was 0.9). The background slideshow is unchanged.

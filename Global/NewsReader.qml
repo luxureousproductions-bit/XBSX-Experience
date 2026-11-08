@@ -119,14 +119,19 @@ id: reader
              .replace(/<figcaption\b[\s\S]*?<\/figcaption\s*>/gi, "")
              .replace(/<cite\b[^>]*>/gi, "<p>\u2014 ");
         // Pull the block-level pieces out as markers: \u0001<kind><data>\u0002
+        var base = item ? item.link : "";
         s = s.replace(/<iframe\b([^>]*)>(?:[\s\S]*?<\/iframe\s*>)?/gi, function(m, a) {
                 var src = attr(" " + a, "src") || attr(" " + a, "data-src");
-                return src ? "\u0001V" + videoLine(src, attr(" " + a, "title")) + "\u0002" : "";
+                var yt = feed ? feed.youTubeId(src) : "";
+                return src ? "\u0001V" + (yt ? yt : "") + "\u0004" + videoLine(src, attr(" " + a, "title")) + "\u0002" : "";
              })
-             .replace(/<img\b([^>]*)>/gi, function(m, a) {
-                var src = attr(" " + a, "src") || attr(" " + a, "data-src");
-                if (!src || /^data:/i.test(src) || attr(" " + a, "width") === "1") return "";
-                return "\u0001I" + src + "\u0002";
+             // Pictures in every shape the feed uses (XboxFeed.picOf): src,
+             // srcset, lazy data-* attributes, <picture><source>. Store
+             // badges (box art) are marked, to sit side by side.
+             .replace(/<picture\b[\s\S]*?<\/picture\s*>|<img\b[^>]*>/gi, function(m) {
+                var pics = feed ? feed.bodyPics(m, base) : [];
+                if (pics.length === 0) return "";
+                return "\u0001" + (pics[0].badge ? "B" : "I") + pics[0].src + "\u0002";
              })
              .replace(/<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1\s*>/gi, function(m, l, t) {
                 var t2 = plain(t);
@@ -157,7 +162,15 @@ id: reader
             if (kind === "Q") { quote = []; continue; }
             if (kind === "q") { if (quote && quote.length) out.push({ k: "quote", t: quote.join("<br><br>") }); quote = null; continue; }
             if (kind === "I") out.push({ k: "img", src: data });
-            else if (kind === "V") out.push({ k: "video", t: data });
+            else if (kind === "B") {
+                // Consecutive store badges share one row.
+                var lastB = out.length ? out[out.length - 1] : null;
+                if (lastB && lastB.k === "badges") lastB.srcs.push(data); else out.push({ k: "badges", srcs: [data] });
+            }
+            else if (kind === "V") {
+                var vp = data.split("\u0004");
+                out.push({ k: "video", t: vp[1], thumb: feed && vp[0] ? feed.youTubeThumb(vp[0]) : "" });
+            }
             else if (kind === "H") out.push({ k: "h", lvl: parseInt(data.charAt(0), 10), t: data.substring(1) });
             else if (kind === "L") out.push({ k: "list", ordered: data.charAt(0) === "o", items: data.substring(1).split("\u0003") });
         }
@@ -166,6 +179,8 @@ id: reader
         // The hero already shows the story's own picture: drop it from the body.
         for (var j = 0; j < out.length; j++)
             if (out[j].k === "img" && item && out[j].src === item.image) { out.splice(j, 1); break; }
+        for (j = 0; j < out.length; j++)
+            if (out[j].k === "video" && item && out[j].thumb === item.image) out[j].thumb = "";
         return out;
     }
     function niceDate(d) {
@@ -216,30 +231,44 @@ id: reader
         id: page
             width: flick.width
 
-            // The hero: the story's picture with its title over a gradient.
+            // The hero: the story's picture, full width at its own shape
+            // (never cropped from the top: a cap of 60% of the screen cuts
+            // only the bottom), with the title over a gradient at its foot.
+            // No picture (or not yet loaded): a plain header for the title.
             Item {
             id: hero
                 width: parent.width
-                height: Math.round(reader.height * 0.56)
+                readonly property bool hasPic: heroImg.status === Image.Ready && heroImg.implicitWidth > 0
+                readonly property real picH: hasPic ? Math.round(width * heroImg.implicitHeight / heroImg.implicitWidth) : 0
+                readonly property real capH: Math.round(reader.height * 0.6)
+                readonly property real plainH: heroText.height + vpx(14) + vpx(70)
+                height: hasPic ? Math.max(Math.min(picH, capH), plainH)
+                       : (heroImg.status === Image.Loading ? capH : plainH)
+                clip: true
                 Image {
                 id: heroImg
-                    anchors.fill: parent
+                    width: parent.width
+                    height: hero.hasPic ? hero.picH : parent.height
                     source: reader.item ? (reader.item.image || "") : ""
                     sourceSize.width: decodePxFor(width)
-                    fillMode: Image.PreserveAspectCrop
+                    fillMode: Image.PreserveAspectFit
                     asynchronous: true; cache: false; smooth: true
                     opacity: status === Image.Ready ? 1 : 0
                     Behavior on opacity { NumberAnimation { duration: 300 } }
+                    onStatusChanged: if (status === Image.Ready || status === Image.Error)
+                        console.log("[reader] hero " + (status === Image.Ready ? implicitWidth + "x" + implicitHeight + (width * implicitHeight / implicitWidth > hero.capH ? " capped at 60%, bottom cut" : " whole") : "failed " + source))
                 }
                 Rectangle {
-                    anchors.fill: parent
+                    anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
+                    height: hero.hasPic ? Math.min(parent.height, heroText.height + vpx(110)) : parent.height
                     gradient: Gradient {
-                        GradientStop { position: 0.0; color: "#33000000" }
-                        GradientStop { position: 0.45; color: "#33000000" }
+                        GradientStop { position: 0.0; color: "#000F0F11" }
+                        GradientStop { position: 0.55; color: "#B30F0F11" }
                         GradientStop { position: 1.0; color: "#0F0F11" }
                     }
                 }
                 Column {
+                id: heroText
                     width: reader.colW
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.bottom: parent.bottom
@@ -285,6 +314,7 @@ id: reader
                     delegate: Loader {
                         width: bodyCol.width
                         sourceComponent: modelData.k === "img" ? imgBlock
+                                       : modelData.k === "badges" ? badgesBlock
                                        : modelData.k === "h" ? headBlock
                                        : modelData.k === "list" ? listBlock
                                        : modelData.k === "quote" ? quoteBlock
@@ -398,14 +428,18 @@ id: reader
     id: imgBlock
         Item {
             property var blk: parent && parent.blk ? parent.blk : ({})
-            // Decoded no wider than the column; a picture that fails to load
-            // takes no room.
-            implicitHeight: pic.status === Image.Ready && pic.implicitWidth > 0
-                            ? Math.round(width * pic.implicitHeight / pic.implicitWidth) : (pic.status === Image.Loading ? vpx(120) : 0)
+            // Whole, never cropped: as wide as the column (or the picture's
+            // own width, if smaller), and no taller than 60% of the screen —
+            // a tall picture narrows instead. One that fails takes no room.
+            readonly property bool ready: pic.status === Image.Ready && pic.implicitWidth > 0
+            readonly property real ar: ready ? pic.implicitHeight / pic.implicitWidth : 0.5625
+            readonly property real fitW: ready ? Math.min(width, pic.implicitWidth, Math.round(reader.height * 0.6) / ar) : width
+            implicitHeight: ready ? Math.round(fitW * ar) : (pic.status === Image.Loading ? vpx(120) : 0)
             Rectangle { anchors.fill: parent; radius: vpx(4); color: "#1C1C20"; visible: pic.status === Image.Loading }
             Image {
             id: pic
-                anchors.fill: parent
+                width: parent.fitW; height: parent.height
+                anchors.horizontalCenter: parent.horizontalCenter
                 source: blk.src
                 sourceSize.width: decodePxFor(reader.colW)
                 fillMode: Image.PreserveAspectFit
@@ -413,26 +447,76 @@ id: reader
             }
         }
     }
+    // Store badges (box art) in a row of up to four, like the post's own
+    // product strip.
+    Component {
+    id: badgesBlock
+        Flow {
+            property var blk: parent && parent.blk ? parent.blk : ({})
+            spacing: vpx(12)
+            readonly property real cellW: Math.floor((width - spacing * 3) / 4)
+            Repeater {
+                model: blk.srcs
+                delegate: Item {
+                    width: parent.cellW; height: Math.round(width * 1.5)
+                    Rectangle { anchors.fill: parent; radius: vpx(4); color: "#1C1C20" }
+                    Image {
+                        anchors.fill: parent
+                        source: modelData
+                        sourceSize.width: decodePxFor(width)
+                        fillMode: Image.PreserveAspectFit
+                        asynchronous: true; cache: false; smooth: true
+                    }
+                }
+            }
+        }
+    }
     Component {
     id: videoBlock
-        Item {
+        Column {
             property var blk: parent && parent.blk ? parent.blk : ({})
-            implicitHeight: Math.max(vIcon.height, vText.implicitHeight) + vpx(16)
-            Rectangle { anchors.fill: parent; radius: vpx(4); color: "#1C1C20" }
-            Image {
-            id: vIcon
-                x: vpx(12); anchors.verticalCenter: parent.verticalCenter
-                width: vpx(22); height: width
-                source: fluentDir + "play_circle.svg"
-                sourceSize: Qt.size(width, height)
+            spacing: vpx(6)
+            // A trailer: its YouTube picture (whole, 4:3 as YouTube serves
+            // it) with a play mark, then where to watch it.
+            Item {
+                visible: !!blk.thumb && thumb.status !== Image.Error
+                width: Math.min(parent.width, vpx(480)); height: visible ? Math.round(width * 0.75) : 0
+                Rectangle { anchors.fill: parent; radius: vpx(4); color: "#1C1C20" }
+                Image {
+                id: thumb
+                    anchors.fill: parent
+                    source: blk.thumb || ""
+                    sourceSize.width: decodePxFor(width)
+                    fillMode: Image.PreserveAspectFit
+                    asynchronous: true; cache: false; smooth: true
+                }
+                Image {
+                    anchors.centerIn: parent
+                    width: vpx(56); height: width
+                    source: fluentDir + "play_circle.svg"
+                    sourceSize: Qt.size(width, height)
+                    opacity: 0.9
+                }
             }
-            Text {
-            id: vText
-                x: vpx(44); width: parent.width - x - vpx(12)
-                anchors.verticalCenter: parent.verticalCenter
-                text: blk.t
-                color: "#C8C8CC"; font.family: bodyFont.name; font.pixelSize: fpx(16)
-                wrapMode: Text.WrapAnywhere; maximumLineCount: 2; elide: Text.ElideRight
+            Item {
+                width: parent.width
+                height: Math.max(vIcon.height, vText.implicitHeight) + vpx(16)
+                Rectangle { anchors.fill: parent; radius: vpx(4); color: "#1C1C20" }
+                Image {
+                id: vIcon
+                    x: vpx(12); anchors.verticalCenter: parent.verticalCenter
+                    width: vpx(22); height: width
+                    source: fluentDir + "play_circle.svg"
+                    sourceSize: Qt.size(width, height)
+                }
+                Text {
+                id: vText
+                    x: vpx(44); width: parent.width - x - vpx(12)
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: blk.t
+                    color: "#C8C8CC"; font.family: bodyFont.name; font.pixelSize: fpx(16)
+                    wrapMode: Text.WrapAnywhere; maximumLineCount: 2; elide: Text.ElideRight
+                }
             }
         }
     }

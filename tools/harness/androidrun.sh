@@ -99,7 +99,7 @@ if [ -n "$NETFIX" ]; then
   FX=$HARNESS/netfixtures; rm -rf $FX; mkdir -p $FX
   if [ "$NETFIX" != "off" ]; then
     cp $(dirname "$0")/fixtures/* $FX/ 2>/dev/null || cp $REPO/tools/harness/fixtures/* $FX/
-    sed -i "s#@DIR@#$FX#g" $FX/*.xml $FX/*.json
+    sed -i "s#@DIR@#$FX#g" $FX/*.xml $FX/*.json $FX/*.html
   fi
   sed -i "s#property string fixtureDir: \"\"#property string fixtureDir: \"$FX\"#" $XF
   [ -n "$NETROTATE" ] && sed -i "s#property int rotateMs: 10000#property int rotateMs: $NETROTATE#" $XF
