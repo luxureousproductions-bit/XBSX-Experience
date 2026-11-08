@@ -6,7 +6,17 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 171) · version 1.0
+## Unreleased — main (build 172) · version 1.0
+
+- **The third tile: Retro Game Pass or Game Pass.** In Settings › Home, the fanart slideshow is now called **Retro Game Pass**, and "Third tile shows" picks Retro Game Pass (the default) or **Game Pass**, the live "Recently added" cloud list. Retro Game Pass has two new options: **Games from** (All games, Favorites, Never played, Recently played, which is your 30 most recent) and **Change every** (10, 20 or 30 s). The fourth tile's list is now Xbox news or Play something new, so news and Game Pass can show side by side. A saved fourth tile of "New on Game Pass" moves to the third tile, and the fourth goes back to Xbox news.
+- **Game Pass, built to work on a device.** The product lookup now sends the `MS-CV` value that community clients send, and if Microsoft's main catalog host fails it tries the second host (`displaycatalog.md.mp.microsoft.com`). When both fail, the tile says why ("(HTTP 403) · A to retry"), as the news tile does. Each step is logged as `[feed] …`.
+- **Play cloud games with** (Settings › Home): how A on the Game Pass tile plays a game.
+  - **Android:** Better xCloud, the Xbox app, or the browser. Each app appears only if Pegasus lists it. The default is Better xCloud, then the Xbox app, then the browser. Neither app accepts a game to open, so it opens on its home screen and a note says which game to look for.
+  - **Windows:** the Xbox app (`msxbox://game/?productId=…`, falling back to the browser) or the browser.
+  - **Linux:** the browser only. The description suggests Better xCloud's userscript.
+  - **More options on the Game Pass tile:** Play in the cloud, Open the Xbox app, Open Better xCloud (each only when found) and Refresh.
+
+## build 171
 
 - **Text sizes rebalanced.** The four Home boxes' labels were 19 (17 for a two-line headline), much bigger than the tiles' name bars and the row titles around them. They are now 15 (14 for two lines), on a slimmer band with a smaller icon. Small text is now 1.08× the console's size (was 1.0) so the rest of the theme reads a touch bigger on a handheld; Medium (1.25) and Large (1.5) are unchanged. The setting saves the step's name ("Small"), so a saved Small picks up the new size with no migration. Checked at Small and Medium on Home, the boxes, More options, the reader and Settings: nothing overflows.
 

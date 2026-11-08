@@ -191,8 +191,28 @@ id: root
         }
         ListElement {
             settingName: "Home box: Fanart slideshow"
-            label: "Fanart slideshow"
+            label: "Third tile"
             setting: "Yes,No"
+        }
+        ListElement {
+            settingName: "Home tile 3"
+            label: "Third tile shows"
+            setting: "Retro Game Pass,Game Pass"
+        }
+        ListElement {
+            settingName: "Retro Game Pass: games from"
+            label: "Retro Game Pass: games from"
+            setting: "All games,Favorites,Never played,Recently played"
+        }
+        ListElement {
+            settingName: "Retro Game Pass: change every"
+            label: "Retro Game Pass: change every"
+            setting: "10 s,20 s,30 s"
+        }
+        ListElement {
+            settingName: "Play cloud games with"
+            label: "Play cloud games with"
+            setting: "Better xCloud,Xbox app,Browser"
         }
         ListElement {
             settingName: "Home box: Play something new"
@@ -202,7 +222,7 @@ id: root
         ListElement {
             settingName: "Home tile 4"
             label: "Fourth tile shows"
-            setting: "Xbox news,New on Game Pass,Play something new"
+            setting: "Xbox news,Play something new"
         }
         ListElement { settingName: "Rows"; setting: ""; header: true }
         ListElement {
@@ -853,11 +873,37 @@ id: root
         if (name === "Home tile 4") {
             return "What the fourth tile under Jump back in shows\n"
                  + "\n"
-                 + "Xbox news: the latest posts from Xbox Wire, one at a time; A opens the article\n"
-                 + "\n"
-                 + "New on Game Pass: games just added to Xbox Cloud Gaming; A starts the game in the cloud (browser or the Xbox app). Experimental: it reads Microsoft's unofficial catalog, which can change and stop working\n"
+                 + "Xbox news: the latest posts from Xbox Wire, one at a time; A reads the story\n"
                  + "\n"
                  + "Play something new: a game from your library you've never played";
+        }
+        if (name === "Home tile 3") {
+            return "What the third tile under Jump back in shows\n"
+                 + "\n"
+                 + "Retro Game Pass: a slideshow of your own games' fanart; A opens the game. Choose which games and how often it changes below\n"
+                 + "\n"
+                 + "Game Pass: games just added to Xbox Cloud Gaming; A plays the game in the cloud (see Play cloud games with). Experimental: it reads Microsoft's unofficial catalog, which can change and stop working";
+        }
+        if (name === "Play cloud games with") {
+            if (platform.isAndroid)
+                return "How A on the Game Pass tile plays a game\n"
+                     + "\n"
+                     + "Better xCloud: the Better xCloud app (github.com/redphx/better-xcloud-android), if Pegasus lists it. It opens to its own home: find the game there\n"
+                     + "\n"
+                     + "Xbox app: the Xbox app, if Pegasus lists it. It opens to its home: find the game there\n"
+                     + "\n"
+                     + "Browser: xbox.com/play opens straight on the game\n"
+                     + "\n"
+                     + "Only the apps found on this device are offered";
+            if (platform.isWindows)
+                return "How A on the Game Pass tile plays a game\n"
+                     + "\n"
+                     + "Xbox app: opens the game's page in the Xbox app (msxbox://), where Play starts it in the cloud. If the link doesn't open, the browser is used\n"
+                     + "\n"
+                     + "Browser: xbox.com/play opens straight on the game";
+            return "How A on the Game Pass tile plays a game\n"
+                 + "\n"
+                 + "Browser: xbox.com/play opens straight on the game. For a better experience, the Better xCloud userscript or extension (better-xcloud.github.io) adds controller and stream settings to it";
         }
         if (name === "UI Scale") {
             return "Makes the theme's text bigger, for reading on a handheld\n"
@@ -1209,7 +1255,19 @@ id: root
     // Mouse back button: mirrors B.
     // Clickable prompts (theme.qml helpClick). The grid answers its own
     // A and X; this is the list's More info. B is left to mouseBack().
+    // A row's choices; most are fixed in its ListElement, a few depend on
+    // the device.
+    function rowOptions(name, setting) {
+        if (name === "Play cloud games with") return cloudPlayOptions;
+        return String(setting).split(',');
+    }
     function settingDisabled(settingName) {
+        // Retro Game Pass' rows only matter while the third tile shows it;
+        // the cloud-play row only while it shows Game Pass.
+        if (settingName === "Retro Game Pass: games from" || settingName === "Retro Game Pass: change every")
+            return settingsStore.get("Home tile 3", "Retro Game Pass") === "Game Pass";
+        if (settingName === "Play cloud games with")
+            return settingsStore.get("Home tile 3", "Retro Game Pass") !== "Game Pass";
         // All games' tile rows: Box Art greys art + logo; Square greys ratio.
         if (settingName === "AllGames Tile Style" || settingName === "AllGames Tile Ratio"
             || settingName === "AllGames Tile Art" || settingName === "AllGames Tile Logo"
@@ -1306,7 +1364,7 @@ id: root
 
     function hasInfo(name) {
         return name === "Grid background dimming"
-            || name === "Home tile 4"
+            || name === "Home tile 4" || name === "Home tile 3" || name === "Play cloud games with"
             || name === "Theme build" || name === "Frontend" || name === "Features"
             || name === "Display" || name === "Library size" || name === "Write diagnostics to log"
             || name === "Bottom fade"
@@ -1934,7 +1992,7 @@ id: root
                 property bool selected: ListView.isCurrentItem && settingsList.focus
                 readonly property bool isPages: (typeof pages !== 'undefined') && pages === true
                 readonly property string pagesItem: (typeof item !== 'undefined') ? item : ""
-                property variant settingList: setting.split(',')
+                property variant settingList: root.rowOptions(settingName, setting)
                 // A two-way Yes/No setting is a checkbox; anything else a dropdown.
                 readonly property bool isCheck: !isDecor && !isTextInput && !isTip && !isPages
                                                 && settingList.length === 2 && settingList.indexOf("Yes") >= 0 && settingList.indexOf("No") >= 0
@@ -1950,6 +2008,7 @@ id: root
                 // App drawer source lists your collections, whose order can
                 // change between runs: it finds its value by name, not position.
                 function restoredIndex() {
+                    if (settingName === "Play cloud games with") return Math.max(0, settingList.indexOf(cloudPlayWith));
                     if (settingName === "App drawer source") {
                         var j = settingList.indexOf(String(settingsStore.get(settingName, "Auto")));
                         return j >= 0 ? j : 0;
@@ -2003,7 +2062,7 @@ id: root
                     if (settingName === "AllGames Tile Art" && settingList[savedIndex] === "Boxfront")
                         setOther("AllGames Tile Logo", "No", ["Yes", "No"]);
                     // Any row another row depends on refreshes the locks when saved.
-                    var parents = ["Showcase Background Art", "Custom Background",
+                    var parents = ["Showcase Background Art", "Custom Background", "Home tile 3",
                                    "Menu sounds", "Xbox Logo", "Video previews", "Preview sound",
                                    "Allow video thumbnails", "Video preview", "AllGames Video preview",
                                    "Systems Video preview", "Details rows video preview",

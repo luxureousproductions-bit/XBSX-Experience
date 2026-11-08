@@ -87,6 +87,13 @@ genre: Action
 tag: Game
 META
 fi
+# CLOUDAPPS=1: the Xbox app and Better xCloud are "installed" (imported) for
+# this run, for the Game Pass tile's cloud-play choices. Better xCloud's real
+# package name isn't published; the theme finds it by title.
+sed -i '/^# cloudapps>/,/^# <cloudapps/d' $AF/import/metadata.pegasus.txt
+if [ -n "$CLOUDAPPS" ]; then
+  printf '# cloudapps>\n\ngame: Xbox\nfile: android:com.microsoft.xboxone.smartglass\n\ngame: Better xCloud\nfile: android:better.xcloud.harness\n# <cloudapps\n' >> $AF/import/metadata.pegasus.txt
+fi
 # Stand-in app icons (and one banner), added once.
 python3 -I $T/appicons.py $AF >/dev/null
 # NETFIX=<dir|off>: Home's live tile (Global/XboxFeed.qml) reads saved
@@ -100,6 +107,8 @@ if [ -n "$NETFIX" ]; then
   if [ "$NETFIX" != "off" ]; then
     cp $(dirname "$0")/fixtures/* $FX/ 2>/dev/null || cp $REPO/tools/harness/fixtures/* $FX/
     sed -i "s#@DIR@#$FX#g" $FX/*.xml $FX/*.json $FX/*.html
+    # NETDROP="a.json b.json": those responses fail (to test fallbacks).
+    for f in $NETDROP; do rm -f $FX/$f; done
   fi
   sed -i "s#property string fixtureDir: \"\"#property string fixtureDir: \"$FX\"#" $XF
   [ -n "$NETROTATE" ] && sed -i "s#property int rotateMs: 10000#property int rotateMs: $NETROTATE#" $XF

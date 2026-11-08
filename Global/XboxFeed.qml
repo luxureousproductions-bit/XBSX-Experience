@@ -1,5 +1,6 @@
 // XBSX-Experience – XboxFeed.qml
-// Live Xbox content for Home's fourth tile (Settings › Home › Fourth tile):
+// Live Xbox content for Home's tiles (Settings › Home): Game Pass on the
+// third, Xbox news on the fourth, one XboxFeed each:
 //   "news"     Xbox Wire's RSS feed (news.xbox.com/en-us/feed/): headline,
 //              link and the post's first image (the feed has no media tags;
 //              the image is the first <img> in content:encoded).
@@ -342,35 +343,57 @@ id: feed
                 }
         return "";
     }
+    // Microsoft's product catalog, two hosts serving the same API; MS-CV
+    // (a correlation vector) is sent as community clients do, since some
+    // requests without one are turned away.
+    readonly property var productHosts: ["https://displaycatalog.mp.microsoft.com", "https://displaycatalog.md.mp.microsoft.com"]
+    function parseProducts(text) {
+        var out = [];
+        try {
+            var p = JSON.parse(text).Products || [];
+            for (var j = 0; j < p.length; j++) {
+                var lp = (p[j].LocalizedProperties || [])[0] || {};
+                if (!lp.ProductTitle) continue;
+                out.push({ title: lp.ProductTitle, id: p[j].ProductId, image: pickImage(lp.Images || []), link: playUrl(lp.ProductTitle, p[j].ProductId) });
+            }
+        } catch (e) {}
+        return out;
+    }
     function fetchPass() {
         var listUrl = "https://catalog.gamepass.com/sigls/v2?id=" + cloudNewList + "&language=" + lang + "&market=" + market;
         busy = true;
         get(url(listUrl, "gamepass_sigl.json"), function(text, reason) {
             var ids = [];
-            try { var a = JSON.parse(text); for (var i = 0; i < a.length && ids.length < 8; i++) if (a[i].id) ids.push(a[i].id); } catch (e) {}
+            // The list: its first entry describes the list (siglId, title),
+            // the rest are { id: <product id> }.
+            try { var a = JSON.parse(text); for (var i = 0; i < a.length && ids.length < 10; i++) if (a[i].id) ids.push(a[i].id); } catch (e) {}
             if (ids.length === 0) { busy = false; passFailed = true; passWhy = text ? "unexpected list" : reason; console.log("[feed] Game Pass list: " + passWhy); return; }
-            var prodUrl = "https://displaycatalog.mp.microsoft.com/v7.0/products?bigIds=" + ids.join(",") + "&market=" + market + "&languages=" + lang;
-            get(url(prodUrl, "gamepass_products.json"), function(t2, reason2) {
-                var out = [];
-                try {
-                    var p = JSON.parse(t2).Products || [];
-                    for (var j = 0; j < p.length; j++) {
-                        var lp = (p[j].LocalizedProperties || [])[0] || {};
-                        if (!lp.ProductTitle) continue;
-                        out.push({ title: lp.ProductTitle, id: p[j].ProductId, image: pickImage(lp.Images || []), link: playUrl(lp.ProductTitle, p[j].ProductId) });
-                    }
-                } catch (e) {}
-                busy = false;
-                if (out.length === 0) { passFailed = true; passWhy = t2 ? "unexpected products" : reason2; console.log("[feed] Game Pass products: " + passWhy); return; }
-                passFailed = false; passWhy = ""; passItems = out; index = 0; prevIndex = -1;
-                api.memory.set("Game Pass cache", { t: Date.now(), items: out });
-                console.log("[feed] Game Pass: " + out.length + " games");
-            });
+            console.log("[feed] Game Pass list: " + ids.length + " games");
+            fetchProducts(ids, 0, "");
+        });
+    }
+    function fetchProducts(ids, host, firstWhy) {
+        var prodUrl = productHosts[host] + "/v7.0/products?bigIds=" + ids.join(",") + "&market=" + market + "&languages=" + lang + "&MS-CV=DGU1mcuYo0WMMp+F.1";
+        get(url(prodUrl, host === 0 ? "gamepass_products.json" : "gamepass_products_md.json"), function(t2, reason2) {
+            var out = t2 ? parseProducts(t2) : [];
+            if (out.length === 0) {
+                var why = t2 ? "unexpected products" : reason2;
+                if (host + 1 < productHosts.length) { console.log("[feed] Game Pass products: " + why + ", trying " + productHosts[host + 1]); fetchProducts(ids, host + 1, firstWhy || why); return; }
+                busy = false; passFailed = true; passWhy = firstWhy || why;
+                console.log("[feed] Game Pass products: " + passWhy);
+                return;
+            }
+            busy = false; passFailed = false; passWhy = ""; passItems = out; index = 0; prevIndex = -1;
+            api.memory.set("Game Pass cache", { t: Date.now(), items: out });
+            console.log("[feed] Game Pass: " + out.length + " games from " + productHosts[host]);
         });
     }
 
+    // A Game Pass game plays the way Settings › Home › Play cloud games with
+    // says (theme.qml playCloud); a story opens in the browser.
     function open() {
         if (!current) return false;
+        if (mode === "gamepass") return playCloud(current);
         console.log("[feed] open " + current.link);
         Qt.openUrlExternally(current.link);
         return true;

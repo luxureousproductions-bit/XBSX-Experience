@@ -490,6 +490,9 @@ id: root
         "Top row tiles":                             "9",
         "Show apps in Jump back in":                 "Yes",
         "Home tile 4":                               "Xbox news",
+        "Home tile 3":                               "Retro Game Pass",
+        "Retro Game Pass: games from":               "All games",
+        "Retro Game Pass: change every":             "20 s",
         "System badges on Home":                     "No",
         // ── Library (build 40): All Games and Systems are set separately ──
         "AllGames Tile titles":                      "On focus",
@@ -1534,8 +1537,77 @@ id: root
     // rows). Off by default: the console's Home tiles carry none.
     readonly property bool homeBadges: { var e = settingsEpoch; return settingsStore.get("System badges on Home", "No") === "Yes"; }
     readonly property bool jumpShowApps: { var e = settingsEpoch; return settingsStore.get("Show apps in Jump back in", "Yes") === "Yes"; }
-    // What Home's fourth tile shows (Settings › Home › Fourth tile).
-    readonly property string homeTile4: { var e = settingsEpoch; return settingsStore.get("Home tile 4", "Xbox news"); }
+    // What Home's third and fourth tiles show (Settings › Home). Third:
+    // Retro Game Pass (the fanart slideshow of your own games) or Game Pass
+    // (Microsoft's live "Recently added" cloud list). Fourth: Xbox news or
+    // Play something new.
+    readonly property string homeTile4: { var e = settingsEpoch; var v = settingsStore.get("Home tile 4", "Xbox news"); return v === "Play something new" ? v : "Xbox news"; }
+    readonly property string homeTile3: { var e = settingsEpoch; return settingsStore.get("Home tile 3", "Retro Game Pass") === "Game Pass" ? "Game Pass" : "Retro Game Pass"; }
+    readonly property string retroFrom: { var e = settingsEpoch; return settingsStore.get("Retro Game Pass: games from", "All games"); }
+    readonly property int retroEveryMs: { var e = settingsEpoch; var v = parseInt(settingsStore.get("Retro Game Pass: change every", "20 s"), 10); return (isNaN(v) ? 20 : v) * 1000; }
+    // Build 172: "New on Game Pass" moved from the fourth tile to the third.
+    function migrateHomeTiles() {
+        // Its list lost an entry: Play something new moved from 3rd to 2nd.
+        if (settingsStore.get("Home tile 4", "") === "Play something new") settingsStore.set("Home tile 4Index", 1);
+        if (settingsStore.get("Home tile 4", "") !== "New on Game Pass") return;
+        settingsStore.set("Home tile 3", "Game Pass"); settingsStore.set("Home tile 3Index", 1);
+        settingsStore.set("Home tile 4", "Xbox news"); settingsStore.set("Home tile 4Index", 0);
+        console.log("[home] fourth tile New on Game Pass -> third tile Game Pass, fourth Xbox news");
+    }
+
+    // ── Cloud play (the Game Pass tile) ─────────────────────────────────
+    // Apps Pegasus imported that can play Xbox Cloud Gaming. Better xCloud
+    // (github.com/redphx/better-xcloud-android) is matched by title: its
+    // package name isn't published.
+    function appEntryWhere(test) {
+        var idx = appLib.appIndex;
+        for (var i = 0; i < idx.length; i++) if (test(idx[i])) return idx[i].g;
+        return null;
+    }
+    function xboxAppEntry() {
+        var pk = ["com.gamepass", "com.microsoft.xboxone.smartglass", "com.microsoft.xboxone.smartglass.beta", "com.microsoft.xcloud"];
+        return appEntryWhere(function(e) { return pk.indexOf(e.pkg) >= 0; });
+    }
+    function betterXcloudEntry() {
+        return appEntryWhere(function(e) { return /better\s*x\s*cloud/i.test(e.title || "") || /betterxcloud|better_xcloud|better\.xcloud/i.test(e.pkg || ""); });
+    }
+    // "Play cloud games with": the choices this device has, best first.
+    readonly property var cloudPlayOptions: {
+        var e = settingsEpoch, a = appLib.appIndex, out = [];
+        if (platform.isAndroid) {
+            if (betterXcloudEntry()) out.push("Better xCloud");
+            if (xboxAppEntry()) out.push("Xbox app");
+        } else if (platform.isWindows) out.push("Xbox app");
+        out.push("Browser");
+        return out;
+    }
+    readonly property string cloudPlayWith: {
+        var e = settingsEpoch, o = cloudPlayOptions, v = settingsStore.get("Play cloud games with", "");
+        return o.indexOf(v) >= 0 ? v : o[0];
+    }
+    // Opens a Game Pass game ({ title, id, link }) the chosen way.
+    function playCloud(it) {
+        if (!it) return false;
+        var how = cloudPlayWith;
+        console.log("[cloud] " + it.title + " (" + it.id + ") with " + how);
+        if (how === "Better xCloud" || (how === "Xbox app" && platform.isAndroid)) {
+            var app = how === "Better xCloud" ? betterXcloudEntry() : xboxAppEntry();
+            if (app) {
+                // Neither app takes a game to open: it starts on its home.
+                cloudSignals.cloudToast(how === "Better xCloud" ? "Opening Better xCloud: find " + it.title + " there" : "Opening the Xbox app: find " + it.title + " there");
+                launchGame(app);
+                return true;
+            }
+        }
+        if (how === "Xbox app" && platform.isWindows) {
+            var uri = "msxbox://game/?productId=" + it.id;
+            if (Qt.openUrlExternally(uri)) { console.log("[cloud] opened " + uri); return true; }
+            console.log("[cloud] " + uri + " didn't open: browser");
+        }
+        console.log("[cloud] open " + it.link);
+        return Qt.openUrlExternally(it.link);
+    }
+    QtObject { id: cloudSignals; signal cloudToast(string text) }
     readonly property var homeBoxesOn: {
         var e = settingsEpoch;
         return [settingsStore.get("Home box: Browse your games", "Yes") === "Yes",
@@ -2388,6 +2460,7 @@ id: root
             + " | " + platform.os + " " + width + "x" + height
             + " | HQ: " + (hqMode ? "on" : "off"));
         migrateTextSize();
+        migrateHomeTiles();
         migrateTopRowIndex();
         // After the migrations: a fresh "Medium" must not be read as build
         // 156's Medium (1.1) by migrateTextSize.
