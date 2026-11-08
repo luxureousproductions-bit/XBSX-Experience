@@ -1967,7 +1967,10 @@ id: root
     // needs bigger, and tapers off for larger text — a heading of 36 gets
     // only a third of the extra — so titles don't balloon and bars, pills
     // and tiles keep their room at every step.
-    readonly property var textSteps: ({ "Small": 1.0, "Medium": 1.25, "Large": 1.5 })
+    // Small is a touch over the console's size (build 171: 1.08, was 1.0), for
+    // a handheld's smaller screen. The setting stores the step's name, so the
+    // new value applies to a saved "Small" with no migration.
+    readonly property var textSteps: ({ "Small": 1.08, "Medium": 1.25, "Large": 1.5 })
     // Build 156's five names, read as their old values (then snapped to a step).
     readonly property var oldTextSteps: ({ "Default": 1.0, "Larger": 1.4, "Largest": 1.5 })
     function textScaleOf(v) {

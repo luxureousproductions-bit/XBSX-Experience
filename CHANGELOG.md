@@ -6,7 +6,11 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 170) · version 1.0
+## Unreleased — main (build 171) · version 1.0
+
+- **Text sizes rebalanced.** The four Home boxes' labels were 19 (17 for a two-line headline), much bigger than the tiles' name bars and the row titles around them. They are now 15 (14 for two lines), on a slimmer band with a smaller icon. Small text is now 1.08× the console's size (was 1.0) so the rest of the theme reads a touch bigger on a handheld; Medium (1.25) and Large (1.5) are unchanged. The setting saves the step's name ("Small"), so a saved Small picks up the new size with no migration. Checked at Small and Medium on Home, the boxes, More options, the reader and Settings: nothing overflows.
+
+## build 170
 
 - **Start opens Pegasus' menu wherever the theme has no use for it.** Start opens More options only on something that has one: a game, app or group tile, a pinned system, a group row's game, the news tile, a tile in My games & apps, or an app in the drawer. Everywhere else the theme leaves Start for Pegasus, which opens its own menu (themes, settings, quit): the nav bar, Back to top, the Home boxes without a menu, My games & apps' rail, toolbar, "Add games" cell and empty tabs, the drawer's nav and actions, the news reader, game details, Settings, RetroAchievements and Discover. Before, Home and My games & apps took Start everywhere, and the reader swallowed every key. Home's More options prompt now shows only when Start would open something. A Start the theme doesn't use is logged as `[start] not used by the theme here`.
 - **Fix:** Start on My games & apps' "Add games" cell, or on an empty tab, opened More options for the last game focused elsewhere.

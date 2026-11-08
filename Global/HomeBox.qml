@@ -48,17 +48,19 @@ id: plate
     // The label's band, square top, rounded bottom corners.
     Item {
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-        height: Math.max(vpx(44), parent.height * 0.3) + (plate.labelLines > 1 ? vpx(22) : 0)
+        // At the scale of the tiles' name bars and the row titles (build
+        // 171; the label was 19 and read much bigger than everything else).
+        height: Math.max(vpx(36), parent.height * 0.26) + (plate.labelLines > 1 ? vpx(17) : 0)
         Rectangle { anchors { left: parent.left; right: parent.right; top: parent.top } height: parent.height - plate.r
             gradient: Gradient { GradientStop { position: 0; color: "#00000000" } GradientStop { position: 1; color: "#B3000000" } } }
         Item { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: plate.r; clip: true
             Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: plate.r * 2; radius: plate.r; color: "#B3000000" } }
         Row {
-            anchors { left: parent.left; leftMargin: vpx(16); bottom: parent.bottom; bottomMargin: vpx(12) }
-            spacing: vpx(10)
+            anchors { left: parent.left; leftMargin: vpx(12); bottom: parent.bottom; bottomMargin: vpx(10) }
+            spacing: vpx(8)
             Image {
                 visible: plate.icon !== ""
-                width: vpx(17); height: vpx(17)
+                width: vpx(14); height: vpx(14)
                 anchors.verticalCenter: parent.verticalCenter
                 source: plate.icon
                 sourceSize: Qt.size(hrpx(44), hrpx(44))
@@ -66,9 +68,9 @@ id: plate
             }
             Text {
                 anchors.verticalCenter: parent.verticalCenter
-                width: plate.width - vpx(44)
+                width: plate.width - vpx(24) - (plate.icon !== "" ? vpx(22) : 0)
                 text: plate.label
-                color: "white"; font.family: subtitleFont.name; font.pixelSize: plate.labelLines > 1 ? fpx(17) : fpx(19)
+                color: "white"; font.family: subtitleFont.name; font.pixelSize: plate.labelLines > 1 ? fpx(14) : fpx(15)
                 wrapMode: plate.labelLines > 1 ? Text.WordWrap : Text.NoWrap
                 maximumLineCount: plate.labelLines
                 elide: Text.ElideRight
