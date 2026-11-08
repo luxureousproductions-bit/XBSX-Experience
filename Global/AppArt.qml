@@ -35,59 +35,40 @@ id: art
 
     // The plate, from AppColors (null until measured: a neutral plate).
     readonly property var plate: { var v = appColors.version; return appColors.plateOf(icon); }
-    readonly property color plateColor: plate ? plate.c : "#2b2b2b"
+    // The plate is ONE flat colour for the whole tile (build 183): the
+    // average of the icon's own rim (AppColors.rim, worked out once per
+    // icon), so a squircle or circle icon's rounded edge melts into it.
+    // (Build 181 stretched the icon's rim outward per pixel instead, which
+    // drew streaks and rays from real icons.)
+    readonly property color plateColor: plate ? (plate.rim || plate.c) : "#2b2b2b"
     readonly property bool uniform: plate ? plate.u : false
     readonly property color textColor: plate && plate.light ? "#1a1a1a" : "#ffffff"
     readonly property bool bannerOn: shape === "wide" && banner !== "" && bannerImg.status !== Image.Error
-
-    // Square (build 181): the icon fills the tile, its own colour reaching
-    // the corners (Global/AppSquare.qml), so no plate shows around a
-    // squircle or circle. Tall and wide keep the plate.
-    // Wide tiles (My games & apps) too, when there's no banner: the icon at
-    // 78 % of the height in the middle, its colour carried out to the sides.
-    readonly property bool squareOn: (shape === "square" || (shape === "wide" && !bannerOn)) && iconImg.status === Image.Ready && !appSq.failed
-    Image {
-    id: iconImg
-        visible: false
-        source: art.shape !== "tall" ? art.icon : ""
-        sourceSize { width: art.iconPx; height: art.iconPx }
-        asynchronous: true; smooth: true
-    }
-    AppSquare {
-    id: appSq
-        anchors.fill: parent
-        visible: art.squareOn
-        source: iconImg
-        radius: art.radius
-        plate: art.plateColor
-        fgSide: art.shape === "wide" ? height * 0.78 : Math.min(width, height)
-    }
 
     Rectangle {
     id: plateRect
         anchors.fill: parent
         radius: art.radius
-        visible: !art.squareOn && (!art.bannerOn || bannerImg.status !== Image.Ready)
+        visible: !art.bannerOn || bannerImg.status !== Image.Ready
         color: art.plateColor
         Behavior on color { ColorAnimation { duration: 160 } }
     }
 
-    // The icon. With a flat background, only its middle (the square inside
-    // the circle) is drawn, so no edge shows against the plate.
+    // The icon, whole and centred, on the plate. An icon on one flat colour
+    // is drawn at the size its middle had before (0.88 of the tile: the
+    // glyph as big as in build 180), its rounded edge the plate's colour;
+    // any other at 0.62.
     Item {
     id: iconBox
-        visible: !art.bannerOn && !art.squareOn
+        visible: !art.bannerOn
         readonly property real side: art.shape === "tall" ? art.width * 0.62
-                                   : Math.min(art.width, art.height) * (art.uniform ? 0.62 : 0.56)
+                                   : Math.min(art.width, art.height) * (art.uniform ? 0.88 : 0.62)
         width: side; height: side
         x: (art.width - side) / 2
         y: art.shape === "tall" ? art.height * 0.17 : (art.height - side) / 2
-        clip: art.uniform
         Image {
             anchors.centerIn: parent
-            // The middle 70% of the icon is inside its circle; drawn 1.42x so
-            // that middle fills the box.
-            width: parent.width * (art.uniform ? 1.42 : 1)
+            width: parent.width
             height: width
             source: art.icon
             sourceSize { width: art.iconPx; height: art.iconPx }

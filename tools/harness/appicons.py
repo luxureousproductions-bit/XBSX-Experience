@@ -47,11 +47,14 @@ def icon(pkg, shape, base, draw):
 c = S // 2
 icons = {
  "com.retroarch": ("circle", bg((27, 31, 59, 255)), lambda d: (d.rounded_rectangle((44, 70, 148, 122), 26, fill="white"), d.ellipse((60, 84, 78, 102), fill=(27, 31, 59)), d.ellipse((116, 84, 134, 102), fill=(27, 31, 59)))),
- "com.dsemu.drastic": ("squircle", bg((200, 30, 40, 255)), lambda d: (d.rectangle((56, 56, 136, 92), fill="white"), d.rectangle((56, 100, 136, 136), fill="white"))),
+ # A green squircle with a white glyph (Better xCloud-like).
+ "com.dsemu.drastic": ("squircle", bg((40, 160, 40, 255)), lambda d: (d.rectangle((70, 50, 92, 142), fill="white"), d.rectangle((104, 50, 126, 142), fill="white"), d.polygon([(92, 90), (104, 80), (104, 100), (92, 110)], fill=(220, 240, 220)))),
  "org.ppsspp.ppsspp": ("legacy", Image.new("RGBA", (S, S), (0, 0, 0, 0)), lambda d: (d.rounded_rectangle((26, 60, 166, 132), 30, fill=(240, 140, 30, 255)), d.ellipse((50, 82, 74, 106), fill="white"), d.ellipse((118, 82, 142, 106), fill="white"))),
- "com.google.android.youtube": ("circle", bg((255, 255, 255, 255)), lambda d: (d.rounded_rectangle((46, 62, 146, 130), 22, fill=(230, 33, 23)), d.polygon([(84, 78), (84, 114), (114, 96)], fill="white"))),
+ # A multicolour circle (Chrome-like): three coloured segments round a ring and a blue centre.
+ "com.google.android.youtube": ("circle", bg((255, 255, 255, 255)), lambda d: (d.pieslice((0, 0, S - 1, S - 1), -90, 30, fill=(219, 50, 54)), d.pieslice((0, 0, S - 1, S - 1), 30, 150, fill=(252, 201, 52)), d.pieslice((0, 0, S - 1, S - 1), 150, 270, fill=(30, 165, 80)), d.ellipse((54, 54, 138, 138), fill="white"), d.ellipse((66, 66, 126, 126), fill=(26, 115, 232)))),
  "com.android.settings": ("circle", bg((60, 66, 82, 255)), lambda d: (d.ellipse((56, 56, 136, 136), outline="white", width=16), d.ellipse((84, 84, 108, 108), fill="white"))),
- "com.google.android.documentsui": ("circle", bg((245, 245, 245, 255)), lambda d: (d.rounded_rectangle((48, 66, 144, 130), 10, fill=(26, 115, 232)), d.rectangle((48, 56, 92, 72), fill=(26, 115, 232)))),
+ # Files-like: a blue squircle with light rays from a corner and a white glyph.
+ "com.google.android.documentsui": ("squircle", bg((25, 118, 230, 255)), lambda d: ([d.polygon([(S, 0), (S - 10 - k * 30, S), (S + 10 - k * 30, S)], fill=(120, 180, 250)) for k in range(0, 7, 2)], d.rounded_rectangle((52, 62, 140, 132), 12, fill=(250, 210, 60)), d.ellipse((70, 76, 122, 128), fill="white"))),
  "com.valvesoftware.steamlink": ("squircle", grad((23, 26, 33), (27, 64, 110)), lambda d: (d.ellipse((60, 60, 132, 132), outline="white", width=12), d.ellipse((86, 86, 106, 106), fill="white"))),
  "com.magneticchen.daijishou": ("circle", grad((120, 60, 200), (240, 90, 140)), lambda d: d.regular_polygon((c, c, 46), 6, fill="white")),
  "com.chucklefish.stardewvalley": ("full", grad((90, 170, 230), (70, 150, 60)), lambda d: [(lambda x, y: d.ellipse((x, y, x + 30, y + 20), fill=(random.randint(40, 120), random.randint(120, 200), 40)))(random.randint(0, S), random.randint(90, S)) for _ in range(40)] + [d.rounded_rectangle((60, 40, 132, 100), 12, fill=(250, 220, 120))]),

@@ -187,6 +187,11 @@ id: root
             setting: "Yes,No"
         }
         ListElement {
+            settingName: "Browse your games: background"
+            label: "Browse your games: background"
+            setting: "Game art,Collage"
+        }
+        ListElement {
             settingName: "Home box: RetroAchievements"
             label: "Second tile"
             setting: "Yes,No"
@@ -924,6 +929,13 @@ id: root
                  + "\n"
                  + "A opens the story in the reader";
         }
+        if (name === "Browse your games: background") {
+            return "What fills the first promo tile behind its controller\n"
+                 + "\n"
+                 + "Game art: one of your games' background art, a new one each time Home is built\n"
+                 + "\n"
+                 + "Collage: four of your games side by side (the ones you played last), as the console's tile does";
+        }
         if (name === "Home tile 2") {
             return "What the second promo tile under Jump back in shows\n"
                  + "\n"
@@ -1437,7 +1449,7 @@ id: root
 
     function hasInfo(name) {
         return name === "Grid background dimming"
-            || name === "Home tile 4" || name === "Home tile 3" || name === "Home tile 2" || name === "News tile: show Xbox Wire label" || name === "Play cloud games with"
+            || name === "Home tile 4" || name === "Home tile 3" || name === "Home tile 2" || name === "News tile: show Xbox Wire label" || name === "Browse your games: background" || name === "Play cloud games with"
             || name === "Theme build" || name === "Frontend" || name === "Features"
             || name === "Display" || name === "Library size" || name === "Write diagnostics to log"
             || name === "Bottom fade"

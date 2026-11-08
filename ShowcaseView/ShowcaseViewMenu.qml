@@ -1263,29 +1263,31 @@ id: root
 
                         Rectangle { anchors.fill: parent; radius: topRow.cornerR; color: theme.secondary; border.width: vpx(1); border.color: "#19FFFFFF" }
 
-                        // An imported Android app: its icon as a square tile
-                        // (Global/AppSquare.qml), not on a plate.
+                        // An imported Android app (build 183): one flat colour
+                        // fills the tile, the average of the icon's own rim
+                        // (AppColors.rim, worked out once per icon), with the
+                        // whole icon on it, so its rounded edge melts in.
+                        // Focused, it sits above the name bar.
                         readonly property bool isApp: !tile.isSys && isPegasusImport(tile.game)
                         readonly property string appIcon: isApp && tile.game.assets ? (tile.game.assets.boxFront || tile.game.assets.logo || tile.game.assets.poster || "") : ""
+                        Rectangle {
+                            visible: tile.isApp
+                            anchors.fill: parent
+                            radius: topRow.cornerR
+                            color: { var v = appColors.version, pl = appColors.plateOf(tile.appIcon); return pl ? (pl.rim || pl.c) : theme.secondary; }
+                            Behavior on color { ColorAnimation { duration: 160 } }
+                        }
                         Image {
                         id: appIconImg
-                            visible: false
+                            visible: tile.isApp
+                            readonly property real side: tile.big ? Math.min(parent.width, parent.height - nameBar.height) : Math.min(parent.width, parent.height)
+                            width: side; height: side
+                            x: (parent.width - side) / 2
+                            y: tile.big ? (parent.height - nameBar.height - side) / 2 : (parent.height - side) / 2
                             source: tile.appIcon
                             sourceSize { width: appIconPx; height: appIconPx }   // the theme-wide request: one cached decode per app
+                            fillMode: Image.PreserveAspectFit
                             asynchronous: true; smooth: true; cache: true
-                        }
-                        AppSquare {
-                        id: appSq
-                            anchors.fill: parent
-                            visible: tile.isApp && appIconImg.status === Image.Ready && !failed
-                            source: appIconImg
-                            radius: topRow.cornerR
-                            plate: { var v = appColors.version, pl = appColors.plateOf(tile.appIcon); return pl ? pl.c : "#2b2b2b"; }
-                            // Focused, the name bar takes the bottom: the icon sits
-                            // whole above it, its surround still filling the tile.
-                            fgSide: tile.big ? Math.min(width, height - nameBar.height) : Math.min(width, height)
-                            fgX: width / 2
-                            fgY: tile.big ? (height - nameBar.height) / 2 : height / 2
                         }
                         // The art, decoded once at the big size so growing
                         // doesn't decode again; rounded by one shader pass.
@@ -1294,7 +1296,7 @@ id: root
                             anchors.fill: parent
                             fillMode: Image.PreserveAspectCrop
                             asynchronous: true; smooth: true; cache: true
-                            source: (tile.isApp && !appSq.failed) ? "" : tile.isSys ? sysArtSource(tile.coll) : heroArtSource(tile.game)
+                            source: tile.isApp ? "" : tile.isSys ? sysArtSource(tile.coll) : heroArtSource(tile.game)
                             sourceSize: Qt.size(decodePxFor(topRow.big), decodePxFor(topRow.big))
                             visible: status === Image.Ready && artFx.failed
                             opacity: tile.isSys ? (tile.selected ? 0.9 : 0.6) : 1
@@ -2040,7 +2042,21 @@ id: root
     // The four you played last; short of four, your Go-to games, then
     // random ones.
     property var browseGames: []
+    // Settings › Home › "Browse your games: background": one game's art
+    // filling the tile (default; the build 177 look) or the collage.
+    readonly property bool browseCollage: { var e = settingsEpoch; return settingsStore.get("Browse your games: background", "Game art") === "Collage"; }
+    onBrowseCollageChanged: pickBrowseArt()
+    property string browseArt: ""
     function pickBrowseArt() {
+        if (!browseCollage) {
+            var n0 = api.allGames.count, a0 = "";
+            for (var t0 = 0; t0 < 30 && n0 > 0 && a0 === ""; t0++) {
+                var g0 = api.allGames.get(Math.floor(Math.random() * n0));
+                if (g0 && !isAppEntry(g0)) a0 = heroArtSource(g0);
+            }
+            browseArt = a0;
+            return;
+        }
         var out = [], seen = {}, i, g;
         function add(x) {
             if (!x || out.length >= 4 || isAppEntry(x) || seen[x.title]) return;
@@ -2066,7 +2082,9 @@ id: root
             glyph: root.controllerIcon
             // My games & apps on its Games page (the Go-to list).
             function activate() { allGamesScreen(); }
+            art: root.browseCollage ? "" : root.browseArt; artOpacity: 0.7
             Item {
+                visible: root.browseCollage
                 anchors.fill: parent
                 layer.enabled: true
                 layer.effect: OpacityMask { maskSource: Rectangle { width: bt.width; height: bt.height; radius: vpx(6) } }

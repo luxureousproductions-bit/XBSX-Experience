@@ -508,6 +508,7 @@ id: root
         "Home tile 4":                               "Xbox news",
         "Home tile 3":                               "Retro Game Pass",
         "Home tile 2":                               "RetroAchievements",
+        "Browse your games: background":             "Game art",
         "News tile: show Xbox Wire label":           "No",
         "Retro Game Pass: games from":               "All games",
         "Retro Game Pass: change every":             "20 s",

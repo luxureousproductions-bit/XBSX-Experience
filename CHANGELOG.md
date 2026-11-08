@@ -6,7 +6,18 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 182) · version 1.0
+## Unreleased — main (build 183) · version 1.0
+
+- **App tiles: one solid color behind the icon, no more streaks.** Build 181's tiles smeared rays and wedges on device (Files, Chrome, a band across Better xCloud's wide tile).
+  - **Cause:** AppSquare carried each icon's edge pixel outward along its own direction, so any detail touching the rim (rays, color segments, a glyph) was stretched into a streak to the tile's edge.
+  - **Fix:** AppColors now also averages each icon's rim (the opaque pixels just inside its edge), measured once with the color it already measures and cached under "App colors 2". The tile is filled with that one color and the whole icon sits centered on it at its pre-181 size. If the rim is mostly transparent, the measured color is used. The same applies if it averages near-white on a round icon. If no color holds half the rim (a multicolor circle), the rim's commonest color is used instead of the muddy average.
+  - **Where:** Jump back in (unfocused, and focused with the icon above the name bar), group and collection rows, and My games & apps, square, wide and tall. An app with a banner keeps its banner. Same `appIconPx` request and cached decode as before, so nothing pops in.
+  - Global/AppSquare.qml is removed.
+- **Browse your games: one game's art again.** The tile is back to build 177's look: one game's background art filling it, the controller glyph centered, the label where it was. The four-game collage stays as an option: Settings › Home › "Browse your games: background" = Game art (default) / Collage.
+- **Pool genre icon redrawn** as a cue stick crossing an 8-ball (it read as a magnifying glass).
+- **Harness:** the stand-in icons now include a Files-like squircle with rays, a Chrome-like multicolor circle and a green squircle.
+
+## build 182
 
 - **Android's Home button (needs Pegasus X with `api.device.homePressed`).** When Pegasus X is the default launcher and already on screen, pressing Home now reaches the theme. On stock Pegasus and older Pegasus X builds nothing changes: the theme connects only when `pgxHome` is true, and stock Pegasus shows no warning.
   - **On Home with nothing open over it:** the Guide opens, or closes if it's already open, as the console's Guide button does.

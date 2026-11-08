@@ -32,12 +32,16 @@ id: svc
     width: 24; height: 24
 
     property int version: 0
-    // src -> { c: "#rrggbb", u: bool (uniform background), light: bool }
+    // src -> { c: "#rrggbb", u: bool (uniform background), light: bool,
+    //         rim: "#rrggbb" (build 183: the average of the icon's rim, the
+    //         one colour its tile is filled with) }
     property var cache: ({})
     property var queue: []
     property var queued: ({})
     property string current: ""
-    readonly property string memKey: "App colors"
+    // "2": entries carry the rim colour (build 183); the old key's entries
+    // are measured again, once.
+    readonly property string memKey: "App colors 2"
 
     Component.onCompleted: {
         var saved = api.memory.has(memKey) ? api.memory.get(memKey) : null;
@@ -45,7 +49,7 @@ id: svc
             var c = {};
             for (var k in saved) {
                 var v = String(saved[k]).split("|");
-                if (v[0]) c[k] = { c: v[0], u: v[1] === "1", light: v[2] === "1" };
+                if (v[0]) c[k] = { c: v[0], u: v[1] === "1", light: v[2] === "1", rim: v[3] || v[0] };
             }
             cache = c;
         }
@@ -130,7 +134,7 @@ id: svc
             var out = {};
             for (var k in svc.cache) {
                 var v = svc.cache[k];
-                out[k] = v.c + "|" + (v.u ? "1" : "0") + "|" + (v.light ? "1" : "0");
+                out[k] = v.c + "|" + (v.u ? "1" : "0") + "|" + (v.light ? "1" : "0") + "|" + (v.rim || v.c);
             }
             api.memory.set(svc.memKey, out);
         }
@@ -158,6 +162,9 @@ id: svc
     // channel; a bucket's plate is the average of its pixels.
     function measure(d) {
         var n = 24, ring = {}, ringN = 0, all = {}, allN = 0;
+        // The rim: every pixel in a thin ring just inside the icon's edge,
+        // averaged (opaque ones), and how many of its pixels were opaque.
+        var rimR = 0, rimG = 0, rimB = 0, rimN = 0, rimAll = 0;
         function add(map, r, g, b) {
             var k = (r >> 5) * 64 + (g >> 5) * 8 + (b >> 5);
             var e = map[k];
@@ -172,24 +179,44 @@ id: svc
         for (var y = 0; y < n; y++) {
             for (var x = 0; x < n; x++) {
                 var i = (y * n + x) * 4;
+                var dr = Math.sqrt((x + 0.5 - n / 2) * (x + 0.5 - n / 2) + (y + 0.5 - n / 2) * (y + 0.5 - n / 2)) / n;
+                var inRim = dr >= 0.38 && dr <= 0.46;
+                if (inRim) rimAll++;
                 if (d[i + 3] < 200) continue;
+                if (inRim) { rimR += d[i]; rimG += d[i + 1]; rimB += d[i + 2]; rimN++; }
                 var r = d[i], g = d[i + 1], b = d[i + 2];
                 add(all, r, g, b); allN++;
                 var dist = Math.sqrt((x + 0.5 - n / 2) * (x + 0.5 - n / 2) + (y + 0.5 - n / 2) * (y + 0.5 - n / 2)) / n;
                 if (dist >= 0.30 && dist <= 0.46) { add(ring, r, g, b); ringN++; }
             }
         }
-        var t = top(ring);
+        var t = top(ring), res, ringTop = t;
         if (t && ringN >= 20 && t.n / ringN > 0.5)
-            return plate(t.r / t.n, t.g / t.n, t.b / t.n, true);
-        t = top(all);
-        if (!t) return null;
-        var R = t.r / t.n, G = t.g / t.n, B = t.b / t.n;
-        // Not the icon's own background: darkened so the icon and white
-        // text both read on it.
-        var L = 0.2126 * R + 0.7152 * G + 0.0722 * B;
-        var k2 = Math.min(1, 90 / Math.max(L, 1));
-        return plate(R * k2, G * k2, B * k2, false);
+            res = plate(t.r / t.n, t.g / t.n, t.b / t.n, true);
+        else {
+            t = top(all);
+            if (!t) return null;
+            var R = t.r / t.n, G = t.g / t.n, B = t.b / t.n;
+            // Not the icon's own background: darkened so the icon and white
+            // text both read on it.
+            var L = 0.2126 * R + 0.7152 * G + 0.0722 * B;
+            var k2 = Math.min(1, 90 / Math.max(L, 1));
+            res = plate(R * k2, G * k2, B * k2, false);
+        }
+        // The tile's fill: the rim's average, unless the rim is mostly
+        // transparent (a legacy icon, a glyph on nothing) or near white on
+        // an icon that isn't one flat colour; then the plate above.
+        res.rim = res.c;
+        if (rimN > 0 && rimN >= rimAll * 0.5) {
+            var ar = rimR / rimN, ag = rimG / rimN, ab = rimB / rimN;
+            var aL = (0.2126 * ar + 0.7152 * ag + 0.0722 * ab) / 255;
+            // A rim of several colours (a multicolour circle) averages to
+            // mud: its commonest colour instead, one of the icon's own.
+            if (ringTop && ringN >= 20 && ringTop.n / ringN < 0.5)
+                res.rim = plate(ringTop.r / ringTop.n, ringTop.g / ringTop.n, ringTop.b / ringTop.n, false).c;
+            else if (!(aL > 0.92 && !res.u)) res.rim = plate(ar, ag, ab, false).c;
+        }
+        return res;
     }
     function plate(r, g, b, uniform) {
         function hx(v) { var s = Math.round(Math.max(0, Math.min(255, v))).toString(16); return s.length < 2 ? "0" + s : s; }
