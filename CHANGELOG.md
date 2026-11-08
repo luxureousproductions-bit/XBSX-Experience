@@ -6,7 +6,24 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 174) · version 1.0
+## Unreleased — main (build 175) · version 1.0
+
+- **First promo tile: "Browse your games"**, the console's name (`browseTileName`).
+- **Promo tiles take turns.**
+  - **Before:** every tile ran its own timer, so two or three could cross-fade together.
+  - **Now:** one scheduler on Home hands out turns. Each tile has its next due time, and a fade starts only when the previous one is at least 4 s ago, the most overdue first. The first turns are offset, so the tiles don't start in step. A genre change (Refresh or More options) counts as a turn too.
+  - **Timings:** Game Pass holds each game for 60 s and Xbox news each story for 20 s; Retro Game Pass keeps its "Change every" setting. The feeds' own timers stay off while Home rotates them.
+  - **Log:** each fade is logged as `[promo] fade <tile> t=…`.
+- **Random genre tile, rebuilt in the console's style.**
+  - **Genre choice:** one genre, main or sub-genre. Pegasus' genre field is split on `,` `/` `;` `|` and " - " ("Action, Platformer" counts as Action and as Platformer), and a genre still needs at least 4 games.
+  - **Tile:** one still plate in the genre's own color, with its icon large and centred, a few faint copies scattered like the console's store bags, a soft diagonal light, and "<Genre> games" bottom-left. No pill and no slideshow; only a quick cross-fade when the genre changes.
+  - **Icons:** 20 new outline icons in assets/images/genres, in the Fluent style, each with a color pair: action, adventure, platformer, shooter, racing/driving, flight, sports, fighting/beat 'em up, puzzle, RPG, strategy, simulation, music/rhythm, horror, arcade, party/casual, card/board, educational, compilation, and a fallback tag.
+  - **A** opens the genre's own page in My games & apps › Groups: "<Genre> games", its top 25 games by rating (then play time, then title), sorted by rating. B goes straight back to Home.
+  - **More options:** Pick another genre; Refresh.
+- **Pegasus X notes recorded, not implemented.** docs/PEGASUS_X.md keeps the handoff notes from the Pegasus X chat (Pegasus X build 2210+), and ROADMAP gains a "Pegasus X support (future)" section with one line per area: RA matches from `game.extra`, live art bindings, system status, Bluetooth, the Home focus bug and audio spectrum.
+  - The Home focus bug (after B out of My games & apps, Home stops responding to the stick and A) is noted as worth checking on stock Pegasus too. It is not fixed in this build.
+
+## build 174
 
 - **Second promo tile: Random genre.** Settings › Home › "Second tile shows" picks RetroAchievements (the default) or **Random genre**.
   - **How the genre is chosen:** from Pegasus' genre field, which is comma-separated; only genres with at least 4 games count. A genre is picked when Home first shows, again on Refresh (X) and from More options, and again when the day changes.

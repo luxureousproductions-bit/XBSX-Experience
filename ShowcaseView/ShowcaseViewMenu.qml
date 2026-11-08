@@ -2131,7 +2131,43 @@ id: root
     readonly property string slideFrom: retroFrom
     onSlideFromChanged: { slidePoolFor = ""; if (homeTile3 !== "Game Pass") pickSlideGame(); }
     property bool slideFlip: false
-    Timer { id: slideTimer; interval: retroEveryMs; repeat: true; running: root.visible && promoTilesOn[2] && homeTile3 !== "Game Pass"; onTriggered: root.pickSlideGame() }
+    // ── Promo tile turns ─────────────────────────────────────────────────
+    // The tiles that change on their own (Retro Game Pass every 10–30 s,
+    // Game Pass every 60 s, Xbox news every 20 s) take turns from one
+    // scheduler: each has its next due time, and a fade starts only when
+    // the last one is at least promoGap ago, the most overdue first. Their
+    // first turns are offset, so they don't start in step either. Two tiles
+    // never cross-fade at once (the feeds' fade is 1.8 s, the slideshow's
+    // 0.9 s).
+    property var promoDue: ({})
+    property real promoLastFade: 0
+    readonly property int promoGap: 4000
+    function promoTurns() {
+        var a = [];
+        if (promoTilesOn[2] && homeTile3 !== "Game Pass")
+            a.push({ n: "retro", p: retroEveryMs, off: 0, go: function() { root.pickSlideGame(); } });
+        if (promoTilesOn[2] && homeTile3 === "Game Pass" && passFeed.items.length > 1)
+            a.push({ n: "gamepass", p: passFeed.rotateMs, off: 13000, go: function() { passFeed.next(); } });
+        if (promoTilesOn[3] && newsFeed.mode !== "" && newsFeed.items.length > 1)
+            a.push({ n: "news", p: newsFeed.rotateMs, off: 7000, go: function() { newsFeed.next(); } });
+        return a;
+    }
+    function promoTick() {
+        var now = Date.now(), turns = promoTurns(), due = {}, best = null, i;
+        for (i = 0; i < turns.length; i++) {
+            var t = turns[i];
+            due[t.n] = promoDue[t.n] !== undefined ? promoDue[t.n] : now + t.p + t.off;
+            if (due[t.n] <= now && (!best || due[t.n] < due[best.n])) best = t;
+        }
+        if (best && now - promoLastFade >= promoGap) {
+            best.go();
+            promoLastFade = now;
+            due[best.n] = now + best.p;
+            console.log("[promo] fade " + best.n + " t=" + now + (now - promoDue[best.n] > 600 ? " (waited " + (now - promoDue[best.n]) + " ms for its turn)" : ""));
+        }
+        promoDue = due;
+    }
+    Timer { interval: 500; repeat: true; running: root.visible; onTriggered: root.promoTick() }
     Component {
     id: retroPromo
         PromoTile {
@@ -2186,11 +2222,13 @@ id: root
     // cloud (Settings › Home › Play cloud games with).
     XboxFeed {
     id: newsFeed
+        rotateMs: 20000; hostRotates: true       // a story holds 20 s
         mode: homeTile4 === "Play something new" ? "" : "news"
         live: root.visible && promoTilesOn[3] && mode !== ""
     }
     XboxFeed {
     id: passFeed
+        rotateMs: 60000; hostRotates: true       // a game holds a full minute
         mode: homeTile3 === "Game Pass" ? "gamepass" : ""
         live: root.visible && promoTilesOn[2] && mode !== ""
     }
@@ -2271,53 +2309,102 @@ id: root
     }
 
     // ── Random genre (Settings › Home › Second tile shows) ───────────────
-    // One of the library's genres (Pegasus' genre field, comma-separated;
-    // only genres with at least 4 games), picked when Home first shows, on
-    // Refresh, from More options, and again when the day changes. The tile
-    // cycles that genre's best games (rating, then play time) and reads
-    // "<Genre> games", like the console's "Racing and flying games". A
-    // opens Full library filtered to the genre.
+    // One genre of the library, main or sub (Pegasus' genre field split
+    // into its pieces: "Action, Platformer" is Action and Platformer; only
+    // genres with at least 4 games), picked when Home first shows, on
+    // Refresh, from More options, and again when the day changes. Drawn as
+    // the console draws "Racing and flying games": a still plate in the
+    // genre's color with its icon in the middle, faint icons scattered, the
+    // name bottom-left. A opens the genre's page (its top 25 by rating).
     property string genreName: ""
-    property var genreGames: []
-    property int genreIdx: 0
-    property bool genreFlip: false
+    property int genreCount: 0
     property string genreDay: ""
     readonly property string genreLabel: genreName === "" ? "" : (/games?$/i.test(genreName) ? genreName : genreName + " games")
     function genreIsWanted() { return homeTile2 === "Random genre" && promoTilesOn[1]; }
-    function pickGenre(fresh) {
-        var t0 = Date.now(), n = api.allGames.count, count = {}, i, j, g, parts;
-        if (fresh || genreName === "") {
-            for (i = 0; i < n; i++) {
-                g = api.allGames.get(i);
-                if (!g || !g.genre || isAppEntry(g)) continue;
-                parts = g.genre.split(",");
-                for (j = 0; j < parts.length; j++) { var k = parts[j].trim(); if (k) count[k] = (count[k] || 0) + 1; }
+    property var genreCounts: null
+    function countGenres() {
+        var t0 = Date.now(), n = api.allGames.count, count = {}, byLow = {};
+        for (var i = 0; i < n; i++) {
+            var g = api.allGames.get(i);
+            if (!g || !g.genre || isAppEntry(g)) continue;
+            var t = genreTokens(g.genre);
+            for (var j = 0; j < t.length; j++) {
+                // One spelling per genre, whatever its case.
+                var low = t[j].toLowerCase();
+                if (byLow[low] === undefined) byLow[low] = t[j];
+                count[byLow[low]] = (count[byLow[low]] || 0) + 1;
             }
-            var names = Object.keys(count).filter(function(k) { return count[k] >= 4 && k !== genreName; });
-            if (names.length === 0) names = Object.keys(count).filter(function(k) { return count[k] >= 4; });
+        }
+        genreCounts = count;
+        console.log("[genre] " + Object.keys(count).length + " genres counted in " + (Date.now() - t0) + " ms");
+    }
+    function pickGenre(fresh) {
+        if (!genreCounts || !fresh) countGenres();
+        if (fresh || genreName === "") {
+            var c = genreCounts;
+            var names = Object.keys(c).filter(function(k) { return c[k] >= 4 && k !== genreName; });
+            if (names.length === 0) names = Object.keys(c).filter(function(k) { return c[k] >= 4; });
             genreName = names.length ? names[Math.floor(Math.random() * names.length)] : "";
         }
-        // Its games: best rated first, then most played; ones with fanart.
-        var re = new RegExp("(^|,)\\s*" + genreName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*(,|$)", "i"), list = [];
-        for (i = 0; genreName !== "" && i < n; i++) {
-            g = api.allGames.get(i);
-            if (g && g.genre && re.test(g.genre) && !isAppEntry(g) && fanartFor(g) !== "") list.push(g);
-        }
-        list.sort(function(a, b) { return (b.rating - a.rating) || ((b.playTime || 0) - (a.playTime || 0)); });
-        genreGames = list.slice(0, 8);
-        genreIdx = 0;
+        genreCount = genreName !== "" ? (genreCounts[genreName] || 0) : 0;
         genreDay = Qt.formatDate(new Date(), "yyyy-MM-dd");
-        console.log("[genre] " + (genreName || "none") + ": " + genreGames.length + " games shown, " + (genreName ? count[genreName] || list.length : 0) + " in the library, " + (Date.now() - t0) + " ms");
-    }
-    // Next picture, and a new genre once the day changes.
-    Timer {
-        interval: 8000; repeat: true
-        running: root.visible && genreIsWanted() && genreGames.length > 1
-        onTriggered: { root.genreIdx = (root.genreIdx + 1) % root.genreGames.length; root.genreFlip = !root.genreFlip; }
+        console.log("[genre] " + (genreName || "none") + " (" + genreCount + " games), icon " + genreStyle(genreName).icon.split("/").pop());
     }
     Timer {
         interval: 60000; repeat: true; running: genreIsWanted()
         onTriggered: if (root.genreDay !== "" && root.genreDay !== Qt.formatDate(new Date(), "yyyy-MM-dd")) root.pickGenre(true)
+    }
+    // The plate: two layers so a new genre cross-fades in (quickly); still
+    // otherwise.
+    Component {
+    id: genrePlate
+        Item {
+        id: gp
+            property string genre: ""
+            readonly property var st: genreStyle(genre)
+            layer.enabled: true
+            layer.effect: OpacityMask { maskSource: Rectangle { width: gp.width; height: gp.height; radius: vpx(6) } }
+            LinearGradient {
+                anchors.fill: parent
+                start: Qt.point(0, 0); end: Qt.point(parent.width, parent.height)
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: gp.st.c1 }
+                    GradientStop { position: 1.0; color: gp.st.c2 }
+                }
+            }
+            // The console's soft diagonal light.
+            Rectangle {
+                width: parent.width * 0.5; height: parent.height * 2.2
+                x: parent.width * 0.18; y: -parent.height * 0.6
+                rotation: 35
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0.0; color: "#00FFFFFF" }
+                    GradientStop { position: 0.5; color: "#1AFFFFFF" }
+                    GradientStop { position: 1.0; color: "#00FFFFFF" }
+                }
+            }
+            // Faint icons scattered, as the console scatters store bags.
+            Repeater {
+                model: [ [0.13, 0.20], [0.80, 0.22], [0.06, 0.62], [0.91, 0.60], [0.33, 0.10] ]
+                delegate: Image {
+                    source: gp.st.icon
+                    width: gp.height * 0.11; height: width
+                    x: gp.width * modelData[0] - width / 2; y: gp.height * modelData[1] - height / 2
+                    sourceSize: Qt.size(hrpx(32), hrpx(32))
+                    opacity: 0.16; smooth: true
+                }
+            }
+            Image {
+                source: gp.st.icon
+                height: Math.round(gp.height * 0.24); width: height
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.verticalCenterOffset: -gp.height * 0.08
+                sourceSize: Qt.size(hrpx(96), hrpx(96))
+                smooth: true
+            }
+        }
     }
     Component {
     id: genrePromo
@@ -2325,35 +2412,36 @@ id: root
         id: gt
             selected: parent ? parent.selected : false
             label: root.genreName !== "" ? root.genreLabel : "No genres yet"
-            Component.onCompleted: if (root.genreName === "") Qt.callLater(function() { root.pickGenre(true); })
-            function activate() { if (root.genreName !== "") fullLibraryScreen(root.genreName); }
-            readonly property var cur: root.genreGames.length ? root.genreGames[root.genreIdx % root.genreGames.length] : null
-            readonly property var prev: root.genreGames.length > 1 ? root.genreGames[(root.genreIdx + root.genreGames.length - 1) % root.genreGames.length] : null
-            art:  root.genreFlip ? (prev ? fanartFor(prev) : "") : (cur ? fanartFor(cur) : "")
-            art2: root.genreFlip ? (cur ? fanartFor(cur) : "") : (prev ? fanartFor(prev) : "")
-            art2On: root.genreFlip
-            artOpacity: 0.85
-            // The genre mark, top-left, like the Game Pass pill.
-            Rectangle {
-                anchors { left: parent.left; leftMargin: vpx(10); top: parent.top; topMargin: vpx(9) }
-                width: genreRow.width + vpx(16); height: genreRow.height + vpx(8)
-                radius: vpx(6); color: "#B3000000"
-                Row {
-                id: genreRow
-                    anchors.centerIn: parent
-                    spacing: vpx(6)
-                    Image {
-                        source: "../assets/images/fluent/tag.svg"
-                        height: fpx(11) * 1.4; width: height
-                        sourceSize: Qt.size(hrpx(32), hrpx(32))
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
-                    Text {
-                        text: "GENRE"
-                        color: "white"; font.family: subtitleFont.name; font.pixelSize: fpx(11); font.bold: true
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
-                }
+            function activate() { if (root.genreName !== "") genrePageScreen(root.genreName, root.genreLabel); }
+            // Which layer shows the current genre; the other fades out.
+            property bool flipG: false
+            property string gA: ""
+            property string gB: ""
+            readonly property string want: root.genreName
+            onWantChanged: show()
+            function show() {
+                if ((flipG ? gB : gA) === want) return;
+                if (flipG) gA = want; else gB = want;
+                flipG = !flipG;
+                if (gA !== "" && gB !== "") { root.promoLastFade = Date.now(); console.log("[promo] fade genre t=" + root.promoLastFade); }
+            }
+            Component.onCompleted: {
+                gA = want;
+                if (root.genreName === "") Qt.callLater(function() { root.pickGenre(true); });
+            }
+            Loader {
+                anchors.fill: parent; z: -1
+                sourceComponent: genrePlate
+                onLoaded: item.genre = Qt.binding(function() { return gt.gA; })
+                opacity: gt.flipG ? 0 : 1
+                Behavior on opacity { NumberAnimation { duration: 450 } }
+            }
+            Loader {
+                anchors.fill: parent; z: -1
+                sourceComponent: genrePlate
+                onLoaded: item.genre = Qt.binding(function() { return gt.gB; })
+                opacity: gt.flipG ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: 450 } }
             }
         }
     }
@@ -2397,9 +2485,8 @@ id: root
     // in), then Customise Home. On a group's row, that group can be taken
     // off Home. Global/OptionsSheet.qml draws it.
     readonly property string fluentDir: "../assets/images/fluent/"
-    // The first promo tile's name, in one place. Esteban's choice; the
-    // console says "Browse your games".
-    readonly property string browseTileName: "Browse your library"
+    // The first promo tile's name, in one place (the console's).
+    readonly property string browseTileName: "Browse your games"
     // The console's controller outline (the drawer's Games icon): the first
     // promo tile's glyph and every controller icon in More options.
     readonly property string controllerIcon: "../assets/images/icon_games.svg"

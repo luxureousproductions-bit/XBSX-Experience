@@ -25,6 +25,9 @@ id: feed
     // (tools/harness/fixtures; androidrun sets it). Empty on a device.
     property string fixtureDir: ""
     property int rotateMs: 10000
+    // Home rotates its live tiles itself (one at a time, never two fades
+    // together): the feed's own timer then stays off.
+    property bool hostRotates: false
 
     readonly property string market: "US"
     readonly property string lang: "en-us"
@@ -64,7 +67,7 @@ id: feed
         prevIndex = index; index = (index + 1) % items.length; flip = !flip;
         console.log("[feed] rotate " + index + " at " + Date.now());
     }
-    Timer { interval: feed.rotateMs; repeat: true; running: feed.live && feed.items.length > 1; onTriggered: feed.next() }
+    Timer { interval: feed.rotateMs; repeat: true; running: feed.live && !feed.hostRotates && feed.items.length > 1; onTriggered: feed.next() }
 
     // ── Cache ────────────────────────────────────────────────────────────
     function loadCache() {

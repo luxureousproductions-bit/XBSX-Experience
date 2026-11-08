@@ -235,6 +235,25 @@ id: root
         // whatever page it shows.
         libPageState = null;
         storedAllGamesIndex = 0;        // fresh: the first tile, not the last page's
+        // -4: a genre's page (Home's Random genre tile): Groups, opened on
+        // that genre, its top 25 by rating. B goes straight back to Home.
+        if (want === -4) {
+            var gpend = libraryGroupPending;
+            libraryGroupPending = null;
+            if (!gpend) return;
+            if (pickGroup !== "") { pickGroup = ""; pickName = ""; pickFrom = null; }
+            if (railPage !== "groups") { railCursor = 2; showRail(2); }
+            pageHold = true;
+            groupKey = gpend.key; groupName = gpend.name;
+            pageHold = false;
+            genreFromHome = true;
+            genreSort = { f: sortField, d: sortDir };
+            sortField = "rating"; sortDir = Qt.DescendingOrder;
+            gamesView.currentIndex = 0;
+            Qt.callLater(focusGames);
+            console.log("[library] genre page " + gpend.key);
+            return;
+        }
         // -3: the Library button / the drawer's Library: the Games page.
         if (want === -3) {
             if (pickGroup !== "") { pickGroup = ""; pickName = ""; pickFrom = null; }
@@ -744,7 +763,33 @@ id: root
         gamesView.currentIndex = 0;
         Qt.callLater(settleEmpty);
     }
-    function closeGroup() { playBack(); groupKey = ""; buildGroups(); focusGames(); }
+    function closeGroup() {
+        if (genreFromHome) { leaveGenrePage(); previousScreen(); return; }
+        playBack(); groupKey = ""; buildGroups(); focusGames();
+    }
+    // A genre's page, opened from Home: B goes back there, and your sort
+    // comes back (the page sorts by rating).
+    property bool genreFromHome: false
+    property var genreSort: null
+    function leaveGenrePage() {
+        genreFromHome = false;
+        if (genreSort) { sortField = genreSort.f; sortDir = genreSort.d; genreSort = null; }
+    }
+    // A genre's top 25: rating, then play time, then title.
+    property var genreRowsCache: ({})
+    function genreRows(name) {
+        if (genreRowsCache.name === name) return genreRowsCache.rows;
+        var n = api.allGames.count, list = [];
+        for (var i = 0; i < n; i++) {
+            var g = api.allGames.get(i);
+            if (g && g.genre && gameHasGenre(g, name) && !isAppEntry(g)) list.push({ row: i, r: g.rating || 0, p: g.playTime || 0, t: (g.sortBy || g.title || "").toLowerCase() });
+        }
+        list.sort(function(a, b) { return (b.r - a.r) || (b.p - a.p) || (a.t < b.t ? -1 : a.t > b.t ? 1 : 0); });
+        var out = {};
+        for (var k = 0; k < list.length && k < 25; k++) out[list[k].row] = true;
+        genreRowsCache = { name: name, rows: out };
+        return out;
+    }
     // "+" on a group: the whole library, A ticks a game in or out, B is done.
     property string pickGroup: ""
     property string pickName: ""
@@ -1011,6 +1056,7 @@ id: root
     function showRail(i) {
         var want = i === 0 ? "games" : i === 1 ? "apps" : i === 2 ? "groups" : i === 3 ? "history" : i === 5 ? "manage" : "library";
         if (want === railPage) return;
+        if (genreFromHome) leaveGenrePage();
         if (scoped) applyScope(-1);
         if (pickGroup !== "") { pickGroup = ""; pickName = ""; }
         // Full library's system tab waits while you're elsewhere.
@@ -1383,6 +1429,7 @@ id: root
         else if (groupsPage && groupKey.indexOf("list:") === 0) rows = listRows(groupKey.substring(5), listsEpoch);
         else if (groupsPage && groupKey.indexOf("own:") === 0) rows = ownGroupRows(groupKey.substring(4), groupsEpoch);
         else if (groupsPage && groupKey.indexOf("shelf:") === 0) rows = shelfRows(groupKey.substring(6), shelfEpoch);
+        else if (groupsPage && groupKey.indexOf("genre:") === 0) rows = genreRows(groupKey.substring(6));
         else return null;
         var lc = listAllGames.games.count, he = hiddenEpoch;
         var out = {}, titles = {}, n = 0;
@@ -1609,6 +1656,7 @@ id: root
             groupKey: groupKey, groupName: groupName,
             gRow: groupGrid.currentIndex, gCol: groupGrid.col,
             appTab: appTab, histTab: historyTab,
+            genreHome: genreFromHome, genreSort: genreSort,
             idx: gamesView.currentIndex
         };
     }
@@ -1624,7 +1672,11 @@ id: root
         } else if (st.page === "history") {
             if (historyTabs.indexOf(st.histTab) >= 0) historyTab = st.histTab;
         } else if (st.page === "groups") {
-            if (st.groupKey) { pageHold = true; groupKey = st.groupKey; groupName = st.groupName || ""; pageHold = false; }
+            if (st.groupKey) {
+                pageHold = true; groupKey = st.groupKey; groupName = st.groupName || ""; pageHold = false;
+                // Back on a genre's page from Home: its rating sort, and B to Home.
+                if (st.genreHome) { genreFromHome = true; genreSort = st.genreSort; sortField = "rating"; sortDir = Qt.DescendingOrder; }
+            }
             else {
                 groupGrid.onHeader = false;
                 groupGrid.currentIndex = Math.max(0, Math.min(st.gRow || 0, groupGrid.count - 1));

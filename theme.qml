@@ -2124,6 +2124,7 @@ id: root
     // page (GridView/, VerticalList/) was removed in build 29.
     // What All Games should show next: a collection index, -1 for All,
     // -3 for My games & apps' Games page (the Library button, the drawer),
+    // -4 for a genre's page (libraryGroupPending, the Random genre tile),
     // -2 for "leave it as it is". Bumping the serial makes it look.
     property int libraryScopePending: -2
     // A game was started from the splash (set as launch() is called):
@@ -2149,6 +2150,62 @@ id: root
     function showcaseScreen() {
         playAccept();
         navigator.go("showcasescreen");
+    }
+
+    // ── Genres (the Random genre promo tile and its page) ───────────────
+    // Pegasus' genre field holds one or several genres, written many ways
+    // ("Action, Platformer", "Shooter / Run and gun", "Sports - Football"):
+    // each piece is a genre of its own.
+    function genreTokens(str) {
+        var out = [], parts = String(str || "").split(/\s*[,\/;|]\s*|\s+-\s+/);
+        for (var i = 0; i < parts.length; i++) {
+            var t = parts[i].trim();
+            if (t !== "" && out.indexOf(t) < 0) out.push(t);
+        }
+        return out;
+    }
+    function gameHasGenre(g, name) {
+        if (!g || !g.genre) return false;
+        var low = name.toLowerCase(), t = genreTokens(g.genre);
+        for (var i = 0; i < t.length; i++) if (t[i].toLowerCase() === low) return true;
+        return false;
+    }
+    // A genre's icon (assets/images/genres) and its plate's two colors,
+    // matched on words in its name; the first match wins.
+    readonly property var genreStyles: [
+        { re: /beat|brawl|fight|versus|boxing|wrestl|martial/i, icon: "fighting",    c1: "#9C27B0", c2: "#3B0A4D" },
+        { re: /rac|driv|kart|motor|rally/i,                     icon: "racing",      c1: "#D7263D", c2: "#6E0B17" },
+        { re: /flight|flying|plane|aviat|\bair/i,                 icon: "flight",      c1: "#1E88E5", c2: "#0B3B70" },
+        { re: /shoot|shmup|fps|gun|run.?and.?gun/i,             icon: "shooter",     c1: "#E8590C", c2: "#6E2A05" },
+        { re: /platform|jump/i,                                  icon: "platformer",  c1: "#2E9E44", c2: "#0F4D1E" },
+        { re: /puzzle|logic|match|tetris/i,                      icon: "puzzle",      c1: "#00A3A3", c2: "#004A4A" },
+        { re: /rpg|role/i,                                       icon: "rpg",         c1: "#6A3FB5", c2: "#26124A" },
+        { re: /strateg|tactic|war|4x|tower/i,                    icon: "strategy",    c1: "#A07A3C", c2: "#3E2D12" },
+        { re: /simul|manag|life|build|tycoon|farm/i,             icon: "simulation",  c1: "#2F80ED", c2: "#123A70" },
+        { re: /music|rhythm|danc|\bsing|karaoke/i,                 icon: "music",       c1: "#E91E8C", c2: "#640C3C" },
+        { re: /horror|surviv|zombie/i,                           icon: "horror",      c1: "#4A4A5A", c2: "#111117" },
+        { re: /arcade|pinball|maze/i,                            icon: "arcade",      c1: "#F2A900", c2: "#6E4C00" },
+        { re: /party|casual|mini|family/i,                       icon: "party",       c1: "#FF6F61", c2: "#7A2C25" },
+        { re: /card|board|casino|table|mahjong|trivia|quiz|chess|pachinko/i, icon: "cards", c1: "#1B8A5A", c2: "#0A3D27" },
+        { re: /educat|learn|edutain|school/i,                    icon: "educational", c1: "#3D7BD9", c2: "#17386A" },
+        { re: /compil|collect/i,                                 icon: "compilation", c1: "#5C6B7A", c2: "#22282E" },
+        { re: /sport|soccer|football|basket|golf|tennis|hockey|baseball|skat|ski|bowling|fishing|olymp/i, icon: "sports", c1: "#0F9D58", c2: "#05452A" },
+        { re: /action/i,                                         icon: "action",      c1: "#E64A19", c2: "#6B1E06" },
+        { re: /adventure|explor|metroid/i,                       icon: "adventure",   c1: "#16A085", c2: "#0A4A3E" }
+    ]
+    function genreStyle(name) {
+        for (var i = 0; i < genreStyles.length; i++)
+            if (genreStyles[i].re.test(name || "")) return { icon: "../assets/images/genres/" + genreStyles[i].icon + ".svg", c1: genreStyles[i].c1, c2: genreStyles[i].c2 };
+        return { icon: "../assets/images/genres/genre.svg", c1: "#5A5F6B", c2: "#23262C" };
+    }
+    // A genre's page: My games & apps › Groups, its top 25 games by rating.
+    property var libraryGroupPending: null
+    function genrePageScreen(name, title) {
+        playAccept();
+        libraryGroupPending = { key: "genre:" + name, name: title || name };
+        requestLibraryScope(-4);
+        if (root.state === "allgamesscreen") return;
+        navigator.go("allgamesscreen");
     }
 
     // The nav bar's Full library button: My games & apps on its Full library
