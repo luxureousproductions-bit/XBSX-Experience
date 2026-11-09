@@ -1031,7 +1031,7 @@ id: root
     Timer { id: toastTimer; interval: 2200; onTriggered: root.toastText = "" }
     // The tile's chip: only while picking games for a group, on the ones in
     // it. (The shelf's status chips went with the shelf: Xbox has none.)
-    function shelfLabelOf(g) { var e = shelfEpoch, ge = groupsEpoch, le = listsEpoch, k = pickGroup; if (k === "" || !g) return ""; return groupHas(k, g) ? "\u2713 In " + pickName : ""; }
+    function shelfLabelOf(g) { var e = shelfEpoch, ge = groupsEpoch, le = listsEpoch, k = pickGroup; if (k === "" || !g) return ""; return groupHas(k, g) ? "In " + pickName : ""; }
 
     // ── Rail, tabs and toolbar focus ─────────────────────────────────────
     // zone: where the cursor is. "grid" is the tiles (gamegrid has focus);

@@ -6,7 +6,16 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 187) · version 1.0
+## Unreleased — main (build 188) · version 1.0
+
+- **No more empty boxes for ✓ and ✗ on Android.** The theme's fonts have neither glyph, so Android drew tofu. They're icons now: Global/StatusMark.qml, fluent checkmark / dismiss, green #5fd36b and red #e06c6c.
+  - Steam's Test connection result.
+  - The RetroAchievements sign-in line ("Signed in as …" / "Invalid username or API key").
+  - The App drawer's chosen-option check (fluent checkmark in your color).
+  - The "In <group>" chip on library tiles, which already has its dot, so it drops the glyph.
+- A sweep of the Steam and RA files from 185–187 found no other symbol glyphs. "›", "•", "●", "×" and "·" are in the theme's fonts and stay as text.
+
+## build 187
 
 - **Steam achievements beside RetroAchievements, the console way.** Stock Pegasus, no Pegasus X needed.
   - **Source switch:** the achievements page's Gaming tab starts with three pills: **All · RetroAchievements · Steam**. The quick buttons follow after a gap.

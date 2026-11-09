@@ -1553,14 +1553,16 @@ ListView {
                         font.family: subtitleFont.name
                         font.pixelSize: fpx(16)
                     }
-                    Text {
+                    // The check: an SVG in your color (Android's fonts have no ✓).
+                    Image {
                         anchors { right: parent.right; rightMargin: vpx(24)
                                   verticalCenter: parent.verticalCenter }
                         visible: parent.chosen
-                        text: "\u2713"
-                        color: theme.accent
-                        font.pixelSize: fpx(17)
-                        font.bold: true
+                        width: vpx(18); height: width
+                        source: "../assets/images/fluent/checkmark.svg"
+                        sourceSize: Qt.size(vpx(36), vpx(36)); smooth: true
+                        layer.enabled: true
+                        layer.effect: ColorOverlay { color: theme.accent }
                     }
                     MouseArea {
                         anchors.fill: parent

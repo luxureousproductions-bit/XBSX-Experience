@@ -1395,7 +1395,7 @@ id: root
     function actionText(name) {
         if (name === "Steam: test connection") {
             if (steamData.testState === "") return steamData.configured ? "Check the key and profile with Steam" : "Enter the key and profile first";
-            return (steamData.testState === "ok" ? "\u2713 " : steamData.testState === "fail" ? "\u2717 " : "") + steamData.testText;
+            return steamData.testText;          // the ✓ / ✗ is an icon (statusMark), not a glyph Android lacks
         }
         return "";
     }
@@ -2086,12 +2086,15 @@ id: root
                 wrapMode: Text.WordWrap
                 font.family: subtitleFont.name
                 font.pixelSize: spx(16)
+                // The check / cross: SVG icons (Android's fonts have no ✓ ✗).
+                leftPadding: (cheevosData.verifyState === "ok" || cheevosData.verifyState === "bad") ? vpx(24) : 0
+                StatusMark { kind: cheevosData.verifyState === "ok" ? "ok" : cheevosData.verifyState === "bad" ? "fail" : ""; size: vpx(17); y: vpx(2) }
                 color: cheevosData.verifyState === "ok"  ? "#5fd36b"
                      : cheevosData.verifyState === "bad" ? "#e06c6c"
                      : settingsTextColor
                 text: cheevosData.verifyState === "checking" ? "Checking credentials…"
-                    : cheevosData.verifyState === "ok"       ? ("✓  Signed in as " + cheevosData.verifyName)
-                    : cheevosData.verifyState === "bad"      ? "✗  Invalid username or API key"
+                    : cheevosData.verifyState === "ok"       ? ("Signed in as " + cheevosData.verifyName)
+                    : cheevosData.verifyState === "bad"      ? "Invalid username or API key"
                     : cheevosData.verifyState === "neterr"   ? "No network connection — try again"
                     : cheevosData.verifyState === "empty"    ? "Enter your username and API key"
                     : ""
@@ -2357,6 +2360,11 @@ id: root
                             }
                             Text {
                                 width: parent.width
+                                // Test connection: a green check or a red cross before the result.
+                                readonly property string mark: isAction && settingName === "Steam: test connection"
+                                    ? (steamData.testState === "ok" ? "ok" : steamData.testState === "fail" ? "fail" : "") : ""
+                                leftPadding: mark !== "" ? vpx(22) : 0
+                                StatusMark { kind: parent.mark; size: vpx(16); anchors.verticalCenter: parent.verticalCenter }
                                 property string storedVal: { var _r = root.memRevision; return settingsStore.get(settingName, ""); }
                                 text: isAction ? root.actionText(settingName)
                                       : isTextInput
