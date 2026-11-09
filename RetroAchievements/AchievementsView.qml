@@ -21,6 +21,10 @@ id: root
     anchors.fill: parent
 
     property bool initialized: false
+    // RetroAchievements and/or Steam (SteamData.qml). With Steam only, the
+    // page opens on Gaming (Steam); Welcome and Social are RA's.
+    readonly property bool raOn: cheevosData.raUserName !== ""
+    readonly property bool anyOn: raOn || steamData.configured
 
     // ── Lifecycle ────────────────────────────────────────────────────────
     onActiveFocusChanged: {
@@ -37,6 +41,8 @@ id: root
             // Welcome's awards strip: once per session, the first time here.
             if (cheevosData.raUserName !== "" && !cheevosData.awardsLoaded)  cheevosData.loadAwards();
             loadLibraryIfNeeded();
+            // Steam: the overview, at most every 15 minutes.
+            if (steamData.configured) steamData.loadOverview();
         }
     }
     // Your game list (the biggest request): only once Gaming or Awards, whose
@@ -132,7 +138,9 @@ id: root
     RAHeader {
     id: achievementsHeader
         anchors { top: parent.top; left: parent.left; right: parent.right }
-        visible: cheevosData.raUserName !== "" && !root.onProgress
+        visible: root.anyOn && !root.onProgress
+        // Gaming's source picks the totals (RA, Steam or both).
+        source: tabName !== "Gaming" ? "ra" : (gamingTab.source === "steam" && !steamData.configured) ? "ra" : gamingTab.source
         tabs: raTabs.slice(0, tabCount)
         current: raTab >= tabCount ? 0 : raTab           // Awards sits under Welcome
         mode: tabName === "Welcome" ? "compact" : (tabName === "Social" ? "band" : "stats")
@@ -168,14 +176,17 @@ id: root
             top: achievementsHeader.bottom; bottom: parent.bottom
             left: parent.left; right: parent.right
         }
-        visible: cheevosData.raUserName === ""
+        visible: !root.anyOn || (!root.raOn && tabName !== "Gaming" && !root.onProgress)
 
         Text {
             anchors.centerIn: parent
-            text: "Retro Achievements not configured.\n\n"
-                + "Go to  Settings → Retro Achievements\n"
-                + "and enter your RA username and API key.\n\n"
-                + "Get your API key at: retroachievements.org/settings"
+            text: root.anyOn
+                ? "This page is RetroAchievements'.\n\nSign in under Settings \u203A Account \u203A Sign-in & security,\nor see your Steam achievements on Gaming."
+                : "Achievements aren't set up.\n\n"
+                + "RetroAchievements: Settings \u203A Account \u203A Sign-in & security\n"
+                + "(your username and the API key from retroachievements.org/settings).\n\n"
+                + "Steam: Settings \u203A Account \u203A Steam\n"
+                + "(a Web API key from steamcommunity.com/dev/apikey and your profile)."
             color: theme.text
             font.family: bodyFont.name
             font.pixelSize: fpx(18)
@@ -201,7 +212,7 @@ id: root
     RAGamingTab {
     id: gamingTab
         anchors { top: achievementsHeader.bottom; left: parent.left; right: parent.right; bottom: parent.bottom }
-        visible: cheevosData.raUserName !== "" && tabName === "Gaming"
+        visible: root.anyOn && tabName === "Gaming"
         focus: visible && !root.tabsFocused
         onExitUp: root.focusTabs()
         onHelpStateChanged: root.updateHelp()
@@ -222,7 +233,7 @@ id: root
     Loader {
     id: progressLoader
         anchors.fill: parent
-        active: raGameOpen && cheevosData.raUserName !== ""
+        active: raGameOpen && root.anyOn
         visible: root.onProgress
         focus: visible && !root.tabsFocused
         sourceComponent: Component {

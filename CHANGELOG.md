@@ -6,7 +6,34 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 186) · version 1.0
+## Unreleased — main (build 187) · version 1.0
+
+- **Steam achievements beside RetroAchievements, the console way.** Stock Pegasus, no Pegasus X needed.
+  - **Source switch:** the achievements page's Gaming tab starts with three pills: **All · RetroAchievements · Steam**. The quick buttons follow after a gap.
+    - **All** merges both lists by your latest unlock. Each card gets a small source badge (fluent/retroachievements.svg, fluent/steam.svg).
+    - Sort, search and the quick buttons work across both. The Hardcore/Softcore and Subsets filters are RA's, so they leave Steam games out.
+  - **Steam games** are listed with the same cards: header art, name, earned/total, percent and bar. A 100 % game wears the Mythic frame, marked COMPLETED.
+  - **A Steam game opens on the RA Progress page:**
+    - the hero with the game's art, and time played where RA shows points;
+    - rows with Steam's icons and rarity (the global percentage, in the console's tiers), unlocked dates with no hardcore/softcore;
+    - Stats: time played, last played, achievements, rarest, first/latest unlock, and whether it's in your library;
+    - the achievement pop-up without points.
+    - **Secret achievements** you haven't unlocked show as the console shows them: "Secret achievement · Keep playing to unlock this secret achievement", greyed, "Locked · secret".
+  - **Header totals:**
+    - **RA:** points as before.
+    - **Steam** (no points): Steam achievements with the percent complete, and perfect games.
+    - **All:** RA and Steam added up, each with an "RetroAchievements … · Steam …" line.
+    - The top-left profile shows your Steam persona and avatar when Steam is the only source.
+  - **Not set up:** the Steam (or RA) pill shows a short how-to and a settings button that opens Settings › Account › Steam. With Steam only and no RA sign-in, the page opens on Gaming · Steam, and Welcome and Social say they're RA's.
+  - **Linked to your library:** if one of your Pegasus games has a Steam game's title, Game details gets a Steam button for its progress, and B goes back to Game details. Steam's Progress page offers Launch game for that copy.
+  - **Lazy loading:** the overview is read when you open the page, at most every 15 minutes. A game's counts are read again only when you've played it since, and a game in full when you open it. One request at a time.
+- **docs/XBOX_PROFILE.md:** the plan for an Xbox source.
+  - **OpenXBL:** still running; the free plan is 150 requests an hour, with a key from the xbl.io dashboard after phone verification.
+  - **Direct Microsoft sign-in:** the device code flow, then user.auth and XSTS with no request signing. The client-id question is covered.
+  - **Recommendation:** our own Azure app registration with device code, with OpenXBL as the fallback.
+- **Harness:** fake_steam.py's library includes "Hyper Final 41" (also a fake-library title) for the Game details button.
+
+## build 186
 
 - **Steam, step 1: Settings › Account › Steam.** It works on stock Pegasus: XMLHttpRequest and api.memory only.
   - **Web API key** (from steamcommunity.com/dev/apikey; Steam only gives keys to accounts that have spent $5). Masked except its last 4 characters.

@@ -65,14 +65,49 @@ id: tab
     property string query: ""
     property var games: []
 
-    readonly property var chips: ["Closest to mastery", "Recently unlocked", "Mythic"]
+    // ── Source: All · RetroAchievements · Steam (SteamData.qml) ──────────
+    // All merges both lists by your latest unlock, each card with a small
+    // source badge. Without RA it starts on Steam; a source that isn't set
+    // up shows how, and A opens its settings.
+    readonly property bool raOn: cheevosData.raUserName !== ""
+    readonly property bool steamOn: steamData.configured
+    readonly property var sourceKeys: ["all", "ra", "steam"]
+    readonly property var sourceNames: ["All", "RetroAchievements", "Steam"]
+    property string source: raOn ? "all" : "steam"
+    onSourceChanged: { rebuild(); if (source !== "ra") steamData.loadOverview(); }
+    // The source isn't set up: the list shows how (and A opens Settings).
+    readonly property bool howTo: (source === "ra" && !raOn) || (source === "steam" && !steamOn)
+    function openSourceSettings() {
+        playAccept();
+        settingsStartPage = source === "steam" ? "Steam" : "Retro Achievements";
+        settingsScreen();
+    }
+    // A Steam game in the list's shape (RA's GetUserCompletionProgress row).
+    function steamRow(g) {
+        var done = g.total > 0 && g.unlocked >= g.total;
+        return { "Source": "steam", "AppID": g.appid, "GameID": 0, "Title": g.name, "ConsoleName": "Steam", "ConsoleID": 0,
+                 "ImageIcon": "", "Art": "https://cdn.cloudflare.steamstatic.com/steam/apps/" + g.appid + "/header.jpg", "Icon": g.icon,
+                 "MaxPossible": g.total, "NumAwarded": g.unlocked, "NumAwardedHardcore": 0,
+                 "Award": done ? "perfect" : "", "AwardDate": "", "LastUnlockMs": g.lastUnlock || g.lastPlayed,
+                 "Progress": g.total > 0 ? g.unlocked / g.total : 0, "Playtime": g.playtime };
+    }
+    function lastMs(g) {
+        if (g.Source === "steam") return g.LastUnlockMs || 0;
+        var t = Date.parse(g.LastUnlock); return isNaN(t) ? 0 : t;
+    }
+
+    readonly property var quickChips: ["Closest to mastery", "Recently unlocked", "Mythic"]
+    // The row: the three sources, then the quick buttons.
+    readonly property var chips: sourceNames.concat(quickChips)
     // Mythic, as on the Xbox, is 100% of a game's achievements: RA's
     // Mastered (hardcore) or Completed (softcore). The card label still
     // says which.
     // Settings › Retro Achievements › Game art on the Gaming page.
     readonly property bool fanartArt: { var e = settingsEpoch; return settingsStore.get("RA game art") === "Fanart + logo"; }   // default: Fanart + logo (theme.qml)
-    function isMythic(g) { return g.Award === "mastered" || g.Award === "completed"; }
+    function isMythic(g) { return g.Award === "mastered" || g.Award === "completed" || g.Award === "perfect"; }
     function applyChip(i) {
+        if (i < 3) { source = sourceKeys[i]; return; }        // a source: stays on the row
+        i -= 3;
         if (i === 0)      { setSort(2); filters = ["progress", "all", "all"]; }   // highest % that isn't done yet
         else if (i === 1) { setSort(0); filters = ["all", "all", "all"]; }
         else              { setSort(0); filters = ["mythic", "all", "all"]; }
@@ -88,8 +123,11 @@ id: tab
         case "beaten":   if (!isBeaten(g)) return false; break;
         case "unbeaten": if (isBeaten(g)) return false; break;
         }
+        // Hardcore / softcore and subsets are RA's: a Steam game has neither.
+        if (filters[1] !== "all" && g.Source === "steam") return false;
         if (filters[1] === "hardcore" && !(g.NumAwardedHardcore > 0)) return false;
         if (filters[1] === "softcore" && g.NumAwardedHardcore > 0) return false;
+        if (filters[2] === "subsets" && g.Source === "steam") return false;
         if (filters[2] === "subsets") {
             // A subset you've played is its own entry; a base game counts
             // when its console's list has a subset for it.
@@ -102,7 +140,15 @@ id: tab
     }
     function rebuild() {
         var m = cheevosData.raLibrary, out = [], q = query !== "" ? cheevosData.titleKey(query) : "";
-        for (var i = 0; i < m.count; i++) { var g = m.get(i); if (keep(g, q)) out.push(g); }
+        if (source !== "steam" && raOn)
+            for (var i = 0; i < m.count; i++) { var g = m.get(i); if (keep(g, q)) out.push(g); }
+        if (source !== "ra" && steamOn) {
+            var sg = steamData.games;
+            for (var si = 0; si < sg.length; si++) {
+                if (!(sg[si].total > 0) && sg[si].known) continue;
+                var r = steamRow(sg[si]); if (keep(r, q)) out.push(r);
+            }
+        }
         // Written descending; ascending is the same comparison turned round.
         var d = descending ? 1 : -1, cmp;
         switch (sortIndex) {
@@ -111,7 +157,7 @@ id: tab
         case 3:  var gp = cheevosData.gamePoints, gs = cheevosData.gamePointsSoft;
                  cmp = function(a, b) { return (gp[b.GameID] || 0) - (gp[a.GameID] || 0) || (gs[b.GameID] || 0) - (gs[a.GameID] || 0); }; break;
         case 4:  cmp = function(a, b) { return b.NumAwarded - a.NumAwarded; }; break;
-        default: cmp = function(a, b) { return String(b.LastUnlock).localeCompare(String(a.LastUnlock)); };
+        default: cmp = function(a, b) { return tab.lastMs(b) - tab.lastMs(a); };
         }
         out.sort(function(a, b) { return d * cmp(a, b); });
         games = out;
@@ -177,6 +223,15 @@ id: tab
         onLibraryLoadedChanged: if (cheevosData.libraryLoaded) tab.rebuild()
         onSubsetBasesChanged: if (tab.filters[2] === "subsets") tab.rebuild()
         onGamePointsChanged: if (tab.sortIndex === 3) tab.rebuild()
+    }
+    Connections {
+        target: steamData
+        onGamesRevChanged: if (tab.source !== "ra") tab.rebuild()
+        onConfiguredChanged: tab.rebuild()
+    }
+    Connections {
+        target: cheevosData
+        onRaUserNameChanged: { if (!tab.raOn && tab.source !== "steam") tab.source = "steam"; tab.rebuild(); }
     }
     Component.onCompleted: if (cheevosData.libraryLoaded) rebuild()
 
@@ -283,21 +338,36 @@ id: tab
             spacing: vpx(12)
             Repeater {
                 model: tab.chips
-                delegate: Rectangle {
+                // The sources first (the one shown filled in your color),
+                // a gap, then the quick buttons.
+                delegate: Item {
+                    width: chip.width + (index === 2 ? vpx(18) : 0); height: chip.height
+                Rectangle {
+                id: chip
                     readonly property bool hot: tab.zone === 0 && tab.chipIndex === index && tab.activeFocus && !tab.railFocus
-                    width: chipText.implicitWidth + vpx(32); height: vpx(40)
-                    color: tab.cardColor
+                    readonly property bool picked: index < 3 && tab.sourceKeys[index] === tab.source
+                    width: chipRow2.implicitWidth + vpx(32); height: vpx(40)
+                    color: picked ? theme.accent : tab.cardColor
                     radius: vpx(4)
                     RAFocus { on: parent.hot }
-                    Text {
-                    id: chipText
+                    Row {
+                    id: chipRow2
                         anchors.centerIn: parent
-                        text: modelData
-                        color: theme.text
-                        font.family: bodyFont.name
-                        font.pixelSize: fpx(16)
+                        spacing: vpx(8)
+                        RAIcon {
+                            visible: index === 1 || index === 2
+                            size: vpx(18); anchors.verticalCenter: parent.verticalCenter
+                            source: "../assets/images/fluent/" + (index === 1 ? "retroachievements" : "steam") + ".svg"
+                        }
+                        Text {
+                            text: modelData
+                            color: chip.picked ? (tab.accentIsLight ? "#111111" : "white") : theme.text
+                            font.family: bodyFont.name
+                            font.pixelSize: fpx(16)
+                        }
                     }
                     TapHandler { onTapped: { tab.chipIndex = index; tab.applyChip(index); playAccept(); } }
+                }
                 }
             }
         }
@@ -448,10 +518,43 @@ id: tab
             Component.onCompleted: navReady = true
             onCurrentIndexChanged: if (navReady && tab.activeFocus) playNav()
 
+            // Not set up: how, and a button to its settings (zone 2 = the button).
+            Column {
+                visible: tab.howTo
+                anchors { top: parent.top; topMargin: vpx(40); horizontalCenter: parent.horizontalCenter }
+                width: Math.min(parent.width - vpx(60), vpx(720))
+                spacing: vpx(18)
+                Text {
+                    width: parent.width; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter
+                    text: tab.source === "steam"
+                        ? "See your Steam achievements here, beside RetroAchievements.\n\nGet a Steam Web API key at steamcommunity.com/dev/apikey, then enter it and your Steam profile in Settings \u203A Account \u203A Steam. Your profile's Game details must be Public."
+                        : "Sign in to RetroAchievements to see your RA games here.\n\nEnter your username and Web API key (retroachievements.org/settings) in Settings \u203A Account \u203A Sign-in & security."
+                    color: theme.text; opacity: 0.8
+                    font.family: bodyFont.name; font.pixelSize: fpx(17)
+                }
+                Rectangle {
+                id: howBtn
+                    readonly property bool hot: tab.zone === 2 && tab.activeFocus && !tab.railFocus && !tab.popupOpen
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: howRow.implicitWidth + vpx(40); height: vpx(46)
+                    radius: vpx(4); color: tab.cardColor
+                    RAFocus { on: howBtn.hot }
+                    Row {
+                    id: howRow
+                        anchors.centerIn: parent; spacing: vpx(10)
+                        RAIcon { size: vpx(20); anchors.verticalCenter: parent.verticalCenter; source: "../assets/images/fluent/settings.svg" }
+                        Text { text: tab.source === "steam" ? "Steam settings" : "RetroAchievements settings"; color: theme.text; font.family: bodyFont.name; font.pixelSize: fpx(17) }
+                    }
+                    TapHandler { onTapped: tab.openSourceSettings() }
+                }
+            }
             Text {
                 anchors { top: parent.top; topMargin: vpx(30); horizontalCenter: parent.horizontalCenter }
-                visible: tab.games.length === 0
-                text: cheevosData.libraryLoading ? "Loading your games…"
+                visible: tab.games.length === 0 && !tab.howTo
+                width: parent.width - vpx(60); wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter
+                text: (tab.source === "steam" && steamData.overviewState === 1) ? "Reading your Steam games\u2026"
+                    : (tab.source === "steam" && steamData.overviewState === 3) ? steamData.overviewNote
+                    : cheevosData.libraryLoading ? "Loading your games…"
                     : (tab.filters[2] === "subsets" && cheevosData.subsetScan === 1) ? "Checking RetroAchievements for subsets…"
                     : (cheevosData.libraryLoaded ? "No games here" : (cheevosData.statusText || "No games yet"))
                 color: theme.text; opacity: 0.55
@@ -480,12 +583,20 @@ id: tab
                     }
                 }
                 RAFocus { on: card.selected }
+                // All: where it's from, a small badge top right.
+                RAIcon {
+                    visible: tab.source === "all"
+                    anchors { right: parent.right; top: parent.top; margins: vpx(12) }
+                    size: vpx(20); opacity: 0.75
+                    source: "../assets/images/fluent/" + (card.steamGame ? "steam" : "retroachievements") + ".svg"
+                }
                 // The game's art: your box art when the game is in your
                 // library (RA's icon otherwise), the card's full height and a
                 // little wider than square, flush with the card's left edge
                 // and rounded with it (Xbox). Box art is cropped from the top,
                 // where its title is.
-                readonly property var local: cheevosData.findLocalGame(g.Title, g.ConsoleName, g.GameID)
+                readonly property bool steamGame: g.Source === "steam"
+                readonly property var local: cheevosData.findLocalGame(g.Title, steamGame ? "" : g.ConsoleName, g.GameID)
                 readonly property string boxArt: local ? (local.assets.boxFront || local.assets.poster || "") : ""
                 // Settings › Retro Achievements › Game art: Fanart + logo uses
                 // your fanart (else screenshot) with the logo top centre; box
@@ -499,6 +610,7 @@ id: tab
                     mastered: card.mastered
                     source: card.fanart !== "" ? card.fanart
                           : card.boxArt !== "" ? card.boxArt
+                          : card.steamGame ? (g.Art || g.Icon || "")
                           : (g.ImageIcon ? "https://media.retroachievements.org" + g.ImageIcon : "")
                     logo: card.fanart !== "" ? (card.local.assets.logo || "") : ""
                 }
@@ -547,7 +659,7 @@ id: tab
                                 leftPadding: (g.Award === "beaten-hardcore" || g.Award === "beaten-softcore") ? 0 : vpx(18)
                                 visible: g.Award !== ""
                                 text: g.Award === "mastered" ? "MASTERED"
-                                    : g.Award === "completed" ? "COMPLETED"
+                                    : g.Award === "completed" || g.Award === "perfect" ? "COMPLETED"
                                     : g.Award === "beaten-hardcore" ? "BEATEN" : "BEATEN · SOFTCORE"
                                 color: card.mastered ? tab.mixc(tab.cAccent, Qt.rgba(1, 1, 1, 1), whiteBackground ? 0 : 0.5) : theme.text
                                 opacity: card.mastered ? 1 : 0.7
@@ -806,9 +918,11 @@ id: tab
     }
 
     function openGame(i) {
+        if (howTo) { openSourceSettings(); return; }
         if (i < 0 || i >= games.length) return;
         playAccept();
-        cheevosData.loadGameAchievements(games[i].GameID);
+        if (games[i].Source === "steam") steamData.loadGame(games[i].AppID);
+        else cheevosData.loadGameAchievements(games[i].GameID);
         raOpenProgress();
     }
 
@@ -826,7 +940,7 @@ id: tab
         else if (railFocus) { if (railIndex > 0) { railIndex--; playNav(); } else exitUp(); }
         else if (railIndex === 1) { if ((lbLevel === 0 ? lbGameIndex : lbBoardIndex) > 0) lbStep(-1); else exitUp(); }
         else if (zone === 2) {
-            if (list.currentIndex > 0) list.currentIndex--;
+            if (list.currentIndex > 0 && !howTo) list.currentIndex--;
             else { zone = 1; playNav(); }
         } else if (zone === 1) { zone = 0; playNav(); }
         else exitUp();                          // the quick buttons
@@ -837,7 +951,7 @@ id: tab
         else if (railFocus) { if (railIndex < railNames.length - 1) { railIndex++; playNav(); } }
         else if (railIndex === 1) lbStep(1);
         else if (zone === 0) { zone = 1; playNav(); }
-        else if (zone === 1) { if (games.length > 0) { zone = 2; playNav(); } }
+        else if (zone === 1) { if (games.length > 0 || howTo) { zone = 2; playNav(); } }
         else if (list.currentIndex < games.length - 1) list.currentIndex++;
     }
     Keys.onLeftPressed: {

@@ -322,7 +322,13 @@ id: root
                 Rarity:       a.Rarity,
                 TrueRatio:    a.TrueRatio,
                 Type:         a.Type,
-                Set:          a.Set || ""
+                Set:          a.Set || "",
+                // Steam (SteamData.loadGame): its icons, and secret ones.
+                Source:       a.Source || "ra",
+                Icon:         a.Icon || "",
+                IconLocked:   a.IconLocked || "",
+                Hidden:       !!a.Hidden,
+                Secret:       !!a.Secret
             });
         }
         // Sort

@@ -55,7 +55,7 @@ GAMES = [
     (1145360,"Underworld Run",          3120, 6,  ach_set(1145360, 40, 23, pct_as_str=False, days_ago=6)),
     (413150, "Valley Farm",              980, 20, ach_set(413150, 30, 4, days_ago=20)),
     (367520, "Hollow Depths",            455, 45, ach_set(367520, 63, 31, days_ago=45)),
-    (105600, "Block Builders",            75, 90, ach_set(105600, 88, 2, days_ago=90)),
+    (105600, "Hyper Final 41",            75, 90, ach_set(105600, 88, 2, days_ago=90)),   # also in the fake library: Game details' Steam button
     (4000,   "Sandbox Mod",              300, 12, None),                                      # stats, no achievements
     (730,    "Tactical Shooter",           0, 0,  ach_set(730, 1, 0)),                          # never played
     (570,    "Arena Battle",               0, 0,  None),

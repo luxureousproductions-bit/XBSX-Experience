@@ -1,0 +1,133 @@
+# Xbox profile and achievements: research and plan
+
+Status: **planned, not built.** RetroAchievements and Steam come first; Xbox
+slots into the same source switch on the achievements page
+(`All · RetroAchievements · Steam · Xbox`, RAGamingTab `sourceKeys`) once a
+sign-in route is chosen. Everything here must work on **stock Pegasus FE**:
+XMLHttpRequest, `api.memory` and plain QML, no Pegasus X APIs.
+
+Researched November 2026. Anything marked *(verify)* came from secondary
+sources and needs checking against a real account before building.
+
+## What the Xbox source needs
+
+| Need | Xbox Live service (direct) | OpenXBL |
+|---|---|---|
+| Gamertag, gamerpic, Gamerscore | `profile.xboxlive.com/users/xuid({xuid})/profile/settings?settings=Gamertag,GameDisplayPicRaw,Gamerscore` | `GET /v2/account` |
+| Games played, with achievement counts | `titlehub.xboxlive.com/users/xuid({xuid})/titles/titlehistory/decoration/achievement,image` | `GET /v2/achievements` *(verify path)* |
+| One game's achievements (name, description, icons, rarity, secret flag) | `achievements.xboxlive.com/users/xuid({xuid})/achievements?titleId={id}` (header `x-xbl-contract-version: 2`) | `GET /v2/achievements/player/{xuid}/{titleId}` *(verify path)* |
+
+Xbox achievements carry what the RA/Steam Progress page already shows. Each
+has `progressState`, a time unlocked, `rarity.currentPercentage`,
+`isSecret`, a name and descriptions, and media assets. They also carry
+**Gamerscore**, so unlike Steam the header can show points (Xbox's own
+Gamerscore glyph). A SteamData-style `XboxData.qml` would fill
+`cheevosData.raGameCheevos` with `Source: "xbox"`, as SteamData does with
+`"steam"`.
+
+## Option A: OpenXBL (xbl.io)
+
+- **Status:** still operating. The pricing page is live and the
+  getting-started guide is current. (The "Unmaintained OpenXBL" listing on
+  XenForo is the old XenForo add-on, not the service.)
+- **Free plan:** 150 requests per hour, all endpoints, no card. Every
+  request counts, errors and cached responses too; over the limit is HTTP
+  429, and the limit resets hourly. Paid plans: $5/month for 500, $15 for
+  2,500, $35 for 5,000. Microsoft's own per-user throttling applies on top
+  (burst over 15 s, sustained over 5 min).
+- **How a user gets a key:** sign up at xbl.io with their Microsoft account,
+  verify a phone number, and copy the API key from the dashboard. The theme
+  sends it as the `X-Authorization` header. Base URL `https://xbl.io/api`
+  (the guide also shows `https://api.xbl.io`) *(verify which one)*.
+- **For the theme:** the simplest route: a key field and a Test connection
+  row, exactly like Steam. **Against it:**
+  - A third party holds a token to the user's Xbox account.
+  - 150 requests an hour is tight. An overview plus a few games is fine;
+    a 15-minute refresh of a big library is not, so counts must be cached
+    hard, as SteamData does.
+  - The phone verification is friction.
+
+## Option B: Microsoft sign-in, direct (device code)
+
+A handheld has no browser redirect back into Pegasus, so the **device code
+flow** is the only interactive sign-in that fits. The screen shows a code and
+`microsoft.com/link`, and the user signs in on a phone. Then:
+
+1. **Device code:** `POST https://login.live.com/oauth20_connect.srf` with
+   `client_id`, `scope=service::user.auth.xboxlive.com::MBI_SSL` and
+   `response_type=device_code`. It returns `user_code`, `device_code`,
+   `verification_uri`, `interval` (5) and `expires_in` (900).
+2. **Poll:** `POST https://login.live.com/oauth20_token.srf` with
+   `grant_type=urn:ietf:params:oauth:grant-type:device_code`, `client_id` and
+   `device_code`. It answers `authorization_pending` until the user signs in,
+   then the access and refresh tokens. The refresh token goes in api.memory;
+   later sign-ins use `grant_type=refresh_token` on the same endpoint.
+3. **Xbox user token:** `POST https://user.auth.xboxlive.com/user/authenticate`,
+   `{"Properties": {"AuthMethod": "RPS", "SiteName": "user.auth.xboxlive.com",
+   "RpsTicket": "t=<access token>"}, "RelyingParty": "http://auth.xboxlive.com",
+   "TokenType": "JWT"}`. Use `d=` instead of `t=` for a token from an Azure
+   (v2) app.
+4. **XSTS:** `POST https://xsts.auth.xboxlive.com/xsts/authorize`,
+   `{"Properties": {"SandboxId": "RETAIL", "UserTokens": [<user token>]},
+   "RelyingParty": "http://xboxlive.com", "TokenType": "JWT"}`. The response
+   gives `Token`, `DisplayClaims.xui[0].uhs` (user hash) and `xid` (XUID).
+   - `XErr 2148916233`: no Xbox profile.
+   - `XErr 2148916238`: a child account that needs a family.
+5. **Calls:** `Authorization: XBL3.0 x=<uhs>;<XSTS token>`, plus
+   `x-xbl-contract-version`.
+
+This flow needs no request signing. The newer "SISU" flow does: the Xbox
+app's own sign-in, which Geocld/XStreaming uses with client id
+`000000004c20a908`. SISU signs every request with an EC P-256 key and
+redirects to a custom URL scheme. Neither suits a QML theme: there's no
+crypto API, and Pegasus can't receive the redirect.
+
+**Which client id:**
+- **Borrowed Live Connect ids.** Open-source clients use Live Connect
+  client ids that accept the `MBI_SSL` scope with no app registration:
+  - `00000000402b5328` (the Minecraft launcher's; the device code request
+    above is confirmed working with it);
+  - `000000004C12AE6F` (the Xbox app's, used by XboxReplay/xboxlive-auth).
+
+  They work, but they are other products' ids. Using them is unsupported,
+  can break when Microsoft changes them, and arguably breaks Microsoft's
+  terms. Not something to ship in a public theme.
+- **Our own Azure app registration.** Free: a public client with
+  "Allow public client flows" on, so the device flow works. It signs in on
+  `https://login.microsoftonline.com/consumers/oauth2/v2.0/devicecode` with
+  scope `XboxLive.signin offline_access`, then step 3 with `RpsTicket: "d=…"`.
+  This is the supported route, and the client id can ship in the theme (a
+  public client has no secret). Microsoft can still refuse Xbox Live access
+  to an unknown app *(verify with a test registration that
+  `XboxLive.signin` is granted for personal accounts without review)*.
+
+## Recommendation
+
+1. **Build Option B with our own Azure registration**, if a test
+   registration gets `XboxLive.signin` for a personal account:
+   - The user experience matches the console's own "sign in on another
+     device" screen, and there's no third party or monthly limit.
+   - Settings › Account › Xbox: "Sign in" (shows the code and
+     microsoft.com/link, polls every 5 s, up to 15 min), "Sign out", and a
+     Test connection like Steam's.
+   - The refresh token stays in api.memory, as the RA and Steam keys do.
+2. **Fall back to Option A (OpenXBL key)** if the registration route is
+   closed: the same settings shape as Steam (key, Test connection), with
+   caching tuned to 150 requests an hour.
+3. Either way: **XboxData.qml beside SteamData.qml**.
+   - One request at a time, cached with timestamps, the overview at most
+     every 15 minutes, a game's counts read again only when it was played
+     since (titlehub's `lastTimePlayed`).
+   - Logged as `[xbox] GET …` with tokens redacted.
+   - A fourth source pill, "Xbox", and a Gamerscore column in the header.
+4. Don't use borrowed client ids in a released build.
+
+## Sources
+
+- OpenXBL pricing: https://xbl.io/pricing
+- OpenXBL getting started: https://xbl.io/getting-started
+- XStreaming's sign-in (SISU, client id 000000004c20a908): https://github.com/Geocld/XStreaming/blob/main/docs/1.Auth.md
+- Live Connect device code with 00000000402b5328 (and why the AAD endpoint fails for it): https://github.com/Air-Devs/Air2/pull/6
+- Xbox app client id 000000004C12AE6F: https://github.com/XboxReplay/xboxlive-auth/issues/16
+- user.auth / XSTS request bodies and XErr codes: https://mojang-api-docs.gapple.pw/authentication/msa
+- Xbox Live REST reference (titlehub, achievements v2): https://devdocs.xbox.com/reference/live/rest/uri/titlehistory/atoc-reference-titlehistoryv2

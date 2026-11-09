@@ -231,6 +231,7 @@ id: steam
         overviewState = 1; overviewNote = "";
         resolveId(function(id, why) {
             if (id === "") { overviewState = 3; overviewNote = why; return; }
+            summary(function() {});          // your name and avatar, fresh with the overview
             request("IPlayerService/GetOwnedGames/v1/", "steamid=" + id + "&include_appinfo=1&include_played_free_games=1", function(status, json, text) {
                 if (status !== 200 || !json) { overviewState = 3; overviewNote = failText(status, json, text); return; }
                 var r = json.response || {};
@@ -284,6 +285,19 @@ id: steam
             if (pendingCounts % 8 === 0) { games = withCounts(memGet("Steam: games", [])); gamesRev++; }
             if (pendingCounts === 0) memSet("Steam: progress", progress);
         });
+    }
+    // Your Steam game with achievements with this title (Game details'
+    // Steam button), else 0. Titles compared as RA's matching does.
+    property var _titleIndex: ({})
+    property int _titleRev: -1
+    function appIdForTitle(t) {
+        if (!configured || !t || games.length === 0) return 0;
+        if (_titleRev !== gamesRev) {
+            var m = {};
+            for (var i = 0; i < games.length; i++) if (games[i].total > 0) m[cheevosData.titleKey(games[i].name)] = games[i].appid;
+            _titleIndex = m; _titleRev = gamesRev;
+        }
+        return _titleIndex[cheevosData.titleKey(t)] || 0;
     }
     function gameOf(appid) {
         for (var i = 0; i < games.length; i++) if (games[i].appid === appid) return games[i];

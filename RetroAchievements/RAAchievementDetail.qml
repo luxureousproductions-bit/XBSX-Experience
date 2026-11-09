@@ -34,7 +34,8 @@ id: pop
     readonly property bool rare: tier.rank >= 3          // Very / Ultra Rare: the diamond
     property bool inList: false                // focus: false = buttons, true = the list
     property int button: 0                     // 0 Launch / Find, 1 Change match
-    readonly property bool canChange: host !== null && (host.localGame !== null || host.raFromDetailsGame !== null)
+    readonly property bool steam: host !== null && host.isSteam      // a Steam game: no points, no RA match
+    readonly property bool canChange: host !== null && !steam && (host.localGame !== null || host.raFromDetailsGame !== null)
 
     signal closed()
 
@@ -77,6 +78,7 @@ id: pop
     Image {
         anchors.fill: parent
         source: host ? (host.localArt !== "" ? host.localArt
+                        : pop.steam ? (host.det.Hero || "")
                         : (host.det.ImageIngame ? "https://media.retroachievements.org" + host.det.ImageIngame : "")) : ""
         fillMode: Image.PreserveAspectCrop
         sourceSize: Qt.size(48, 27)
@@ -97,9 +99,11 @@ id: pop
     id: badge
         width: Math.min(card.height, card.x); height: card.height
         x: card.x - width; y: card.y
-        source: pop.ach && pop.ach.BadgeName ? "https://media.retroachievements.org/Badge/" + pop.ach.BadgeName + (pop.earned ? "" : "_lock") + ".png" : ""
+        source: !pop.ach ? ""
+              : pop.ach.Source === "steam" ? (pop.earned ? pop.ach.Icon : pop.ach.IconLocked)
+              : pop.ach.BadgeName ? "https://media.retroachievements.org/Badge/" + pop.ach.BadgeName + (pop.earned ? "" : "_lock") + ".png" : ""
         sourceSize: Qt.size(64, 64)
-        smooth: false; asynchronous: true
+        smooth: pop.steam; asynchronous: true
         fillMode: Image.PreserveAspectCrop
     }
 
@@ -152,8 +156,8 @@ id: pop
                     anchors { right: parent.right; top: parent.top; topMargin: vpx(3) }
                     spacing: vpx(6)
                     RAIcon { visible: pop.rare; size: vpx(16); source: "../assets/images/fluent/diamond.svg"; anchors.verticalCenter: parent.verticalCenter }
-                    PointsGlyph { size: vpx(16); fill: whiteBackground ? "#303030" : "#e6e6e6"; textColor: pop.cardColor; anchors.verticalCenter: parent.verticalCenter }
-                    Text { text: pop.ach ? pop.ach.Points : ""; color: theme.text; font.family: bodyFont.name; font.pixelSize: fpx(18) }
+                    PointsGlyph { visible: !pop.steam; size: vpx(16); fill: whiteBackground ? "#303030" : "#e6e6e6"; textColor: pop.cardColor; anchors.verticalCenter: parent.verticalCenter }
+                    Text { visible: !pop.steam; text: pop.ach ? pop.ach.Points : ""; color: theme.text; font.family: bodyFont.name; font.pixelSize: fpx(18) }
                 }
             }
             Text {
@@ -170,8 +174,8 @@ id: pop
                     source: pop.earned ? "../assets/images/fluent/checkmark_circle.svg" : "../assets/images/fluent/lock.svg"
                 }
                 Text {
-                    text: pop.earned ? "Unlocked " + host.fmtDate(pop.ach.DateEarned) + (pop.ach.Hardcore ? "  ·  hardcore" : "  ·  softcore")
-                                     : "Locked"
+                    text: pop.earned ? "Unlocked " + host.fmtDate(pop.ach.DateEarned) + (pop.steam ? "" : pop.ach.Hardcore ? "  ·  hardcore" : "  ·  softcore")
+                                     : (pop.ach && pop.ach.Secret ? "Locked  ·  secret" : "Locked")
                     color: theme.text; font.family: bodyFont.name; font.pixelSize: fpx(15)
                 }
             }
@@ -216,7 +220,7 @@ id: pop
                                   : (host && host.localGame ? "../assets/images/icon_games.svg" : "../assets/images/fluent/search_list.svg")   // the App Drawer's Games icon
                         }
                         Text {
-                            text: index === 1 ? "Change match" : (host && host.localGame ? "Launch game" : "Find in your library")
+                            text: index === 1 ? "Change match" : (host && host.localGame ? "Launch game" : pop.steam ? "Not in your library" : "Find in your library")
                             color: theme.text; font.family: bodyFont.name; font.pixelSize: fpx(18)
                         }
                     }
@@ -253,6 +257,7 @@ id: pop
                     model: 2
                     delegate: Row {
                     id: ringRow
+                        visible: !(index === 0 && pop.steam)     // Steam has no points
                         spacing: vpx(12)
                         readonly property real frac: index === 0
                             ? (host && host.det.PossibleScore > 0 ? host.det.ScoreAchieved / host.det.PossibleScore : 0)
@@ -357,8 +362,8 @@ id: pop
                     anchors { right: parent.right; rightMargin: vpx(8); top: parent.top; topMargin: vpx(11) }
                     spacing: vpx(5)
                     RAIcon { visible: cheevosData.rarityTier(modelData.Rarity).rank >= 3; size: vpx(14); source: "../assets/images/fluent/diamond.svg"; anchors.verticalCenter: parent.verticalCenter }
-                    PointsGlyph { size: vpx(14); fill: whiteBackground ? "#303030" : "#e6e6e6"; textColor: pop.panelColor; anchors.verticalCenter: parent.verticalCenter }
-                    Text { text: modelData.Points; color: theme.text; font.family: bodyFont.name; font.pixelSize: fpx(15) }
+                    PointsGlyph { visible: !pop.steam; size: vpx(14); fill: whiteBackground ? "#303030" : "#e6e6e6"; textColor: pop.panelColor; anchors.verticalCenter: parent.verticalCenter }
+                    Text { visible: !pop.steam; text: modelData.Points; color: theme.text; font.family: bodyFont.name; font.pixelSize: fpx(15) }
                 }
                 Rectangle {
                     anchors { left: parent.left; leftMargin: vpx(8); right: parent.right; rightMargin: vpx(8); bottom: parent.bottom; bottomMargin: vpx(8) }

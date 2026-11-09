@@ -217,6 +217,9 @@ id: root
     // -1 while its console list hasn't been downloaded). Same rule as the
     // Manual button: no achievements, no button.
     property int raGameId: 0
+    // A Steam game with achievements under the same title (SteamData's
+    // overview, once read): the Steam button opens its progress.
+    readonly property int steamAppId: { var r = steamData.gamesRev; return game && gameviewloader.shown ? steamData.appIdForTitle(game.title) : 0; }
 
     readonly property bool extrasWanted: !!game && gameviewloader.shown
     onExtrasWantedChanged: scheduleExtras()
@@ -1120,6 +1123,28 @@ id: root
                 if (selected) {
                     playAccept();
                     raEntryScreen();
+                } else {
+                    playNav();
+                    menu.currentIndex = ObjectModel.index;
+                }
+        }
+
+        Button {
+        id: buttonSteam
+
+            // Only when a Steam game of yours with achievements has this
+            // title; hidden like the RA button.
+            visible: steamAppId > 0
+            width: visible ? height : -menu.spacing
+            icon: "../assets/images/fluent/steam.svg"
+            iconPadding: vpx(24)
+            height: parent.height
+            selected: ListView.isCurrentItem && menu.activeFocus
+            onHighlighted: { menu.currentIndex = ObjectModel.index; content.currentIndex = 0; }
+            onActivated:
+                if (selected) {
+                    playAccept();
+                    steamEntryScreen(steamAppId);
                 } else {
                     playNav();
                     menu.currentIndex = ObjectModel.index;

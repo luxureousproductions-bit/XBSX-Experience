@@ -2404,13 +2404,16 @@ id: root
     // From Home, the nav bar or the App Drawer: Welcome.
     function achievementsScreen() {
         playAccept();
+        steamFromDetails = false;
         raGameOpen = false; raDetailsGame = null;
-        raOverviewTab = 0;
+        // Steam only (no RA sign-in): straight to Gaming, Steam's list.
+        raOverviewTab = (cheevosData.raUserName === "" && steamData.configured) ? 2 : 0;
         navigator.go("achievementsscreen");
     }
     // From Home's RetroAchievements box: straight to that RA game's Progress.
     function raGameProgressScreen(gameID) {
         playAccept();
+        steamFromDetails = false;
         cheevosData.loadGameAchievements(gameID);
         raDetailsGame = null;
         raGameOpen = true;
@@ -2419,7 +2422,19 @@ id: root
     }
     // From a game's details page (its RA button): straight to its Progress.
     function raEntryScreen() {
+        steamFromDetails = false;
         raDetailsGame = currentGame;
+        raGameOpen = true;
+        raOverviewTab = 2;
+        navigator.go("achievementsscreen");
+    }
+    // From a game's details page (its Steam button): that Steam game's
+    // Progress; B goes back to the details page.
+    property bool steamFromDetails: false
+    function steamEntryScreen(appid) {
+        steamData.loadGame(appid);
+        raDetailsGame = null;
+        steamFromDetails = true;
         raGameOpen = true;
         raOverviewTab = 2;
         navigator.go("achievementsscreen");
@@ -2427,6 +2442,7 @@ id: root
     // From a game on the RA page itself (Gaming, Welcome's awards, Awards):
     // the caller has loaded it; Progress takes Gaming's place.
     function raOpenProgress() {
+        steamFromDetails = false;
         raDetailsGame = null;
         raGameOpen = true;
         raOverviewTab = 2;
