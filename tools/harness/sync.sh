@@ -34,6 +34,17 @@ patch("Global/FrameCounter.qml", [
 patch("RetroAchievements/CheevosData.qml", [
     ('readonly property string apiBase: "https://retroachievements.org/API/API_"',
      'readonly property string apiBase: "http://127.0.0.1:8765/API/API_" // TEST HARNESS')], optional=True)
+import glob
+# Steam: the fake Web API (fake_steam.py, port 8766) and its images.
+patch("RetroAchievements/SteamData.qml", [
+    ('readonly property string apiBase: "https://api.steampowered.com/"',
+     'readonly property string apiBase: "http://127.0.0.1:8766/" // TEST HARNESS'),
+    ('readonly property string mediaBase: "https://media.steampowered.com/steamcommunity/public/images/apps/"',
+     'readonly property string mediaBase: "http://127.0.0.1:8766/media/apps/" // TEST HARNESS')], optional=True)
+for f in glob.glob(f"{H}/RetroAchievements/*.qml"):
+    t = open(f).read()
+    if "https://cdn.cloudflare.steamstatic.com/steam/apps/" in t:
+        open(f, "w").write(t.replace("https://cdn.cloudflare.steamstatic.com/steam/apps/", "http://127.0.0.1:8766/media/store/"))
 # RA images: the fake server's /media/ instead of media.retroachievements.org.
 import glob, os
 for f in glob.glob(f"{H}/RetroAchievements/*.qml") + [f"{H}/theme.qml"]:

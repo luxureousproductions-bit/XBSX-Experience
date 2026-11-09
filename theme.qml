@@ -40,6 +40,10 @@ id: root
     CheevosData {
     id: cheevosData
     }
+    // Steam achievements, beside RA (Settings › Account › Steam).
+    SteamData {
+    id: steamData
+    }
 
     // Load settings
     // Bumped by SettingsScreen after any save. Bindings that reference it become

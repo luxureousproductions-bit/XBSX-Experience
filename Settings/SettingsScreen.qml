@@ -340,6 +340,30 @@ id: root
         }
     }
 
+    // ── Account › Steam (RetroAchievements/SteamData.qml) ──
+    ListModel {
+    id: steamModel
+        ListElement {
+            settingName: "Steam Web API key"
+            label: "Web API key"
+            setting: ""
+            inputType: "text"
+            masked: true
+        }
+        ListElement {
+            settingName: "Steam profile"
+            label: "Steam profile"
+            setting: ""
+            inputType: "text"
+        }
+        ListElement {
+            settingName: "Steam: test connection"
+            label: "Test connection"
+            setting: ""
+            action: true
+        }
+    }
+
     // ── Account › Your name ──
     // As the console's real name: shown on your profile page above your
     // RetroAchievements username. Saved in api.memory like every setting.
@@ -610,6 +634,7 @@ id: root
         ] },
         { name: "Account", panels: [
             { title: "Sign-in & security",    icon: "lock",            page: { pageName: "Sign-in & security",    listmodel: signInModel,          lead: "Your RetroAchievements account." } },
+            { title: "Steam",                 icon: "steam",           page: { pageName: "Steam",                 listmodel: steamModel,           lead: "Your Steam achievements, beside RetroAchievements.\n\nWeb API key: get one at steamcommunity.com/dev/apikey (Steam only gives keys to accounts that have spent $5). Copy it, then PASTE it here.\n\nProfile: your SteamID64, your profile's link, or its custom URL name.\n\nYour profile's Privacy settings must have Game details set to Public, or Steam won't share your games and achievements." } },
             { title: "Your name",             icon: "person",          page: { pageName: "Your name",             listmodel: yourNameModel,        lead: "Your real name, shown on your profile as the console shows it. Type it, or paste it with PASTE." } }
         ] },
         { name: "System", panels: [
@@ -1363,6 +1388,18 @@ id: root
         if (name === "Play cloud games with") return cloudPlayOptions;
         return String(setting).split(',');
     }
+    // Rows that do something (action: true) and the line under their name.
+    function runAction(name) {
+        if (name === "Steam: test connection") steamData.testConnection();
+    }
+    function actionText(name) {
+        if (name === "Steam: test connection") {
+            if (steamData.testState === "") return steamData.configured ? "Check the key and profile with Steam" : "Enter the key and profile first";
+            return (steamData.testState === "ok" ? "\u2713 " : steamData.testState === "fail" ? "\u2717 " : "") + steamData.testText;
+        }
+        return "";
+    }
+
     function settingDisabled(settingName) {
         // Nothing to show until there's a name.
         if (settingName === "Show your name") return yourName === "";
@@ -2005,6 +2042,9 @@ id: root
         readonly property string heading: settingsList.currentItem ? settingsList.currentItem.displayLabel : (entry ? entry.settingName : "")
         readonly property string body: {
             var e = entry; if (!e) return currentPage ? currentPage.lead : "";
+            // Test connection: the whole result first (the row's line is cut short).
+            if (e.settingName === "Steam: test connection" && steamData.testState !== "" && steamData.testState !== "testing")
+                return (steamData.testState === "ok" ? "Connected: " : "It didn't work: ") + steamData.testText + "\n\n" + (currentPage ? currentPage.lead : "");
             var t = root.hasInfo(e.settingName) ? root.infoText(e.settingName) : "";
             if (t === "" && e.note !== undefined && e.note !== "") t = e.note;
             return t !== "" ? t : (currentPage ? currentPage.lead : "");
@@ -2100,9 +2140,10 @@ id: root
                 readonly property string pagesItem: (typeof item !== 'undefined') ? item : ""
                 property variant settingList: root.rowOptions(settingName, setting)
                 // A two-way Yes/No setting is a checkbox; anything else a dropdown.
-                readonly property bool isCheck: !isDecor && !isTextInput && !isTip && !isPages
+                readonly property bool isAction: (typeof action !== 'undefined') && action === true
+                readonly property bool isCheck: !isDecor && !isTextInput && !isTip && !isPages && !isAction
                                                 && settingList.length === 2 && settingList.indexOf("Yes") >= 0 && settingList.indexOf("No") >= 0
-                readonly property bool isDrop: !isDecor && !isTextInput && !isTip && !isPages && !isCheck
+                readonly property bool isDrop: !isDecor && !isTextInput && !isTip && !isPages && !isCheck && !isAction
                 // Fresh install: no Index key saved yet, so show whichever entry
                 // matches the theme's first-run default for this row.
                 function defaultIndex() {
@@ -2196,6 +2237,9 @@ id: root
                     } else if (isTip) {
                         playToggle();
                         root.openInfo(displayLabel, root.infoText(settingName));
+                    } else if (isAction) {
+                        playAccept();
+                        root.runAction(settingName);
                     } else if (isTextInput) {
                         playAccept();
                         root.openEditor(settingName, (typeof masked !== 'undefined' && masked));
@@ -2213,7 +2257,7 @@ id: root
 
                 width: ListView.view.width - glowPad * 2
                 readonly property real rowH: isHeader ? srow(36) : isPanel ? diagCol.height + vpx(26)
-                                           : (isDrop || isTextInput || isPages) ? srow(68) : srow(46)
+                                           : (isDrop || isTextInput || isPages || isAction) ? srow(68) : srow(46)
                 height: rowH
 
                 // Diagnostics panel
@@ -2292,7 +2336,7 @@ id: root
                 // ── Dropdown, text and "show on" rows: the console's card, the
                 // name over the value in grey, a chevron on the right ──
                 Item {
-                    visible: isDrop || isTextInput || isPages
+                    visible: isDrop || isTextInput || isPages || isAction
                     anchors.fill: parent
                     opacity: rowDisabled ? 0.38 : 1
                     Rectangle {
@@ -2314,9 +2358,14 @@ id: root
                             Text {
                                 width: parent.width
                                 property string storedVal: { var _r = root.memRevision; return settingsStore.get(settingName, ""); }
-                                text: isTextInput
+                                text: isAction ? root.actionText(settingName)
+                                      : isTextInput
                                       ? (storedVal === "" ? "Not set"
-                                         : ((typeof masked !== 'undefined' && masked) ? Array(storedVal.length + 1).join("●") : storedVal))
+                                         : !(typeof masked !== 'undefined' && masked) ? storedVal
+                                         // The Steam key: masked but its last 4, so you can tell keys apart.
+                                         : settingName === "Steam Web API key" && storedVal.length > 4
+                                         ? Array(storedVal.length - 3).join("●") + storedVal.slice(-4)
+                                         : Array(storedVal.length + 1).join("●"))
                                       : shownValue
                                 color: menuPal.dim
                                 font.family: subtitleFont.name
@@ -2324,11 +2373,20 @@ id: root
                                 elide: Text.ElideRight
                             }
                         }
+                        // Test connection: your Steam avatar once it worked.
+                        Image {
+                            visible: isAction && steamData.testState === "ok" && steamData.avatar !== "" && status === Image.Ready
+                            anchors { right: chevron.left; rightMargin: vpx(12); verticalCenter: parent.verticalCenter }
+                            width: vpx(40); height: width
+                            source: isAction ? steamData.avatar : ""
+                            sourceSize: Qt.size(hrpx(64), hrpx(64))
+                            asynchronous: true; smooth: true; fillMode: Image.PreserveAspectCrop
+                        }
                         Image {
                         id: chevron
                             anchors { right: parent.right; rightMargin: vpx(14); verticalCenter: parent.verticalCenter }
                             width: vpx(18); height: width
-                            source: "../assets/images/fluent/" + (isTextInput ? "pencil" : isPages ? "chevron_right" : "chevron_down") + ".svg"
+                            source: "../assets/images/fluent/" + (isTextInput ? "pencil" : (isPages || isAction) ? "chevron_right" : "chevron_down") + ".svg"
                             sourceSize: Qt.size(vpx(36), vpx(36)); smooth: true
                             opacity: 0.75
                             layer.enabled: menuPal.light
@@ -2655,6 +2713,8 @@ id: root
                 memRevision++;
                 // Your name: the profile shows it at once, and its toggle unlocks.
                 settingsEpoch++; settingsList.settingsVersion++;
+                // Steam: the new key or profile is read at once; an old test result goes.
+                if (editSettingName === "Steam Web API key" || editSettingName === "Steam profile") { steamData.reload(); steamData.testState = ""; }
                 kbOpen = false;
                 focusContent();
             }

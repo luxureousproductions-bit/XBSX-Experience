@@ -81,6 +81,22 @@ serves console game lists with subsets, and unofficial achievements. Box art and
 load (they come from media.retroachievements.org). Real data still needs a
 check on a device.
 
+## Steam (fake Web API)
+
+`sync.sh` points RetroAchievements/SteamData.qml at a local fake of the
+Steam Web API, and Steam's image hosts at its `/media/`:
+
+```bash
+python3 tools/harness/fake_steam.py &        # port 8766
+bash tools/harness/androidrun.sh st fe '{"Steam Web API key":"GOODKEY","Steam profile":"esteban"}' ...
+```
+
+Keys starting with GOODKEY work; any other gets Steam's 403 page. Profiles:
+`esteban` (public: six games with achievements, one 100 %, one with hidden
+ones, plus a game with no achievements and two never played), `privateguy`
+(private profile), `76561198000000003` (game details private), anything
+else (no such custom URL). `FAKE_STEAM_GAMES=300` adds a big library.
+
 ## Xbox news / Game Pass tile (no network)
 
 Home's live promo tiles fetch the Game Pass catalog (third tile) and Xbox Wire's RSS feed (fourth)

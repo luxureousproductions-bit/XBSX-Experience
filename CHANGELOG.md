@@ -6,7 +6,22 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 185) · version 1.0
+## Unreleased — main (build 186) · version 1.0
+
+- **Steam, step 1: Settings › Account › Steam.** It works on stock Pegasus: XMLHttpRequest and api.memory only.
+  - **Web API key** (from steamcommunity.com/dev/apikey; Steam only gives keys to accounts that have spent $5). Masked except its last 4 characters.
+  - **Steam profile:** a SteamID64, a profile link (`/profiles/<id>` or `/id/<name>`) or a custom URL name. Names are resolved with ISteamUser/ResolveVanityURL.
+  - **Test connection:** shows your persona name, avatar and game count, or the exact reason it failed. The reasons: a bad key (Steam's 403 page), a private profile, private game details (GetOwnedGames answers an empty response), no such custom URL, the network, Steam busy or down. The row's line is cut short, so the full result opens the description on the right.
+  - The page says how to get a key and that Privacy › Game details must be Public.
+- **RetroAchievements/SteamData.qml, the data layer:**
+  - Player summary and owned games (with app info and played free games).
+  - Per game: the schema, your achievements and global percentages (rarity, read as a number or a string). It fills the model the RA Progress page reads, with `Source: "steam"`.
+  - Cached in api.memory with timestamps. The overview is read at most every 15 minutes, and a game's counts are read again only when you've played it since. Requests go one at a time, 120 ms apart.
+  - Logged as `[steam] GET <call> -> <status>`; the key is never logged. The achievement screens come next.
+- **Icons:** fluent/steam.svg and fluent/retroachievements.svg, in the theme's line style.
+- **Harness:** tools/harness/fake_steam.py (port 8766) serves a public profile, a private profile, private game details, a bad key, an unknown custom URL, and games including one with hidden achievements and one at 100 %.
+
+## build 185
 
 - **Your name (Settings › Account › Your name),** as the console's real name. Works on stock Pegasus: the values are kept in api.memory.
   - **Your name:** a text row. It opens the theme's on-screen keyboard, the one the RA key uses. PASTE takes a name copied elsewhere. The keyboard has no focused text field, so Android's own keyboard doesn't come up.
