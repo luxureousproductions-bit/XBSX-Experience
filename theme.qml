@@ -443,6 +443,10 @@ id: root
     // fired when Android's Home is pressed while Pegasus X, the default
     // launcher, is already on screen).
     readonly property bool pgxHome: typeof api.device.homePressed === "function"
+    // Your name (Settings › Account › Your name), as the console's real
+    // name. "" when unset or hidden with "Show your name".
+    readonly property string yourName: { var e = settingsEpoch; return String(settingsStore.get("Your name", "") || "").trim(); }
+    readonly property string shownName: { var e = settingsEpoch; return yourName !== "" && settingsStore.get("Show your name", "Yes") === "Yes" ? yourName : ""; }
     // Severe heat (thermalStatus 3 = severe and up): a warning in the status
     // bar, and the heavy effects off: promo-tile cross-fades, the drawer's
     // blur, video previews.
@@ -502,6 +506,7 @@ id: root
     readonly property string chimeDefault:      platform.isAndroid ? "Yes" : "No"
     readonly property string menuSoundsDefault: platform.isWindows ? "No"  : "Yes"
     readonly property var settingDefaults: ({
+        "Show your name": "Yes",
         // ── Home (build 155+) ──
         "Top row tiles":                             "9",
         "Show apps in Jump back in":                 "Yes",

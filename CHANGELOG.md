@@ -6,7 +6,16 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 184) · version 1.0
+## Unreleased — main (build 185) · version 1.0
+
+- **Your name (Settings › Account › Your name),** as the console's real name. Works on stock Pegasus: the values are kept in api.memory.
+  - **Your name:** a text row. It opens the theme's on-screen keyboard, the one the RA key uses. PASTE takes a name copied elsewhere. The keyboard has no focused text field, so Android's own keyboard doesn't come up.
+  - **Show your name:** on by default, greyed until a name is set.
+  - **Where it shows:** the RA Welcome tab's big line under "username · points", which used to repeat the username. A long name steps down to fit (as far as 60 %) and then elides, clear of the avatar. With no name, or the toggle off, the line is hidden, so the username shows once.
+  - **Left as they were, as on the console (gamertag only):** Home's top-left profile, the RA page header, the RA promo tile, the Settings header and My games & apps' rail. The Guide has no profile area (only the RA points status).
+  - theme.qml: `yourName`, and `shownName` ("" when hidden).
+
+## build 184
 
 - **An app icon on white gets a white tile.** Chrome's multicolour circle on a white squircle was getting a green tile (183 took the rim's commonest colour).
   - **In general:** if the very edge of an icon's opaque area is mostly white or light grey, the tile is white. The same goes when the rim has no one colour and what lies outside the circle is white. This only applies to icons that fill their square; a white glyph on nothing keeps its fallback.

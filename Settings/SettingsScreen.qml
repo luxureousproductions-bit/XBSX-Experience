@@ -340,6 +340,24 @@ id: root
         }
     }
 
+    // ── Account › Your name ──
+    // As the console's real name: shown on your profile page above your
+    // RetroAchievements username. Saved in api.memory like every setting.
+    ListModel {
+    id: yourNameModel
+        ListElement {
+            settingName: "Your name"
+            label: "Your name"
+            setting: ""
+            inputType: "text"
+        }
+        ListElement {
+            settingName: "Show your name"
+            label: "Show your name"
+            setting: "No,Yes"
+        }
+    }
+
     // ── Account › Profile ──
     ListModel {
     id: profileModel
@@ -591,7 +609,8 @@ id: root
             { title: "Volume & audio output", icon: "volume",          page: { pageName: "Volume & audio output", grid: "previews",                lead: "The menu's sounds, and where video previews play." } }
         ] },
         { name: "Account", panels: [
-            { title: "Sign-in & security",    icon: "lock",            page: { pageName: "Sign-in & security",    listmodel: signInModel,          lead: "Your RetroAchievements account." } }
+            { title: "Sign-in & security",    icon: "lock",            page: { pageName: "Sign-in & security",    listmodel: signInModel,          lead: "Your RetroAchievements account." } },
+            { title: "Your name",             icon: "person",          page: { pageName: "Your name",             listmodel: yourNameModel,        lead: "Your real name, shown on your profile as the console shows it. Type it, or paste it with PASTE." } }
         ] },
         { name: "System", panels: [
             { title: "Console info",          icon: "console_info",    page: { pageName: "Console info",          listmodel: consoleInfoModel,     lead: "This build, the frontend and your library, for bug reports." } },
@@ -1345,6 +1364,8 @@ id: root
         return String(setting).split(',');
     }
     function settingDisabled(settingName) {
+        // Nothing to show until there's a name.
+        if (settingName === "Show your name") return yourName === "";
         // Retro Game Pass' rows only matter while the third tile shows it;
         // the cloud-play row only while it shows Game Pass.
         if (settingName === "Retro Game Pass: games from" || settingName === "Retro Game Pass: change every")
@@ -2632,6 +2653,8 @@ id: root
                 }
                 api.memory.set(editSettingName, editText);
                 memRevision++;
+                // Your name: the profile shows it at once, and its toggle unlocks.
+                settingsEpoch++; settingsList.settingsVersion++;
                 kbOpen = false;
                 focusContent();
             }

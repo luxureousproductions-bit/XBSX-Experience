@@ -146,9 +146,16 @@ id: tab
                 Text { text: cheevosData.raFmt(cheevosData.hardcorePoints); color: "white"; font.family: bodyFont.name; font.pixelSize: fpx(21) }
             }
         }
+        // Your name, big, as the console shows a real name over the
+        // gamertag line above; hidden with no name (or "Show your name"
+        // off), so the username isn't shown twice.
         Text {
-            width: parent.width; elide: Text.ElideRight
-            text: cheevosData.raUserName
+            // Clear of the avatar, which starts just past this column.
+            width: Math.min(parent.width, avatar.x - you.x - vpx(24)); elide: Text.ElideRight
+            text: shownName
+            visible: text !== ""
+            // A longer name steps down to fit (as far as 60 %), then elides.
+            fontSizeMode: Text.HorizontalFit; minimumPixelSize: Math.round(fpx(70) * 0.6)
             color: "white"; font.family: titleFont.name; font.pixelSize: fpx(70)
         }
         Text {
