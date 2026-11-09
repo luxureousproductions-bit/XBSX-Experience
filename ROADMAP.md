@@ -120,3 +120,7 @@ Items 3 and 4 are done (build 176); the rest are not started. Everything must st
 6. **Audio spectrum**: for visualizers, if wanted.
 7. ~~**Android's Home button**~~: theme side done in build 182; needs a Pegasus X build with `api.device.homePressed()`.
 
+
+## Ideas on hold
+
+- **"Show more" tab at the end of collection rows.** On the console's Store, each row ends with a narrow grey tab with a 3×3 dot grid. It widens to a "Show more" tile when focused, and A opens a full list page: the focused game's title, rating, badges, description and hero art across the top, a grid below, X Filter and Start More options. Not confirmed that Home rows use it today (no recent source found, Nov 2026), so it's on hold until there's a current console photo of a Home row's end. Reference shots are from Esteban, Nov 8 2026.
