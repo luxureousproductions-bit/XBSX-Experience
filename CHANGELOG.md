@@ -6,7 +6,15 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 196) · version 1.0
+## Unreleased — main (build 197) · version 1.0
+
+Source logos from Esteban's files on the Gaming pills and badges.
+
+- **Files added** in `assets/images/sources/`: `ra.png` (the RA lettermark he supplied, trimmed), `steam.png` (the emblem cropped out of the Steam logo he supplied, without the wordmark) and `xbox.png` (the theme's existing sphere + "XBOX" logo).
+- **Wide logos:** a logo wider than 2.2:1 is a mark with its wordmark. On the Gaming pills it is drawn whole and the pill drops its own label (the Xbox pill is now just the logo). On card badges and a game's Welcome line only its left square shows (the sphere).
+- **Other logos** are drawn at the full height and their own width, so a lettermark like RA's isn't shrunk into a square.
+
+## build 196
 
 - **A game's Welcome tab is the game's overview,** as on the console's game hub. While a game is open (Welcome · Social · Progress), Welcome showed your own welcome page; now it shows the game, for RetroAchievements, Steam and Xbox games alike. RetroAchievements/RAGameWelcome.qml.
   - **Top, on your accent color:** the game's box art, its title, where it's from (system and source) and how far you are.

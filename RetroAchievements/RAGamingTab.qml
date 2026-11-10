@@ -381,8 +381,10 @@ id: tab
                         anchors.centerIn: parent
                         spacing: vpx(10)
                         // Your logo file when there is one, else the placeholder.
-                        SourceLogo { key: tab.sourceKeys[index]; size: vpx(22); anchors.verticalCenter: parent.verticalCenter }
+                        SourceLogo { id: chipLogo; key: tab.sourceKeys[index]; size: vpx(22); allowWide: true; anchors.verticalCenter: parent.verticalCenter }
                         Text {
+                            // A logo that carries its own wordmark needs no label.
+                            visible: !chipLogo.showsWordmark
                             text: modelData
                             color: chip.picked ? (tab.accentIsLight ? "#111111" : "white") : theme.text
                             font.family: bodyFont.name

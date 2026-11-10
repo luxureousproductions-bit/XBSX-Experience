@@ -8,3 +8,7 @@ one, with no change to the theme's code:
 
 An .svg wins over a .png. Restart Pegasus after adding or removing a file.
 Sizes and colors: see "Source logos" in the theme's README.md.
+
+A logo wider than 2.2:1 (a mark with its wordmark, like xbox.png here) is
+drawn whole on the Gaming buttons, which then show no label of their own;
+on badges only its left square shows, so put the mark on the left.
