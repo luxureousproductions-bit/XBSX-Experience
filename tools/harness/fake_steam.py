@@ -3,14 +3,15 @@
 api.steampowered.com). Responses follow the shapes Steam's calls return
 (ISteamUser, IPlayerService, ISteamUserStats), with made-up data:
 
-  key      GOODKEY… (any key starting so) works; any other key gets Steam's 403 HTML page
+  key      GOODKEY = 0123456789ABCDEF0123456789ABCDEF (any case) works; any
+           other key gets Steam's 403 HTML page
            ("Access is denied ... verify your key= parameter").
   profiles 76561198000000001 / custom URL "esteban": public, nine games:
              six with achievements (one 100 %, one with hidden ones),
              one with stats but no achievements, two never played.
            76561198000000002 / "privateguy": a private profile.
            76561198000000003 / "hiddengames": public profile, game details
-             private (GetOwnedGames answers {"response": {}}).
+             private or playtime private (GetOwnedGames answers {"response": {}}).
            Any other custom URL: ResolveVanityURL success 42, "No match".
   images   /media/... (avatars, game icons, store art, achievement icons),
            drawn on the fly. sync.sh points the theme there.
@@ -19,7 +20,7 @@ FAKE_STEAM_GAMES=<n> adds n more played games with achievements (a big
 library, for the request queue).
 
     python3 tools/harness/fake_steam.py [port]      # default 8766
-Settings json: {"Steam Web API key":"GOODKEY","Steam profile":"esteban"}
+Settings json: {"Steam Web API key":"0123456789ABCDEF0123456789ABCDEF","Steam profile":"esteban"}
 """
 import io, json, os, random, sys, time, urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -30,6 +31,7 @@ R = random.Random(11)
 NOW = int(time.time())
 DAY = 86400
 
+GOODKEY = "0123456789ABCDEF0123456789ABCDEF"
 PUBLIC, PRIVATE, HIDDEN = "76561198000000001", "76561198000000002", "76561198000000003"
 VANITY = {"esteban": PUBLIC, "privateguy": PRIVATE, "hiddengames": HIDDEN}
 
@@ -85,9 +87,11 @@ class H(BaseHTTPRequestHandler):
     def do_GET(self):
         u = urllib.parse.urlparse(self.path); q = dict(urllib.parse.parse_qsl(u.query)); p = u.path
         if p.startswith("/media/"): return self.media(p)
-        if not q.get("key", "").startswith("GOODKEY"):
+        if q.get("key", "").upper() != GOODKEY:
             return self.send(403, "<html><head><title>Forbidden</title></head><body><h1>Forbidden</h1>Access is denied. Retrying will not help. Please verify your <pre>key=</pre> parameter.</body></html>", "text/html")
         sid = q.get("steamid") or q.get("steamids", "")
+        if p == "/ISteamWebAPIUtil/GetSupportedAPIList/v1/":
+            return self.send(200, {"apilist": {"interfaces": [{"name": "ISteamUser", "methods": [{"name": "GetPlayerSummaries", "version": 2, "httpmethod": "GET", "parameters": []}]}]}})
         if p == "/ISteamUser/ResolveVanityURL/v1/":
             v = q.get("vanityurl", "").lower()
             return self.send(200, {"response": {"steamid": VANITY[v], "success": 1}} if v in VANITY else {"response": {"success": 42, "message": "No match"}})

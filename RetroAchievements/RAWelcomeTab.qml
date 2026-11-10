@@ -136,27 +136,27 @@ id: tab
         x: parent.width * 0.073; y: parent.height * 0.21
         width: parent.width * 0.4
         spacing: vpx(2)
-        Row {
-            spacing: vpx(14)
-            Text { text: cheevosData.raUserName; color: "white"; font.family: bodyFont.name; font.pixelSize: fpx(22) }
-            Row {
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: vpx(6)
-                PointsGlyph { size: vpx(22); fill: "white"; textColor: tab.cMid; anchors.verticalCenter: parent.verticalCenter }
-                Text { text: cheevosData.raFmt(cheevosData.hardcorePoints); color: "white"; font.family: bodyFont.name; font.pixelSize: fpx(21) }
-            }
-        }
-        // Your name, big, as the console shows a real name over the
-        // gamertag line above; hidden with no name (or "Show your name"
-        // off), so the username isn't shown twice.
+        // As the console: your real name on top, small (hidden with no
+        // name or "Show your name" off), the gamertag (RA username) big
+        // under it, then your points.
         Text {
-            // Clear of the avatar, which starts just past this column.
             width: Math.min(parent.width, avatar.x - you.x - vpx(24)); elide: Text.ElideRight
             text: shownName
             visible: text !== ""
-            // A longer name steps down to fit (as far as 60 %), then elides.
+            color: "white"; font.family: bodyFont.name; font.pixelSize: fpx(22)
+        }
+        Text {
+            // Clear of the avatar, which starts just past this column. A
+            // long username steps down to fit (as far as 60 %), then elides.
+            width: Math.min(parent.width, avatar.x - you.x - vpx(24)); elide: Text.ElideRight
+            text: cheevosData.raUserName
             fontSizeMode: Text.HorizontalFit; minimumPixelSize: Math.round(fpx(70) * 0.6)
             color: "white"; font.family: titleFont.name; font.pixelSize: fpx(70)
+        }
+        Row {
+            spacing: vpx(6)
+            PointsGlyph { size: vpx(22); fill: "white"; textColor: tab.cMid; anchors.verticalCenter: parent.verticalCenter }
+            Text { text: cheevosData.raFmt(cheevosData.hardcorePoints); color: "white"; font.family: bodyFont.name; font.pixelSize: fpx(21) }
         }
         Text {
             width: parent.width; elide: Text.ElideRight

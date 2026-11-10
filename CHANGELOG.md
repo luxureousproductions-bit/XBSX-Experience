@@ -6,7 +6,34 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 188) · version 1.0
+## Unreleased — main (build 189) · version 1.0
+
+- **RA Welcome tab: the console's order.** Your name on top in the small line, then the RA username big, then your points. With no name, or Show your name off, it's the big username line alone.
+- **Steam failures you can diagnose on the device.**
+  - **Test connection goes step by step:**
+    1. **Key** alone (ISteamWebAPIUtil/GetSupportedAPIList), so a bad key is told apart from a profile problem.
+    2. **Resolve name**.
+    3. **Player summary**.
+    4. **Owned games**.
+    5. **Achievements** for your most-played game with stats.
+
+    The first that fails stops it. The row says which step and why; the description on the right lists every step with Steam's HTTP status and the first ~120 characters of its reply, key redacted.
+  - **Logged in lastrun.log:** every Steam call as `[steam] GET … -> <status> (<bytes>)`, plus the reply's start when it isn't a JSON 200, and the test's steps as `[steam] test …`.
+  - **An empty game list** (`{"response":{}}` while Game details is public) is now explained as Steam hiding your games when "Always keep my total playtime private" is ticked, with how to untick it.
+  - **The key:** spaces, line breaks and invisible characters a paste brings along are removed, and it must be 32 hex characters (checked before anything is sent).
+  - **The profile:**
+    - a link's `?…` / `#…` and trailing slash are dropped;
+    - a link without `https://` works;
+    - spaces are removed from a typed name;
+    - custom URL names are matched in lower case.
+  - **Error replies:** HTML or a 429 is named for what it is (key refused, rate limited, a web page instead of data). Every call is https.
+- **docs/STEAM_SIGNIN.md:** research on signing in by QR code instead of a key.
+  - **Possible in principle** over JSON (verify).
+  - **The catch:** the token is a full account login, refresh needs posing as Steam's mobile app, and access-token use with the achievement calls is unproven.
+  - **Recommendation:** not now; keep the key, which reads your own games even with private game details.
+- **Harness:** fake_steam.py's good key is now a real-shaped `0123456789ABCDEF0123456789ABCDEF`, and it serves GetSupportedAPIList.
+
+## build 188
 
 - **No more empty boxes for ✓ and ✗ on Android.** The theme's fonts have neither glyph, so Android drew tofu. They're icons now: Global/StatusMark.qml, fluent checkmark / dismiss, green #5fd36b and red #e06c6c.
   - Steam's Test connection result.

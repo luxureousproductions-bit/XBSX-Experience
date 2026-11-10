@@ -88,10 +88,10 @@ Steam Web API, and Steam's image hosts at its `/media/`:
 
 ```bash
 python3 tools/harness/fake_steam.py &        # port 8766
-bash tools/harness/androidrun.sh st fe '{"Steam Web API key":"GOODKEY","Steam profile":"esteban"}' ...
+bash tools/harness/androidrun.sh st fe '{"Steam Web API key":"0123456789ABCDEF0123456789ABCDEF","Steam profile":"esteban"}' ...
 ```
 
-Keys starting with GOODKEY work; any other gets Steam's 403 page. Profiles:
+The key 0123456789ABCDEF0123456789ABCDEF works (any case); another 32-hex key gets Steam's 403 page. Profiles:
 `esteban` (public: six games with achievements, one 100 %, one with hidden
 ones, plus a game with no achievements and two never played), `privateguy`
 (private profile), `76561198000000003` (game details private), anything

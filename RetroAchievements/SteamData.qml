@@ -75,8 +75,8 @@ id: steam
     }
     function memSet(k, v) { api.memory.set(k, JSON.stringify(v)); }
     function reload() {
-        var k = api.memory.has("Steam Web API key") ? String(api.memory.get("Steam Web API key")).trim() : "";
-        var p = api.memory.has("Steam profile") ? String(api.memory.get("Steam profile")).trim() : "";
+        var k = normKey(api.memory.has("Steam Web API key") ? api.memory.get("Steam Web API key") : "");
+        var p = normProfile(api.memory.has("Steam profile") ? api.memory.get("Steam profile") : "");
         if (k !== apiKey || p !== profileInput) {
             apiKey = k; profileInput = p;
             var saved = memGet("Steam: id", null);
@@ -86,8 +86,24 @@ id: steam
             loadCache();
         }
     }
+    // A pasted key often brings a space, a newline or an invisible
+    // character along: all of it goes. A real key is 32 hex characters.
+    function normKey(k) { return String(k || "").replace(/[\s​-‍﻿]+/g, ""); }
+    readonly property bool keyLooksRight: /^[0-9A-Fa-f]{32}$/.test(apiKey)
+    // The profile as typed or pasted: no spaces, no query string or
+    // anchor, no trailing slash; a link without https:// is fine too.
+    function normProfile(p) {
+        var s = String(p || "").replace(/[​-‍﻿]/g, "").trim();
+        s = s.replace(/[?#].*$/, "").replace(/\/+$/, "");
+        if (!/steamcommunity\.com/i.test(s)) s = s.replace(/\s+/g, "");
+        return s;
+    }
 
     // ── Requests ─────────────────────────────────────────────────────────
+    // Always https (Qt's XMLHttpRequest doesn't follow an http -> https
+    // redirect). Every reply is logged: the call, the status, the size,
+    // and when it isn't a JSON 200 the start of the body. The key never
+    // appears (it's only ever in the URL, and the URL isn't logged with it).
     property var _queue: []
     property bool _busy: false
     // path: "ISteamUser/GetPlayerSummaries/v2/"; args: "steamids=…".
@@ -98,6 +114,13 @@ id: steam
         if (!_busy) _next();
     }
     Timer { id: gap; interval: 120; onTriggered: steam._next() }
+    // The first ~120 characters of a body, on one line, the key redacted.
+    function snippet(text) {
+        var t = String(text || "").replace(/\s+/g, " ").trim();
+        if (apiKey !== "") t = t.split(apiKey).join("<key>");
+        t = t.replace(/key=[0-9A-Fa-f]{8,}/g, "key=<key>");
+        return t.length > 120 ? t.slice(0, 120) + "…" : t;
+    }
     function _next() {
         if (_queue.length === 0) { _busy = false; return; }
         _busy = true;
@@ -108,11 +131,12 @@ id: steam
         xhr.open("GET", url, true);
         xhr.onreadystatechange = function() {
             if (xhr.readyState !== XMLHttpRequest.DONE) return;
-            var json = null;
-            try { json = JSON.parse(xhr.responseText); } catch (e) { json = null; }
-            var note = xhr.status === 0 ? "no connection" : json === null ? "not JSON" : "";
-            console.log("[steam] GET " + shown + " -> " + xhr.status + (note ? " " + note : ""));
-            try { job.done(xhr.status, json, xhr.responseText); }
+            var json = null, text = xhr.responseText || "";
+            try { json = JSON.parse(text); } catch (e) { json = null; }
+            var note = xhr.status === 0 ? " no connection" : json === null ? " not JSON" : "";
+            var body = (xhr.status !== 200 || json === null || text.length < 40) ? "  body: " + snippet(text) : "";
+            console.log("[steam] GET " + shown + " -> " + xhr.status + note + " (" + text.length + " bytes)" + body);
+            try { job.done(xhr.status, json, text); }
             catch (e) { console.log("[steam] handler error: " + e); }
             gap.restart();
         };
@@ -120,18 +144,22 @@ id: steam
     }
     // Why a call failed, in words.
     function failText(status, json, text) {
-        if (status === 0) return "Couldn't reach Steam: no network connection.";
+        if (status === 0) return "Couldn't reach Steam: no network connection (or this Pegasus can't make HTTPS requests).";
         if ((status === 401 || status === 403) && json === null)
             return "Steam turned the Web API key down. Check the key in Settings › Account › Steam.";
         if (json && json.playerstats && json.playerstats.error) {
             var e = String(json.playerstats.error);
-            if (/not public/i.test(e)) return "Your profile's game details are private. On Steam, set Privacy › Game details to Public.";
+            if (/not public/i.test(e)) return "Steam says your game details aren't public. On Steam: Privacy settings › Game details: Public, and untick “Always keep my total playtime private”.";
             return "Steam: " + e;
         }
-        if (status === 429) return "Steam is busy (too many requests). Try again in a minute.";
+        if (status === 429) return "Steam is limiting requests (429). Wait a few minutes and try again.";
         if (status >= 500) return "Steam's servers had a problem (" + status + "). Try again later.";
+        if (status === 200 && json === null) return "Steam answered with a web page instead of data.";
         return "Steam answered " + status + ".";
     }
+    // The playtime-private case: Game details public, but "Always keep my
+    // total playtime private" ticked; GetOwnedGames then sends {"response":{}}.
+    readonly property string emptyGamesText: "Steam sent an empty game list. Either Game details is private, or “Always keep my total playtime private” is ticked. On Steam: Edit Profile › Privacy settings › Game details: Public, and untick that box."
 
     // ── Your profile: ID, URL or custom URL name ─────────────────────────
     function directId(input) {
@@ -141,49 +169,99 @@ id: steam
         return m ? m[1] : "";
     }
     function vanityOf(input) {
-        var s = String(input || "").trim().replace(/\/+$/, "");
-        var m = s.match(/\/id\/([^\/?#]+)/);
-        if (m) return decodeURIComponent(m[1]);
-        return /^[A-Za-z0-9_-]{2,32}$/.test(s) ? s : "";
+        var s = normProfile(input);
+        var m = s.match(/\/id\/([^\/?#]+)/i);
+        if (m) return decodeURIComponent(m[1]).toLowerCase();
+        return /^[A-Za-z0-9_-]{2,32}$/.test(s) ? s.toLowerCase() : "";
     }
-    // cb(id) or cb("", reason).
+    // cb(id) or cb("", reason, detail).
     function resolveId(cb, urgent) {
         if (steamId !== "") { cb(steamId); return; }
         var v = vanityOf(profileInput);
-        if (v === "") { cb("", "That isn't a SteamID64, a profile link or a custom URL name."); return; }
+        if (v === "") { cb("", "“" + profileInput + "” isn't a SteamID64, a profile link or a custom URL name.", ""); return; }
         request("ISteamUser/ResolveVanityURL/v1/", "vanityurl=" + encodeURIComponent(v), function(status, json, text) {
-            if (status !== 200 || !json || !json.response) { cb("", failText(status, json, text)); return; }
+            if (status !== 200 || !json || !json.response) { cb("", failText(status, json, text), stepDetail(status, text)); return; }
             if (json.response.success === 1 && json.response.steamid) { steamId = String(json.response.steamid); saveId(); cb(steamId); }
-            else cb("", "No Steam profile has the custom URL “" + v + "”.");
+            else cb("", "No Steam profile has the custom URL “" + v + "”. Use the name after /id/ in your profile's link, or your SteamID64.", stepDetail(status, text));
         }, urgent);
     }
     function saveId() { memSet("Steam: id", { input: profileInput, id: steamId, persona: persona, avatar: avatar }); }
+    function stepDetail(status, text) { return "HTTP " + status + (text !== undefined ? "  ·  " + (snippet(text) || "(empty)") : ""); }
 
     // ── Test connection ──────────────────────────────────────────────────
+    // Step by step, each one written down (testDetail, shown on the
+    // right in Settings, and logged): the key alone, the name, your
+    // summary, your games, one game's achievements. The first that fails
+    // stops it and says why, with Steam's status and the start of its reply.
+    property string testDetail: ""
+    property var _lines: []
+    function _step(n, name, ok, info) {
+        var l = n + ". " + name + ": " + (ok ? "OK" : "FAILED") + (info ? "  —  " + info : "");
+        _lines.push(l); testDetail = _lines.join("\n");
+        console.log("[steam] test " + l);
+    }
+    function _fail(n, name, why, detail) {
+        _step(n, name, false, detail || "");
+        testState = "fail"; testText = name + ": " + why;
+        testDetail = testText + "\n\n" + _lines.join("\n");
+    }
     function testConnection() {
         reload();
+        _lines = []; testDetail = "";
         if (apiKey === "") { testState = "fail"; testText = "Enter your Steam Web API key first."; return; }
         if (profileInput === "") { testState = "fail"; testText = "Enter your Steam profile first."; return; }
+        if (!keyLooksRight) {
+            testState = "fail";
+            testText = "Key: a Steam Web API key is 32 letters and digits (0-9, A-F); this one is " + apiKey.length + " characters. Copy it again from steamcommunity.com/dev/apikey.";
+            testDetail = testText; console.log("[steam] test key: not 32 hex characters (" + apiKey.length + ")");
+            return;
+        }
         testState = "testing"; testText = "Testing…";
         steamId = directId(profileInput);
-        resolveId(function(id, why) {
-            if (id === "") { testState = "fail"; testText = why; return; }
-            summary(function(ok, why2) {
-                if (!ok) { testState = "fail"; testText = why2; return; }
-                request("IPlayerService/GetOwnedGames/v1/", "steamid=" + id + "&include_played_free_games=1", function(status, json, text) {
-                    if (status !== 200 || !json) { testState = "fail"; testText = failText(status, json, text); return; }
-                    var r = json.response || {};
-                    if (r.game_count === undefined) {
-                        testState = "fail";
-                        testText = persona + ": your game details are private. On Steam, set Privacy › Game details to Public.";
-                        return;
-                    }
-                    gameCount = r.game_count;
-                    testState = "ok";
-                    testText = persona + "  ·  " + gameCount + (gameCount === 1 ? " game" : " games");
-                    overviewAt = 0;             // read it all again next time
+        // 1. The key alone (no profile involved).
+        request("ISteamWebAPIUtil/GetSupportedAPIList/v1/", "", function(st0, j0, t0) {
+            if (st0 !== 200 || !j0 || !j0.apilist) { _fail(1, "Key", failText(st0, j0, t0), stepDetail(st0, t0)); return; }
+            _step(1, "Key", true, "Steam accepts it");
+            // 2. The profile's ID.
+            var typed = steamId !== "";
+            resolveId(function(id, why, det) {
+                if (id === "") { _fail(2, "Resolve name", why, det); return; }
+                _step(2, "Resolve name", true, typed ? "SteamID64 " + id : "“" + vanityOf(profileInput) + "” is " + id);
+                // 3. Your summary.
+                request("ISteamUser/GetPlayerSummaries/v2/", "steamids=" + id, function(st1, j1, t1) {
+                    if (st1 !== 200 || !j1) { _fail(3, "Player summary", failText(st1, j1, t1), stepDetail(st1, t1)); return; }
+                    var p = j1.response && j1.response.players ? j1.response.players[0] : null;
+                    if (!p) { _fail(3, "Player summary", "No Steam profile has the ID " + id + ".", stepDetail(st1, t1)); return; }
+                    persona = p.personaname || ""; avatar = p.avatarfull || p.avatarmedium || p.avatar || ""; saveId();
+                    if (p.communityvisibilitystate !== 3) { _fail(3, "Player summary", persona + "'s profile is private. On Steam: Privacy settings › My profile: Public, and Game details: Public.", "communityvisibilitystate " + p.communityvisibilitystate); return; }
+                    _step(3, "Player summary", true, persona + ", public profile");
+                    // 4. Your games.
+                    request("IPlayerService/GetOwnedGames/v1/", "steamid=" + id + "&include_appinfo=1&include_played_free_games=1", function(st2, j2, t2) {
+                        if (st2 !== 200 || !j2) { _fail(4, "Owned games", failText(st2, j2, t2), stepDetail(st2, t2)); return; }
+                        var r = j2.response || {};
+                        if (r.game_count === undefined) { _fail(4, "Owned games", emptyGamesText, stepDetail(st2, t2)); return; }
+                        gameCount = r.game_count;
+                        _step(4, "Owned games", true, gameCount + (gameCount === 1 ? " game" : " games"));
+                        // 5. One game's achievements: the most played with stats.
+                        var best = null, gs = r.games || [];
+                        for (var i = 0; i < gs.length; i++)
+                            if (gs[i].has_community_visible_stats && gs[i].playtime_forever > 0 && (!best || gs[i].playtime_forever > best.playtime_forever)) best = gs[i];
+                        function done() {
+                            testState = "ok";
+                            testText = persona + "  ·  " + gameCount + (gameCount === 1 ? " game" : " games");
+                            testDetail = "Connected as " + testText + ".\n\n" + _lines.join("\n");
+                            overviewAt = 0;             // read it all again next time
+                        }
+                        if (!best) { _step(5, "Achievements", true, "no played game with achievements to try"); done(); return; }
+                        request("ISteamUserStats/GetPlayerAchievements/v1/", "steamid=" + id + "&appid=" + best.appid, function(st3, j3, t3) {
+                            var ps = j3 && j3.playerstats;
+                            if (!(ps && ps.success)) { _fail(5, "Achievements", failText(st3, j3, t3) + " (" + (best.name || best.appid) + ")", stepDetail(st3, t3)); return; }
+                            _step(5, "Achievements", true, (best.name || best.appid) + ": " + (ps.achievements ? ps.achievements.length : 0) + " achievements");
+                            done();
+                        }, true);
+                    }, true);
                 }, true);
-            });
+            }, true);
         }, true);
     }
     // GetPlayerSummaries: your name and avatar. cb(ok, reason).
@@ -195,7 +273,7 @@ id: steam
             persona = p.personaname || "";
             avatar = p.avatarfull || p.avatarmedium || p.avatar || "";
             saveId();
-            if (p.communityvisibilitystate !== 3) { cb(false, persona + ": this profile is private. On Steam, set Privacy › My profile and Game details to Public."); return; }
+            if (p.communityvisibilitystate !== 3) { cb(false, persona + "'s profile is private. On Steam: Privacy settings › My profile and Game details: Public."); return; }
             cb(true);
         }, true);
     }
@@ -233,9 +311,9 @@ id: steam
             if (id === "") { overviewState = 3; overviewNote = why; return; }
             summary(function() {});          // your name and avatar, fresh with the overview
             request("IPlayerService/GetOwnedGames/v1/", "steamid=" + id + "&include_appinfo=1&include_played_free_games=1", function(status, json, text) {
-                if (status !== 200 || !json) { overviewState = 3; overviewNote = failText(status, json, text); return; }
+                if (status !== 200 || !json) { overviewState = 3; overviewNote = "Owned games: " + failText(status, json, text) + "  (" + stepDetail(status, text) + ")"; return; }
                 var r = json.response || {};
-                if (r.game_count === undefined) { overviewState = 3; overviewNote = "Your profile's game details are private. On Steam, set Privacy › Game details to Public."; return; }
+                if (r.game_count === undefined) { overviewState = 3; overviewNote = emptyGamesText; return; }
                 gameCount = r.game_count;
                 // Games with community stats you've played: the ones that can have achievements.
                 var list = [], src = r.games || [];

@@ -634,7 +634,7 @@ id: root
         ] },
         { name: "Account", panels: [
             { title: "Sign-in & security",    icon: "lock",            page: { pageName: "Sign-in & security",    listmodel: signInModel,          lead: "Your RetroAchievements account." } },
-            { title: "Steam",                 icon: "steam",           page: { pageName: "Steam",                 listmodel: steamModel,           lead: "Your Steam achievements, beside RetroAchievements.\n\nWeb API key: get one at steamcommunity.com/dev/apikey (Steam only gives keys to accounts that have spent $5). Copy it, then PASTE it here.\n\nProfile: your SteamID64, your profile's link, or its custom URL name.\n\nYour profile's Privacy settings must have Game details set to Public, or Steam won't share your games and achievements." } },
+            { title: "Steam",                 icon: "steam",           page: { pageName: "Steam",                 listmodel: steamModel,           lead: "Your Steam achievements, beside RetroAchievements.\n\nWeb API key: get one at steamcommunity.com/dev/apikey (Steam only gives keys to accounts that have spent $5). Copy it, then PASTE it here.\n\nProfile: your SteamID64, your profile's link, or its custom URL name.\n\nYour profile's Privacy settings must have Game details set to Public, and \u201CAlways keep my total playtime private\u201D unticked, or Steam won't share your games and achievements.\n\nTest connection checks each step (key, name, profile, games, achievements) and shows Steam's answer for the one that fails; the same lines go to lastrun.log as [steam]." } },
             { title: "Your name",             icon: "person",          page: { pageName: "Your name",             listmodel: yourNameModel,        lead: "Your real name, shown on your profile as the console shows it. Type it, or paste it with PASTE." } }
         ] },
         { name: "System", panels: [
@@ -2044,7 +2044,7 @@ id: root
             var e = entry; if (!e) return currentPage ? currentPage.lead : "";
             // Test connection: the whole result first (the row's line is cut short).
             if (e.settingName === "Steam: test connection" && steamData.testState !== "" && steamData.testState !== "testing")
-                return (steamData.testState === "ok" ? "Connected: " : "It didn't work: ") + steamData.testText + "\n\n" + (currentPage ? currentPage.lead : "");
+                return (steamData.testDetail !== "" ? steamData.testDetail : steamData.testText) + "\n\n" + (currentPage ? currentPage.lead : "");
             var t = root.hasInfo(e.settingName) ? root.infoText(e.settingName) : "";
             if (t === "" && e.note !== undefined && e.note !== "") t = e.note;
             return t !== "" ? t : (currentPage ? currentPage.lead : "");
@@ -2717,6 +2717,8 @@ id: root
                     settingsStore.set("Color Layout", "Custom");
                     settingsStore.set("Color LayoutIndex", accentOrder.split(",").indexOf("Custom"));
                 }
+                // The Steam key: the spaces and line breaks a paste brings along go.
+                if (editSettingName === "Steam Web API key") editText = steamData.normKey(editText);
                 api.memory.set(editSettingName, editText);
                 memRevision++;
                 // Your name: the profile shows it at once, and its toggle unlocks.
