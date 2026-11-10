@@ -6,7 +6,35 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 191) · version 1.0
+## Unreleased — main (build 192) · version 1.0
+
+- **Fixed: Xbox 360 games (Fallout 3, Fable II…) showing "No achievements for this game" with no diagnostics.**
+  - **Cause (from Esteban's log):** build 190 read 360 titles from the modern route, got 200 with an empty list, and saved it. Build 191 then served that saved empty list ("not played since"), so the x360 routes were never asked and nothing showed as failed.
+  - **Saved data dropped and keys bumped** (`Xbox: ach2`, `Xbox: fail2`, `Xbox: route2`). An empty list is never saved or used.
+  - **An empty 200 is a failure** when the title list says the game has achievements; the next route is tried.
+  - **One loader for every OpenXBL title, at most 3 requests per open or Retry:**
+    - 360: x360 → player-title → x360 with `?maxItems=1000` (if x360 was 200-empty) → modern.
+    - Modern: modern → x360 → player-title, so a 360 title taken for modern still reaches the 360 routes.
+    - The route that worked is remembered per address and kind.
+  - **360 detection** also takes Xbox360 among the devices with `pfn` null: a 360 game later played on One/Series, like the device's Fable Anniversary. The kind and the field that decided it are kept per title, and up to 12 such titles are logged with their raw `achievement` object.
+  - **Tolerant reader:**
+    - a bare array, `achievements` / `Achievements` / `items` / `Items`, or `titles[0].achievements`;
+    - under `content`, nested or as a JSON string inside the JSON, else the raw text;
+    - keys lower-cased on the first letter, so contract-1 and contract-2 fields read alike.
+  - **Diagnostics whenever a list is empty, whatever the reason:**
+    - the build, the title, its kind and why, and the title list's numbers;
+    - one line per request: route, status, bytes, achievements read, first 160 characters of the body;
+    - or why nothing was asked: rate limited, failed less than an hour ago, no XUID.
+
+    The same lines go to lastrun.log as `[xbox]`.
+  - **Retry** (X, or the button on the empty page) clears the title's saved list and failure and asks again. **Copy diagnostics** (A, or the button) copies the block.
+- **Harness:** fake_xbox.py adds two titles.
+  - A 360 title also played on One/Series (pfn null, no mediaItemType). The modern route is empty, x360 is a JSON string inside `content` with capitalized keys, and player-title is `content.titles[0].achievements`.
+  - A 360 title whose x360 route is empty without `maxItems`, with the list under `items`.
+
+  Each title request is logged with a per-title count: Arcade Ghost uses 3 requests on open, 3 on Retry and none on reopening within the hour.
+
+## build 191
 
 - **Xbox 360 games now show their achievements (OpenXBL).** Modern titles worked on the device; 360 titles came back empty, because OpenXBL keeps them off the modern route.
   - **Detected** from the title list: `mediaItemType` Xbox360Game / XboxArcadeGame, achievement `sourceVersion` 1, or devices only Xbox360. One raw 360 entry and one modern entry are logged as `[xbox] title entry (…)`, to check the real shape on the device.

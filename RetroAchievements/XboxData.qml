@@ -38,6 +38,7 @@
 // tokens never appear in the log.
 
 import QtQuick 2.15
+import "../buildinfo.js" as BuildInfo
 
 Item {
 id: xbox
@@ -148,7 +149,7 @@ id: xbox
     }
     function saveAuth() { memSet("Xbox: auth", auth); }
     function clearCache() {
-        ["Xbox: profile", "Xbox: profile at", "Xbox: titles", "Xbox: titles at", "Xbox: ach"].forEach(function(k) { if (api.memory.has(k)) api.memory.unset(k); });
+        ["Xbox: profile", "Xbox: profile at", "Xbox: titles", "Xbox: titles at"].concat(achKeys).forEach(function(k) { if (api.memory.has(k)) api.memory.unset(k); });
         games = []; gamesRev++; overviewState = 0; overviewAt = 0; profileAt = 0; _ach = {};
         gamertag = ""; gamerpic = ""; gamerscore = -1; realName = "";
     }
@@ -160,7 +161,7 @@ id: xbox
         auth = {}; gamertag = ""; gamerpic = ""; gamerscore = -1; realName = "";
         games = []; gamesRev++; overviewState = 0; overviewAt = 0;
         testState = ""; testText = ""; testDetail = ""; signState = ""; signText = "";
-        ["Xbox: auth", "Xbox: profile", "Xbox: profile at", "Xbox: titles", "Xbox: titles at", "Xbox: ach"].forEach(function(k) { if (api.memory.has(k)) api.memory.unset(k); });
+        ["Xbox: auth", "Xbox: profile", "Xbox: profile at", "Xbox: titles", "Xbox: titles at"].concat(achKeys).forEach(function(k) { if (api.memory.has(k)) api.memory.unset(k); });
         profileAt = 0; _ach = {};
         console.log("[xbox] signed out: tokens and cached data cleared");
     }
@@ -542,15 +543,28 @@ id: xbox
     // Title history -> games (kept with when it was read).
     // An Xbox 360 (or 360 Arcade) title: by media type, the achievement
     // contract (sourceVersion 1) or a device list of only "Xbox360".
-    function is360(x) {
-        var mt = String(x.mediaItemType || x.type || ""), devs = x.devices || [], a = x.achievement || {};
-        if (mt === "Xbox360Game" || mt === "XboxArcadeGame") return true;
-        if (a.sourceVersion === 1) return true;
-        return devs.length > 0 && devs.every(function(d) { return d === "Xbox360"; }) && a.sourceVersion !== 2;
+    function is360(x) { return kind360(x).is; }
+    // Which kind a title is, and the field that said so (shown in the
+    // diagnostics). A title played on 360 and later on One/Series keeps its
+    // 360 achievements; its devices list then says "Xbox360","XboxOne",...
+    // and it has no Store package (pfn null). 360 title IDs also start with
+    // two publisher letters in hex (4D53.... "MS", 4253.... "BS").
+    function kind360(x) {
+        var mt = String(x.mediaItemType || ""), devs = x.devices || [], a = x.achievement || {}, sv = a.sourceVersion;
+        var hex = ("00000000" + (Number(x.titleId) >>> 0).toString(16).toUpperCase()).slice(-8);
+        var c1 = parseInt(hex.slice(0, 2), 16), c2 = parseInt(hex.slice(2, 4), 16);
+        var letters = c1 >= 65 && c1 <= 90 && c2 >= 65 && c2 <= 90;
+        var has360 = devs.indexOf("Xbox360") >= 0;
+        if (mt === "Xbox360Game" || mt === "XboxArcadeGame") return { is: true, why: "mediaItemType " + mt };
+        if (sv === 1) return { is: true, why: "achievement.sourceVersion 1" };
+        if (sv === 2) return { is: false, why: "achievement.sourceVersion 2" };
+        if (has360 && devs.every(function(d) { return d === "Xbox360"; })) return { is: true, why: "devices Xbox360 only" };
+        if (has360 && x.pfn === null) return { is: true, why: "Xbox360 in devices, pfn null" + (letters ? ", 360-style ID " + hex : "") };
+        return { is: false, why: has360 ? "pfn " + x.pfn : "devices " + (devs.join("/") || "none") };
     }
     function snippetN(t, n) { t = redact(t).replace(/\s+/g, " ").trim(); return t.length > n ? t.slice(0, n) + "…" : t; }
     function storeTitles(j) {
-        var out = [], logged360 = false, loggedModern = false;
+        var out = [], logged360 = false, loggedModern = false, logged360n = 0;
         for (var i = 0; i < j.titles.length; i++) {
             var x = j.titles[i], a = x.achievement || {};
             if (!(a.totalGamerscore > 0) && !(a.currentAchievements > 0)) continue;   // apps, games without achievements
@@ -559,6 +573,7 @@ id: xbox
             for (var k = 0; k < imgs.length; k++) if (imgs[k].type === "BoxArt" || imgs[k].type === "Poster") { img = imgs[k].url; break; }
             var hero = "";
             for (k = 0; k < imgs.length; k++) if (imgs[k].type === "TitledHeroArt" || imgs[k].type === "SuperHeroArt" || imgs[k].type === "Screenshot") { hero = imgs[k].url; break; }
+            var k3 = kind360(x);
             var devs = x.devices || [];
             var last = x.titleHistory ? Date.parse(x.titleHistory.lastTimePlayed) : 0;
             out.push({ titleId: parseInt(x.titleId) || 0, name: x.name || "", image: img, hero: hero, devices: devs.join(", "),
@@ -566,10 +581,16 @@ id: xbox
                        gs: a.currentGamerscore || 0, gsTotal: a.totalGamerscore || 0,
                        pct: Math.round(a.progressPercentage || (a.totalGamerscore > 0 ? a.currentGamerscore * 100 / a.totalGamerscore : 0)),
                        lastPlayed: isNaN(last) ? 0 : last,
-                       v: is360(x) ? 1 : 2 });
+                       v: k3.is ? 1 : 2, why: k3.why });
             // One raw entry of each kind, so the real shape can be read in lastrun.log.
-            if (is360(x) && !logged360) { logged360 = true; console.log("[xbox] title entry (360): " + snippetN(JSON.stringify(x), 300)); }
-            if (!is360(x) && !loggedModern) { loggedModern = true; console.log("[xbox] title entry (modern): " + snippetN(JSON.stringify(x), 300)); }
+            if (k3.is && !logged360) { logged360 = true; console.log("[xbox] title entry (360): " + snippetN(JSON.stringify(x), 300)); }
+            if (!k3.is && !loggedModern) { loggedModern = true; console.log("[xbox] title entry (modern): " + snippetN(JSON.stringify(x), 300)); }
+            // Every title that was on a 360: its kind, why, and the fields that decide it (first 12).
+            if ((x.devices || []).indexOf("Xbox360") >= 0 && logged360n < 12) {
+                logged360n++;
+                console.log("[xbox] title " + x.titleId + " " + (x.name || "") + ": " + (k3.is ? "360" : "modern") + " (" + k3.why + ")  pfn " + x.pfn
+                            + "  mediaItemType " + x.mediaItemType + "  devices " + JSON.stringify(x.devices) + "  achievement " + JSON.stringify(x.achievement || null));
+            }
         }
         out.sort(function(p, q) { return q.lastPlayed - p.lastPlayed; });
         games = out; gamesRev++;
@@ -610,7 +631,7 @@ id: xbox
     }
 
     // ── One title, for the Progress page ─────────────────────────────────
-    function loadGame(titleId) {
+    function loadGame(titleId, force) {
         gameTitleId = titleId; gameState = 1;
         var cd = cheevosData, g = gameOf(titleId);
         cd.currentGameID = 0;
@@ -627,12 +648,20 @@ id: xbox
                     "FirstUnlock": 0, "LatestUnlock": 0, "RarestPct": 0, "RarestTitle": "", "Loaded": false };
         cd.currentGameDetails = det;
         var v360 = g && g.v === 1;
-        var cached = _ach[titleId] || (memGet("Xbox: ach", {}) || {})[titleId];
+        dropOldKeys();
+        var cached = force ? null : (_ach[titleId] || (memGet(achKey, {}) || {})[titleId]);
+        // An empty saved list is never a result (build 190 saved some).
+        if (cached && !(cached.list && cached.list.length > 0)) cached = null;
         var note = "";
         function fill(s, j, t) {
             if (gameTitleId !== titleId) return;
             if ((s !== 200 || !j || !j.achievements) && cached) { note = s === 429 ? t : ""; j = { achievements: cached.list }; s = 200; }
-            if (s !== 200 || !j || !j.achievements) { gameState = 3; cd.statusText = s === -1 || s === 429 ? t : xblText(s, j, 7) + "  (" + detail(s, t) + ")"; return; }
+            if (s !== 200 || !j || !j.achievements) {
+                gameState = 3; cd.statusText = s === -1 || s === 429 ? t : xblText(s, j, 7) + "  (" + detail(s, t) + ")";
+                if (gameDiag === "") gameDiag = diagText(titleId, g, ["reply → " + s + " · " + String(t || "").length + " bytes · no list · " + snippetN(t, 160)]);
+                cd.statusText += "\n\n" + gameDiag;
+                return;
+            }
             var list = [], first = 0, latest = 0, rarest = 101, rarestTitle = "", n = 0, gs = 0, gsAll = 0;
             for (var i = 0; i < j.achievements.length; i++) {
                 var a = j.achievements[i], earned = 0, pts = 0, icon = "", r = 0;
@@ -687,7 +716,9 @@ id: xbox
             d.Loaded = true;
             cd.currentGameDetails = JSON.parse(JSON.stringify(d));
             cd.raGameCheevos.append(list);
-            cd.statusText = list.length === 0 ? "No achievements for this game" : "";
+            if (list.length === 0 && gameDiag === "") gameDiag = diagText(titleId, g, ["An empty list was shown without a reply logged (status " + s + ", " + String(t || "").length + " bytes)"]);
+            if (list.length > 0) gameDiag = "";
+            cd.statusText = list.length === 0 ? "No achievements for this game\n\n" + gameDiag : "";
             cd.rebuildFilteredCheevos();
             gameState = 2;
             // The title's numbers in the list follow what was just read.
@@ -696,34 +727,32 @@ id: xbox
             gameNote = note;
         }
         gameNote = ""; gameDiag = "";
-        // OpenXBL: a title's achievements are read again only if it was played
-        // since they were last read (each read is one of 150 an hour).
-        if (useOpenxbl) {
-            if (cached && g && g.lastPlayed <= cached.at) { console.log("[xbox] achievements for " + titleId + " from the cache (not played since)"); if (cached.note) note = cached.note; fill(200, { achievements: cached.list }, ""); return; }
-            if (v360) { load360(titleId, det, fill, function(n) { note = n; }); return; }
-            ogetAll("achievements/player/" + auth.xuid + "/" + titleId, "achievements/player/<xuid>/" + titleId, function(s, list, t) {
-                if (s === 200 && list) saveAch(titleId, list);
-                fill(s, list ? { achievements: list } : null, t);
-            });
-            return;
-        }
+        if (useOpenxbl) { loadRoutes(titleId, g, fill, function(n) { note = n; }, !!force, cached); return; }
         var url = v360 ? achBase + "users/xuid(" + auth.xuid + ")/titleachievements?titleId=" + titleId + "&maxItems=1000"
                        : achBase + "users/xuid(" + auth.xuid + ")/achievements?titleId=" + titleId + "&maxItems=1000";
-        xget(url, v360 ? 1 : 2, v360 ? "titleachievements (360)" : "achievements", function(s, j, t) {
-            if (s === 200 && j && j.achievements) saveAch(titleId, j.achievements);
-            fill(s, j, t);
+        var mlabel = v360 ? "titleachievements (360)" : "achievements";
+        xget(url, v360 ? 1 : 2, mlabel, function(s, j, t) {
+            var l = s === 200 ? extractAch(j, t) : null;
+            if (l && l.length > 0) saveAch(titleId, l);
+            else gameDiag = diagText(titleId, g, [attemptLine(mlabel, s, t, l, false)]);
+            fill(s, l ? { achievements: l } : j, t);
         });
     }
     // Every page of an achievements list (Xbox pages them, 32 by default:
-    // pagingInfo.continuationToken), at most 4 pages. done(status, list, text)
+    // pagingInfo.continuationToken), at most 4 pages; a page is only asked
+    // for when the one before it brought achievements.
+    // done(status, list or null, text of the first reply)
     function ogetAll(path, label, done) {
-        var all = [], pages = 0;
+        var all = [], pages = 0, firstText = null;
         function page(tok) {
             oget(path + (tok ? (path.indexOf("?") < 0 ? "?" : "&") + "continuationToken=" + encodeURIComponent(tok) : ""), label + (tok ? " (page " + (pages + 1) + ")" : ""), function(s, j, t) {
-                if (s !== 200 || !j || !j.achievements) { done(all.length ? 200 : s, all.length ? all : null, t); return; }
-                all = all.concat(j.achievements); pages++;
-                var next = j.pagingInfo && j.pagingInfo.continuationToken;
-                if (next && pages < 4 && j.achievements.length > 0) page(next); else done(200, all, t);
+                if (firstText === null) firstText = String(t || "");
+                var l = s === 200 ? extractAch(j, t) : null;
+                if (!l) { done(all.length ? 200 : s, all.length ? all : null, firstText); return; }
+                all = all.concat(l); pages++;
+                var pi = (j && (j.pagingInfo || (j.content && j.content.pagingInfo))) || {};
+                var next = pi.continuationToken;
+                if (next && pages < 4 && l.length > 0) page(next); else done(200, all, firstText);
             });
         }
         page("");
@@ -736,46 +765,138 @@ id: xbox
         return ms;
     }
 
-    // ── Xbox 360 titles through OpenXBL ──────────────────────────────────
-    // Their achievements aren't on the modern route. OpenXBL serves them
-    // split in two (as other OpenXBL clients found on live accounts):
-    //   x360          /achievements/x360/<xuid>/title/<id>: what you EARNED
-    //                 (real unlocked state and dates), earned ones only;
-    //   player-title  /achievements/player/<xuid>/title/<id>: the title's
-    //                 whole list (names, Gamerscore, rarity) with placeholder
-    //                 unlocked flags.
-    // Merged by achievement id. Tried in that order, then the modern route;
-    // at most 3 requests per title. What worked is remembered per OpenXBL
-    // address ("Xbox: 360 route"); a title that gave nothing isn't asked
-    // again for an hour ("Xbox: 360 fail"), and every reply is listed on the
-    // page (gameDiag) and in the log.
+    // ── Reading a reply, whatever its wrapping ───────────────────────────
+    // The achievements array from: a bare array; achievements, Achievements,
+    // items, Items; titles[0].achievements; any of those under content /
+    // Content, nested, or as a JSON string inside the JSON; and, failing all
+    // that, the raw text. Keys come back with a lower-case first letter
+    // (Name → name), so contract 1 and 2 fields read the same way.
+    function extractAch(j, t) {
+        function dig(o, d) {
+            if (d > 6 || o === null || o === undefined) return null;
+            if (typeof o === "string") {
+                var str = o.trim(), c = str.charAt(0);
+                if (c !== "{" && c !== "[") return null;
+                try { return dig(JSON.parse(str), d + 1); } catch (e) { return null; }
+            }
+            if (Array.isArray(o)) return o;
+            if (typeof o !== "object") return null;
+            var ks = ["achievements", "Achievements", "items", "Items"];
+            for (var i = 0; i < ks.length; i++) if (o[ks[i]] !== undefined) { var r = dig(o[ks[i]], d + 1); if (r) return r; }
+            var ts = o.titles || o.Titles;
+            if (ts && ts[0]) { var r2 = dig(ts[0].achievements || ts[0].Achievements, d + 1); if (r2) return r2; }
+            if (o.content !== undefined) return dig(o.content, d + 1);
+            if (o.Content !== undefined) return dig(o.Content, d + 1);
+            return null;
+        }
+        var l = dig(j, 0);
+        if (!l && t) l = dig(String(t), 0);
+        if (!l) return null;
+        return l.filter(function(a) { return a !== null && typeof a === "object" && !Array.isArray(a); }).map(lowerKeys);
+    }
+    function lowerKeys(a) {
+        var o = {};
+        for (var k in a) { var lk = k.charAt(0).toLowerCase() + k.slice(1); if (o[lk] === undefined || lk === k) o[lk] = a[k]; }
+        return o;
+    }
+
+    // ── Diagnostics ──────────────────────────────────────────────────────
+    // Shown on the Progress page whenever a title's list is empty, whatever
+    // the reason, and logged: the build, the title and why it counts as 360
+    // or modern, then one line per request (route, status, size, achievements
+    // read, the start of the reply) or why nothing was asked.
     property string gameDiag: ""
-    function load360(titleId, det, fill, setNote) {
-        var cd = cheevosData;
-        var fails = memGet("Xbox: 360 fail", {}) || {};
-        var f = fails[titleId];
-        if (f && Date.now() - f.at < 3600 * 1000) {
-            console.log("[xbox] 360 title " + titleId + ": nothing an hour ago, not asking again yet");
-            gameDiag = f.lines.join("\n");
-            gameState = 3; cd.statusText = "No achievements came back for this Xbox 360 game (asked less than an hour ago).\n\n" + gameDiag;
+    function diagText(titleId, g, lines) {
+        var head = "Diagnostics · build " + BuildInfo.build + " · title " + titleId
+                 + (g ? " · " + (g.v === 1 ? "Xbox 360" : "modern") + " (" + (g.why || "title list read before build 192: refresh it") + ")"
+                      + " · title list: " + g.unlocked + "/" + g.total + ", " + g.gs + "/" + g.gsTotal + " G"
+                      : " · not in the title list");
+        return [head].concat(lines).join("\n");
+    }
+    function attemptLine(route, s, t, list, expect) {
+        var n = list ? list.length : 0;
+        var body = String(t || "");
+        return route + " → " + (s === -1 ? "not sent" : s) + " · " + body.length + " bytes · "
+             + (list ? n + " read" : "no list") + (s === 200 && list && n === 0 && expect ? " (empty, but the title list says it has achievements: counted as a failure)" : "")
+             + " · " + (snippetN(body, 160) || "(empty body)");
+    }
+    function logDiag(text) { text.split("\n").forEach(function(l) { console.log("[xbox] " + l); }); }
+    function hhmm(ms) { return Qt.formatTime(new Date(ms), "hh:mm"); }
+
+    // ── Saved state (keys bumped in build 192: 190/191 saved empty lists) ──
+    readonly property string achKey: "Xbox: ach2"
+    readonly property string failKey: "Xbox: fail2"
+    readonly property string routeKey: "Xbox: route2"
+    readonly property var achKeys: ["Xbox: ach", "Xbox: 360 fail", "Xbox: 360 route", "Xbox: ach2", "Xbox: fail2", "Xbox: route2"]
+    function dropOldKeys() {
+        ["Xbox: ach", "Xbox: 360 fail", "Xbox: 360 route"].forEach(function(k) { if (api.memory.has(k)) { api.memory.unset(k); console.log("[xbox] dropped old saved data: " + k); } });
+    }
+
+    // ── A title's achievements through OpenXBL ───────────────────────────
+    // Routes (all under /v2/):
+    //   modern        achievements/player/<xuid>/<id>: Xbox One/Series/PC lists.
+    //                 For a 360 title it answers 200 with an empty list.
+    //   x360          achievements/x360/<xuid>/title/<id>: a 360 title's EARNED
+    //                 achievements (real unlocked state and dates);
+    //   x360-max      the same with ?maxItems=1000, asked only when x360 said
+    //                 200 with nothing in it;
+    //   player-title  achievements/player/<xuid>/title/<id>: a 360 title's
+    //                 whole list (placeholder unlocked flags).
+    // 360 titles: x360 → (x360-max) → player-title → modern; modern titles:
+    // modern → x360 → player-title (so a title taken for modern that's really
+    // 360 still gets there). A 200 with nothing in it, when the title list
+    // says the game has achievements, is a failure, not a result. At most 3
+    // requests per load or Retry; what worked is remembered per OpenXBL
+    // address and kind; a title where everything failed isn't asked again for
+    // an hour unless you Retry. Nothing empty is ever saved.
+    function loadRoutes(titleId, g, fill, setNote, force, cached) {
+        var cd = cheevosData, v360 = !!g && g.v === 1;
+        var expect = !g || g.total > 0 || g.unlocked > 0 || g.gsTotal > 0;
+        function stop(lines, msg) {
+            gameDiag = diagText(titleId, g, lines);
+            logDiag(gameDiag);
+            if (cached) { console.log("[xbox] showing the saved list for " + titleId); fill(200, { achievements: cached.list }, ""); return; }
+            gameState = 3;
+            cd.statusText = msg + "\n\n" + gameDiag;
+        }
+        if (!auth.xuid) { stop(["Nothing was asked: the account (XUID) hasn't been read yet"], "No achievements: not signed in to OpenXBL yet."); return; }
+        if (cached && g && g.lastPlayed <= cached.at) {
+            console.log("[xbox] achievements for " + titleId + " from the cache (" + cached.list.length + ", saved " + hhmm(cached.at) + ", not played since)");
+            if (cached.note) setNote(cached.note);
+            fill(200, { achievements: cached.list }, "");
             return;
         }
-        var routes = memGet("Xbox: 360 route", {}) || {};
-        var won = routes[openxblBase] || "";
-        var order = won === "modern" ? ["modern", "x360", "player-title"]
-                  : won === "player-title" ? ["player-title", "x360", "modern"]
-                  : ["x360", "player-title", "modern"];
+        if (Date.now() < limitUntil) { stop(["Nothing was asked: rate limited (" + limitText() + ")"], "No achievements came back for this game."); return; }
+        var fails = memGet(failKey, {}) || {}, f = fails[titleId];
+        if (!force && f && Date.now() - f.at < 3600 * 1000) {
+            stop(["Nothing was asked: every route failed at " + hhmm(f.at) + ", less than an hour ago (Retry asks again now). Then:"].concat(f.lines),
+                 "No achievements came back for this game.");
+            return;
+        }
+        var kind = v360 ? "360" : "modern";
+        var won = ((memGet(routeKey, {}) || {})[openxblBase] || {})[kind] || "";
+        var base = v360 ? ["x360", "player-title", "modern"] : ["modern", "x360", "player-title"];
+        var queue = base.slice();
+        if (won !== "") queue = [won].concat(base.filter(function(r) { return r !== won && !(won === "x360-max" && r === "x360"); }));
+        var x = "achievements/x360/" + auth.xuid + "/title/" + titleId, xl = "achievements/x360/<xuid>/title/" + titleId;
         var paths = {
-            "x360":         ["achievements/x360/" + auth.xuid + "/title/" + titleId,   "achievements/x360/<xuid>/title/" + titleId],
+            "x360":         [x, xl],
+            "x360-max":     [x + "?maxItems=1000", xl + "?maxItems=1000"],
             "player-title": ["achievements/player/" + auth.xuid + "/title/" + titleId, "achievements/player/<xuid>/title/" + titleId],
             "modern":       ["achievements/player/" + auth.xuid + "/" + titleId,       "achievements/player/<xuid>/" + titleId]
         };
-        var got = {}, lines = [], used = 0;
-        function remember(r) { var m = memGet("Xbox: 360 route", {}) || {}; if (m[openxblBase] !== r) { m[openxblBase] = r; memSet("Xbox: 360 route", m); console.log("[xbox] 360 route for " + openxblBase + ": " + r); } }
-        function done() {
-            var defs = got["player-title"] || [], earned = got["x360"] || [], modern = got["modern"] || [];
+        var got = {}, tried = {}, lines = [], used = 0, limited = false;
+        lines.push("Asked (" + kind + " order" + (won ? ", " + won + " worked before" : "") + ", at most 3):");
+        function remember(r) {
+            var m = memGet(routeKey, {}) || {}, e = m[openxblBase] || {};
+            if (e[kind] !== r) { e[kind] = r; m[openxblBase] = e; memSet(routeKey, m); console.log("[xbox] " + kind + " route for " + openxblBase + ": " + r); }
+        }
+        function earnedList() { return (got["x360"] && got["x360"].length) ? got["x360"] : (got["x360-max"] || []); }
+        function finish() {
+            var defs = got["player-title"] || [], earned = earnedList(), modern = got["modern"] || [];
             var list = null, n = "";
-            if (defs.length > 0) {
+            if (modern.length > 0) { list = modern; remember("modern"); }
+            else if (defs.length > 0) {
                 var byId = {};
                 for (var i = 0; i < earned.length; i++) byId[String(earned[i].id)] = earned[i];
                 list = defs.map(function(d) {
@@ -788,57 +909,80 @@ id: xbox
                     if (e && e.rarity && !o.rarity) o.rarity = e.rarity;
                     return o;
                 });
-                remember(got["x360"] !== undefined ? "x360" : "player-title");
+                remember(earned.length ? (got["x360"] && got["x360"].length ? "x360" : "x360-max") : "player-title");
             } else if (earned.length > 0) {
                 list = earned.map(function(e) { var o = {}; for (var k in e) o[k] = e[k]; if (o.unlocked === undefined) o.unlocked = true; return o; });
-                n = "Locked achievements aren't available for Xbox 360 games";
-                remember("x360");
-            } else if (modern.length > 0) {
-                list = modern; remember("modern");
+                n = "Locked achievements aren't available for this game";
+                remember(got["x360"] && got["x360"].length ? "x360" : "x360-max");
             }
             if (list) {
+                logDiag(diagText(titleId, g, lines));
+                var ff = memGet(failKey, {}) || {};
+                if (ff[titleId]) { delete ff[titleId]; memSet(failKey, ff); }
                 setNote(n);
                 saveAch(titleId, list, n);
                 gameDiag = "";
                 fill(200, { achievements: list }, "");
                 return;
             }
-            // Nothing: say what each route answered, here and in the log.
-            gameDiag = lines.join("\n");
-            var m = memGet("Xbox: 360 fail", {}) || {};
-            m[titleId] = { at: Date.now(), lines: lines };
-            memSet("Xbox: 360 fail", m);
-            gameState = 3;
-            cd.statusText = "No achievements came back for this Xbox 360 game.\n\n" + gameDiag;
+            // A game the title list doesn't vouch for may really have none.
+            if (!expect && Object.keys(tried).some(function(r) { return tried[r] === 200; })) {
+                gameDiag = diagText(titleId, g, lines); logDiag(gameDiag);
+                fill(200, { achievements: [] }, "");
+                return;
+            }
+            if (!limited) {
+                var m = memGet(failKey, {}) || {};
+                m[titleId] = { at: Date.now(), lines: lines.slice(1) };
+                memSet(failKey, m);
+            }
+            stop(lines, "No achievements came back for this game.");
         }
-        function attempt(k) {
-            if (k >= order.length || used >= 3) { done(); return; }
-            var r = order[k];
-            // The modern route only when the 360 routes gave nothing.
-            if (r === "modern" && ((got["player-title"] || []).length || (got["x360"] || []).length)) { done(); return; }
-            // With the whole list in hand, the earned list is all that's missing (and vice versa).
+        function attempt() {
+            // A full answer in hand: done. (The modern route's list, or the
+            // whole 360 list once the earned route has been asked.)
+            if ((got["modern"] || []).length) { finish(); return; }
+            if ((got["player-title"] || []).length && (tried["x360"] !== undefined || tried["x360-max"] !== undefined)) { finish(); return; }
+            // The earned 360 list in hand: only the whole list can add to it.
+            if (earnedList().length) queue = queue.filter(function(r) { return r === "player-title" && tried[r] === undefined; });
+            if (queue.length === 0) { finish(); return; }
+            if (used >= 3) { lines.push("(stopped: 3 requests)"); finish(); return; }
+            var r = queue.shift();
             used++;
             ogetAll(paths[r][0], paths[r][1], function(s, list, t) {
-                var line = "Xbox replied: " + paths[r][1] + " → " + (s === -1 ? "no request" : s) + " " + (list ? list.length + " achievements" : snippetN(t, 120));
-                lines.push(line);
-                console.log("[xbox] " + line);
-                if (s === 200 && list) got[r] = list;
-                if (s === 429) { done(); return; }                // the limit: stop here
-                attempt(k + 1);
+                tried[r] = s;
+                var empty = s === 200 && list && list.length === 0;
+                lines.push(attemptLine(r + "  " + paths[r][1], s, t, list, expect));
+                if (s === 200 && list && list.length > 0) got[r] = list;
+                // x360 came back 200 but empty: ask it again with maxItems (after the whole-list route).
+                if (r === "x360" && (empty || (s === 200 && !list))) { var at = queue.indexOf("player-title"); queue.splice(at >= 0 ? at + 1 : 0, 0, "x360-max"); }
+                if (s === 429) { limited = true; lines.push("(stopped: rate limited)"); finish(); return; }
+                attempt();
             });
         }
-        attempt(0);
+        attempt();
+    }
+    // Retry (the empty page's button, or X): forget this title's saved list
+    // and failure, then ask again now.
+    function retryGame() {
+        var id = gameTitleId;
+        if (!id) return;
+        [achKey, failKey].forEach(function(k) { var m = memGet(k, {}) || {}; if (m[id] !== undefined) { delete m[id]; memSet(k, m); } });
+        var c = _ach; delete c[id]; _ach = c;
+        console.log("[xbox] retry " + id + ": cleared what was saved for it");
+        loadGame(id, true);
     }
 
     // A title's achievements, as read, with when: the last 20 titles opened.
     property var _ach: ({})
     property string gameNote: ""
     function saveAch(titleId, list, note) {
-        var m = memGet("Xbox: ach", {}) || {};
+        if (!list || list.length === 0) { console.log("[xbox] not saving an empty list for " + titleId); return; }
+        var m = memGet(achKey, {}) || {};
         m[titleId] = { at: Date.now(), list: list, note: note || "" };
         var keys = Object.keys(m).sort(function(a, b) { return m[b].at - m[a].at; });
         for (var i = 20; i < keys.length; i++) delete m[keys[i]];
-        memSet("Xbox: ach", m);
+        memSet(achKey, m);
         var c = _ach; c[titleId] = m[titleId]; _ach = c;
     }
 }

@@ -695,18 +695,56 @@ id: root
         preferredHighlightEnd: vpx(14) + vpx(150)
         highlightRangeMode: ListView.StrictlyEnforceRange
 
+        Column {
+        anchors { top: parent.top; topMargin: vpx(30); horizontalCenter: parent.horizontalCenter }
+        width: parent.width - vpx(80)
+        spacing: vpx(18)
+        visible: root.displayList.length === 0
         Text {
-            anchors { top: parent.top; topMargin: vpx(30); horizontalCenter: parent.horizontalCenter }
-            visible: root.displayList.length === 0
             text: cheevosData.setFilter === "unofficial" && cheevosData.unofficialState === 1 ? "Loading unofficial achievements\u2026"
                 : cheevosData.setFilter === "unofficial" && cheevosData.unofficialCount === 0 ? "No unofficial achievements for this game"
                 : cheevosData.setFilter === "subsets" && cheevosData.subsetNames.length === 0 ? "No subsets for this game"
                 : cheevosData.statusText !== "" ? cheevosData.statusText
                 : "Nothing matches these filters"
             // Xbox's replies (one line per route tried) wrap rather than run off.
-            width: parent.width - vpx(80); wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter
+            width: parent.width; wrapMode: Text.WrapAtWordBoundaryOrAnywhere; horizontalAlignment: Text.AlignHCenter
             color: theme.text; opacity: 0.55
             font.family: bodyFont.name; font.pixelSize: root.isXbox && xboxData.gameDiag !== "" ? fpx(14) : fpx(18)
+        }
+        // Xbox, nothing came back: Retry (X) asks again now; Copy diagnostics
+        // (A) puts the block on the clipboard for a bug report.
+        Row {
+            anchors.horizontalCenter: parent.horizontalCenter
+            spacing: vpx(16)
+            visible: root.isXbox && xboxData.gameDiag !== "" && xboxData.gameState !== 1
+            Repeater {
+                model: [ { key: "X", label: "Retry", act: "retry" },
+                         { key: "A", label: root.diagCopied ? "Copied" : "Copy diagnostics", act: "copy" } ]
+                delegate: Rectangle {
+                    height: vpx(40); radius: height / 2
+                    width: pillRow.width + vpx(28)
+                    color: pillMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.18) : Qt.rgba(1, 1, 1, 0.10)
+                    border.width: vpx(1); border.color: Qt.rgba(1, 1, 1, 0.22)
+                    Row {
+                        id: pillRow
+                        anchors.centerIn: parent
+                        spacing: vpx(10)
+                        Rectangle {
+                            width: vpx(24); height: width; radius: width / 2
+                            anchors.verticalCenter: parent.verticalCenter
+                            color: modelData.key === "X" ? "#1f6fd1" : "#3d9b2f"
+                            Text { anchors.centerIn: parent; text: modelData.key; color: "white"; font.family: titleFont.name; font.pixelSize: fpx(13); font.bold: true }
+                        }
+                        Text { anchors.verticalCenter: parent.verticalCenter; text: modelData.label; color: theme.text; font.family: bodyFont.name; font.pixelSize: fpx(16) }
+                    }
+                    MouseArea {
+                        id: pillMouse
+                        anchors.fill: parent; hoverEnabled: true
+                        onClicked: { if (modelData.act === "retry") root.retryXbox(); else root.copyDiag(); }
+                    }
+                }
+            }
+        }
         }
 
         delegate: Item {
@@ -1095,10 +1133,26 @@ id: root
     function refresh() {
         playAccept();
         if (isSteam) steamData.loadGame(det.AppID);
-        else if (isXbox) xboxData.loadGame(det.TitleID);
+        else if (isXbox) { if (xboxEmpty) xboxData.retryGame(); else xboxData.loadGame(det.TitleID); }
         else if (cheevosData.currentGameDetails.Title !== "")
             cheevosData.loadGameAchievements(cheevosData.currentGameID);
     }
+    // Xbox, nothing came back: X retries (clears this title's saved result
+    // and asks again), A copies the diagnostics.
+    readonly property bool xboxEmpty: isXbox && displayList.length === 0 && xboxData.gameDiag !== "" && xboxData.gameState !== 1
+    property bool diagCopied: false
+    Timer { id: copiedTimer; interval: 2500; onTriggered: root.diagCopied = false }
+    function retryXbox() { playAccept(); diagCopied = false; xboxData.retryGame(); }
+    function copyDiag() {
+        playAccept();
+        clipProxy.text = cheevosData.statusText;
+        clipProxy.selectAll();
+        clipProxy.copy();
+        clipProxy.deselect();
+        diagCopied = true; copiedTimer.restart();
+        console.log("[xbox] diagnostics copied to the clipboard");
+    }
+    TextInput { id: clipProxy; width: 0; height: 0; opacity: 0; activeFocusOnPress: false }
 
     Keys.onPressed: {
         // Select (the App Drawer) isn't ours: let it reach the theme, which
@@ -1126,7 +1180,7 @@ id: root
             if (railFocus) { if (isList || viewCount > 0) { enterView(); playNav(); } }
             else if (zone === 0) openCollection();
             else if (zone === 1) pressTool();
-            else if (zone === 2) openDetail();
+            else if (zone === 2) { if (xboxEmpty) copyDiag(); else openDetail(); }
         }
     }
 
@@ -1261,7 +1315,7 @@ id: root
             if (railFocus) enterView();
             else if (zone === 0) openCollection();
             else if (zone === 1) pressTool();
-            else if (zone === 2) openDetail();
+            else if (zone === 2) { if (xboxEmpty) copyDiag(); else openDetail(); }
         }
         else return false;
         return true;

@@ -135,6 +135,18 @@ The theme asks the first, then the second (at most 3 requests per title), merges
 
 Sources: TheRealestNwah/trophyverse (server/src/xbox/client.ts and PR #5) and bmoneill/overachiever (src/api/xbox.py).
 
+## Build 192: the empty 360 pages
+
+Esteban's lastrun.log on 191: on 190, every 360 title had fetched the modern route and got **200 with 99 bytes** (an empty list), and 190 saved those. On 191 each 360 title was served from that cache ("from the cache (not played since)"), so the x360 routes were never asked and nothing failed, so no diagnostics.
+
+- **Keys bumped:** `Xbox: ach2`, `Xbox: fail2`, `Xbox: route2`; the old `Xbox: ach`, `Xbox: 360 fail` and `Xbox: 360 route` are dropped. An empty list is never saved, and a saved empty list is never used.
+- **An empty 200 is a failure** when the title list says the game has achievements (current/total achievements or total Gamerscore above 0). The next route is tried.
+- **One loader for every title.** 360 titles go x360 → player-title → x360 `?maxItems=1000` (only if x360 said 200-empty) → modern. Modern titles go modern → x360 → player-title, so a 360 title taken for modern still gets there. That's at most 3 requests per open or Retry. The route that worked is remembered per address and kind.
+- **Detection:** `mediaItemType`, `achievement.sourceVersion` (1 or 2), devices only Xbox360, or Xbox360 among the devices with `pfn` null. This is what the device's Fable Anniversary entry looks like: `["Xbox360","XboxOne","XboxSeries"]`, pfn null. The kind and the field that decided it are stored with each title and shown in the diagnostics. Up to 12 titles with Xbox360 in their devices are logged with `pfn`, `mediaItemType`, devices and the raw `achievement` object.
+- **Tolerant reader:** a bare array, `achievements` / `Achievements` / `items` / `Items`, `titles[0].achievements`, under `content` / `Content` (nested, or a JSON string inside the JSON), else the raw text. Keys are lower-cased on the first letter, so contract-1 and contract-2 fields read alike.
+- **Diagnostics always** when a list is empty: the build, the title, its kind and why, and the title list's numbers. Then either one line per request (route, status, bytes, achievements read, the first 160 characters of the body) or why nothing was asked (rate limited, failed less than an hour ago, no XUID). The same lines go to the log as `[xbox]`.
+- **Retry** (X, or the button) clears the title's saved list and failure and asks again. **Copy diagnostics** (A, or the button) copies the block to the clipboard through a hidden TextInput.
+
 ## Still to confirm with a real account
 
 - **OpenXBL response shapes.** The fake server follows the Xbox Live shapes OpenXBL proxies (profile settings, titlehub, achievements contract 2), from OpenXbox's recorded responses. Things to check:

@@ -80,7 +80,35 @@ def titles():
         "achievement": {"currentAchievements": 0, "totalAchievements": 0, "currentGamerscore": 30, "totalGamerscore": 200,
                         "progressPercentage": 15.0, "sourceVersion": 1},
         "images": [], "titleHistory": {"lastTimePlayed": iso(NOW - 40 * 86400), "visible": True, "canHide": True}})
+    # Build 192: like a device's 360 titles that were also played on One /
+    # Series: no mediaItemType, no sourceVersion, pfn null, three devices.
+    t["titles"].insert(1, {"titleId": "1297287815", "pfn": None, "name": "Lantern Hollow (360, BC)", "type": "Game",
+        "devices": ["Xbox360", "XboxOne", "XboxSeries"], "displayImage": f"{BASE}/img/puzzlebloom.png", "modernTitleId": "1297287815", "isBundle": False,
+        "achievement": {"currentAchievements": 3, "totalAchievements": 12, "currentGamerscore": 30, "totalGamerscore": 200, "progressPercentage": 15.0},
+        "images": [], "titleHistory": {"lastTimePlayed": iso(NOW - 7200), "visible": True, "canHide": True}})
+    t["titles"].insert(2, {"titleId": "1112737749", "pfn": None, "name": "Wasteland Relay (360)", "type": "Game",
+        "devices": ["Xbox360"], "displayImage": f"{BASE}/img/1480659001.png", "modernTitleId": "1112737749", "isBundle": False,
+        "achievement": {"currentAchievements": 3, "totalAchievements": 0, "currentGamerscore": 40, "totalGamerscore": 200, "progressPercentage": 20.0},
+        "images": [], "titleHistory": {"lastTimePlayed": iso(NOW - 10800), "visible": True, "canHide": True}})
     return t
+
+# The shapes build 192 has to read (titles above):
+#   1297287815  modern: 200 empty (as on the device). x360: {"content": "<JSON
+#               string>"} with capitalized keys under "Achievements". player-
+#               title: {"content": {"titles": [{"achievements": [...]}]}}.
+#   1112737749  x360: 200 empty, but with ?maxItems=1000 the earned list under
+#               "items"; player-title 500. (So: x360, player-title, x360-max.)
+EMPTY = {"achievements": [], "pagingInfo": {"continuationToken": None, "totalRecords": 0}}
+def cap(o): return {k[:1].upper() + k[1:]: v for k, v in o.items()}
+def bc_x360(tid):
+    a = x360_earned("1297290392")["achievements"]
+    for x in a: x["titleId"] = int(tid)
+    return {"content": json.dumps({"Achievements": [cap(x) for x in a]}), "code": 200}
+def bc_all(tid):
+    a = localize(load("achievements_360_all.json"))["achievements"]
+    for x in a: x["titleId"] = int(tid)
+    return {"content": {"titles": [{"titleId": int(tid), "achievements": a}]}, "code": 200}
+REQS = {}
 
 def night_signal():
     out = []
@@ -100,7 +128,7 @@ def night_signal():
             "rarity": {"currentCategory": "Rare" if i in (3, 8) else "Common", "currentPercentage": [61.2, 48.0, 33.5, 4.1, 22.0, 15.8, 9.9, 2.3, 1.1, 0.6][i]}})
     return {"achievements": out, "pagingInfo": {"continuationToken": None, "totalRecords": 10}}
 
-X360 = {"1297290392", "1480659001", "1480659000"}
+X360 = {"1297290392", "1480659001", "1480659000", "1297287815", "1112737749"}
 def x360_earned(tid):
     if tid == "1297290392": return localize(load("achievements_360_earned.json"))
     a = localize(load("achievements_360_all.json"))["achievements"][:3]
@@ -145,19 +173,28 @@ class H(BaseHTTPRequestHandler):
             if rest == "account": return self.send(200, PROFILE, headers=hdr)
             m = re.fullmatch(r"achievements/player/(\d+)", rest)
             if m: return self.send(200, {"content": titles(), "code": 200}, headers=hdr)
+            tidm = re.search(r"/(\d{9,10})$", rest)
+            if tidm:
+                REQS[tidm.group(1)] = REQS.get(tidm.group(1), 0) + 1
+                sys.stderr.write(f"REQ {tidm.group(1)} #{REQS[tidm.group(1)]} {rest}{'?' + u.query if u.query else ''}\n"); sys.stderr.flush()
             m = re.fullmatch(r"achievements/x360/(\d+)/title/(\d+)", rest)
             if m:
                 tid = m.group(2)
+                if tid == "1297287815": return self.send(200, bc_x360(tid), headers=hdr)
+                if tid == "1112737749":
+                    if q.get("maxItems"): return self.send(200, {"items": x360_earned(tid)["achievements"]}, headers=hdr)
+                    return self.send(200, EMPTY, headers=hdr)
                 if tid == "1480659000": return self.send(404, {"error": "Not Found", "message": "No achievements for this title"}, headers=hdr)
                 return self.send(200, x360_earned(tid), headers=hdr)
             m = re.fullmatch(r"achievements/player/(\d+)/title/(\d+)", rest)
             if m:
                 tid = m.group(2)
-                if tid in ("1480659000", "1480659001"): return self.send(500, {"error": "Internal Server Error", "message": "Upstream title achievements failed"}, headers=hdr)
+                if tid == "1297287815": return self.send(200, bc_all(tid), headers=hdr)
+                if tid in ("1480659000", "1480659001", "1112737749"): return self.send(500, {"error": "Internal Server Error", "message": "Upstream title achievements failed"}, headers=hdr)
                 return self.send(200, x360_all_page(tid, q.get("continuationToken")), headers=hdr)
             m = re.fullmatch(r"achievements/player/(\d+)/(\d+)", rest)
             if m:
-                if m.group(2) in X360: return self.send(200, {"achievements": [], "pagingInfo": {"continuationToken": None, "totalRecords": 0}}, headers=hdr)
+                if m.group(2) in X360: return self.send(200, EMPTY, headers=hdr)
                 return self.send(200, ach_for(m.group(2)), headers=hdr)
             return self.send(404, {"error": "Not Found"})
         # Xbox Live direct (Microsoft path)
