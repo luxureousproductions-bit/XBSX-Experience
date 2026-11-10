@@ -6,7 +6,21 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 194) · version 1.0
+## Unreleased — main (build 195) · version 1.0
+
+- **Achievements header, per source.** Every source now has the same three emblems.
+  - **Xbox:** Gamerscore on the points medal with a **G** (our own medal art; only the letter changes), Total Achievements (new for Xbox), and Mythic Achievements in place of "Completed Games".
+    - Total Achievements shows what you've unlocked across your titles. "Of how many" is shown for all titles when Xbox's history has every total; otherwise for the games whose totals are known (the history leaves many at 0 until a game's page has been opened).
+    - **Mythic, for an Xbox title:** every point of its Gamerscore earned. The title history has both numbers for every title, so the count covers games you've never opened. It's the same rule that makes a game's card Mythic in the list.
+  - **Steam:** Steam Completion (its achievements gem; Steam has no points), Total Achievements, and Mythic Achievements in place of "Perfect Games" (every achievement unlocked).
+  - **RA** and **All** are unchanged (All already said Mythic).
+- **Gaming's row is just All · RetroAchievements · Steam · Xbox,** with more room each. The quick buttons are gone:
+  - **Closest to mastery** is a sort: the highest percent first among games that aren't finished, finished ones after them.
+  - **Recently unlocked** is the "Last played" sort it always was (a game's last unlock where the source gives it).
+  - **Mythic** is under Filter › Status, as before.
+- **Source logos you can replace.** The buttons, and each card's badge under All, use `assets/images/sources/all|ra|steam|xbox` `.svg` or `.png` when you put one there, else the theme's placeholder. Your file is drawn in its own colors. They're looked for once, when the theme starts. README › Customizing with your own images › Source logos has sizes and colors.
+
+## build 194
 
 - **Fixed: the Xbox games list showing lower numbers than Xbox's title history** (360 games at "0/50 · 0/1,000 G", 0%).
   - **Cause:** opening a game's Progress page wrote that page's counts over the title's entry in the games list and saved them. Until 191 that path was never reached for 360 games (they were served the saved empty lists); from 192 it is. A list read with fewer unlocked than the history knows then lowered the list's numbers: the whole-list route's unlocked flags are placeholders, and the earned route can come back short.

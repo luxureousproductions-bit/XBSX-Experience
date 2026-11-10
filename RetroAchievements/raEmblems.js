@@ -39,8 +39,13 @@ function svg(view, defs, body) {
 
 // ── Points medallion ─────────────────────────────────────────────────────
 var P_PATH = "M-9,-15 h11 a8.5,8.5 0 0 1 0,17 h-5.2 v13 h-5.8 Z M-3.2,-10 v7.2 h4.6 a3.6,3.6 0 0 0 0,-7.2 Z";
-function medallion(a, k) {
+// A G in the same weight (Xbox's Gamerscore): our own letter, a ring open
+// on the right with a bar to its middle.
+var G_PATH = "M10.6,-8.9 A13.8,13.8 0 1 0 13.6,2.3 V-2.9 H0.9 V2.3 H7.9 A8.2,8.2 0 1 1 6.3,-5.3 Z";
+// letter: "P" (RA's points, the default) or "G" (Gamerscore).
+function medallion(a, k, letter) {
     k = k || "m";
+    var glyph = letter === "G" ? G_PATH : P_PATH;
     var defs = glow(k + "g", a, 64) + metal(k + "rim", a, .35, 1) + metal(k + "band", a, 1, 1)
         + rad(k + "well", [[0, D(a, .35)], [.7, D(a, .7)], [1, D(a, .85)]], 0, -6, 40)
         + rad(k + "gem", [[0, L(a, .75)], [.35, L(a, .15)], [.8, D(a, .25)], [1, D(a, .5)]], -8, -10, 34)
@@ -65,8 +70,8 @@ function medallion(a, k) {
         b += '<polygon points="0,0 ' + pt(pol(26, i * 45 - 90)) + ' ' + pt(pol(26, i * 45 - 45)) + '" fill="' + (i % 2 ? "#ffffff" : "#000000") + '" fill-opacity=".1"/>';
     b += '<path d="M-17,-12 A21,21 0 0 1 9,-21" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-opacity=".55"/>';
     b += '<ellipse cx="-9" cy="-13" rx="5" ry="2.6" fill="#ffffff" fill-opacity=".45" transform="rotate(-35 -9 -13)"/>';
-    b += '<path d="' + P_PATH + '" transform="translate(1.6,2)" fill="' + D(a, .8) + '" fill-opacity=".85"/>';
-    b += '<path d="' + P_PATH + '" fill="url(#' + k + 'P)" stroke="' + D(a, .3) + '" stroke-width=".6"/>';
+    b += '<path d="' + glyph + '" transform="translate(1.6,2)" fill="' + D(a, .8) + '" fill-opacity=".85"/>';
+    b += '<path d="' + glyph + '" fill="url(#' + k + 'P)" stroke="' + D(a, .3) + '" stroke-width=".6"/>';
     [-90, 0, 90, 180].forEach(function(g) {
         b += '<polygon points="' + pt(pol(64, g)) + ' ' + pt(pol(55, g - 6)) + ' ' + pt(pol(48, g)) + ' ' + pt(pol(55, g + 6)) + '" fill="url(#' + k + 'pip)" stroke="' + D(a, .45) + '" stroke-width=".7"/>';
     });

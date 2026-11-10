@@ -1,0 +1,10 @@
+Your own logos for the achievement sources (Achievements > Gaming: the
+All / RetroAchievements / Steam / Xbox buttons, and the badge on each card
+under "All"). The theme ships simple placeholder icons; a file here replaces
+one, with no change to the theme's code:
+
+  all.svg   or all.png      ra.svg    or ra.png
+  steam.svg or steam.png    xbox.svg  or xbox.png
+
+An .svg wins over a .png. Restart Pegasus after adding or removing a file.
+Sizes and colors: see "Source logos" in the theme's README.md.

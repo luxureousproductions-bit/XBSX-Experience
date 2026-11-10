@@ -36,7 +36,11 @@ id: tab
     // The console's names and order, with RA's Total points where it has
     // Gamerscore (points per game load the first time it's picked:
     // CheevosData.loadGamePoints).
-    readonly property var sortNames:   ["Last played", "Name", "Completion percentage", "Total points", "Achievements unlocked"]
+    // "Closest to mastery" (once a quick button on the row above): the
+    // highest percent first among games that aren't finished; finished ones
+    // after them. "Last played" is also "recently unlocked": a game's last
+    // unlock where the source gives it.
+    readonly property var sortNames:   ["Last played", "Name", "Completion percentage", "Total points", "Achievements unlocked", "Closest to mastery"]
     property int sortIndex:   0
     // Descending: newest / highest / Z-A / most first. Each sort starts in
     // its natural direction (Title A-Z, the rest descending).
@@ -112,23 +116,16 @@ id: tab
         var t = Date.parse(g.LastUnlock); return isNaN(t) ? 0 : t;
     }
 
-    readonly property var quickChips: ["Closest to mastery", "Recently unlocked", "Mythic"]
-    // The row: the three sources, then the quick buttons.
-    readonly property var chips: sourceNames.concat(quickChips)
+    // The row: the sources. (Its quick buttons moved: "Closest to mastery"
+    // is a sort, Mythic a filter under Status.)
+    readonly property var chips: sourceNames
     // Mythic, as on the Xbox, is 100% of a game's achievements: RA's
     // Mastered (hardcore) or Completed (softcore). The card label still
     // says which.
     // Settings › Retro Achievements › Game art on the Gaming page.
     readonly property bool fanartArt: { var e = settingsEpoch; return settingsStore.get("RA game art") === "Fanart + logo"; }   // default: Fanart + logo (theme.qml)
     function isMythic(g) { return g.Award === "mastered" || g.Award === "completed" || g.Award === "perfect"; }
-    function applyChip(i) {
-        if (i < 4) { source = sourceKeys[i]; return; }        // a source: stays on the row
-        i -= 4;
-        if (i === 0)      { setSort(2); filters = ["progress", "all", "all"]; }   // highest % that isn't done yet
-        else if (i === 1) { setSort(0); filters = ["all", "all", "all"]; }
-        else              { setSort(0); filters = ["mythic", "all", "all"]; }
-        zone = 2;
-    }
+    function applyChip(i) { source = sourceKeys[i]; }
     function setSort(i) { sortIndex = i; descending = i !== 1; }          // Name starts A-Z
 
     function isBeaten(g) { return g.Award === "beaten-hardcore" || g.Award === "beaten-softcore" || isMythic(g); }
@@ -177,6 +174,10 @@ id: tab
         case 3:  var gp = cheevosData.gamePoints, gs = cheevosData.gamePointsSoft;
                  cmp = function(a, b) { return (gp[b.GameID] || 0) - (gp[a.GameID] || 0) || (gs[b.GameID] || 0) - (gs[a.GameID] || 0); }; break;
         case 4:  cmp = function(a, b) { return b.NumAwarded - a.NumAwarded; }; break;
+        case 5:  cmp = function(a, b) {
+                     var da = tab.isMythic(a) || a.Progress >= 1 ? 1 : 0, db = tab.isMythic(b) || b.Progress >= 1 ? 1 : 0;
+                     return (da - db) || (b.Progress - a.Progress) || (b.NumAwarded - a.NumAwarded);
+                 }; break;
         default: cmp = function(a, b) { return tab.lastMs(b) - tab.lastMs(a); };
         }
         out.sort(function(a, b) { return d * cmp(a, b); });
@@ -359,36 +360,34 @@ id: tab
 
         Row {
         id: chipRow
-            y: vpx(24)
-            spacing: vpx(8)
+            y: vpx(22)
+            spacing: vpx(12)
             Repeater {
                 model: tab.chips
                 // The sources first (the one shown filled in your color),
                 // a gap, then the quick buttons.
                 delegate: Item {
-                    width: chip.width + (index === 3 ? vpx(10) : 0); height: chip.height
+                    width: chip.width; height: chip.height
                 Rectangle {
                 id: chip
                     readonly property bool hot: tab.zone === 0 && tab.chipIndex === index && tab.activeFocus && !tab.railFocus
-                    readonly property bool picked: index < 4 && tab.sourceKeys[index] === tab.source
-                    width: chipRow2.implicitWidth + vpx(22); height: vpx(40)
+                    readonly property bool picked: tab.sourceKeys[index] === tab.source
+                    width: Math.max(vpx(150), chipRow2.implicitWidth + vpx(52)); height: vpx(44)
                     color: picked ? theme.accent : tab.cardColor
                     radius: vpx(4)
                     RAFocus { on: parent.hot }
                     Row {
                     id: chipRow2
                         anchors.centerIn: parent
-                        spacing: vpx(8)
-                        RAIcon {
-                            visible: index >= 1 && index <= 3
-                            size: vpx(18); anchors.verticalCenter: parent.verticalCenter
-                            source: "../assets/images/fluent/" + (index === 1 ? "retroachievements" : index === 2 ? "steam" : "xbox") + ".svg"
-                        }
+                        spacing: vpx(10)
+                        // Your logo file when there is one, else the placeholder.
+                        SourceLogo { key: tab.sourceKeys[index]; size: vpx(22); anchors.verticalCenter: parent.verticalCenter }
                         Text {
                             text: modelData
                             color: chip.picked ? (tab.accentIsLight ? "#111111" : "white") : theme.text
                             font.family: bodyFont.name
-                            font.pixelSize: fpx(16)
+                            font.pixelSize: fpx(17)
+                            anchors.verticalCenter: parent.verticalCenter
                         }
                     }
                     TapHandler { onTapped: { tab.chipIndex = index; tab.applyChip(index); playAccept(); } }
@@ -613,11 +612,11 @@ id: tab
                 }
                 RAFocus { on: card.selected }
                 // All: where it's from, a small badge top right.
-                RAIcon {
+                SourceLogo {
                     visible: tab.source === "all"
                     anchors { right: parent.right; top: parent.top; margins: vpx(12) }
-                    size: vpx(20); opacity: 0.75
-                    source: "../assets/images/fluent/" + (card.steamGame ? "steam" : card.xboxGame ? "xbox" : "retroachievements") + ".svg"
+                    size: vpx(20); opacity: custom !== "" ? 1 : 0.75
+                    key: card.steamGame ? "steam" : card.xboxGame ? "xbox" : "ra"
                 }
                 // The game's art: your box art when the game is in your
                 // library (RA's icon otherwise), the card's full height and a

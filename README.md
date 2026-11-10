@@ -406,6 +406,23 @@ shortname: androidgames
 | **Home background** | `assets/images/backgrounds/background.png` | Turn on *Custom Background*. Turn off *Showcase Background Art* to see it behind the whole page |
 | **System background art** | `assets/images/systembackground/<system>.png` | Shown behind the Home page when a system tile is highlighted. `.png`, `.jpg`, `.jpeg` and `.webp` all work |
 | **System logos** | `assets/images/logospng/<shortname>.png` | Used on system tiles, headers, Discover and search results. Systems without a logo show their name instead |
+| **Source logos** | `assets/images/sources/all`, `ra`, `steam`, `xbox` + `.svg` or `.png` | The logos on the Achievements page's **All · RetroAchievements · Steam · Xbox** buttons and on each card's badge under All. See below |
+
+### Source logos
+
+The theme draws its own simple placeholder icons for RetroAchievements, Steam and Xbox (All has none). To use other logos, such as the official ones, put your own files in `assets/images/sources/`:
+
+| Source | File |
+|---|---|
+| All | `all.svg` or `all.png` |
+| RetroAchievements | `ra.svg` or `ra.png` |
+| Steam | `steam.svg` or `steam.png` |
+| Xbox | `xbox.svg` or `xbox.png` |
+
+- **Which file wins:** an `.svg` is used before a `.png`. A source without a file keeps its placeholder.
+- **Size:** square. An SVG scales to any size; a PNG should be at least 96×96 with a transparent background (it's drawn at about 22 px on a 720p screen, 33 px at 1080p, 66 px at 4K).
+- **Color:** your file is drawn exactly as it is, in its own colors. The buttons are dark gray, or your accent color when picked (white in the Light theme), so a full-color logo or a single-color white/light one reads best. A black logo disappears on the dark buttons. The placeholders, by contrast, follow the text color.
+- **When it's read:** once, when the theme starts. Restart Pegasus after adding or removing a file.
 
 ---
 

@@ -48,6 +48,11 @@ id: root
     XboxData {
     id: xboxData
     }
+    // The achievement sources' logos: yours from assets/images/sources, else
+    // the theme's placeholders.
+    SourceLogos {
+    id: sourceLogos
+    }
 
     // Load settings
     // Bumped by SettingsScreen after any save. Bindings that reference it become

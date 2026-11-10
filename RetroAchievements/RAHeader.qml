@@ -140,8 +140,10 @@ id: header
             width: vpx(124); height: width
             sourceSize: Qt.size(hrpx(124), hrpx(124))
             smooth: true
-            // Steam has no points: the achievements gem instead.
-            source: header.extOnly ? Emb.dataUrl(Emb.hexgem(theme.accent, "s")) : Emb.dataUrl(Emb.medallion(theme.accent, "m"))
+            // RA: the points medal (P). Xbox: the same medal with a G
+            // (Gamerscore). Steam has no points: the achievements gem.
+            source: header.steamOnly ? Emb.dataUrl(Emb.hexgem(theme.accent, "s"))
+                  : header.xboxOnly ? Emb.dataUrl(Emb.medallion(theme.accent, "g", "G")) : Emb.dataUrl(Emb.medallion(theme.accent, "m"))
         }
         Column {
             anchors { left: statPoints.right; leftMargin: vpx(6); verticalCenter: statPoints.verticalCenter }
@@ -168,13 +170,13 @@ id: header
             }
         }
 
-        // 1, Steam: no points, so your Steam achievements and how complete.
+        // 1, Steam: no points, so how complete your Steam games are.
         Column {
             visible: header.steamOnly
             anchors { left: statPoints.right; leftMargin: vpx(6); verticalCenter: statPoints.verticalCenter }
             spacing: vpx(2)
-            Text { text: "Steam Achievements"; color: "#f5f5f5"; font.family: titleFont.name; font.pixelSize: fpx(17) }
-            Text { text: steamData.overviewState >= 2 || steamData.games.length > 0 ? cheevosData.raFmt(steamData.totalUnlocked) : "\u2014"; color: "white"; font.family: bodyFont.name; font.pixelSize: fpx(28) }
+            Text { text: "Steam Completion"; color: "#f5f5f5"; font.family: titleFont.name; font.pixelSize: fpx(17) }
+            Text { text: steamData.overviewState >= 2 || steamData.games.length > 0 ? steamData.percentComplete + "%" : "\u2014"; color: "white"; font.family: bodyFont.name; font.pixelSize: fpx(28) }
             Item {
                 width: vpx(234); height: vpx(4)
                 Rectangle { anchors.fill: parent; color: header.cDark }
@@ -182,7 +184,7 @@ id: header
             }
             Text {
                 topPadding: vpx(4)
-                text: steamData.percentComplete + "% of " + cheevosData.raFmt(steamData.totalPossible) + " in " + steamData.games.length + " games" + (steamData.pendingCounts > 0 ? "  \u00B7  reading " + steamData.pendingCounts + " more\u2026" : "")
+                text: steamData.games.length + " games" + (steamData.pendingCounts > 0 ? "  \u00B7  reading " + steamData.pendingCounts + " more\u2026" : "")
                 color: "#d4ddd4"; font.family: bodyFont.name; font.pixelSize: fpx(13)
             }
         }
@@ -205,7 +207,7 @@ id: header
             }
             Text {
                 topPadding: vpx(4)
-                text: cheevosData.raFmt(xboxData.totalUnlocked) + " achievements in " + xboxData.games.length + " games"
+                text: cheevosData.raFmt(xboxData.totalGs) + " of " + cheevosData.raFmt(xboxData.totalGsPossible) + " G in " + xboxData.games.length + " games"
                 color: "#d4ddd4"; font.family: bodyFont.name; font.pixelSize: fpx(13)
             }
         }
@@ -213,7 +215,6 @@ id: header
         // 2. Achievements unlocked, of everything in the games you've played.
         Image {
         id: statAch
-            visible: !header.extOnly            // Steam, Xbox: the first column says it
             x: parent.width * 0.415 - vpx(18); y: vpx(102)
             width: vpx(120); height: width
             sourceSize: Qt.size(hrpx(120), hrpx(120))
@@ -222,17 +223,24 @@ id: header
         }
         Column {
             anchors { left: statAch.right; leftMargin: vpx(4); verticalCenter: statAch.verticalCenter }
-            visible: !header.extOnly
             spacing: vpx(2)
             Text { text: "Total Achievements"; color: "#f5f5f5"; font.family: titleFont.name; font.pixelSize: fpx(17) }
             Text {
                 text: header.src === "steam" ? cheevosData.raFmt(steamData.totalUnlocked)
+                    : header.src === "xbox" ? cheevosData.raFmt(xboxData.totalUnlocked)
                     : !cheevosData.libraryLoaded ? "—"
                     : cheevosData.raFmt(cheevosData.totalAwarded + (header.steamIn ? steamData.totalUnlocked : 0) + (header.xboxIn ? xboxData.totalUnlocked : 0))
                 color: "white"; font.family: bodyFont.name; font.pixelSize: fpx(28)
             }
             Text {
                 text: header.src === "steam" ? "of " + cheevosData.raFmt(steamData.totalPossible) + " in " + steamData.games.length + " Steam games"
+                    // Xbox: earned of total where totals are known; the title
+                    // history leaves many at 0 until a game's page is opened.
+                    : header.src === "xbox" ? (xboxData.gamesWithTotal >= xboxData.games.length && xboxData.games.length > 0
+                                               ? "of " + cheevosData.raFmt(xboxData.totalPossible) + " in " + xboxData.games.length + " Xbox games"
+                                               : xboxData.gamesWithTotal > 0
+                                               ? cheevosData.raFmt(xboxData.unlockedWithTotal) + " of " + cheevosData.raFmt(xboxData.totalPossible) + " in " + xboxData.gamesWithTotal + " games with totals"
+                                               : "in " + xboxData.games.length + " Xbox games")
                     : !cheevosData.libraryLoaded ? ""
                     : header.steamIn || header.xboxIn
                     ? "RA " + cheevosData.raFmt(cheevosData.totalAwarded) + (header.steamIn ? "   Steam " + cheevosData.raFmt(steamData.totalUnlocked) : "") + (header.xboxIn ? "   Xbox " + cheevosData.raFmt(xboxData.totalUnlocked) : "")
@@ -254,7 +262,7 @@ id: header
         Column {
             anchors { left: statMastery.right; leftMargin: vpx(0); verticalCenter: statMastery.verticalCenter }
             spacing: vpx(2)
-            Text { text: header.src === "steam" ? "Perfect Games" : header.src === "xbox" ? "Completed Games" : "Mythic Achievements"; color: "#f5f5f5"; font.family: titleFont.name; font.pixelSize: fpx(17) }
+            Text { text: "Mythic Achievements"; color: "#f5f5f5"; font.family: titleFont.name; font.pixelSize: fpx(17) }
             Text {
                 text: header.src === "steam" ? cheevosData.raFmt(steamData.perfectGames)
                     : header.src === "xbox" ? cheevosData.raFmt(xboxData.completedGames)

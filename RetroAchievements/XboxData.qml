@@ -113,6 +113,14 @@ id: xbox
     readonly property int totalUnlocked: { var r = gamesRev, n = 0; for (var i = 0; i < games.length; i++) n += games[i].unlocked; return n; }
     readonly property int totalGs: { var r = gamesRev, n = 0; for (var i = 0; i < games.length; i++) n += games[i].gs; return n; }
     readonly property int totalGsPossible: { var r = gamesRev, n = 0; for (var i = 0; i < games.length; i++) n += games[i].gsTotal; return n; }
+    // Achievements in total, where a title's total is known (the title
+    // history often leaves it at 0 until its Progress page has been read).
+    readonly property int totalPossible: { var r = gamesRev, n = 0; for (var i = 0; i < games.length; i++) n += Math.max(games[i].total, games[i].total > 0 ? games[i].unlocked : 0); return n; }
+    readonly property int unlockedWithTotal: { var r = gamesRev, n = 0; for (var i = 0; i < games.length; i++) if (games[i].total > 0) n += games[i].unlocked; return n; }
+    readonly property int gamesWithTotal: { var r = gamesRev, n = 0; for (var i = 0; i < games.length; i++) if (games[i].total > 0) n++; return n; }
+    // Mythic, for an Xbox title: every point of its Gamerscore earned (the
+    // title history has both numbers for every title, opened or not). It's
+    // what makes a game's card Mythic in the list.
     readonly property int completedGames: { var r = gamesRev, n = 0; for (var i = 0; i < games.length; i++) if (games[i].gsTotal > 0 && games[i].gs >= games[i].gsTotal) n++; return n; }
     property int gameTitleId: 0
     property int gameState: 0
