@@ -540,8 +540,17 @@ id: xbox
 
     // ── Titles ───────────────────────────────────────────────────────────
     // Title history -> games (kept with when it was read).
+    // An Xbox 360 (or 360 Arcade) title: by media type, the achievement
+    // contract (sourceVersion 1) or a device list of only "Xbox360".
+    function is360(x) {
+        var mt = String(x.mediaItemType || x.type || ""), devs = x.devices || [], a = x.achievement || {};
+        if (mt === "Xbox360Game" || mt === "XboxArcadeGame") return true;
+        if (a.sourceVersion === 1) return true;
+        return devs.length > 0 && devs.every(function(d) { return d === "Xbox360"; }) && a.sourceVersion !== 2;
+    }
+    function snippetN(t, n) { t = redact(t).replace(/\s+/g, " ").trim(); return t.length > n ? t.slice(0, n) + "…" : t; }
     function storeTitles(j) {
-        var out = [];
+        var out = [], logged360 = false, loggedModern = false;
         for (var i = 0; i < j.titles.length; i++) {
             var x = j.titles[i], a = x.achievement || {};
             if (!(a.totalGamerscore > 0) && !(a.currentAchievements > 0)) continue;   // apps, games without achievements
@@ -557,7 +566,10 @@ id: xbox
                        gs: a.currentGamerscore || 0, gsTotal: a.totalGamerscore || 0,
                        pct: Math.round(a.progressPercentage || (a.totalGamerscore > 0 ? a.currentGamerscore * 100 / a.totalGamerscore : 0)),
                        lastPlayed: isNaN(last) ? 0 : last,
-                       v: (a.sourceVersion === 1 || (devs.length === 1 && devs[0] === "Xbox360")) ? 1 : 2 });
+                       v: is360(x) ? 1 : 2 });
+            // One raw entry of each kind, so the real shape can be read in lastrun.log.
+            if (is360(x) && !logged360) { logged360 = true; console.log("[xbox] title entry (360): " + snippetN(JSON.stringify(x), 300)); }
+            if (!is360(x) && !loggedModern) { loggedModern = true; console.log("[xbox] title entry (modern): " + snippetN(JSON.stringify(x), 300)); }
         }
         out.sort(function(p, q) { return q.lastPlayed - p.lastPlayed; });
         games = out; gamesRev++;
@@ -625,11 +637,17 @@ id: xbox
             for (var i = 0; i < j.achievements.length; i++) {
                 var a = j.achievements[i], earned = 0, pts = 0, icon = "", r = 0;
                 // Xbox 360 rows (contract 1) have unlocked/gamerscore; later ones progressState/rewards.
-                if (a.progressState === undefined && a.unlocked !== undefined) {
-                    earned = a.unlocked || a.unlockedOnline ? Date.parse(a.timeUnlocked) || 1 : 0;
-                    pts = a.gamerscore || 0;
-                    // Xbox 360 achievement art by image id (verify on a real account).
-                    icon = a.imageId ? "https://image.xboxlive.com/global/t." + Number(titleId).toString(16) + "/ach/0/" + Number(a.imageId).toString(16) : "";
+                if (a.progressState === undefined && (a.unlocked !== undefined || a.gamerscore !== undefined)) {
+                    earned = a.unlocked || a.unlockedOnline ? plausibleTime(a.timeUnlocked) : 0;
+                    pts = parseInt(a.gamerscore) || 0;
+                    // Xbox 360 tiles: built from the title and image ids, in hex
+                    // (the classic Xbox Live tile URL); else the game's own image.
+                    var ma3 = a.mediaAssets || [];
+                    for (var k3 = 0; k3 < ma3.length; k3++) if (ma3[k3].type === "Icon") { icon = ma3[k3].url; break; }
+                    if (icon === "" && a.imageId !== undefined)
+                        icon = "https://image-ssl.xboxlive.com/global/t." + Number(a.titleId || titleId).toString(16) + "/ach/0/" + Number(a.imageId).toString(16);
+                    if (icon === "") icon = det.Header || "";
+                    if (a.rarity && a.rarity.currentPercentage !== undefined) r = Math.round(parseFloat(a.rarity.currentPercentage) * 10) / 10;
                 } else {
                     earned = a.progressState === "Achieved" ? (Date.parse(a.progression && a.progression.timeUnlocked) || 1) : 0;
                     var rw = a.rewards || [];
@@ -660,6 +678,10 @@ id: xbox
             });
             var d = det;
             d.NumAchievements = list.length; d.NumAwardedToUser = n; d.ScoreAchieved = gs; d.PossibleScore = gsAll || d.PossibleScore;
+            // Earned ones only (an Xbox 360 game whose whole list Xbox didn't
+            // send): not "every achievement unlocked"; progress by Gamerscore.
+            d.Partial = note !== "";
+            if (d.Partial) d.PossibleScore = Math.max(gsAll, g ? g.gsTotal : 0);
             d.FirstUnlock = first; d.LatestUnlock = latest; d.RarestPct = rarest <= 100 ? rarest : 0; d.RarestTitle = rarestTitle;
             if (d.Title === "" && j.achievements[0] && j.achievements[0].titleAssociations) d.Title = j.achievements[0].titleAssociations[0].name;
             d.Loaded = true;
@@ -670,18 +692,18 @@ id: xbox
             gameState = 2;
             // The title's numbers in the list follow what was just read.
             var gg = gameOf(titleId);
-            if (gg) { gg.unlocked = n; gg.total = list.length; gg.gs = gs; if (gsAll) gg.gsTotal = gsAll; gamesRev++; memSet("Xbox: titles", games); }
-            if (note !== "") cd.statusText = "";
+            if (gg && note === "") { gg.unlocked = n; gg.total = list.length; gg.gs = gs; if (gsAll) gg.gsTotal = gsAll; gamesRev++; memSet("Xbox: titles", games); }
             gameNote = note;
         }
-        gameNote = "";
+        gameNote = ""; gameDiag = "";
         // OpenXBL: a title's achievements are read again only if it was played
         // since they were last read (each read is one of 150 an hour).
         if (useOpenxbl) {
-            if (cached && g && g.lastPlayed <= cached.at) { console.log("[xbox] achievements for " + titleId + " from the cache (not played since)"); fill(200, { achievements: cached.list }, ""); return; }
-            oget("achievements/player/" + auth.xuid + "/" + titleId, "achievements/player/<xuid>/" + titleId, function(s, j, t) {
-                if (s === 200 && j && j.achievements) saveAch(titleId, j.achievements);
-                fill(s, j, t);
+            if (cached && g && g.lastPlayed <= cached.at) { console.log("[xbox] achievements for " + titleId + " from the cache (not played since)"); if (cached.note) note = cached.note; fill(200, { achievements: cached.list }, ""); return; }
+            if (v360) { load360(titleId, det, fill, function(n) { note = n; }); return; }
+            ogetAll("achievements/player/" + auth.xuid + "/" + titleId, "achievements/player/<xuid>/" + titleId, function(s, list, t) {
+                if (s === 200 && list) saveAch(titleId, list);
+                fill(s, list ? { achievements: list } : null, t);
             });
             return;
         }
@@ -692,12 +714,128 @@ id: xbox
             fill(s, j, t);
         });
     }
+    // Every page of an achievements list (Xbox pages them, 32 by default:
+    // pagingInfo.continuationToken), at most 4 pages. done(status, list, text)
+    function ogetAll(path, label, done) {
+        var all = [], pages = 0;
+        function page(tok) {
+            oget(path + (tok ? (path.indexOf("?") < 0 ? "?" : "&") + "continuationToken=" + encodeURIComponent(tok) : ""), label + (tok ? " (page " + (pages + 1) + ")" : ""), function(s, j, t) {
+                if (s !== 200 || !j || !j.achievements) { done(all.length ? 200 : s, all.length ? all : null, t); return; }
+                all = all.concat(j.achievements); pages++;
+                var next = j.pagingInfo && j.pagingInfo.continuationToken;
+                if (next && pages < 4 && j.achievements.length > 0) page(next); else done(200, all, t);
+            });
+        }
+        page("");
+    }
+    // An unlock time Xbox 360 data can be trusted with: placeholders (2002,
+    // 1752) and future dates count as "unlocked, date unknown" (1).
+    function plausibleTime(t) {
+        var ms = Date.parse(t);
+        if (isNaN(ms) || ms < Date.UTC(2005, 10, 1) || ms > Date.now() + 86400000) return 1;
+        return ms;
+    }
+
+    // ── Xbox 360 titles through OpenXBL ──────────────────────────────────
+    // Their achievements aren't on the modern route. OpenXBL serves them
+    // split in two (as other OpenXBL clients found on live accounts):
+    //   x360          /achievements/x360/<xuid>/title/<id>: what you EARNED
+    //                 (real unlocked state and dates), earned ones only;
+    //   player-title  /achievements/player/<xuid>/title/<id>: the title's
+    //                 whole list (names, Gamerscore, rarity) with placeholder
+    //                 unlocked flags.
+    // Merged by achievement id. Tried in that order, then the modern route;
+    // at most 3 requests per title. What worked is remembered per OpenXBL
+    // address ("Xbox: 360 route"); a title that gave nothing isn't asked
+    // again for an hour ("Xbox: 360 fail"), and every reply is listed on the
+    // page (gameDiag) and in the log.
+    property string gameDiag: ""
+    function load360(titleId, det, fill, setNote) {
+        var cd = cheevosData;
+        var fails = memGet("Xbox: 360 fail", {}) || {};
+        var f = fails[titleId];
+        if (f && Date.now() - f.at < 3600 * 1000) {
+            console.log("[xbox] 360 title " + titleId + ": nothing an hour ago, not asking again yet");
+            gameDiag = f.lines.join("\n");
+            gameState = 3; cd.statusText = "No achievements came back for this Xbox 360 game (asked less than an hour ago).\n\n" + gameDiag;
+            return;
+        }
+        var routes = memGet("Xbox: 360 route", {}) || {};
+        var won = routes[openxblBase] || "";
+        var order = won === "modern" ? ["modern", "x360", "player-title"]
+                  : won === "player-title" ? ["player-title", "x360", "modern"]
+                  : ["x360", "player-title", "modern"];
+        var paths = {
+            "x360":         ["achievements/x360/" + auth.xuid + "/title/" + titleId,   "achievements/x360/<xuid>/title/" + titleId],
+            "player-title": ["achievements/player/" + auth.xuid + "/title/" + titleId, "achievements/player/<xuid>/title/" + titleId],
+            "modern":       ["achievements/player/" + auth.xuid + "/" + titleId,       "achievements/player/<xuid>/" + titleId]
+        };
+        var got = {}, lines = [], used = 0;
+        function remember(r) { var m = memGet("Xbox: 360 route", {}) || {}; if (m[openxblBase] !== r) { m[openxblBase] = r; memSet("Xbox: 360 route", m); console.log("[xbox] 360 route for " + openxblBase + ": " + r); } }
+        function done() {
+            var defs = got["player-title"] || [], earned = got["x360"] || [], modern = got["modern"] || [];
+            var list = null, n = "";
+            if (defs.length > 0) {
+                var byId = {};
+                for (var i = 0; i < earned.length; i++) byId[String(earned[i].id)] = earned[i];
+                list = defs.map(function(d) {
+                    var e = byId[String(d.id)], o = {};
+                    for (var k in d) o[k] = d[k];
+                    // The whole-list route's own unlocked flags are placeholders.
+                    o.unlocked = !!e && !!(e.unlocked || e.unlockedOnline || e.unlocked === undefined);
+                    o.unlockedOnline = false;
+                    o.timeUnlocked = e ? e.timeUnlocked : "";
+                    if (e && e.rarity && !o.rarity) o.rarity = e.rarity;
+                    return o;
+                });
+                remember(got["x360"] !== undefined ? "x360" : "player-title");
+            } else if (earned.length > 0) {
+                list = earned.map(function(e) { var o = {}; for (var k in e) o[k] = e[k]; if (o.unlocked === undefined) o.unlocked = true; return o; });
+                n = "Locked achievements aren't available for Xbox 360 games";
+                remember("x360");
+            } else if (modern.length > 0) {
+                list = modern; remember("modern");
+            }
+            if (list) {
+                setNote(n);
+                saveAch(titleId, list, n);
+                gameDiag = "";
+                fill(200, { achievements: list }, "");
+                return;
+            }
+            // Nothing: say what each route answered, here and in the log.
+            gameDiag = lines.join("\n");
+            var m = memGet("Xbox: 360 fail", {}) || {};
+            m[titleId] = { at: Date.now(), lines: lines };
+            memSet("Xbox: 360 fail", m);
+            gameState = 3;
+            cd.statusText = "No achievements came back for this Xbox 360 game.\n\n" + gameDiag;
+        }
+        function attempt(k) {
+            if (k >= order.length || used >= 3) { done(); return; }
+            var r = order[k];
+            // The modern route only when the 360 routes gave nothing.
+            if (r === "modern" && ((got["player-title"] || []).length || (got["x360"] || []).length)) { done(); return; }
+            // With the whole list in hand, the earned list is all that's missing (and vice versa).
+            used++;
+            ogetAll(paths[r][0], paths[r][1], function(s, list, t) {
+                var line = "Xbox replied: " + paths[r][1] + " → " + (s === -1 ? "no request" : s) + " " + (list ? list.length + " achievements" : snippetN(t, 120));
+                lines.push(line);
+                console.log("[xbox] " + line);
+                if (s === 200 && list) got[r] = list;
+                if (s === 429) { done(); return; }                // the limit: stop here
+                attempt(k + 1);
+            });
+        }
+        attempt(0);
+    }
+
     // A title's achievements, as read, with when: the last 20 titles opened.
     property var _ach: ({})
     property string gameNote: ""
-    function saveAch(titleId, list) {
+    function saveAch(titleId, list, note) {
         var m = memGet("Xbox: ach", {}) || {};
-        m[titleId] = { at: Date.now(), list: list };
+        m[titleId] = { at: Date.now(), list: list, note: note || "" };
         var keys = Object.keys(m).sort(function(a, b) { return m[b].at - m[a].at; });
         for (var i = 20; i < keys.length; i++) delete m[keys[i]];
         memSet("Xbox: ach", m);

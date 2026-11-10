@@ -11,6 +11,13 @@ OpenXBL (/xbl/api/v2/..., header X-Authorization):
   any other key                       401
   /account, /achievements/player/<xuid> (wrapped as {"content":…,"code":200},
   as OpenXBL does for title lists), /achievements/player/<xuid>/<titleId>
+  Xbox 360 titles, as OpenXBL serves them (and as other clients found):
+    /achievements/x360/<xuid>/title/<id>    earned ones only, real dates
+    /achievements/player/<xuid>/title/<id>  the whole list, placeholder
+                                            unlocked flags (2002 dates), 10 a page
+    /achievements/player/<xuid>/<id>        empty for a 360 title
+  360 titles: 1297290392 (both routes), 1480659001 (only x360 answers:
+  earned only), 1480659000 (nothing answers: the page's diagnostics).
 
 Microsoft sign-in (advanced path), by client ID:
   ...-00000000000a  device code: pending twice, then approved
@@ -62,7 +69,13 @@ def titles():
                         "progressPercentage": 15.0, "sourceVersion": 2},
         "images": [{"url": f"{BASE}/img/nightsignal_hero.png", "type": "TitledHeroArt"}, {"url": f"{BASE}/img/nightsignal_box.png", "type": "BoxArt"}],
         "titleHistory": {"lastTimePlayed": iso(NOW - 3600), "visible": True, "canHide": True}})
-    t["titles"].append({"titleId": "1297290392", "name": "Puzzle Bloom (360)", "type": "Game", "devices": ["Xbox360"],
+    for tid, name in (("1480659001", "Rally Classic (360)"), ("1480659000", "Arcade Ghost (360)")):
+        t["titles"].append({"titleId": tid, "name": name, "type": "Game", "devices": ["Xbox360"], "mediaItemType": "Xbox360Game",
+            "displayImage": f"{BASE}/img/{tid}.png", "modernTitleId": tid, "isBundle": False,
+            "achievement": {"currentAchievements": 3, "totalAchievements": 0, "currentGamerscore": 40, "totalGamerscore": 200,
+                            "progressPercentage": 20.0, "sourceVersion": 1},
+            "images": [], "titleHistory": {"lastTimePlayed": iso(NOW - 50 * 86400), "visible": True, "canHide": True}})
+    t["titles"].append({"titleId": "1297290392", "name": "Puzzle Bloom (360)", "type": "Game", "devices": ["Xbox360"], "mediaItemType": "Xbox360Game",
         "displayImage": f"{BASE}/img/puzzlebloom.png", "modernTitleId": "1297290392", "isBundle": False,
         "achievement": {"currentAchievements": 0, "totalAchievements": 0, "currentGamerscore": 30, "totalGamerscore": 200,
                         "progressPercentage": 15.0, "sourceVersion": 1},
@@ -86,6 +99,18 @@ def night_signal():
             "estimatedTime": "00:00:00", "deeplink": None, "isRevoked": False,
             "rarity": {"currentCategory": "Rare" if i in (3, 8) else "Common", "currentPercentage": [61.2, 48.0, 33.5, 4.1, 22.0, 15.8, 9.9, 2.3, 1.1, 0.6][i]}})
     return {"achievements": out, "pagingInfo": {"continuationToken": None, "totalRecords": 10}}
+
+X360 = {"1297290392", "1480659001", "1480659000"}
+def x360_earned(tid):
+    if tid == "1297290392": return localize(load("achievements_360_earned.json"))
+    a = localize(load("achievements_360_all.json"))["achievements"][:3]
+    for i, x in enumerate(a):
+        x.update({"titleId": int(tid), "unlocked": True, "unlockedOnline": True, "timeUnlocked": iso(NOW - (60 + i) * 86400)})
+    return {"achievements": a, "pagingInfo": {"continuationToken": None, "totalRecords": 3}}
+def x360_all_page(tid, token):
+    a = localize(load("achievements_360_all.json"))["achievements"]
+    start = int(token or 0); page = a[start:start + 10]; nxt = start + 10
+    return {"achievements": page, "pagingInfo": {"continuationToken": str(nxt) if nxt < len(a) else None, "totalRecords": len(a)}}
 
 def ach_for(title_id):
     if title_id == "1730000001": return night_signal()
@@ -120,8 +145,20 @@ class H(BaseHTTPRequestHandler):
             if rest == "account": return self.send(200, PROFILE, headers=hdr)
             m = re.fullmatch(r"achievements/player/(\d+)", rest)
             if m: return self.send(200, {"content": titles(), "code": 200}, headers=hdr)
+            m = re.fullmatch(r"achievements/x360/(\d+)/title/(\d+)", rest)
+            if m:
+                tid = m.group(2)
+                if tid == "1480659000": return self.send(404, {"error": "Not Found", "message": "No achievements for this title"}, headers=hdr)
+                return self.send(200, x360_earned(tid), headers=hdr)
+            m = re.fullmatch(r"achievements/player/(\d+)/title/(\d+)", rest)
+            if m:
+                tid = m.group(2)
+                if tid in ("1480659000", "1480659001"): return self.send(500, {"error": "Internal Server Error", "message": "Upstream title achievements failed"}, headers=hdr)
+                return self.send(200, x360_all_page(tid, q.get("continuationToken")), headers=hdr)
             m = re.fullmatch(r"achievements/player/(\d+)/(\d+)", rest)
-            if m: return self.send(200, ach_for(m.group(2)), headers=hdr)
+            if m:
+                if m.group(2) in X360: return self.send(200, {"achievements": [], "pagingInfo": {"continuationToken": None, "totalRecords": 0}}, headers=hdr)
+                return self.send(200, ach_for(m.group(2)), headers=hdr)
             return self.send(404, {"error": "Not Found"})
         # Xbox Live direct (Microsoft path)
         auth = self.headers.get("Authorization", "")

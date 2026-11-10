@@ -244,11 +244,11 @@ id: tab
         onSubsetBasesChanged: if (tab.filters[2] === "subsets") tab.rebuild()
         onGamePointsChanged: if (tab.sortIndex === 3) tab.rebuild()
     }
-    Connections {
-        target: xboxData
-        onGamesRevChanged: if (tab.source === "all" || tab.source === "xbox") tab.rebuild()
-        onConfiguredChanged: tab.rebuild()
-    }
+    // Xbox's list, as a binding (a Connections on xboxData didn't hear
+    // gamesRev change on Pegasus: the list stayed empty on first load).
+    readonly property int xboxRev: xboxData.gamesRev
+    onXboxRevChanged: if (source === "all" || source === "xbox") rebuild()
+    onXboxOnChanged: rebuild()
     Connections {
         target: steamData
         onGamesRevChanged: if (tab.source !== "ra") tab.rebuild()

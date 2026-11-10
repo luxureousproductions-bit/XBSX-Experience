@@ -6,7 +6,27 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 190) · version 1.0
+## Unreleased — main (build 191) · version 1.0
+
+- **Xbox 360 games now show their achievements (OpenXBL).** Modern titles worked on the device; 360 titles came back empty, because OpenXBL keeps them off the modern route.
+  - **Detected** from the title list: `mediaItemType` Xbox360Game / XboxArcadeGame, achievement `sourceVersion` 1, or devices only Xbox360. One raw 360 entry and one modern entry are logged as `[xbox] title entry (…)`, to check the real shape on the device.
+  - **Routes, as other OpenXBL clients found on live accounts:**
+    - `/v2/achievements/x360/<xuid>/title/<id>`: what you earned, with real dates.
+    - `/v2/achievements/player/<xuid>/title/<id>`: the whole list, with placeholder unlocked flags.
+    - Both are merged by achievement id. The modern route is the last resort.
+  - **Request limits:** at most 3 requests per title. The route that worked is remembered per OpenXBL address, and a title that gave nothing isn't asked again for an hour.
+  - **The 360 shape:** name, description / lockedDescription, Gamerscore, unlocked, timeUnlocked (placeholder dates before late 2005 count as "date unknown"), imageId and isSecret. Lists are followed through `pagingInfo.continuationToken`, up to 4 pages; modern titles get this too, so a game with more than 32 achievements is complete. Icons come from the classic `image-ssl.xboxlive.com` tile URL, falling back to the game's image.
+  - **Earned list only:** the page shows those, notes "Locked achievements aren't available for Xbox 360 games", and counts progress by Gamerscore (never "every achievement unlocked").
+  - **Nothing at all:** the Progress page lists each reply ("Xbox replied: <route> → <status> <first 120 characters>"), and the same lines go to lastrun.log as `[xbox]`.
+- **Fixed:** with Xbox as the only source, the Xbox list could stay empty on first load: a Connections on xboxData missed the list's update. It's a binding now.
+- **Harness:** fake_xbox.py serves the x360 and whole-list routes (from OpenXbox's recorded 360 responses; the whole list in pages of 10), with three 360 titles:
+  - both routes answer;
+  - only the earned route answers;
+  - nothing answers.
+
+  `image-ssl.xboxlive.com` points at the fake server too.
+
+## build 190
 
 - **Xbox: your profile and achievements, beside RetroAchievements and Steam.** Stock Pegasus: XMLHttpRequest, api.memory, no Canvas. RetroAchievements/XboxData.qml.
   - **Settings › Account › Xbox.** Xbox sign-in: OpenXBL (default) or Microsoft (advanced).

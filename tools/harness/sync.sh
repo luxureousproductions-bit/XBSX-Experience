@@ -50,6 +50,7 @@ f = f"{H}/RetroAchievements/XboxData.qml"
 if os.path.exists(f):
     t = open(f).read()
     t = t.replace('["https://xbl.io/api/v2/", "https://api.xbl.io/v2/"]', '["http://127.0.0.1:8767/xbl/api/v2/", "http://127.0.0.1:8767/apixbl/v2/"] // TEST HARNESS')
+    t = t.replace("https://image-ssl.xboxlive.com/", "http://127.0.0.1:8767/img/image-ssl/")
     for host in ["login.microsoftonline.com", "user.auth.xboxlive.com", "xsts.auth.xboxlive.com", "profile.xboxlive.com", "titlehub.xboxlive.com", "achievements.xboxlive.com"]:
         t = t.replace("https://" + host + "/", "http://127.0.0.1:8767/" + host + "/")
     open(f, "w").write(t)

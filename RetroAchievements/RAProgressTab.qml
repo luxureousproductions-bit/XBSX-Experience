@@ -93,8 +93,11 @@ id: root
     // ── Numbers for the hero ─────────────────────────────────────────────
     readonly property int  unlocked: det.NumAwardedToUser || 0
     readonly property int  total:    det.NumAchievements || 0
-    readonly property int  pct:      total > 0 ? Math.floor(unlocked * 100 / total) : 0
-    readonly property bool mythic:   det.Award === "mastered" || det.Award === "completed" || (total > 0 && unlocked >= total)
+    // An Xbox 360 game with only its unlocked achievements (det.Partial):
+    // progress by Gamerscore, and never "every achievement unlocked".
+    readonly property int  pct:      det.Partial ? (det.PossibleScore > 0 ? Math.floor((det.ScoreAchieved || 0) * 100 / det.PossibleScore) : 0)
+                                   : total > 0 ? Math.floor(unlocked * 100 / total) : 0
+    readonly property bool mythic:   !det.Partial && (det.Award === "mastered" || det.Award === "completed" || (total > 0 && unlocked >= total))
     function fmtDate(ts) { return ts > 0 ? Qt.formatDate(new Date(ts), "MMM d, yyyy") : ""; }
 
     // The hero image and box art from your copy, when it's in your library.
@@ -467,7 +470,7 @@ id: root
                             width: vpx(18); height: width; anchors.verticalCenter: parent.verticalCenter
                             source: "../assets/images/trophy_outline.svg"; sourceSize: Qt.size(hrpx(24), hrpx(24))
                         }
-                        Text { text: root.unlocked + "/" + root.total; color: "white"; font.family: bodyFont.name; font.pixelSize: fpx(20) }
+                        Text { text: root.unlocked + (det.Partial ? "" : "/" + root.total); color: "white"; font.family: bodyFont.name; font.pixelSize: fpx(20) }
                     }
                     Text {
                         anchors { right: parent.right; verticalCenter: parent.verticalCenter }
@@ -512,7 +515,7 @@ id: root
                         width: vpx(22); height: width; anchors.verticalCenter: parent.verticalCenter
                         source: "../assets/images/trophy_outline.svg"; sourceSize: Qt.size(hrpx(28), hrpx(28))
                     }
-                    Text { text: root.unlocked + "/" + root.total; color: "white"; font.family: bodyFont.name; font.pixelSize: fpx(26) }
+                    Text { text: root.unlocked + (det.Partial ? "" : "/" + root.total); color: "white"; font.family: bodyFont.name; font.pixelSize: fpx(26) }
                 }
             }
             Column {
@@ -599,7 +602,9 @@ id: root
             visible: !root.searching            // the search bar takes its place
             anchors { left: dirBtn.right; leftMargin: vpx(16); right: filterApplied.left; rightMargin: vpx(12); verticalCenter: parent.verticalCenter }
             elide: Text.ElideRight
+            // An Xbox 360 game with only its unlocked ones: say so beside the count.
             text: root.displayList.length + (root.displayList.length === 1 ? " achievement" : " achievements")
+                  + (root.isXbox && xboxData.gameNote !== "" ? "  ·  " + xboxData.gameNote : "")
                   + (root.query !== "" ? "  \u00B7  \u201C" + root.query + "\u201D" : "")
             color: theme.text; opacity: 0.6
             font.family: bodyFont.name; font.pixelSize: fpx(15)
@@ -698,8 +703,10 @@ id: root
                 : cheevosData.setFilter === "subsets" && cheevosData.subsetNames.length === 0 ? "No subsets for this game"
                 : cheevosData.statusText !== "" ? cheevosData.statusText
                 : "Nothing matches these filters"
+            // Xbox's replies (one line per route tried) wrap rather than run off.
+            width: parent.width - vpx(80); wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter
             color: theme.text; opacity: 0.55
-            font.family: bodyFont.name; font.pixelSize: fpx(18)
+            font.family: bodyFont.name; font.pixelSize: root.isXbox && xboxData.gameDiag !== "" ? fpx(14) : fpx(18)
         }
 
         delegate: Item {

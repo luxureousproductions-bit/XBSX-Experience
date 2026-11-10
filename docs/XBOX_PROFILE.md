@@ -124,6 +124,17 @@ crypto API, and Pegasus can't receive the redirect.
    - A fourth source pill, "Xbox", and a Gamerscore column in the header.
 4. Don't use borrowed client ids in a released build.
 
+## Xbox 360 titles (build 191)
+
+Confirmed on the device: modern titles work. Xbox 360 titles came back empty from `/v2/achievements/player/<xuid>/<titleId>`. Other OpenXBL clients found, on live accounts, that OpenXBL serves 360 titles split in two:
+
+- `/v2/achievements/x360/<xuid>/title/<titleId>`: your earned ones only, with real unlocked flags and dates.
+- `/v2/achievements/player/<xuid>/title/<titleId>`: the title's whole list (names, Gamerscore, `imageId`, rarity), but with placeholder unlocked flags (always false, a 2002 date).
+
+The theme asks the first, then the second (at most 3 requests per title), merges them by achievement id, and remembers which route worked per OpenXBL address. Dates before late 2005 count as "date unknown". Icons are `https://image-ssl.xboxlive.com/global/t.<titleId hex>/ach/0/<imageId hex>`, falling back to the game's image. If only the earned list comes back, the page says "Locked achievements aren't available for Xbox 360 games". If nothing does, it lists each reply ("Xbox replied: …"), and the title isn't asked again for an hour. A 360 title is one whose `mediaItemType` is Xbox360Game or XboxArcadeGame, whose achievement `sourceVersion` is 1, or whose devices are only Xbox360. One raw entry of each kind is logged.
+
+Sources: TheRealestNwah/trophyverse (server/src/xbox/client.ts and PR #5) and bmoneill/overachiever (src/api/xbox.py).
+
 ## Still to confirm with a real account
 
 - **OpenXBL response shapes.** The fake server follows the Xbox Live shapes OpenXBL proxies (profile settings, titlehub, achievements contract 2), from OpenXbox's recorded responses. Things to check:
