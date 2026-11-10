@@ -24,7 +24,7 @@ id: root
     // RetroAchievements and/or Steam (SteamData.qml). With Steam only, the
     // page opens on Gaming (Steam); Welcome and Social are RA's.
     readonly property bool raOn: cheevosData.raUserName !== ""
-    readonly property bool anyOn: raOn || steamData.configured
+    readonly property bool anyOn: raOn || steamData.configured || xboxData.configured
 
     // ── Lifecycle ────────────────────────────────────────────────────────
     onActiveFocusChanged: {
@@ -43,6 +43,7 @@ id: root
             loadLibraryIfNeeded();
             // Steam: the overview, at most every 15 minutes.
             if (steamData.configured) steamData.loadOverview();
+            if (xboxData.configured) xboxData.loadOverview();
         }
     }
     // Your game list (the biggest request): only once Gaming or Awards, whose
@@ -140,7 +141,8 @@ id: root
         anchors { top: parent.top; left: parent.left; right: parent.right }
         visible: root.anyOn && !root.onProgress
         // Gaming's source picks the totals (RA, Steam or both).
-        source: tabName !== "Gaming" ? "ra" : (gamingTab.source === "steam" && !steamData.configured) ? "ra" : gamingTab.source
+        source: tabName !== "Gaming" ? "ra"
+              : (gamingTab.source === "steam" && !steamData.configured) || (gamingTab.source === "xbox" && !xboxData.configured) ? "ra" : gamingTab.source
         tabs: raTabs.slice(0, tabCount)
         current: raTab >= tabCount ? 0 : raTab           // Awards sits under Welcome
         mode: tabName === "Welcome" ? "compact" : (tabName === "Social" ? "band" : "stats")

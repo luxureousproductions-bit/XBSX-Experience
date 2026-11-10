@@ -21,6 +21,7 @@ import "../Global"
 import "../RetroAchievements"
 import "../utils.js" as Utils
 import "../buildinfo.js" as BuildInfo
+import "../Global/qrcode.js" as QR
 
 FocusScope {
 id: root
@@ -364,6 +365,17 @@ id: root
         }
     }
 
+    // ── Account › Xbox (RetroAchievements/XboxData.qml) ──
+    ListModel {
+    id: xboxModel
+        ListElement { settingName: "Xbox sign-in"; label: "Xbox sign-in"; setting: "OpenXBL,Microsoft" }
+        ListElement { settingName: "OpenXBL API key"; label: "OpenXBL API key"; setting: ""; inputType: "text"; masked: true }
+        ListElement { settingName: "Xbox client ID"; label: "Microsoft: Application (client) ID"; setting: ""; inputType: "text" }
+        ListElement { settingName: "Xbox: sign in"; label: "Microsoft: Sign in"; setting: ""; action: true }
+        ListElement { settingName: "Xbox: test connection"; label: "Test connection"; setting: ""; action: true }
+        ListElement { settingName: "Xbox: sign out"; label: "Sign out / clear"; setting: ""; action: true }
+    }
+
     // ── Account › Your name ──
     // As the console's real name: shown on your profile page above your
     // RetroAchievements username. Saved in api.memory like every setting.
@@ -389,6 +401,11 @@ id: root
             settingName: "Xbox Logo"
             label: "Top-left profile"
             setting: "Logo1,Logo2,RetroAchievements,None"
+        }
+        ListElement {
+            settingName: "Profile shown on Home"
+            label: "Profile shown on Home"
+            setting: "RetroAchievements,Xbox"
         }
         ListElement {
             settingName: "Logo Color Match"
@@ -635,6 +652,7 @@ id: root
         { name: "Account", panels: [
             { title: "Sign-in & security",    icon: "lock",            page: { pageName: "Sign-in & security",    listmodel: signInModel,          lead: "Your RetroAchievements account." } },
             { title: "Steam",                 icon: "steam",           page: { pageName: "Steam",                 listmodel: steamModel,           lead: "Your Steam achievements, beside RetroAchievements.\n\nWeb API key: get one at steamcommunity.com/dev/apikey (Steam only gives keys to accounts that have spent $5). Copy it, then PASTE it here.\n\nProfile: your SteamID64, your profile's link, or its custom URL name.\n\nYour profile's Privacy settings must have Game details set to Public, and \u201CAlways keep my total playtime private\u201D unticked, or Steam won't share your games and achievements.\n\nTest connection checks each step (key, name, profile, games, achievements) and shows Steam's answer for the one that fails; the same lines go to lastrun.log as [steam]." } },
+            { title: "Xbox",                  icon: "xbox",            page: { pageName: "Xbox",                  listmodel: xboxModel,            lead: "Your Xbox profile and achievements, through OpenXBL (xbl.io).\n\nGet a key: sign up at xbl.io with the Microsoft account you use on Xbox, verify your phone number, and copy the API key from your dashboard. Then PASTE it into OpenXBL API key here.\n\nThe free plan allows 150 requests an hour. The theme stays well under it: your profile is read at most every 10 minutes, your games every 15, and a game's achievements only when you open it and have played it since. If the limit is reached, it says when to try again and shows what was saved.\n\nSign out / clear forgets the key and everything saved from Xbox." } },
             { title: "Your name",             icon: "person",          page: { pageName: "Your name",             listmodel: yourNameModel,        lead: "Your real name, shown on your profile as the console shows it. Type it, or paste it with PASTE." } }
         ] },
         { name: "System", panels: [
@@ -936,6 +954,7 @@ id: root
     // Clickable prompts (theme.qml helpClick). B is left to mouseBack().
     function helpAction(button) {
         if (kbOpen) return true;                  // the keyboard has its own keys
+        if (xboxSignOpen) { if (button === "cancel") closeXboxSignIn(); return true; }
         if (infoOpen) { if (button === "cancel" || button === "details") { playBack(); closeInfo(); } return true; }
         if (optionPicker.visible) return true;
         if (button === "filters") { openSearch(); return true; }
@@ -961,6 +980,15 @@ id: root
     }
 
     function infoText(name) {
+        if (name === "Xbox sign-in")
+            return "OpenXBL (default): an API key from xbl.io. The simplest way: sign up there with your Microsoft account and paste the key.\n\n"
+                 + "Microsoft (advanced): signs in to Xbox Live directly with a code at microsoft.com/link, no third party. It needs your own Azure app registration, which a personal account can't always create.";
+        if (name === "Xbox client ID" || name === "Xbox: sign in")
+            return "Microsoft sign-in (advanced; Xbox sign-in must be set to Microsoft). It needs your own Azure app: portal.azure.com › App registrations › New registration. Supported account types: Personal Microsoft accounts only; no redirect URI. Then Authentication › Allow public client flows: Yes. Copy the Application (client) ID from the app's Overview page.\n\n"
+                 + "Sign in shows a code to enter at microsoft.com/link (or scan the QR code). The theme keeps a refresh token that only allows Xbox Live sign-in; revoke it at account.microsoft.com › Privacy › Apps and services, or with Sign out / clear.";
+        if (name === "Profile shown on Home")
+            return "Whose profile the top-left of Home (with Top-left profile set to RetroAchievements), the RetroAchievements page header and the Guide show.\n\n"
+                 + "RetroAchievements: your RA username, avatar and points.\nXbox: your gamertag, gamerpic and Gamerscore (Settings › Account › Xbox).";
         if (name === "Home tile 4") {
             return "What the fourth promo tile under Jump back in shows\n"
                  + "\n"
@@ -1391,18 +1419,33 @@ id: root
     // Rows that do something (action: true) and the line under their name.
     function runAction(name) {
         if (name === "Steam: test connection") steamData.testConnection();
+        else if (name === "Xbox: sign in") openXboxSignIn();
+        else if (name === "Xbox: test connection") xboxData.testConnection();
+        else if (name === "Xbox: sign out") { xboxData.signOut(); memRevision++; }
     }
     function actionText(name) {
         if (name === "Steam: test connection") {
             if (steamData.testState === "") return steamData.configured ? "Check the key and profile with Steam" : "Enter the key and profile first";
             return steamData.testText;          // the ✓ / ✗ is an icon (statusMark), not a glyph Android lacks
         }
+        if (name === "Xbox: sign in")
+            return xboxData.signedIn && !xboxData.useOpenxbl ? "Signed in as " + (xboxData.gamertag || xboxData.auth.gtg || "…") + "  ·  sign in again"
+                 : xboxData.clientIdOk ? "Shows a code to enter at microsoft.com/link" : "Enter the client ID first";
+        if (name === "Xbox: test connection") {
+            if (xboxData.testState === "") return xboxData.useOpenxbl ? (xboxData.configured ? "Check the key with OpenXBL (3 requests)" : "Paste the OpenXBL key first")
+                                                 : xboxData.signedIn ? "Check each sign-in step with Xbox Live" : "Sign in first";
+            return xboxData.testText;
+        }
+        if (name === "Xbox: sign out") return xboxData.configured || xboxData.signedIn ? "Forget the key or sign-in, and everything saved from Xbox" : "Nothing saved";
         return "";
     }
 
     function settingDisabled(settingName) {
         // Nothing to show until there's a name.
         if (settingName === "Show your name") return yourName === "";
+        // Xbox: the rows of the sign-in method not in use.
+        if (settingName === "Xbox client ID" || settingName === "Xbox: sign in") return settingsStore.get("Xbox sign-in", "OpenXBL") !== "Microsoft";
+        if (settingName === "OpenXBL API key") return settingsStore.get("Xbox sign-in", "OpenXBL") === "Microsoft";
         // Retro Game Pass' rows only matter while the third tile shows it;
         // the cloud-play row only while it shows Game Pass.
         if (settingName === "Retro Game Pass: games from" || settingName === "Retro Game Pass: change every")
@@ -1506,7 +1549,7 @@ id: root
     }
 
     function hasInfo(name) {
-        return name === "Grid background dimming"
+        return name === "Grid background dimming" || name === "Xbox sign-in" || name === "Xbox client ID" || name === "Xbox: sign in" || name === "Profile shown on Home"
             || name === "Home tile 4" || name === "Home tile 3" || name === "Home tile 2" || name === "News tile: show Xbox Wire label" || name === "Browse your games: background" || name === "Play cloud games with"
             || name === "Theme build" || name === "Frontend" || name === "Features"
             || name === "Display" || name === "Library size" || name === "Write diagnostics to log"
@@ -2043,6 +2086,8 @@ id: root
         readonly property string body: {
             var e = entry; if (!e) return currentPage ? currentPage.lead : "";
             // Test connection: the whole result first (the row's line is cut short).
+            if (e.settingName === "Xbox: test connection" && xboxData.testState !== "" && xboxData.testState !== "testing")
+                return xboxData.testDetail + "\n\n" + (currentPage ? currentPage.lead : "");
             if (e.settingName === "Steam: test connection" && steamData.testState !== "" && steamData.testState !== "testing")
                 return (steamData.testDetail !== "" ? steamData.testDetail : steamData.testText) + "\n\n" + (currentPage ? currentPage.lead : "");
             var t = root.hasInfo(e.settingName) ? root.infoText(e.settingName) : "";
@@ -2361,8 +2406,10 @@ id: root
                             Text {
                                 width: parent.width
                                 // Test connection: a green check or a red cross before the result.
-                                readonly property string mark: isAction && settingName === "Steam: test connection"
-                                    ? (steamData.testState === "ok" ? "ok" : steamData.testState === "fail" ? "fail" : "") : ""
+                                readonly property string mark: !isAction ? ""
+                                    : settingName === "Steam: test connection" ? (steamData.testState === "ok" ? "ok" : steamData.testState === "fail" ? "fail" : "")
+                                    : settingName === "Xbox: test connection" ? (xboxData.testState === "ok" ? "ok" : xboxData.testState === "fail" ? "fail" : "")
+                                    : settingName === "Xbox: sign in" && xboxData.signedIn && !xboxData.useOpenxbl ? "ok" : ""
                                 leftPadding: mark !== "" ? vpx(22) : 0
                                 StatusMark { kind: parent.mark; size: vpx(16); anchors.verticalCenter: parent.verticalCenter }
                                 property string storedVal: { var _r = root.memRevision; return settingsStore.get(settingName, ""); }
@@ -2371,7 +2418,7 @@ id: root
                                       ? (storedVal === "" ? "Not set"
                                          : !(typeof masked !== 'undefined' && masked) ? storedVal
                                          // The Steam key: masked but its last 4, so you can tell keys apart.
-                                         : settingName === "Steam Web API key" && storedVal.length > 4
+                                         : (settingName === "Steam Web API key" || settingName === "OpenXBL API key") && storedVal.length > 4
                                          ? Array(storedVal.length - 3).join("●") + storedVal.slice(-4)
                                          : Array(storedVal.length + 1).join("●"))
                                       : shownValue
@@ -2383,10 +2430,13 @@ id: root
                         }
                         // Test connection: your Steam avatar once it worked.
                         Image {
-                            visible: isAction && steamData.testState === "ok" && steamData.avatar !== "" && status === Image.Ready
+                            readonly property string pic: !isAction ? ""
+                                : settingName === "Steam: test connection" && steamData.testState === "ok" ? steamData.avatar
+                                : (settingName === "Xbox: test connection" && xboxData.testState === "ok") ? xboxData.gamerpic : ""
+                            visible: pic !== "" && status === Image.Ready
                             anchors { right: chevron.left; rightMargin: vpx(12); verticalCenter: parent.verticalCenter }
                             width: vpx(40); height: width
-                            source: isAction ? steamData.avatar : ""
+                            source: pic
                             sourceSize: Qt.size(hrpx(64), hrpx(64))
                             asynchronous: true; smooth: true; fillMode: Image.PreserveAspectCrop
                         }
@@ -2663,6 +2713,106 @@ id: root
         onVisibleChanged: rebuildHelpbar()
     }
 
+    // ── Xbox sign-in (Microsoft, advanced): code, QR of the link, countdown ──
+    // XboxData does the device-code flow; this shows it. B cancels (or
+    // closes once it's done); A tries again after a failure, closes after
+    // a success.
+    property bool xboxSignOpen: false
+    function openXboxSignIn() {
+        xboxSignOpen = true;
+        xboxSignPanel.forceActiveFocus();
+        xboxData.startSignIn();
+        rebuildHelpbar();
+    }
+    function closeXboxSignIn() {
+        playBack();
+        xboxData.cancelSignIn();
+        xboxSignOpen = false;
+        memRevision++;
+        rebuildHelpbar();
+        focusContent();
+    }
+    Rectangle {
+    id: xboxSignPanel
+        visible: xboxSignOpen; z: 100
+        anchors.fill: parent
+        color: Qt.rgba(0, 0, 0, 0.85)
+        focus: xboxSignOpen
+        MouseArea { anchors.fill: parent; hoverEnabled: true; onWheel: wheel.accepted = true; onClicked: closeXboxSignIn() }
+        Keys.onPressed: {
+            event.accepted = true;
+            if (event.isAutoRepeat) return;
+            if (api.keys.isCancel(event)) closeXboxSignIn();
+            else if (api.keys.isAccept(event)) {
+                if (xboxData.signState === "fail") { playAccept(); xboxData.startSignIn(); }
+                else if (xboxData.signState === "ok") closeXboxSignIn();
+            }
+        }
+        readonly property string st: xboxData.signState
+        Rectangle {
+            anchors.centerIn: parent
+            width: vpx(760); height: panelCol.height + vpx(56)
+            radius: vpx(8)
+            color: menuPal.light ? "#F2F2F2" : "#262626"
+            border.width: Math.max(1, vpx(1)); border.color: menuPal.edge
+            Column {
+            id: panelCol
+                x: vpx(32); y: vpx(28); width: parent.width - vpx(64)
+                spacing: vpx(14)
+                Row {
+                    spacing: vpx(12)
+                    Image { width: vpx(28); height: width; anchors.verticalCenter: parent.verticalCenter
+                            source: "../assets/images/fluent/xbox.svg"; sourceSize: Qt.size(vpx(56), vpx(56)); smooth: true
+                            layer.enabled: menuPal.light; layer.effect: ColorOverlay { color: menuPal.ink } }
+                    Text { text: "Sign in to Xbox"; color: menuPal.ink; font.family: titleFont.name; font.pixelSize: spx(26); anchors.verticalCenter: parent.verticalCenter }
+                }
+                Row {
+                    visible: xboxSignPanel.st === "code"
+                    spacing: vpx(28)
+                    Column {
+                        width: panelCol.width - qrBox.width - vpx(28)
+                        spacing: vpx(12)
+                        anchors.verticalCenter: parent.verticalCenter
+                        Text { width: parent.width; wrapMode: Text.WordWrap; color: menuPal.ink; font.family: subtitleFont.name; font.pixelSize: spx(17)
+                               text: "Go to microsoft.com/link on your phone and enter this code:" }
+                        Text { text: xboxData.userCode; color: theme.accent; font.family: titleFont.name; font.pixelSize: spx(52); font.letterSpacing: vpx(4) }
+                        Text { width: parent.width; wrapMode: Text.WordWrap; color: menuPal.dim; font.family: subtitleFont.name; font.pixelSize: spx(15)
+                               text: "Or scan the code with your phone's camera. Sign in with the Microsoft account you use on Xbox." }
+                        Text { color: menuPal.dim; font.family: subtitleFont.name; font.pixelSize: spx(15)
+                               text: "Code expires in " + Math.floor(xboxData.secondsLeft / 60) + ":" + ("0" + (xboxData.secondsLeft % 60)).slice(-2) }
+                    }
+                    // Drawn here from the link (Global/qrcode.js): never an online QR service.
+                    Rectangle {
+                    id: qrBox
+                        width: vpx(220); height: width; color: "white"; radius: vpx(6)
+                        Image {
+                            anchors.fill: parent; anchors.margins: vpx(6)
+                            source: xboxData.verifyUri !== "" ? QR.svgDataUrl(xboxData.verifyUri, "#000000", "#ffffff") : ""
+                            sourceSize: Qt.size(Math.round(width), Math.round(height))
+                            smooth: false; fillMode: Image.PreserveAspectFit
+                        }
+                    }
+                }
+                Row {
+                    visible: xboxSignPanel.st !== "code"
+                    spacing: vpx(10)
+                    width: panelCol.width
+                    StatusMark { kind: xboxSignPanel.st === "ok" ? "ok" : xboxSignPanel.st === "fail" ? "fail" : ""; size: vpx(22); y: vpx(3) }
+                    Image { visible: xboxSignPanel.st === "ok" && xboxData.gamerpic !== ""; width: vpx(48); height: width
+                            source: visible ? xboxData.gamerpic : ""; sourceSize: Qt.size(hrpx(96), hrpx(96)); asynchronous: true; smooth: true }
+                    Text { width: parent.width - vpx(100); wrapMode: Text.WordWrap; color: menuPal.ink; font.family: subtitleFont.name; font.pixelSize: spx(17)
+                           text: xboxData.signText }
+                }
+                Text {
+                    width: parent.width; wrapMode: Text.WordWrap; color: menuPal.dim; font.family: subtitleFont.name; font.pixelSize: spx(14)
+                    text: xboxSignPanel.st === "code" ? "Waiting for you to sign in…   B: cancel"
+                        : xboxSignPanel.st === "fail" ? "A: try again   B: close"
+                        : xboxSignPanel.st === "ok" ? "A or B: close" : "B: cancel"
+                }
+            }
+        }
+    }
+
     // ── On-screen keyboard overlay ────────────────────────────────────────
     // Uses the shared VirtualKeyboard (Global/) so the RA credential fields
     // match every other keyboard in the theme. This host keeps owning
@@ -2719,12 +2869,15 @@ id: root
                 }
                 // The Steam key: the spaces and line breaks a paste brings along go.
                 if (editSettingName === "Steam Web API key") editText = steamData.normKey(editText);
+                if (editSettingName === "Xbox client ID") editText = String(editText).replace(/[^0-9A-Za-z-]/g, "");
+                if (editSettingName === "OpenXBL API key") editText = String(editText).replace(/[^0-9A-Za-z_-]/g, "");
                 api.memory.set(editSettingName, editText);
                 memRevision++;
                 // Your name: the profile shows it at once, and its toggle unlocks.
                 settingsEpoch++; settingsList.settingsVersion++;
                 // Steam: the new key or profile is read at once; an old test result goes.
                 if (editSettingName === "Steam Web API key" || editSettingName === "Steam profile") { steamData.reload(); steamData.testState = ""; }
+                if (editSettingName === "Xbox client ID" || editSettingName === "OpenXBL API key") { xboxData.reload(); xboxData.testState = ""; }
                 kbOpen = false;
                 focusContent();
             }
@@ -2755,7 +2908,7 @@ id: root
             if (want !== 8) settingsHelpModel.append({ name: lab, button: "accept", keep: false });
             return;
         }
-        if (kbOpen || optionPicker.visible || pagesPicker.visible || infoOpen) want = 10;
+        if (kbOpen || optionPicker.visible || pagesPicker.visible || infoOpen || xboxSignOpen) want = 10;
         else if (gridPage !== "" && settingsGrid.activeFocus) {
             var gc = settingsGrid.cells[settingsGrid.current];   // currentCell lags inside onCurrentChanged
             if (settingsGrid.editing) want = 6;

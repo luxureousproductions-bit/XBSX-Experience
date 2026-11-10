@@ -6,7 +6,38 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 189) · version 1.0
+## Unreleased — main (build 190) · version 1.0
+
+- **Xbox: your profile and achievements, beside RetroAchievements and Steam.** Stock Pegasus: XMLHttpRequest, api.memory, no Canvas. RetroAchievements/XboxData.qml.
+  - **Settings › Account › Xbox.** Xbox sign-in: OpenXBL (default) or Microsoft (advanced).
+    - **OpenXBL API key:** PASTE it; trimmed, masked except the last 4.
+    - **Test connection** goes step by step: key, account (trying both OpenXBL addresses), title history. It shows the gamertag, Gamerscore, gamerpic and how many OpenXBL requests are left this hour, or the failing step with its HTTP status and reply.
+    - **Sign out / clear** forgets the key and everything saved.
+    - The description covers getting a key at xbl.io and the free plan's 150 requests an hour.
+  - **OpenXBL** (`X-Authorization`): `/v2/account`, `/v2/achievements/player/<xuid>` and `/v2/achievements/player/<xuid>/<titleId>`; its `{"content":…}` envelope is unwrapped.
+    - **Well under the limit:** the profile is read at most every 10 minutes and the titles every 15. A title's achievements are read only when it's opened and played since; the last 20 opened titles are cached.
+    - **A 429** shows "OpenXBL limit reached, try again in N min", sends nothing until then, and keeps showing what was saved.
+  - **Microsoft (advanced, needs your own Azure app):** the device-code sign-in, built before Esteban's account turned out unable to register an app. It's kept behind the setting.
+    - The code is shown big with "Go to microsoft.com/link…", a QR of the link drawn on the device (Global/qrcode.js, a port of Nayuki's MIT encoder; the screenshot's QR decodes), a countdown, and B to cancel.
+    - Polling handles pending, slow_down, declined, expired and bad codes.
+    - user.auth (`d=`), then XSTS (`http://xboxlive.com`), with the XErr codes in words.
+    - A silent refresh on launch or expiry, and a 401 retried once.
+    - Client ID validated as a GUID; AADSTS errors in words.
+  - **Profile shown on Home** (Personalization › My profile): RetroAchievements / Xbox. Xbox puts your gamertag, gamerpic and Gamerscore, with a G badge, in Home's top-left profile, the RA page header and the Guide. PointsGlyph takes a letter, and there's a fluent/gamerscore.svg.
+  - **Achievements:**
+    - The source switch is **All · RetroAchievements · Steam · Xbox** (the pills are a little tighter so the quick buttons still fit).
+    - Xbox titles open on the Progress page with Gamerscore per achievement (G), rarity when Xbox sends it, and secret achievements hidden until unlocked.
+    - Header: Gamerscore, achievements, completed games; All adds Xbox in. The Stats view has Gamerscore.
+    - Not set up: the Xbox pill shows how to get a key and an Xbox settings button.
+  - **Logging:** `[xbox] <method> <call> -> <status> (<bytes>)`, plus the start of the reply on failures, with tokens redacted. The key and tokens are never logged.
+- **Fixed:** invisible zero-width characters had been written literally into SteamData's key cleaner; they're escapes now.
+- **Harness:** tools/harness/fake_xbox.py (port 8767), with fixtures from OpenXbox's recorded responses (MIT, credited in fixtures/xbox/README.md).
+  - **OpenXBL:** a good key, a bad key, and the 429 limit.
+  - **Microsoft:** pending then success, declined, expired, XErr 2148916233, an unknown client ID, and the token refresh.
+  - fluent/xbox.svg icon.
+- **docs/XBOX_PROFILE.md:** what was built, and what only a real account can confirm.
+
+## build 189
 
 - **RA Welcome tab: the console's order.** Your name on top in the small line, then the RA username big, then your points. With no name, or Show your name off, it's the big username line alone.
 - **Steam failures you can diagnose on the device.**

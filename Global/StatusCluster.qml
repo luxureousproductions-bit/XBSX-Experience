@@ -50,7 +50,7 @@ Item {
     // Only when the frontend reports one (Global/Platform.qml headsetOn);
     // never guessed.
     readonly property bool headsetOn: platform.headsetOn && statusItemOn(page, "Headset")
-    readonly property bool pointsOn:  guide && cheevosData.raUserName !== "" && (cheevosData.hardcorePoints + cheevosData.softcorePoints) > 0
+    readonly property bool pointsOn:  guide && (profileXbox ? xboxData.gamerscore >= 0 : cheevosData.raUserName !== "" && (cheevosData.hardcorePoints + cheevosData.softcorePoints) > 0)
     readonly property string clockFormat: settings.ShowClock === "24hr" ? "HH:mm" : "h:mm AP"
     // Pegasus X formats the clock as Android is set (12/24 h) and changes it
     // right on the minute; stock Pegasus: the theme's own, on a timer.
@@ -106,14 +106,14 @@ Item {
             spacing: vpx(5)
             anchors.verticalCenter: parent.verticalCenter
             Image {
-                source: "../assets/images/fluent/points.svg"
+                source: "../assets/images/fluent/" + (profileXbox ? "gamerscore" : "points") + ".svg"
                 width: statusCluster.iconPx; height: width
                 sourceSize: Qt.size(Math.round(hrpx(24)), Math.round(hrpx(24)))
                 anchors.verticalCenter: parent.verticalCenter
                 opacity: statusCluster.dark ? 0.85 : 1
             }
             Text {
-                text: cheevosData.raFmt(cheevosData.hardcorePoints + cheevosData.softcorePoints)
+                text: profileXbox ? cheevosData.raFmt(xboxData.gamerscore) : cheevosData.raFmt(cheevosData.hardcorePoints + cheevosData.softcorePoints)
                 color: statusCluster.fg
                 font.pixelSize: statusCluster.smallPx
                 font.family: subtitleFont.name

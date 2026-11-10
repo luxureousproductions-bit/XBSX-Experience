@@ -44,6 +44,10 @@ id: root
     SteamData {
     id: steamData
     }
+    // Xbox profile and achievements (Settings › Account › Xbox).
+    XboxData {
+    id: xboxData
+    }
 
     // Load settings
     // Bumped by SettingsScreen after any save. Bindings that reference it become
@@ -450,6 +454,10 @@ id: root
     // Your name (Settings › Account › Your name), as the console's real
     // name. "" when unset or hidden with "Show your name".
     readonly property string yourName: { var e = settingsEpoch; return String(settingsStore.get("Your name", "") || "").trim(); }
+    // Settings › Personalization › My profile › Profile shown on Home: Xbox
+    // puts your gamertag, gamerpic and Gamerscore (G) where the RA username,
+    // avatar and points show (Home's top-left, the RA header, the Guide).
+    readonly property bool profileXbox: { var e = settingsEpoch; return settingsStore.get("Profile shown on Home", "RetroAchievements") === "Xbox" && xboxData.signedIn && xboxData.gamertag !== ""; }
     readonly property string shownName: { var e = settingsEpoch; return yourName !== "" && settingsStore.get("Show your name", "Yes") === "Yes" ? yourName : ""; }
     // Severe heat (thermalStatus 3 = severe and up): a warning in the status
     // bar, and the heavy effects off: promo-tile cross-fades, the drawer's
@@ -511,6 +519,8 @@ id: root
     readonly property string menuSoundsDefault: platform.isWindows ? "No"  : "Yes"
     readonly property var settingDefaults: ({
         "Show your name": "Yes",
+        "Xbox sign-in": "OpenXBL",
+        "Profile shown on Home": "RetroAchievements",
         // ── Home (build 155+) ──
         "Top row tiles":                             "9",
         "Show apps in Jump back in":                 "Yes",
@@ -2407,7 +2417,7 @@ id: root
         steamFromDetails = false;
         raGameOpen = false; raDetailsGame = null;
         // Steam only (no RA sign-in): straight to Gaming, Steam's list.
-        raOverviewTab = (cheevosData.raUserName === "" && steamData.configured) ? 2 : 0;
+        raOverviewTab = (cheevosData.raUserName === "" && (steamData.configured || xboxData.configured)) ? 2 : 0;
         navigator.go("achievementsscreen");
     }
     // From Home's RetroAchievements box: straight to that RA game's Progress.

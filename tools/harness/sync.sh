@@ -34,7 +34,7 @@ patch("Global/FrameCounter.qml", [
 patch("RetroAchievements/CheevosData.qml", [
     ('readonly property string apiBase: "https://retroachievements.org/API/API_"',
      'readonly property string apiBase: "http://127.0.0.1:8765/API/API_" // TEST HARNESS')], optional=True)
-import glob
+import glob, os
 # Steam: the fake Web API (fake_steam.py, port 8766) and its images.
 patch("RetroAchievements/SteamData.qml", [
     ('readonly property string apiBase: "https://api.steampowered.com/"',
@@ -45,6 +45,14 @@ for f in glob.glob(f"{H}/RetroAchievements/*.qml"):
     t = open(f).read()
     if "https://cdn.cloudflare.steamstatic.com/steam/apps/" in t:
         open(f, "w").write(t.replace("https://cdn.cloudflare.steamstatic.com/steam/apps/", "http://127.0.0.1:8766/media/store/"))
+# Xbox: OpenXBL and the Microsoft/Xbox Live hosts -> fake_xbox.py (port 8767).
+f = f"{H}/RetroAchievements/XboxData.qml"
+if os.path.exists(f):
+    t = open(f).read()
+    t = t.replace('["https://xbl.io/api/v2/", "https://api.xbl.io/v2/"]', '["http://127.0.0.1:8767/xbl/api/v2/", "http://127.0.0.1:8767/apixbl/v2/"] // TEST HARNESS')
+    for host in ["login.microsoftonline.com", "user.auth.xboxlive.com", "xsts.auth.xboxlive.com", "profile.xboxlive.com", "titlehub.xboxlive.com", "achievements.xboxlive.com"]:
+        t = t.replace("https://" + host + "/", "http://127.0.0.1:8767/" + host + "/")
+    open(f, "w").write(t)
 # RA images: the fake server's /media/ instead of media.retroachievements.org.
 import glob, os
 for f in glob.glob(f"{H}/RetroAchievements/*.qml") + [f"{H}/theme.qml"]:

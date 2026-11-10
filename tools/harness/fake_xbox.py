@@ -1,0 +1,188 @@
+#!/usr/bin/env python3
+"""Fake OpenXBL and Microsoft/Xbox Live sign-in for the harness (cloud
+sessions can't reach xbl.io, login.microsoftonline.com or xboxlive.com).
+Shapes follow the real services; the Xbox Live bodies are recorded responses
+from OpenXbox's test data (fixtures/xbox, MIT) plus a made-up profile and a
+title with secret achievements and rarity.
+
+OpenXBL (/xbl/api/v2/..., header X-Authorization):
+  key GOODXBLKEY-0123456789abcdef     works
+  key LIMITXBLKEY-0123456789abcdef    /account works, then every call is 429
+  any other key                       401
+  /account, /achievements/player/<xuid> (wrapped as {"content":…,"code":200},
+  as OpenXBL does for title lists), /achievements/player/<xuid>/<titleId>
+
+Microsoft sign-in (advanced path), by client ID:
+  ...-00000000000a  device code: pending twice, then approved
+  ...-00000000000b  declined     ...-00000000000c  expired
+  ...-00000000000d  approved, but XSTS says XErr 2148916233 (no Xbox profile)
+  any other GUID    400 AADSTS700016
+  refresh_token "r-good" works (the refresh scenario); others invalid_grant.
+
+    python3 tools/harness/fake_xbox.py [port]      # default 8767
+"""
+import io, json, os, random, sys, time, urllib.parse, re
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8767
+HERE = os.path.dirname(os.path.abspath(__file__))
+FIX = os.path.join(HERE, "fixtures", "xbox")
+BASE = f"http://127.0.0.1:{PORT}"
+XUID = "2533274900000001"
+GOOD, LIMIT = "GOODXBLKEY-0123456789abcdef", "LIMITXBLKEY-0123456789abcdef"
+
+def load(n): return json.load(open(os.path.join(FIX, n), encoding="utf-8"))
+
+def localize(obj):
+    """Image links -> this server (deterministic per URL)."""
+    s = json.dumps(obj)
+    s = re.sub(r'https?://(?:images-eds(?:-ssl)?\.xboxlive\.com|store-images\.s-microsoft\.com)/[^"]*',
+               lambda m: f"{BASE}/img/{abs(hash(m.group(0))) % 10**8}.png", s)
+    return json.loads(s)
+
+NOW = time.time()
+def iso(t): return time.strftime("%Y-%m-%dT%H:%M:%S.0000000Z", time.gmtime(t))
+
+PROFILE = {"profileUsers": [{"id": XUID, "hostId": XUID, "settings": [
+    {"id": "Gamertag", "value": "PixelPilgrim"}, {"id": "ModernGamertag", "value": "PixelPilgrim"},
+    {"id": "ModernGamertagSuffix", "value": ""}, {"id": "UniqueModernGamertag", "value": "PixelPilgrim"},
+    {"id": "RealName", "value": ""}, {"id": "Gamerscore", "value": "48215"},
+    {"id": "GameDisplayPicRaw", "value": f"{BASE}/img/gamerpic.png"}, {"id": "AccountTier", "value": "Gold"}],
+    "isSponsoredUser": False}]}
+
+def titles():
+    t = localize(load("titlehub_titlehistory.json"))
+    t["xuid"] = XUID
+    # Played recently, so they sort to the top.
+    for i, x in enumerate(t["titles"]):
+        x["titleHistory"]["lastTimePlayed"] = iso(NOW - (i + 3) * 86400)
+    t["titles"].insert(0, {"titleId": "1730000001", "name": "Night Signal X", "type": "Game", "devices": ["XboxSeries"],
+        "displayImage": f"{BASE}/img/nightsignal.png", "modernTitleId": "1730000001", "isBundle": False,
+        "achievement": {"currentAchievements": 4, "totalAchievements": 10, "currentGamerscore": 150, "totalGamerscore": 1000,
+                        "progressPercentage": 15.0, "sourceVersion": 2},
+        "images": [{"url": f"{BASE}/img/nightsignal_hero.png", "type": "TitledHeroArt"}, {"url": f"{BASE}/img/nightsignal_box.png", "type": "BoxArt"}],
+        "titleHistory": {"lastTimePlayed": iso(NOW - 3600), "visible": True, "canHide": True}})
+    t["titles"].append({"titleId": "1297290392", "name": "Puzzle Bloom (360)", "type": "Game", "devices": ["Xbox360"],
+        "displayImage": f"{BASE}/img/puzzlebloom.png", "modernTitleId": "1297290392", "isBundle": False,
+        "achievement": {"currentAchievements": 0, "totalAchievements": 0, "currentGamerscore": 30, "totalGamerscore": 200,
+                        "progressPercentage": 15.0, "sourceVersion": 1},
+        "images": [], "titleHistory": {"lastTimePlayed": iso(NOW - 40 * 86400), "visible": True, "canHide": True}})
+    return t
+
+def night_signal():
+    out = []
+    for i in range(10):
+        got = i < 4
+        out.append({"id": str(i + 1), "serviceConfigId": "00000000-0000-0000-0000-000067000001",
+            "name": f"Signal {i + 1}" if i < 7 else f"Hidden Frequency {i - 6}",
+            "titleAssociations": [{"name": "Night Signal X", "id": 1730000001}],
+            "progressState": "Achieved" if got else "NotStarted",
+            "progression": {"requirements": [], "timeUnlocked": iso(NOW - 3600 - i * 600) if got else "0001-01-01T00:00:00.0000000Z"},
+            "mediaAssets": [{"name": f"a{i}.png", "type": "Icon", "url": f"{BASE}/img/ns_ach_{i}.png"}],
+            "platforms": ["Scarlett"], "isSecret": i >= 7,
+            "description": f"Tune in to signal {i + 1}.", "lockedDescription": f"Find signal {i + 1}.",
+            "productId": "", "achievementType": "Persistent", "participationType": "Individual", "timeWindow": None,
+            "rewards": [{"name": None, "description": None, "value": str([50, 25, 50, 25, 100, 150, 100, 200, 150, 150][i]), "type": "Gamerscore", "mediaAsset": None, "valueType": "Int"}],
+            "estimatedTime": "00:00:00", "deeplink": None, "isRevoked": False,
+            "rarity": {"currentCategory": "Rare" if i in (3, 8) else "Common", "currentPercentage": [61.2, 48.0, 33.5, 4.1, 22.0, 15.8, 9.9, 2.3, 1.1, 0.6][i]}})
+    return {"achievements": out, "pagingInfo": {"continuationToken": None, "totalRecords": 10}}
+
+def ach_for(title_id):
+    if title_id == "1730000001": return night_signal()
+    if title_id == "1297290392": return localize(load("achievements_360_all.json"))
+    return localize(load("achievements_one_gameprogress.json"))
+
+# Microsoft device-code state
+POLLS = {}
+SCEN = {"a": "ok", "b": "declined", "c": "expired", "d": "noprofile"}
+
+class H(BaseHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def send(self, code, body, ctype="application/json; charset=utf-8", headers=None):
+        b = body if isinstance(body, bytes) else json.dumps(body).encode()
+        self.send_response(code); self.send_header("Content-Type", ctype); self.send_header("Content-Length", str(len(b)))
+        for k, v in (headers or {}).items(): self.send_header(k, v)
+        self.end_headers(); self.wfile.write(b)
+    def body(self):
+        n = int(self.headers.get("Content-Length") or 0)
+        return self.rfile.read(n).decode() if n else ""
+
+    def do_GET(self):
+        u = urllib.parse.urlparse(self.path); p = u.path; q = dict(urllib.parse.parse_qsl(u.query))
+        if p.startswith("/img/"): return self.img(p)
+        if p.startswith("/xbl/api/v2/"):
+            key = self.headers.get("X-Authorization", "")
+            rest = p[len("/xbl/api/v2/"):].strip("/")
+            if key not in (GOOD, LIMIT): return self.send(401, {"error": "Unauthorized", "message": "Invalid API key"})
+            hdr = {"X-RateLimit-Limit": "150", "X-RateLimit-Remaining": "137"}
+            if key == LIMIT and rest != "account":
+                return self.send(429, {"error": "Too Many Requests", "message": "Rate limit exceeded"}, headers={"X-RateLimit-Remaining": "0", "X-RateLimit-Reset": "1260"})
+            if rest == "account": return self.send(200, PROFILE, headers=hdr)
+            m = re.fullmatch(r"achievements/player/(\d+)", rest)
+            if m: return self.send(200, {"content": titles(), "code": 200}, headers=hdr)
+            m = re.fullmatch(r"achievements/player/(\d+)/(\d+)", rest)
+            if m: return self.send(200, ach_for(m.group(2)), headers=hdr)
+            return self.send(404, {"error": "Not Found"})
+        # Xbox Live direct (Microsoft path)
+        auth = self.headers.get("Authorization", "")
+        if not auth.startswith("XBL3.0 x=uhs-123;xsts-"): return self.send(401, b"", "text/plain")
+        if p.startswith("/profile.xboxlive.com/"): return self.send(200, PROFILE)
+        if p.startswith("/titlehub.xboxlive.com/"): return self.send(200, titles())
+        if p.startswith("/achievements.xboxlive.com/"): return self.send(200, ach_for(q.get("titleId", "")))
+        self.send(404, {"error": "not found"})
+
+    def do_POST(self):
+        p = urllib.parse.urlparse(self.path).path
+        b = self.body()
+        if p.endswith("/oauth2/v2.0/devicecode"):
+            f = dict(urllib.parse.parse_qsl(b)); cid = f.get("client_id", "")
+            scen = SCEN.get(cid[-1:]) if cid.startswith("00000000-0000-0000-0000-00000000000") else None
+            if not scen:
+                return self.send(400, {"error": "unauthorized_client", "error_description": "AADSTS700016: Application with identifier '" + cid + "' was not found in the directory 'Microsoft Accounts'. Trace ID: 0000\r\nTimestamp: 2026-11-10", "error_codes": [700016]})
+            dc = f"dc-{scen}-{random.randint(1000, 9999)}"; POLLS[dc] = 0
+            return self.send(200, {"user_code": "FXQ7KZPB", "device_code": dc, "verification_uri": "https://www.microsoft.com/link",
+                                   "expires_in": 6 if scen == "expired" else 900, "interval": 1,
+                                   "message": "To sign in, use a web browser to open the page https://www.microsoft.com/link and enter the code FXQ7KZPB to authenticate."})
+        if p.endswith("/oauth2/v2.0/token"):
+            f = dict(urllib.parse.parse_qsl(b))
+            if f.get("grant_type") == "refresh_token":
+                if f.get("refresh_token") == "r-good":
+                    return self.send(200, {"token_type": "Bearer", "scope": "XboxLive.signin XboxLive.offline_access", "expires_in": 3600,
+                                           "ext_expires_in": 3600, "access_token": "at-refreshed", "refresh_token": "r-good"})
+                return self.send(400, {"error": "invalid_grant", "error_description": "AADSTS70000: The provided value for the 'refresh_token' is not valid."})
+            dc = f.get("device_code", ""); scen = dc.split("-")[1] if dc.count("-") >= 2 else ""
+            POLLS[dc] = POLLS.get(dc, 0) + 1
+            if scen == "declined" and POLLS[dc] >= 2: return self.send(400, {"error": "authorization_declined", "error_description": "AADSTS70000: The user denied the request."})
+            if scen == "expired" and POLLS[dc] >= 3: return self.send(400, {"error": "expired_token", "error_description": "AADSTS70019: Verification code expired."})
+            if scen in ("ok", "noprofile") and POLLS[dc] >= 3:
+                return self.send(200, {"token_type": "Bearer", "scope": "XboxLive.signin XboxLive.offline_access", "expires_in": 3600,
+                                       "ext_expires_in": 3600, "access_token": "at-" + scen, "refresh_token": "r-good"})
+            return self.send(400, {"error": "authorization_pending", "error_description": "AADSTS70016: OAuth 2.0 device flow error. Authorization is pending."})
+        if p.endswith("/user/authenticate"):
+            j = json.loads(b or "{}"); t = j.get("Properties", {}).get("RpsTicket", "")
+            if not t.startswith("d=at-"): return self.send(400, b"", "text/plain")
+            return self.send(200, {"IssueInstant": iso(NOW), "NotAfter": iso(time.time() + 14 * 86400), "Token": "ut-" + t[5:],
+                                   "DisplayClaims": {"xui": [{"uhs": "uhs-123"}]}})
+        if p.endswith("/xsts/authorize"):
+            j = json.loads(b or "{}"); ut = (j.get("Properties", {}).get("UserTokens") or [""])[0]
+            if ut == "ut-noprofile":
+                return self.send(401, {"Identity": "0", "XErr": 2148916233, "Message": "", "Redirect": "https://start.ui.xboxlive.com/CreateAccount"})
+            return self.send(200, {"IssueInstant": iso(NOW), "NotAfter": iso(time.time() + 16 * 3600), "Token": "xsts-" + ut,
+                                   "DisplayClaims": {"xui": [{"gtg": "PixelPilgrim", "xid": XUID, "uhs": "uhs-123", "agg": "Adult", "usr": "", "utr": "", "prv": ""}]}})
+        self.send(404, {"error": "not found"})
+
+    _img = {}
+    def img(self, p):
+        if p not in H._img:
+            from PIL import Image, ImageDraw
+            rr = random.Random(p)
+            w, h = (1920, 1080) if "hero" in p else (300, 300)
+            im = Image.new("RGB", (w, h), (rr.randint(20, 200), rr.randint(20, 200), rr.randint(20, 200))); d = ImageDraw.Draw(im)
+            for _ in range(6):
+                x, y, s = rr.randint(0, w), rr.randint(0, h), rr.randint(min(w, h) // 6, min(w, h) // 2)
+                d.ellipse((x - s, y - s, x + s, y + s), fill=(rr.randint(0, 255), rr.randint(0, 255), rr.randint(0, 255)))
+            b = io.BytesIO(); im.save(b, "PNG"); H._img[p] = b.getvalue()
+        self.send(200, H._img[p], "image/png")
+
+print(f"fake Xbox on {PORT}", flush=True)
+ThreadingHTTPServer(("127.0.0.1", PORT), H).serve_forever()

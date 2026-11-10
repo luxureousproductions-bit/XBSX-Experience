@@ -804,11 +804,11 @@ id: root
                 Item {
                     width: vpx(37); height: vpx(37)
                     anchors.verticalCenter: parent.verticalCenter
-                    visible: cheevosData.avatarUrl !== ""
+                    visible: (profileXbox ? xboxData.gamerpic : cheevosData.avatarUrl) !== ""
                     Image {
                     id: raHeaderAvatar
                         anchors.fill: parent
-                        source: cheevosData.avatarUrl
+                        source: profileXbox ? xboxData.gamerpic : cheevosData.avatarUrl
                         fillMode: Image.PreserveAspectCrop
                         smooth: true; asynchronous: true
                         sourceSize { width: hrpx(96); height: hrpx(96) }
@@ -835,11 +835,11 @@ id: root
                 Column {
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: vpx(1)
-                    visible: cheevosData.raUserName !== ""
+                    visible: cheevosData.raUserName !== "" || profileXbox
 
                     // The gamertag: 26 px at 1080p; the score line under it 23.
                     Text {
-                        text: cheevosData.raUserName
+                        text: profileXbox ? xboxData.gamertag : cheevosData.raUserName
                         color: showcaseText
                         font.family: subtitleFont.name
                         font.pixelSize: fpxCurve(17, "raHeader")
@@ -847,16 +847,16 @@ id: root
                     }
                     Row {
                         spacing: vpx(4)
-                        visible: cheevosData.hardcorePoints > 0 || cheevosData.softcorePoints > 0
+                        visible: profileXbox ? xboxData.gamerscore >= 0 : (cheevosData.hardcorePoints > 0 || cheevosData.softcorePoints > 0)
                         Image {
-                            source: "../assets/images/fluent/points.svg"
+                            source: "../assets/images/fluent/" + (profileXbox ? "gamerscore" : "points") + ".svg"
                             width: vpx(13); height: width
                             sourceSize: Qt.size(Math.round(hrpx(26)), Math.round(hrpx(26)))
                             anchors.verticalCenter: parent.verticalCenter
                             opacity: showcaseWhiteBackground ? 0.8 : 1
                         }
                         Text {
-                            text: cheevosData.raFmt(cheevosData.hardcorePoints + cheevosData.softcorePoints)
+                            text: profileXbox ? cheevosData.raFmt(xboxData.gamerscore) : cheevosData.raFmt(cheevosData.hardcorePoints + cheevosData.softcorePoints)
                             color: showcaseText
                             font.family: subtitleFont.name
                             font.pixelSize: fpxCurve(15, "raHeader")
@@ -874,7 +874,7 @@ id: root
                 opacity: 0.4
                 font.family: subtitleFont.name
                 font.pixelSize: fpx(13)
-                visible: cheevosData.raUserName === ""
+                visible: cheevosData.raUserName === "" && !profileXbox
             }
         }
         // Nav buttons: each draws a NavPill (Global/NavPill.qml), as on the Xbox.

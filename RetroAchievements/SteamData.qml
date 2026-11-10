@@ -88,12 +88,12 @@ id: steam
     }
     // A pasted key often brings a space, a newline or an invisible
     // character along: all of it goes. A real key is 32 hex characters.
-    function normKey(k) { return String(k || "").replace(/[\s​-‍﻿]+/g, ""); }
+    function normKey(k) { return String(k || "").replace(/[\s\u200B-\u200D\uFEFF]+/g, ""); }
     readonly property bool keyLooksRight: /^[0-9A-Fa-f]{32}$/.test(apiKey)
     // The profile as typed or pasted: no spaces, no query string or
     // anchor, no trailing slash; a link without https:// is fine too.
     function normProfile(p) {
-        var s = String(p || "").replace(/[​-‍﻿]/g, "").trim();
+        var s = String(p || "").replace(/[\u200B-\u200D\uFEFF]/g, "").trim();
         s = s.replace(/[?#].*$/, "").replace(/\/+$/, "");
         if (!/steamcommunity\.com/i.test(s)) s = s.replace(/\s+/g, "");
         return s;

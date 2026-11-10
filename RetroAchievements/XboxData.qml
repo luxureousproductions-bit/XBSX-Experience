@@ -1,0 +1,706 @@
+// XBSX-Experience – XboxData.qml
+// Your Xbox profile and achievements, beside RetroAchievements and Steam,
+// read with XMLHttpRequest and kept in api.memory, so it works on stock
+// Pegasus. Two ways in (Settings › Account › Xbox › Xbox sign-in):
+//
+// OpenXBL (default): an API key from xbl.io (free: 150 requests an hour),
+// sent as X-Authorization. /v2/account (you), /v2/achievements/player/<xuid>
+// (title history with achievement progress) and
+// /v2/achievements/player/<xuid>/<titleId> (one title). Kept well under
+// the limit: the profile is read at most every 10 minutes, the titles every
+// 15, a title's achievements only when it's opened and played since it was
+// last read. A 429 says when to try again and the cached data stays.
+//
+// Microsoft (advanced; needs your own Azure app):
+// Sign-in (Settings › Account › Xbox), with your own Azure app's client ID
+// ("Personal Microsoft accounts only", "Allow public client flows" on):
+//   1. /consumers/oauth2/v2.0/devicecode: a code to enter at
+//      microsoft.com/link (the theme also draws that link as a QR code).
+//   2. /consumers/oauth2/v2.0/token, polled every `interval` seconds
+//      (authorization_pending; slow_down adds 5 s) until you approve: an
+//      access token and a refresh token.
+//   3. user.auth.xboxlive.com: the access token ("d=…") for an Xbox user
+//      token and your user hash (uhs).
+//   4. xsts.auth.xboxlive.com (relying party http://xboxlive.com): the XSTS
+//      token, your XUID and gamertag. XErr codes become plain messages.
+// Kept: the refresh token and the XSTS token with its expiry. On launch, or
+// when the XSTS token runs out, steps 3-4 run again from a refreshed access
+// token, silently. Sign out forgets all of it.
+//
+// Data (Authorization: XBL3.0 x=<uhs>;<xsts>):
+//   profile   profile.xboxlive.com, contract 3: gamertag, gamerpic, gamerscore
+//   titles    titlehub.xboxlive.com titlehistory with achievement + image
+//             decorations, contract 2; at most every 15 minutes
+//   one game  achievements.xboxlive.com: contract 2 for Xbox One and later,
+//             contract 1 (titleachievements) for Xbox 360 titles; into the
+//             model the RA Progress page reads, with Source "xbox"
+// One request at a time. Logged as "[xbox] <method> <call> -> <status>";
+// tokens never appear in the log.
+
+import QtQuick 2.15
+
+Item {
+id: xbox
+
+    // ── Where things live (the harness points these at its fake server) ──
+    readonly property string loginBase:    "https://login.microsoftonline.com/consumers/oauth2/v2.0/"
+    readonly property string userAuthUrl:  "https://user.auth.xboxlive.com/user/authenticate"
+    readonly property string xstsUrl:      "https://xsts.auth.xboxlive.com/xsts/authorize"
+    readonly property string profileBase:  "https://profile.xboxlive.com/"
+    readonly property string titlehubBase: "https://titlehub.xboxlive.com/"
+    readonly property string achBase:      "https://achievements.xboxlive.com/"
+    readonly property string scope: "XboxLive.signin offline_access"
+    // OpenXBL: the API's address. xbl.io/api/v2 is the long-standing one,
+    // api.xbl.io/v2 the one its current guide shows; whichever answers is kept.
+    readonly property var openxblBases: ["https://xbl.io/api/v2/", "https://api.xbl.io/v2/"]
+    property string openxblBase: openxblBases[0]
+
+    // ── Which way in ─────────────────────────────────────────────────────
+    property string method: "OpenXBL"            // "OpenXBL" | "Microsoft"
+    readonly property bool useOpenxbl: method !== "Microsoft"
+    property string openxblKey: ""
+    property real limitUntil: 0                  // OpenXBL 429: no requests until then
+    property string limitNote: ""
+    // The sign-in method follows Settings at once.
+    readonly property string _methodSetting: { var e = settingsEpoch; return String(settingsStore.get("Xbox sign-in", "OpenXBL")); }
+    on_MethodSettingChanged: reload()
+
+    // ── Settings and the stored sign-in ──────────────────────────────────
+    property string clientId: ""
+    readonly property bool clientIdOk: /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(clientId)
+    // { refresh, xsts, xstsExp (ms), uhs, xuid, gtg, client }
+    property var auth: ({})
+    readonly property bool signedIn: useOpenxbl ? (openxblKey !== "" && !!auth.xuid) : (!!auth.refresh && !!auth.xuid)
+    // Set up enough to try: a key (OpenXBL), or a sign-in (Microsoft).
+    readonly property bool configured: useOpenxbl ? openxblKey !== "" : signedIn
+
+    // ── You ──────────────────────────────────────────────────────────────
+    property string gamertag: ""
+    property string gamerpic: ""
+    property int gamerscore: -1
+    property string realName: ""
+
+    // ── Sign-in in progress ──────────────────────────────────────────────
+    // signState: "" idle, "starting", "code" (waiting for you), "finishing"
+    // (Xbox Live steps), "ok", "fail". signText says what.
+    property string signState: ""
+    property string signText: ""
+    property string userCode: ""
+    property string verifyUri: ""
+    property real expiresAt: 0
+    property int secondsLeft: 0
+    property int pollSec: 5
+    property string _deviceCode: ""
+
+    // ── Test connection (as Steam's) ─────────────────────────────────────
+    property string testState: ""
+    property string testText: ""
+    property string testDetail: ""
+
+    // ── Titles ───────────────────────────────────────────────────────────
+    // games: [{ titleId, name, image, devices, unlocked, total, gs, gsTotal,
+    //           pct, lastPlayed (ms), v (1: Xbox 360) }] — games with gamerscore.
+    property var games: []
+    property int gamesRev: 0
+    property int overviewState: 0         // 0 not asked, 1 loading, 2 loaded, 3 failed
+    property string overviewNote: ""
+    property real overviewAt: 0
+    readonly property int refreshMs: 15 * 60 * 1000
+    readonly property int totalUnlocked: { var r = gamesRev, n = 0; for (var i = 0; i < games.length; i++) n += games[i].unlocked; return n; }
+    readonly property int totalGs: { var r = gamesRev, n = 0; for (var i = 0; i < games.length; i++) n += games[i].gs; return n; }
+    readonly property int totalGsPossible: { var r = gamesRev, n = 0; for (var i = 0; i < games.length; i++) n += games[i].gsTotal; return n; }
+    readonly property int completedGames: { var r = gamesRev, n = 0; for (var i = 0; i < games.length; i++) if (games[i].gsTotal > 0 && games[i].gs >= games[i].gsTotal) n++; return n; }
+    property int gameTitleId: 0
+    property int gameState: 0
+
+    // ── Memory ───────────────────────────────────────────────────────────
+    function memGet(k, fallback) {
+        if (!api.memory.has(k)) return fallback;
+        var v = api.memory.get(k);
+        if (typeof v === "string") { try { return JSON.parse(v); } catch (e) { return fallback; } }
+        return v === undefined || v === null ? fallback : v;
+    }
+    function memSet(k, v) { api.memory.set(k, JSON.stringify(v)); }
+
+    // On launch: OpenXBL reads your profile only if the saved one is over 10
+    // minutes old; Microsoft refreshes its token silently first.
+    Component.onCompleted: {
+        reload();
+        profileAt = Number(memGet("Xbox: profile at", 0)) || 0;
+        if (useOpenxbl) { if (configured) Qt.callLater(function() { xbox.loadProfile(); }); }
+        else if (signedIn) Qt.callLater(function() { xbox.ensureToken(function(ok) { if (ok) xbox.loadProfile(); }); });
+    }
+    function reload() {
+        method = String(settingsStore.get("Xbox sign-in", "OpenXBL")) === "Microsoft" ? "Microsoft" : "OpenXBL";
+        // IDs and keys are letters, digits and dashes: anything else a paste brings along goes.
+        clientId = String(api.memory.has("Xbox client ID") ? api.memory.get("Xbox client ID") : "").replace(/[^0-9A-Za-z-]/g, "");
+        var k = String(api.memory.has("OpenXBL API key") ? api.memory.get("OpenXBL API key") : "").replace(/[^0-9A-Za-z_-]/g, "");
+        var a = memGet("Xbox: auth", {}) || {};
+        // Another OpenXBL key (or none): its XUID and cache may be someone else's.
+        if (useOpenxbl && a.key !== undefined && a.key !== k.slice(-6)) { a = {}; memSet("Xbox: auth", a); clearCache(); }
+        openxblKey = k;
+        if (a.base) openxblBase = a.base;
+        auth = a;
+        var p = memGet("Xbox: profile", null);
+        if (p) { gamertag = p.gamertag || ""; gamerpic = p.pic || ""; gamerscore = p.score !== undefined ? p.score : -1; realName = p.real || ""; }
+        var t = memGet("Xbox: titles", null);
+        if (t && t.length !== undefined && signedIn) { games = t; gamesRev++; overviewState = 2; overviewAt = Number(memGet("Xbox: titles at", 0)) || 0; }
+    }
+    function saveAuth() { memSet("Xbox: auth", auth); }
+    function clearCache() {
+        ["Xbox: profile", "Xbox: profile at", "Xbox: titles", "Xbox: titles at", "Xbox: ach"].forEach(function(k) { if (api.memory.has(k)) api.memory.unset(k); });
+        games = []; gamesRev++; overviewState = 0; overviewAt = 0; profileAt = 0; _ach = {};
+        gamertag = ""; gamerpic = ""; gamerscore = -1; realName = "";
+    }
+    // Sign out / clear: the stored sign-in, the OpenXBL key and every cached Xbox thing.
+    function signOut() {
+        if (api.memory.has("OpenXBL API key")) api.memory.unset("OpenXBL API key");
+        openxblKey = "";
+        cancelSignIn();
+        auth = {}; gamertag = ""; gamerpic = ""; gamerscore = -1; realName = "";
+        games = []; gamesRev++; overviewState = 0; overviewAt = 0;
+        testState = ""; testText = ""; testDetail = ""; signState = ""; signText = "";
+        ["Xbox: auth", "Xbox: profile", "Xbox: profile at", "Xbox: titles", "Xbox: titles at", "Xbox: ach"].forEach(function(k) { if (api.memory.has(k)) api.memory.unset(k); });
+        profileAt = 0; _ach = {};
+        console.log("[xbox] signed out: tokens and cached data cleared");
+    }
+
+    // ── Requests ─────────────────────────────────────────────────────────
+    // One at a time. Logged with the call (no query secrets: the device
+    // code and tokens only travel in bodies and headers), the status and
+    // size, and the start of the reply when it isn't a JSON 2xx, with every
+    // token-like value redacted.
+    property var _queue: []
+    property bool _busy: false
+    property int rateLeft: -1
+    function req(method, url, headers, body, done, label, openxbl) {
+        _queue.push({ method: method, url: url, headers: headers || {}, body: body, done: done, label: label || url, openxbl: !!openxbl });
+        if (!_busy) _next();
+    }
+    Timer { id: gap; interval: 80; onTriggered: xbox._next() }
+    function redact(t) {
+        return String(t || "")
+            .replace(/"(access_token|refresh_token|id_token|device_code|Token|token)"\s*:\s*"[^"]*"/g, '"$1":"<redacted>"')
+            .replace(/XBL3\.0 x=[^"\s]*/g, "XBL3.0 <redacted>");
+    }
+    function snippet(text) {
+        var t = redact(text).replace(/\s+/g, " ").trim();
+        return t.length > 120 ? t.slice(0, 120) + "…" : t;
+    }
+    function _next() {
+        if (_queue.length === 0) { _busy = false; return; }
+        _busy = true;
+        var job = _queue.shift();
+        var xhr = new XMLHttpRequest();
+        xhr.open(job.method, job.url, true);
+        for (var h in job.headers) xhr.setRequestHeader(h, job.headers[h]);
+        xhr.onreadystatechange = function() {
+            if (xhr.readyState !== XMLHttpRequest.DONE) return;
+            var text = xhr.responseText || "", json = null;
+            try { json = text !== "" ? JSON.parse(text) : null; } catch (e) { json = null; }
+            var ok2 = xhr.status >= 200 && xhr.status < 300;
+            console.log("[xbox] " + job.method + " " + job.label + " -> " + xhr.status + (xhr.status === 0 ? " no connection" : "")
+                        + " (" + text.length + " bytes)" + (text.indexOf("authorization_pending") >= 0 ? "  authorization_pending"
+                        : !ok2 || (json === null && text !== "") ? "  body: " + snippet(text) : ""));
+            var left = xhr.getResponseHeader("X-RateLimit-Remaining");
+            if (left) { rateLeft = parseInt(left); console.log("[xbox] OpenXBL requests left this hour: " + left); }
+            if (xhr.status === 429 && job.openxbl) noteLimit(xhr.getResponseHeader("X-RateLimit-Reset"));
+            // OpenXBL may wrap a reply: { "content": {…}, "code": 200 }.
+            if (json && json.content !== undefined && json.code !== undefined && typeof json.content === "object") json = json.content;
+            try { job.done(xhr.status, json, text); }
+            catch (e) { console.log("[xbox] handler error: " + e); }
+            gap.restart();
+        };
+        xhr.send(job.body === undefined ? null : job.body);
+    }
+    function form(o) {
+        var out = [];
+        for (var k in o) out.push(encodeURIComponent(k) + "=" + encodeURIComponent(o[k]));
+        return out.join("&");
+    }
+    readonly property var formHeaders: ({ "Content-Type": "application/x-www-form-urlencoded", "Accept": "application/json" })
+    function detail(status, text) { return "HTTP " + status + "  ·  " + (snippet(text) || "(empty)"); }
+
+    // ── Microsoft's answers, in words ────────────────────────────────────
+    function msText(status, json) {
+        if (status === 0) return "Couldn't reach Microsoft: no network connection (or this Pegasus can't make HTTPS requests).";
+        var d = json && json.error_description ? String(json.error_description) : "";
+        var code = (d.match(/AADSTS(\d+)/) || [])[1] || "";
+        if (code === "700016") return "Microsoft doesn't know this client ID for personal accounts. Check the ID, and that the app's Supported account types is “Personal Microsoft accounts only”.";
+        if (code === "7000218" || code === "70002") return "The app isn't a public client. In Azure: Authentication › Allow public client flows: Yes.";
+        if (code === "9002331" || code === "50020" || code === "500200") return "The app's account types don't match. It needs “Personal Microsoft accounts only” (consumers).";
+        if (code === "65001") return "The app hasn't been allowed to sign you in to Xbox Live (consent).";
+        if (json && json.error === "invalid_grant") return "The saved sign-in no longer works (expired or revoked). Sign in again.";
+        if (json && json.error === "invalid_scope") return "Microsoft refused the Xbox Live scope for this app.";
+        if (json && json.error) return "Microsoft: " + json.error + (code ? " (AADSTS" + code + ")" : "");
+        if (status === 429) return "Microsoft is limiting requests (429). Wait a minute and try again.";
+        return "Microsoft answered " + status + ".";
+    }
+    function xerrText(xerr) {
+        switch (String(xerr)) {
+        case "2148916233": return "This Microsoft account has no Xbox profile yet. Sign in once at xbox.com to create one.";
+        case "2148916235": return "Xbox Live isn't available in this account's country or region.";
+        case "2148916236":
+        case "2148916237": return "This account needs adult verification (South Korea) on xbox.com before Xbox Live works.";
+        case "2148916238": return "This is a child account: an adult must add it to a Microsoft family first.";
+        case "2148916227": return "This account is banned from Xbox Live.";
+        case "2148916234": return "This account hasn't accepted the Xbox terms of use yet. Sign in at xbox.com once.";
+        }
+        return "Xbox Live refused (XErr " + xerr + ").";
+    }
+    function xblText(status, json, step) {
+        if (status === 0) return useOpenxbl ? "Couldn't reach OpenXBL (xbl.io): no network connection." : "Couldn't reach Xbox Live: no network connection.";
+        if (useOpenxbl && (status === 401 || status === 403)) return "OpenXBL turned the API key down. Copy it again from your xbl.io dashboard.";
+        if (useOpenxbl && status === 429) return limitText();
+        if (useOpenxbl && status === 404) return "OpenXBL doesn't know this call (404); its API may have moved.";
+        if (useOpenxbl && status >= 500) return "OpenXBL had a problem (" + status + "); xbl.io may be down. Try again later.";
+        if (json && json.XErr) return xerrText(json.XErr);
+        if (step === 3 && status === 400) return "Xbox Live refused the Microsoft sign-in. This is usually the app registration: Personal Microsoft accounts only, public client flows on.";
+        if (status === 401) return "Xbox Live refused the sign-in (401). Sign in again.";
+        if (status === 403) return "Xbox Live won't share this (403): check the account's Xbox privacy settings.";
+        if (status === 429) return "Xbox Live is limiting requests (429). Try again in a few minutes.";
+        return "Xbox Live answered " + status + ".";
+    }
+
+    // ── Sign in: device code ─────────────────────────────────────────────
+    Timer {
+    id: pollTimer
+        repeat: false
+        onTriggered: xbox._poll()
+    }
+    Timer {
+    id: countdown
+        interval: 1000; repeat: true
+        running: xbox.signState === "code"
+        onTriggered: {
+            xbox.secondsLeft = Math.max(0, Math.round((xbox.expiresAt - Date.now()) / 1000));
+            if (xbox.secondsLeft <= 0) xbox._signFail("The code expired before it was used. Start again for a new one.");
+        }
+    }
+    function startSignIn() {
+        reload();
+        cancelSignIn();
+        if (!clientIdOk) { signState = "fail"; signText = "Enter your app's Application (client) ID first: 8-4-4-4-12 letters and digits, from the Azure app's Overview page."; return; }
+        signState = "starting"; signText = "Asking Microsoft for a code…";
+        req("POST", loginBase + "devicecode", formHeaders, form({ client_id: clientId, scope: scope }), function(status, json, text) {
+            if (signState !== "starting") return;
+            if (status !== 200 || !json || !json.device_code) { _signFail(msText(status, json), detail(status, text)); return; }
+            _deviceCode = json.device_code;
+            userCode = json.user_code || "";
+            verifyUri = json.verification_uri || "https://www.microsoft.com/link";
+            pollSec = Math.max(1, parseInt(json.interval) || 5);
+            expiresAt = Date.now() + (parseInt(json.expires_in) || 900) * 1000;
+            secondsLeft = Math.round((expiresAt - Date.now()) / 1000);
+            signState = "code"; signText = "Waiting for you to sign in…";
+            pollTimer.interval = pollSec * 1000; pollTimer.restart();
+        }, "devicecode");
+    }
+    function cancelSignIn() {
+        pollTimer.stop();
+        if (signState === "starting" || signState === "code" || signState === "finishing") console.log("[xbox] sign-in cancelled");
+        _deviceCode = "";
+        if (signState !== "ok" && signState !== "fail") { signState = ""; signText = ""; }
+    }
+    function _signFail(why, det) {
+        pollTimer.stop(); _deviceCode = "";
+        signState = "fail"; signText = why + (det ? "\n\n" + det : "");
+        console.log("[xbox] sign-in failed: " + why);
+    }
+    function _poll() {
+        if (signState !== "code" || _deviceCode === "") return;
+        req("POST", loginBase + "token", formHeaders,
+            form({ grant_type: "urn:ietf:params:oauth:grant-type:device_code", client_id: clientId, device_code: _deviceCode }),
+            function(status, json, text) {
+                if (signState !== "code") return;
+                if (status === 200 && json && json.access_token) {
+                    signState = "finishing"; signText = "Signing in to Xbox Live…";
+                    auth = { refresh: json.refresh_token || "", client: clientId };
+                    xblChain(json.access_token, function(ok, why, det) {
+                        if (!ok) { auth = {}; _signFail(why, det); return; }
+                        loadProfile(function() {
+                            signState = "ok";
+                            signText = "Signed in as " + (gamertag || auth.gtg || "your gamertag") + ".";
+                            overviewAt = 0;
+                        });
+                    });
+                    return;
+                }
+                var e = json && json.error ? json.error : "";
+                if (e === "authorization_pending") { pollTimer.interval = pollSec * 1000; pollTimer.restart(); return; }
+                if (e === "slow_down") { pollSec += 5; pollTimer.interval = pollSec * 1000; pollTimer.restart(); return; }
+                if (e === "authorization_declined") { _signFail("The sign-in was declined on the other device. Start again if that wasn't meant."); return; }
+                if (e === "expired_token") { _signFail("The code expired before it was used. Start again for a new one."); return; }
+                if (e === "bad_verification_code") { _signFail("Microsoft didn't recognise the code. Start again for a new one."); return; }
+                _signFail(msText(status, json), detail(status, text));
+            }, "token (device_code)");
+    }
+
+    // ── Xbox Live: user token, then XSTS ─────────────────────────────────
+    // cb(ok, why, detail, step); on success auth holds the XSTS token, its
+    // expiry, uhs, XUID and gamertag, and is saved.
+    function xblChain(accessToken, cb, log) {
+        var jh = { "Content-Type": "application/json", "Accept": "application/json", "x-xbl-contract-version": "1" };
+        req("POST", userAuthUrl, jh, JSON.stringify({
+                RelyingParty: "http://auth.xboxlive.com", TokenType: "JWT",
+                Properties: { AuthMethod: "RPS", SiteName: "user.auth.xboxlive.com", RpsTicket: "d=" + accessToken } }),
+            function(s1, j1, t1) {
+                if (s1 !== 200 || !j1 || !j1.Token) { cb(false, xblText(s1, j1, 3), detail(s1, t1), 3); return; }
+                if (log) log(3, true, "user hash received");
+                req("POST", xstsUrl, jh, JSON.stringify({
+                        RelyingParty: "http://xboxlive.com", TokenType: "JWT",
+                        Properties: { SandboxId: "RETAIL", UserTokens: [j1.Token] } }),
+                    function(s2, j2, t2) {
+                        if (s2 !== 200 || !j2 || !j2.Token) { cb(false, xblText(s2, j2, 4), detail(s2, t2), 4); return; }
+                        var x = (j2.DisplayClaims && j2.DisplayClaims.xui && j2.DisplayClaims.xui[0]) || {};
+                        var a = auth;
+                        a.xsts = j2.Token; a.uhs = x.uhs || ""; a.xuid = x.xid || a.xuid || ""; a.gtg = x.gtg || a.gtg || "";
+                        var exp = Date.parse(j2.NotAfter); a.xstsExp = isNaN(exp) ? Date.now() + 3600 * 1000 : exp;
+                        a.client = clientId;
+                        auth = a; saveAuth();
+                        console.log("[xbox] xsts ok: xuid " + a.xuid + ", gamertag " + (a.gtg || "?") + ", valid until " + new Date(a.xstsExp).toISOString());
+                        if (!a.xuid) { cb(false, "Xbox Live sent no XUID: this account may have no Xbox profile.", detail(s2, t2), 4); return; }
+                        cb(true);
+                    }, "xsts/authorize");
+            }, "user/authenticate");
+    }
+    // A fresh access token from the refresh token, then steps 3-4. cb(ok, why, detail, step)
+    property bool _refreshing: false
+    property var _waiting: []
+    function refreshChain(cb, log) {
+        if (!auth.refresh) { cb(false, "Not signed in to Xbox.", "", 2); return; }
+        _waiting.push(cb);
+        if (_refreshing) return;
+        _refreshing = true;
+        function finish(ok, why, det, step) {
+            _refreshing = false;
+            var w = _waiting; _waiting = [];
+            for (var i = 0; i < w.length; i++) w[i](ok, why, det, step);
+        }
+        req("POST", loginBase + "token", formHeaders,
+            form({ grant_type: "refresh_token", client_id: auth.client || clientId, refresh_token: auth.refresh, scope: scope }),
+            function(status, json, text) {
+                if (status !== 200 || !json || !json.access_token) {
+                    var why = msText(status, json);
+                    if (json && json.error === "invalid_grant") { console.log("[xbox] refresh token refused: signing out"); var keep = auth; signOut(); }
+                    finish(false, why, detail(status, text), 2);
+                    return;
+                }
+                if (log) log(2, true, "new access token");
+                var a = auth; if (json.refresh_token) a.refresh = json.refresh_token; auth = a; saveAuth();
+                console.log("[xbox] token refreshed" + (json.refresh_token ? " (new refresh token saved)" : ""));
+                xblChain(json.access_token, finish, log);
+            }, "token (refresh_token)");
+    }
+    // Run cb(ok) once the XSTS token is good for 5 more minutes.
+    function ensureToken(cb) {
+        if (!signedIn) { cb(false, "Not signed in to Xbox."); return; }
+        if (auth.xsts && auth.xstsExp - Date.now() > 5 * 60 * 1000) { cb(true); return; }
+        console.log("[xbox] XSTS token " + (auth.xsts ? "expired" : "missing") + ": refreshing");
+        refreshChain(function(ok, why) { cb(ok, why); });
+    }
+    function authHeaders(contract) {
+        return { "Authorization": "XBL3.0 x=" + auth.uhs + ";" + auth.xsts, "x-xbl-contract-version": String(contract),
+                 "Accept": "application/json", "Accept-Language": "en-US" };
+    }
+    // A data GET; a 401 refreshes once and tries again. done(status, json, text)
+    // OpenXBL: a GET with the key. Within a 429 window nothing is sent.
+    function oget(path, label, done) {
+        if (Date.now() < limitUntil) { console.log("[xbox] skipped " + label + ": " + limitText()); done(429, null, limitText()); return; }
+        req("GET", openxblBase + path, { "X-Authorization": openxblKey, "Accept": "application/json", "Accept-Language": "en-US" }, undefined, function(s, j, t) {
+            if (s === 429) { done(429, j, limitText()); return; }
+            done(s, j, t);
+        }, "openxbl " + label, true);
+    }
+    function noteLimit(reset) {
+        var n = parseInt(reset), until;
+        if (n > 1e9) until = n * 1000;                       // a time
+        else if (n > 0) until = Date.now() + n * 1000;       // seconds
+        else { var d = new Date(); d.setMinutes(60, 0, 0); until = d.getTime(); }   // the top of the hour
+        limitUntil = until;
+        limitNote = limitText();
+        console.log("[xbox] " + limitNote);
+    }
+    function limitText() {
+        var m = Math.max(1, Math.ceil((limitUntil - Date.now()) / 60000));
+        return "OpenXBL limit reached, try again in " + m + " min (the free plan allows 150 requests an hour). Showing what was saved.";
+    }
+    function xget(url, contract, label, done, retried) {
+        ensureToken(function(ok, why) {
+            if (!ok) { done(-1, null, why || ""); return; }
+            req("GET", url, authHeaders(contract), undefined, function(s, j, t) {
+                if (s === 401 && !retried) {
+                    var a = auth; a.xstsExp = 0; auth = a;
+                    refreshChain(function(ok2) { if (ok2) xget(url, contract, label, done, true); else done(s, j, t); });
+                    return;
+                }
+                done(s, j, t);
+            }, label);
+        });
+    }
+
+    // ── Profile ──────────────────────────────────────────────────────────
+    property real profileAt: 0
+    readonly property int profileMs: 10 * 60 * 1000
+    function loadProfile(cb, force) {
+        if (useOpenxbl) {
+            if (openxblKey === "") { if (cb) cb(false, "No OpenXBL key."); return; }
+            if (!force && gamerscore >= 0 && auth.xuid && Date.now() - profileAt < profileMs) { if (cb) cb(true); return; }
+            oget("account", "account", function(s, j, t) { _profileReply(s, j, t, cb); });
+            return;
+        }
+        if (!auth.xuid) { if (cb) cb(false); return; }
+        xget(profileBase + "users/xuid(" + auth.xuid + ")/profile/settings?settings=Gamertag,GameDisplayPicRaw,Gamerscore,ModernGamertag,ModernGamertagSuffix,RealName",
+             3, "profile/settings", function(s, j, t) { _profileReply(s, j, t, cb); });
+    }
+    function _profileReply(s, j, t, cb) {
+            {
+            var u = j && j.profileUsers && j.profileUsers[0];
+            if (s !== 200 || !u) { if (cb) cb(false, s === -1 || s === 429 ? t : xblText(s, j, 5), s === 429 ? "HTTP 429" : detail(s, t)); return; }
+            if (useOpenxbl && u.id) { var a = auth; a.xuid = String(u.id); a.key = openxblKey.slice(-6); a.base = openxblBase; auth = a; saveAuth(); }
+            var v = {};
+            for (var i = 0; i < (u.settings || []).length; i++) v[u.settings[i].id] = u.settings[i].value;
+            var modern = v.ModernGamertag ? v.ModernGamertag + (v.ModernGamertagSuffix ? "#" + v.ModernGamertagSuffix : "") : "";
+            gamertag = modern || v.Gamertag || auth.gtg || "";
+            gamerpic = v.GameDisplayPicRaw ? String(v.GameDisplayPicRaw) : "";
+            gamerscore = parseInt(v.Gamerscore) || 0;
+            realName = v.RealName || v.RealNameOverride || "";
+            memSet("Xbox: profile", { gamertag: gamertag, pic: gamerpic, score: gamerscore, real: realName });
+            profileAt = Date.now(); memSet("Xbox: profile at", profileAt);
+            if (cb) cb(true);
+            }
+    }
+
+    // ── Test connection ──────────────────────────────────────────────────
+    property var _lines: []
+    function _step(n, name, ok, info) {
+        var l = n + ". " + name + ": " + (ok ? "OK" : "FAILED") + (info ? "  —  " + info : "");
+        _lines.push(l); testDetail = _lines.join("\n");
+        console.log("[xbox] test " + l);
+    }
+    function _testFail(n, name, why, det) {
+        _step(n, name, false, det || "");
+        testState = "fail"; testText = name + ": " + why;
+        testDetail = testText + "\n\n" + _lines.join("\n");
+    }
+    readonly property var _stepNames: ["", "Client ID", "Microsoft token", "Xbox user token", "XSTS token", "Profile", "Title history"]
+    function testConnection() {
+        reload();
+        _lines = []; testDetail = "";
+        if (useOpenxbl) { testOpenxbl(); return; }
+        if (!clientIdOk) { testState = "fail"; testText = "Client ID: enter your app's Application (client) ID (8-4-4-4-12)."; testDetail = testText; return; }
+        if (!signedIn) { testState = "fail"; testText = "Not signed in yet: use Sign in first."; testDetail = testText; return; }
+        testState = "testing"; testText = "Testing…";
+        _step(1, "Client ID", true, clientId.slice(0, 8) + "…");
+        refreshChain(function(ok, why, det, step) {
+            if (!ok) { _testFail(step || 2, _stepNames[step || 2], why, det); return; }
+            _step(4, "XSTS token", true, "XUID " + auth.xuid + (auth.gtg ? ", " + auth.gtg : ""));
+            loadProfile(function(ok2, why2, det2) {
+                if (!ok2) { _testFail(5, "Profile", why2 || "no profile", det2); return; }
+                _step(5, "Profile", true, gamertag + ", " + gamerscore + " G");
+                xget(titlehubBase + "users/xuid(" + auth.xuid + ")/titles/titlehistory/decoration/achievement,image?maxItems=5", 2, "titlehistory (test)", function(s, j, t) {
+                    if (s !== 200 || !j || !j.titles) { _testFail(6, "Title history", xblText(s, j, 6), detail(s, t)); return; }
+                    _step(6, "Title history", true, j.titles.length + " recent titles");
+                    testState = "ok";
+                    testText = gamertag + "  ·  " + gamerscore + " G";
+                    testDetail = "Connected as " + testText + ".\n\n" + _lines.join("\n");
+                });
+            });
+        }, function(n, ok, info) { _step(n, _stepNames[n], ok, info); });
+    }
+
+    // OpenXBL: 1 the key, 2 your account (trying both API addresses), 3 your
+    // titles. Three requests of the hour's 150.
+    function testOpenxbl() {
+        if (openxblKey === "") { testState = "fail"; testText = "Key: paste your OpenXBL API key first (xbl.io \u203A your dashboard)."; testDetail = testText; return; }
+        if (openxblKey.length < 20) { testState = "fail"; testText = "Key: that's only " + openxblKey.length + " characters; an OpenXBL key is longer. Copy it again."; testDetail = testText; return; }
+        testState = "testing"; testText = "Testing\u2026";
+        _step(1, "Key", true, openxblKey.length + " characters, \u2026" + openxblKey.slice(-4));
+        var tries = [openxblBase].concat(openxblBases.filter(function(b) { return b !== openxblBase; }));
+        function account(i) {
+            openxblBase = tries[i];
+            oget("account", "account", function(s, j, t) {
+                if ((s === 404 || s === 0) && i + 1 < tries.length) { _step(2, "Account", false, openxblBase + ": " + detail(s, t) + "; trying " + tries[i + 1]); account(i + 1); return; }
+                _profileReply(s, j, t, function(ok, why, det) {
+                    if (!ok) { _testFail(2, "Account", why || "no profile in the reply", det); return; }
+                    _step(2, "Account", true, gamertag + ", " + gamerscore + " G, XUID " + auth.xuid);
+                    oget("achievements/player/" + auth.xuid, "achievements/player/<xuid> (test)", function(s3, j3, t3) {
+                        if (s3 !== 200 || !j3 || !j3.titles) { _testFail(3, "Title history", s3 === 429 ? t3 : xblText(s3, j3, 6), s3 === 429 ? "HTTP 429" : detail(s3, t3)); return; }
+                        _step(3, "Title history", true, j3.titles.length + " titles");
+                        storeTitles(j3);          // the test's read counts: no second request for the list
+                        testState = "ok";
+                        testText = gamertag + "  \u00B7  " + gamerscore + " G";
+                        testDetail = "Connected as " + testText + (rateLeft >= 0 ? "  (" + rateLeft + " OpenXBL requests left this hour)" : "") + ".\n\n" + _lines.join("\n");
+                        overviewAt = 0;
+                    });
+                });
+            });
+        }
+        account(0);
+    }
+
+    // ── Titles ───────────────────────────────────────────────────────────
+    // Title history -> games (kept with when it was read).
+    function storeTitles(j) {
+        var out = [];
+        for (var i = 0; i < j.titles.length; i++) {
+            var x = j.titles[i], a = x.achievement || {};
+            if (!(a.totalGamerscore > 0) && !(a.currentAchievements > 0)) continue;   // apps, games without achievements
+            var img = x.displayImage || "";
+            var imgs = x.images || [];
+            for (var k = 0; k < imgs.length; k++) if (imgs[k].type === "BoxArt" || imgs[k].type === "Poster") { img = imgs[k].url; break; }
+            var hero = "";
+            for (k = 0; k < imgs.length; k++) if (imgs[k].type === "TitledHeroArt" || imgs[k].type === "SuperHeroArt" || imgs[k].type === "Screenshot") { hero = imgs[k].url; break; }
+            var devs = x.devices || [];
+            var last = x.titleHistory ? Date.parse(x.titleHistory.lastTimePlayed) : 0;
+            out.push({ titleId: parseInt(x.titleId) || 0, name: x.name || "", image: img, hero: hero, devices: devs.join(", "),
+                       unlocked: a.currentAchievements || 0, total: a.totalAchievements || 0,
+                       gs: a.currentGamerscore || 0, gsTotal: a.totalGamerscore || 0,
+                       pct: Math.round(a.progressPercentage || (a.totalGamerscore > 0 ? a.currentGamerscore * 100 / a.totalGamerscore : 0)),
+                       lastPlayed: isNaN(last) ? 0 : last,
+                       v: (a.sourceVersion === 1 || (devs.length === 1 && devs[0] === "Xbox360")) ? 1 : 2 });
+        }
+        out.sort(function(p, q) { return q.lastPlayed - p.lastPlayed; });
+        games = out; gamesRev++;
+        memSet("Xbox: titles", out);
+        overviewAt = Date.now(); memSet("Xbox: titles at", overviewAt);
+        overviewState = 2;
+        console.log("[xbox] titles: " + out.length + " with achievements, " + totalGs + " G");
+    }
+    function loadOverview(force) {
+        reload();
+        if (!configured || overviewState === 1) return;
+        if (!force && overviewState === 2 && Date.now() - overviewAt < refreshMs) return;
+        if (useOpenxbl && !auth.xuid) { loadProfile(function(ok, why) { if (ok) xbox.loadOverview(force); else { xbox.overviewState = 3; xbox.overviewNote = "Account: " + (why || "no XUID"); } }); return; }
+        var hadGames = games.length > 0;
+        overviewState = 1; overviewNote = "";
+        function titlesReply(s, j, t) {
+            if (s !== 200 || !j || !j.titles) {
+                var why = "Title history: " + (s === -1 || s === 429 ? t : xblText(s, j, 6)) + (s > 0 && s !== 429 ? "  (" + detail(s, t) + ")" : "");
+                // A 429 (or any failure) keeps what was saved on screen.
+                overviewState = hadGames ? 2 : 3; overviewNote = why;
+                return;
+            }
+            storeTitles(j);
+        }
+        if (useOpenxbl) oget("achievements/player/" + auth.xuid, "achievements/player/<xuid> (titles)", titlesReply);
+        else xget(titlehubBase + "users/xuid(" + auth.xuid + ")/titles/titlehistory/decoration/achievement,image?maxItems=1000", 2, "titlehistory", titlesReply);
+        if (gamerscore < 0 || Date.now() - profileAt > profileMs) loadProfile();
+    }
+    function gameOf(id) {
+        for (var i = 0; i < games.length; i++) if (games[i].titleId === id) return games[i];
+        return null;
+    }
+    function appIdForTitle(t) {
+        if (!signedIn || !t) return 0;
+        var k = cheevosData.titleKey(t);
+        for (var i = 0; i < games.length; i++) if (cheevosData.titleKey(games[i].name) === k) return games[i].titleId;
+        return 0;
+    }
+
+    // ── One title, for the Progress page ─────────────────────────────────
+    function loadGame(titleId) {
+        gameTitleId = titleId; gameState = 1;
+        var cd = cheevosData, g = gameOf(titleId);
+        cd.currentGameID = 0;
+        cd.filterMode = "all"; cd.typeFilter = "all"; cd.setFilter = "all"; cd.sortMode = "default"; cd.sortReverse = false;
+        cd.subsetNames = []; cd.unofficialState = 0; cd.unofficialCount = 0;
+        cd.statusText = "Loading…";
+        cd.raGameCheevos.clear(); cd.filteredCheevos = [];
+        var det = { "Source": "xbox", "TitleID": titleId, "ID": "xbox:" + titleId,
+                    "Title": g ? g.name : "", "ImageIcon": "", "ConsoleName": g ? (g.v === 1 ? "Xbox 360" : "Xbox") : "Xbox",
+                    "Header": g ? g.image : "", "Hero": g ? (g.hero || g.image) : "",
+                    "Playtime": 0, "LastPlayed": g ? g.lastPlayed : 0,
+                    "NumAchievements": g ? g.total : 0, "NumAwardedToUser": g ? g.unlocked : 0, "NumAwardedToUserHardcore": 0,
+                    "PossibleScore": g ? g.gsTotal : 0, "ScoreAchieved": g ? g.gs : 0, "Award": "", "AwardDate": "",
+                    "FirstUnlock": 0, "LatestUnlock": 0, "RarestPct": 0, "RarestTitle": "", "Loaded": false };
+        cd.currentGameDetails = det;
+        var v360 = g && g.v === 1;
+        var cached = _ach[titleId] || (memGet("Xbox: ach", {}) || {})[titleId];
+        var note = "";
+        function fill(s, j, t) {
+            if (gameTitleId !== titleId) return;
+            if ((s !== 200 || !j || !j.achievements) && cached) { note = s === 429 ? t : ""; j = { achievements: cached.list }; s = 200; }
+            if (s !== 200 || !j || !j.achievements) { gameState = 3; cd.statusText = s === -1 || s === 429 ? t : xblText(s, j, 7) + "  (" + detail(s, t) + ")"; return; }
+            var list = [], first = 0, latest = 0, rarest = 101, rarestTitle = "", n = 0, gs = 0, gsAll = 0;
+            for (var i = 0; i < j.achievements.length; i++) {
+                var a = j.achievements[i], earned = 0, pts = 0, icon = "", r = 0;
+                // Xbox 360 rows (contract 1) have unlocked/gamerscore; later ones progressState/rewards.
+                if (a.progressState === undefined && a.unlocked !== undefined) {
+                    earned = a.unlocked || a.unlockedOnline ? Date.parse(a.timeUnlocked) || 1 : 0;
+                    pts = a.gamerscore || 0;
+                    // Xbox 360 achievement art by image id (verify on a real account).
+                    icon = a.imageId ? "https://image.xboxlive.com/global/t." + Number(titleId).toString(16) + "/ach/0/" + Number(a.imageId).toString(16) : "";
+                } else {
+                    earned = a.progressState === "Achieved" ? (Date.parse(a.progression && a.progression.timeUnlocked) || 1) : 0;
+                    var rw = a.rewards || [];
+                    for (var k = 0; k < rw.length; k++) if (rw[k].type === "Gamerscore") pts += parseInt(rw[k].value) || 0;
+                    var ma = a.mediaAssets || [];
+                    for (k = 0; k < ma.length; k++) if (ma[k].type === "Icon") { icon = ma[k].url; break; }
+                    if (a.rarity && a.rarity.currentPercentage !== undefined) r = Math.round(parseFloat(a.rarity.currentPercentage) * 10) / 10;
+                }
+                var secret = a.isSecret && !earned;
+                list.push({ "Title": secret ? "Secret achievement" : (a.name || ""),
+                            "Description": secret ? "Keep playing to unlock this secret achievement."
+                                         : (earned ? (a.description || a.lockedDescription || "") : (a.lockedDescription || a.description || "")),
+                            "Points": pts, "TrueRatio": 0, "BadgeName": "",
+                            "Icon": icon, "IconLocked": icon, "DisplayOrder": i, "DateEarned": earned, "Hardcore": false,
+                            "Rarity": r > 0 ? r : 0, "Type": "", "Set": "", "Hidden": !!a.isSecret, "Secret": secret, "Source": "xbox" });
+                gsAll += pts;
+                if (earned) {
+                    n++; gs += pts;
+                    if (earned > 1) { if (first === 0 || earned < first) first = earned; if (earned > latest) latest = earned; }
+                    if (r > 0 && r < rarest) { rarest = r; rarestTitle = a.name; }
+                }
+            }
+            list.sort(function(p, q) {
+                if (p.DateEarned > 0 && q.DateEarned === 0) return -1;
+                if (p.DateEarned === 0 && q.DateEarned > 0) return 1;
+                if (p.DateEarned > 0 && q.DateEarned > 0) return q.DateEarned - p.DateEarned;
+                return p.DisplayOrder - q.DisplayOrder;
+            });
+            var d = det;
+            d.NumAchievements = list.length; d.NumAwardedToUser = n; d.ScoreAchieved = gs; d.PossibleScore = gsAll || d.PossibleScore;
+            d.FirstUnlock = first; d.LatestUnlock = latest; d.RarestPct = rarest <= 100 ? rarest : 0; d.RarestTitle = rarestTitle;
+            if (d.Title === "" && j.achievements[0] && j.achievements[0].titleAssociations) d.Title = j.achievements[0].titleAssociations[0].name;
+            d.Loaded = true;
+            cd.currentGameDetails = JSON.parse(JSON.stringify(d));
+            cd.raGameCheevos.append(list);
+            cd.statusText = list.length === 0 ? "No achievements for this game" : "";
+            cd.rebuildFilteredCheevos();
+            gameState = 2;
+            // The title's numbers in the list follow what was just read.
+            var gg = gameOf(titleId);
+            if (gg) { gg.unlocked = n; gg.total = list.length; gg.gs = gs; if (gsAll) gg.gsTotal = gsAll; gamesRev++; memSet("Xbox: titles", games); }
+            if (note !== "") cd.statusText = "";
+            gameNote = note;
+        }
+        gameNote = "";
+        // OpenXBL: a title's achievements are read again only if it was played
+        // since they were last read (each read is one of 150 an hour).
+        if (useOpenxbl) {
+            if (cached && g && g.lastPlayed <= cached.at) { console.log("[xbox] achievements for " + titleId + " from the cache (not played since)"); fill(200, { achievements: cached.list }, ""); return; }
+            oget("achievements/player/" + auth.xuid + "/" + titleId, "achievements/player/<xuid>/" + titleId, function(s, j, t) {
+                if (s === 200 && j && j.achievements) saveAch(titleId, j.achievements);
+                fill(s, j, t);
+            });
+            return;
+        }
+        var url = v360 ? achBase + "users/xuid(" + auth.xuid + ")/titleachievements?titleId=" + titleId + "&maxItems=1000"
+                       : achBase + "users/xuid(" + auth.xuid + ")/achievements?titleId=" + titleId + "&maxItems=1000";
+        xget(url, v360 ? 1 : 2, v360 ? "titleachievements (360)" : "achievements", function(s, j, t) {
+            if (s === 200 && j && j.achievements) saveAch(titleId, j.achievements);
+            fill(s, j, t);
+        });
+    }
+    // A title's achievements, as read, with when: the last 20 titles opened.
+    property var _ach: ({})
+    property string gameNote: ""
+    function saveAch(titleId, list) {
+        var m = memGet("Xbox: ach", {}) || {};
+        m[titleId] = { at: Date.now(), list: list };
+        var keys = Object.keys(m).sort(function(a, b) { return m[b].at - m[a].at; });
+        for (var i = 20; i < keys.length; i++) delete m[keys[i]];
+        memSet("Xbox: ach", m);
+        var c = _ach; c[titleId] = m[titleId]; _ach = c;
+    }
+}

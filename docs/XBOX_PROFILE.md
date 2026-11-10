@@ -1,13 +1,15 @@
 # Xbox profile and achievements: research and plan
 
-Status: **planned, not built.** RetroAchievements and Steam come first; Xbox
-slots into the same source switch on the achievements page
-(`All · RetroAchievements · Steam · Xbox`, RAGamingTab `sourceKeys`) once a
-sign-in route is chosen. Everything here must work on **stock Pegasus FE**:
-XMLHttpRequest, `api.memory` and plain QML, no Pegasus X APIs.
+Status: **built in build 190** (RetroAchievements/XboxData.qml).
 
-Researched November 2026. Anything marked *(verify)* came from secondary
-sources and needs checking against a real account before building.
+- **OpenXBL is the default** (Settings › Account › Xbox › Xbox sign-in). Esteban's personal Microsoft account can't create an Azure app registration: the portal says the account "does not exist in tenant 'Microsoft Services'". So option B below can't be his path for now.
+  - Calls: `/v2/account`, `/v2/achievements/player/<xuid>` (title history with achievement progress) and `/v2/achievements/player/<xuid>/<titleId>`, with `X-Authorization`.
+  - Base URL: `xbl.io/api/v2` first, then `api.xbl.io/v2` (the address OpenXBL's guide shows). Whichever answers is kept.
+  - OpenXBL's `{"content": …, "code": 200}` envelope is unwrapped.
+  - Under the 150-an-hour free limit: the profile is read at most every 10 minutes, the titles every 15, and a title's achievements only when opened and played since. A 429 stops requests until the reset, says so and keeps the cache.
+- **The Microsoft device-code sign-in** below is built too, as "Microsoft (advanced)", for anyone who can register an app. It covers the code, a locally drawn QR, the polling, user.auth, XSTS with XErr messages, and silent refresh.
+
+What only a real account can confirm is listed at the end.
 
 ## What the Xbox source needs
 
@@ -121,6 +123,17 @@ crypto API, and Pegasus can't receive the redirect.
    - Logged as `[xbox] GET …` with tokens redacted.
    - A fourth source pill, "Xbox", and a Gamerscore column in the header.
 4. Don't use borrowed client ids in a released build.
+
+## Still to confirm with a real account
+
+- **OpenXBL response shapes.** The fake server follows the Xbox Live shapes OpenXBL proxies (profile settings, titlehub, achievements contract 2), from OpenXbox's recorded responses. Things to check:
+  - whether `/v2/account` really answers with `profileUsers[0].settings`;
+  - whether the title list comes wrapped in `content`;
+  - which base URL (`xbl.io/api/v2` or `api.xbl.io/v2`) answers;
+  - whether `X-RateLimit-Remaining` / `X-RateLimit-Reset` are sent, and in what units.
+- **Xbox 360 titles through OpenXBL.** The per-title call may answer in the 360 shape or not at all. The parser takes either shape, and the 360 achievement art URL pattern is unverified.
+- **Rarity:** whether `rarity.currentPercentage` is present.
+- **Microsoft path:** that a personal-account app registration gets `XboxLive.signin` (the step this account can't reach).
 
 ## Sources
 

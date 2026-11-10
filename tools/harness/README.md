@@ -97,6 +97,31 @@ ones, plus a game with no achievements and two never played), `privateguy`
 (private profile), `76561198000000003` (game details private), anything
 else (no such custom URL). `FAKE_STEAM_GAMES=300` adds a big library.
 
+## Xbox (fake OpenXBL and Microsoft sign-in)
+
+`sync.sh` points RetroAchievements/XboxData.qml's OpenXBL and Microsoft and
+Xbox Live hosts at `tools/harness/fake_xbox.py` (port 8767). It uses
+recorded Xbox Live bodies from OpenXbox's test data (fixtures/xbox, MIT).
+
+```bash
+python3 tools/harness/fake_xbox.py &
+bash tools/harness/androidrun.sh x fe '{"OpenXBL API key":"GOODXBLKEY-0123456789abcdef"}' ...
+```
+
+**OpenXBL keys:**
+- `GOODXBLKEY-0123456789abcdef` works.
+- `LIMITXBLKEY-…` gets 429 after `/account`.
+- Any other key gets 401.
+
+**Microsoft (advanced)**, with `"Xbox sign-in":"Microsoft","Xbox sign-inIndex":1` and one of these client IDs:
+- `00000000-0000-0000-0000-00000000000a`: approved after two pendings.
+- `…0b`: declined.
+- `…0c`: code expires.
+- `…0d`: XSTS XErr 2148916233.
+- Any other GUID: AADSTS700016.
+
+To exercise the silent refresh on launch, store an `"Xbox: auth"` with `"refresh":"r-good"` and an expired `xstsExp`.
+
 ## Xbox news / Game Pass tile (no network)
 
 Home's live promo tiles fetch the Game Pass catalog (third tile) and Xbox Wire's RSS feed (fourth)

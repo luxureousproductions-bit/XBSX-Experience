@@ -71,6 +71,10 @@ id: root
     // A Steam game (SteamData.loadGame): no points, no hardcore, no RA match;
     // its own icons, header and hero art.
     readonly property bool isSteam: det.Source === "steam"
+    // An Xbox title (XboxData.loadGame): Gamerscore (G) instead of points,
+    // no hardcore, no RA match; its own art. isExt: Steam or Xbox.
+    readonly property bool isXbox: det.Source === "xbox"
+    readonly property bool isExt: isSteam || isXbox
     onDisplayListChanged: {
         if (currentIndex >= displayList.length) currentIndex = Math.max(0, displayList.length - 1);
         updateHelp();      // "Select" appears once there's something to open
@@ -99,7 +103,7 @@ id: root
     readonly property string localArt: localGame ? (localGame.assets.banner || localGame.assets.background || localGame.assets.screenshot || "") : ""
     readonly property string boxArt: {
         if (localGame && localGame.assets.boxFront) return localGame.assets.boxFront;
-        if (isSteam) return det.Header || det.Icon || "";
+        if (isExt) return det.Header || det.Icon || "";
         if (det.ImageBoxArt) return "https://media.retroachievements.org" + det.ImageBoxArt;
         return det.ImageIcon ? "https://media.retroachievements.org" + det.ImageIcon : "";
     }
@@ -254,7 +258,7 @@ id: root
     // loaded). Focus moves a tick later, once they have.
     onRailIndexChanged: {
         viewIndex = 0;
-        if (railIndex === 1 && !isSteam) cheevosData.loadGameRank(cheevosData.currentGameID);
+        if (railIndex === 1 && !isExt) cheevosData.loadGameRank(cheevosData.currentGameID);
         Qt.callLater(function() { if (!root.railFocus) root.enterView(); root.updateHelp(); });
     }
     function playTimeText(sec) {
@@ -311,7 +315,7 @@ id: root
             anchors { left: parent.left; right: parent.right; top: parent.top }
             height: vpx(270)
             source: root.localArt !== "" ? root.localArt
-                  : root.isSteam ? (det.Hero || det.Header || "")
+                  : root.isExt ? (det.Hero || det.Header || "")
                   : (det.ImageIngame ? "https://media.retroachievements.org" + det.ImageIngame : "")
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
@@ -487,10 +491,10 @@ id: root
             spacing: vpx(56)
             Column {
                 visible: !root.isSteam
-                Text { text: "Points"; color: "white"; font.family: titleFont.name; font.pixelSize: fpx(15) }
+                Text { text: root.isXbox ? "Gamerscore" : "Points"; color: "white"; font.family: titleFont.name; font.pixelSize: fpx(15) }
                 Row {
                     spacing: vpx(6)
-                    PointsGlyph { size: vpx(18); fill: "#ececec"; textColor: root.band; anchors.verticalCenter: parent.verticalCenter }
+                    PointsGlyph { size: vpx(18); fill: "#ececec"; textColor: root.band; letter: root.isXbox ? "G" : "P"; anchors.verticalCenter: parent.verticalCenter }
                     Text { text: (det.ScoreAchieved || 0) + "/" + (det.PossibleScore || 0); color: "white"; font.family: bodyFont.name; font.pixelSize: fpx(26) }
                 }
             }
@@ -706,7 +710,8 @@ id: root
             readonly property bool rare: tier.rank >= 3          // Very / Ultra Rare: the diamond
             readonly property bool selected: index === root.currentIndex && root.zone === 2 && !root.railFocus && root.activeFocus
             readonly property bool steamAch: ach.Source === "steam"
-            readonly property string badge: steamAch ? (earned ? ach.Icon : ach.IconLocked)
+            readonly property bool extAch: ach.Source === "steam" || ach.Source === "xbox"
+            readonly property string badge: extAch ? (earned ? ach.Icon : ach.IconLocked)
                 : ach.BadgeName !== ""
                 ? "https://media.retroachievements.org/Badge/" + ach.BadgeName + (earned ? "" : "_lock") + ".png" : ""
             width: list.width - vpx(28); height: vpx(150)
@@ -730,7 +735,7 @@ id: root
                     source: card.badge
                     visible: false                // decoder for RoundedArt
                     asynchronous: true
-                    smooth: card.steamAch         // crisp pixels, as RA draws them; Steam's icons are photos
+                    smooth: card.extAch         // crisp pixels, as RA draws them; Steam's icons are photos
                     sourceSize: Qt.size(hrpx(64), hrpx(64))
                 }
                 // Reaches past the clip on the right, so only the left
@@ -779,7 +784,7 @@ id: root
                     }
                 }
                 Text {
-                    text: (card.earned ? "Unlocked " + root.fmtDate(ach.DateEarned) + (card.steamAch ? "" : ach.Hardcore ? "  ·  hardcore" : "  ·  softcore")
+                    text: (card.earned ? "Unlocked " + root.fmtDate(ach.DateEarned) + (card.extAch ? "" : ach.Hardcore ? "  ·  hardcore" : "  ·  softcore")
                                        : ("Locked" + (ach.Secret ? "  ·  secret" : "") + (ach.Type === "missable" ? "  ·  missable" : "")))
                           + (ach.Set === "Unofficial" ? "  ·  unofficial" : ach.Set ? "  ·  " + ach.Set + " subset" : "")
                     color: theme.text; opacity: 0.85; font.family: bodyFont.name; font.pixelSize: fpx(13)
@@ -789,7 +794,7 @@ id: root
                 anchors { right: parent.right; rightMargin: vpx(17); top: parent.top; topMargin: vpx(13) }
                 spacing: vpx(6)
                 RAIcon { visible: card.rare; size: vpx(16); source: "../assets/images/fluent/diamond.svg"; anchors.verticalCenter: parent.verticalCenter }
-                PointsGlyph { visible: !card.steamAch; size: vpx(15); fill: whiteBackground ? "#303030" : "#e6e6e6"; textColor: root.cardColor; anchors.verticalCenter: parent.verticalCenter }
+                PointsGlyph { visible: !card.steamAch; letter: ach.Source === "xbox" ? "G" : "P"; size: vpx(15); fill: whiteBackground ? "#303030" : "#e6e6e6"; textColor: root.cardColor; anchors.verticalCenter: parent.verticalCenter }
                 Text { visible: !card.steamAch; text: ach.Points; color: theme.text; font.family: bodyFont.name; font.pixelSize: fpx(16) }
             }
             Rectangle {
@@ -819,6 +824,16 @@ id: root
     readonly property var statTiles: {
         var lg = localGame, d = det, out = [];
         var dateOf = function(s) { var ms = Date.parse(s); return isNaN(ms) ? "" : Qt.formatDate(new Date(ms), "MMM d, yyyy"); };
+        if (isXbox) {
+            out.push(["Gamerscore",    (d.ScoreAchieved || 0) + " / " + (d.PossibleScore || 0), "G"]);
+            out.push(["Achievements",  (d.NumAwardedToUser || 0) + " / " + (d.NumAchievements || 0), pct + "% complete"]);
+            out.push(["Last played",   d.LastPlayed > 0 ? fmtDate(d.LastPlayed) : "-", "from Xbox"]);
+            out.push(["Rarest unlock", d.RarestPct > 0 ? d.RarestPct + "%" : "-", d.RarestTitle || ""]);
+            out.push(["First unlock",  d.FirstUnlock > 0 ? fmtDate(d.FirstUnlock) : "-", ""]);
+            out.push(["Latest unlock", d.LatestUnlock > 0 ? fmtDate(d.LatestUnlock) : "-", ""]);
+            out.push(["In your library", lg ? "Yes" : "No", lg ? (lg.collections.count > 0 ? lg.collections.get(0).name : "") : "no game of yours has this title"]);
+            return out;
+        }
         if (isSteam) {
             out.push(["Time played",   playTimeText((d.Playtime || 0) * 60), "from Steam"]);
             out.push(["Last played",   d.LastPlayed > 0 ? fmtDate(d.LastPlayed) : "\u2014", "from Steam"]);
@@ -1073,6 +1088,7 @@ id: root
     function refresh() {
         playAccept();
         if (isSteam) steamData.loadGame(det.AppID);
+        else if (isXbox) xboxData.loadGame(det.TitleID);
         else if (cheevosData.currentGameDetails.Title !== "")
             cheevosData.loadGameAchievements(cheevosData.currentGameID);
     }
@@ -1113,10 +1129,10 @@ id: root
         playAccept();
         launchGameFromRA(localGame);
     }
-    function launchOrFind() { if (localGame) launchOwnGame(); else if (!isSteam) openLibraryPicker(); }
+    function launchOrFind() { if (localGame) launchOwnGame(); else if (!isExt) openLibraryPicker(); }
     // Change match: opened from your game's details, pick the right RA game
     // for it; otherwise pick which of your games this RA game is.
-    function changeMatch() { if (isSteam) return; if (raFromDetailsGame) openRaPicker(raFromDetailsGame); else openLibraryPicker(); }
+    function changeMatch() { if (isExt) return; if (raFromDetailsGame) openRaPicker(raFromDetailsGame); else openLibraryPicker(); }
 
     // ── Match picker ─────────────────────────────────────────────────────
     property string pickerMode: ""               // "library" | "ra"
@@ -1276,7 +1292,7 @@ id: root
     }
 
     function openCollection() {
-        if (isSteam) return;            // RA's Mythic collection
+        if (isExt) return;              // RA's Mythic collection
         if (!cheevosData.libraryLoaded) cheevosData.loadLibrary();
         collection.open();
         updateHelp();
