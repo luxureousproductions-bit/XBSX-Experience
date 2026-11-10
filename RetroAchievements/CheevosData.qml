@@ -861,6 +861,11 @@ id: root
                     "PlayersHardcore":          parseInt(resp.NumDistinctPlayersHardcore) || 0,
                     "Award":                    resp.HighestAwardKind || "",
                     "AwardDate":                resp.HighestAwardDate || "",
+                    // For the game's Welcome tab (About).
+                    "Developer":                resp.Developer || "",
+                    "Publisher":                resp.Publisher || "",
+                    "Genre":                    resp.Genre     || "",
+                    "Released":                 resp.Released  || "",
                     "Loaded":                   true
                 };
                 // Worked out once here for the page and its Stats view.

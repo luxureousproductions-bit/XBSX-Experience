@@ -586,31 +586,55 @@ id: xbox
             }
         return "";
     }
+    // The same product entry says what the game is: its description,
+    // developer, publisher, release date, category and Store product ID
+    // (for its xbox.com page). Kept with the hero (`about`).
+    function pickAbout(j) {
+        var p = (j && j.Products || [])[0];
+        if (!p) return null;
+        var lp = (p.LocalizedProperties || [])[0] || {}, mp = (p.MarketProperties || [])[0] || {}, pr = p.Properties || {};
+        return { pid: String(p.ProductId || ""), title: String(lp.ProductTitle || ""),
+                 desc: String(lp.ShortDescription || lp.ProductDescription || "").slice(0, 900),
+                 dev: String(lp.DeveloperName || ""), pub: String(lp.PublisherName || ""),
+                 rel: String(mp.OriginalReleaseDate || ""), genre: String(pr.Category || "") };
+    }
+    // What's known about the open title (pickAbout), or null.
+    property var gameAbout: null
+    // Its page on xbox.com: by Store product ID when the catalog has the
+    // game, else a search for its name.
+    function storeUrl(name) {
+        var a = gameAbout;
+        if (a && a.pid) return "https://www.xbox.com/games/store/" + (String(a.title || name || "game").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "game") + "/" + a.pid;
+        return "https://www.xbox.com/search?q=" + encodeURIComponent(name || "");
+    }
+    // done(entry): { hero, about }
     function catalogArt(titleId, bing, done) {
         var m = memGet("Xbox: art", {}) || {}, c = m[titleId];
-        if (c && (c.hero !== "" || Date.now() - c.at < 7 * 86400000)) { done(c.hero || ""); return; }
+        // Saved before build 196 (no `about`): asked once more.
+        if (c && c.about !== undefined && (c.about || c.hero !== "" || Date.now() - c.at < 7 * 86400000)) { done(c); return; }
         var tries = [["XboxTitleId", String(titleId)]];
         if (bing) tries.push(["LegacyXboxProductId", String(bing)]);
-        function save(h) {
+        function save(h, about) {
             var mm = memGet("Xbox: art", {}) || {};
-            mm[titleId] = { at: Date.now(), hero: h };
+            mm[titleId] = { at: Date.now(), hero: h, about: about || null };
             var keys = Object.keys(mm).sort(function(a, b) { return mm[b].at - mm[a].at; });
             for (var i = 60; i < keys.length; i++) delete mm[keys[i]];
             memSet("Xbox: art", mm);
-            done(h);
+            done(mm[titleId]);
         }
         function next(i) {
-            if (i >= tries.length) { save(""); return; }
+            if (i >= tries.length) { save("", null); return; }
             var url = catalogBase + "v7.0/products/lookup?alternateId=" + tries[i][0] + "&value=" + encodeURIComponent(tries[i][1])
                     + "&market=US&languages=en-US&fieldsTemplate=details&top=1&MS-CV=DGU1mcuYo0WMMp+F.1";
             var xhr = new XMLHttpRequest();
             xhr.open("GET", url, true);
             xhr.onreadystatechange = function() {
                 if (xhr.readyState !== XMLHttpRequest.DONE) return;
-                var text = xhr.responseText || "", hero = "";
-                try { hero = pickHero(JSON.parse(text)); } catch (e) { hero = ""; }
-                console.log("[xbox] catalog art for " + titleId + " by " + tries[i][0] + " -> " + xhr.status + " (" + text.length + " bytes)" + (hero ? ": " + hero : ": none"));
-                if (hero !== "") save(hero); else next(i + 1);
+                var text = xhr.responseText || "", hero = "", about = null;
+                try { var j = JSON.parse(text); hero = pickHero(j); about = pickAbout(j); } catch (e) { hero = ""; about = null; }
+                console.log("[xbox] catalog for " + titleId + " by " + tries[i][0] + " -> " + xhr.status + " (" + text.length + " bytes)"
+                            + (about ? ": " + (about.title || about.pid) + (hero ? ", hero art" : ", no hero art") : ": no product"));
+                if (about) save(hero, about); else next(i + 1);
             };
             xhr.send();
         }
@@ -746,8 +770,13 @@ id: xbox
         cd.currentGameDetails = det;
         // No hero art in the title history: Microsoft's catalog, once per
         // title (saved); until then the box art, blurred, stands in.
-        if (g && !g.hero) catalogArt(titleId, g.bing, function(h) {
-            if (h === "" || gameTitleId !== titleId) return;
+        // The same lookup says what the game is (its Welcome tab's About).
+        gameAbout = null;
+        if (g) catalogArt(titleId, g.bing, function(e) {
+            if (gameTitleId !== titleId) return;
+            gameAbout = e.about || null;
+            var h = e.hero || "";
+            if (h === "" || g.hero) return;
             det.Hero = h; det.HeroIsBox = false;
             var c = JSON.parse(JSON.stringify(cd.currentGameDetails)); c.Hero = h; c.HeroIsBox = false; cd.currentGameDetails = c;
         });

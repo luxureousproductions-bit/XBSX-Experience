@@ -385,9 +385,46 @@ id: steam
     // ── One game, for the Progress page ──────────────────────────────────
     // Fills cheevosData's game model in the RA shape, with Source "steam".
     property var _schema: ({})            // appid -> schema achievements (this session)
+
+    // ── What a game is (its Welcome tab's About) ─────────────────────────
+    // The Store's own description: store.steampowered.com/api/appdetails,
+    // which needs no key and isn't the Web API. Kept per game (the last 60);
+    // a miss is asked again after a week.
+    readonly property string storeApi: "https://store.steampowered.com/api/"
+    property var gameAbout: null          // { desc, dev, pub, rel, genre } or null
+    function loadAbout(appid) {
+        gameAbout = null;
+        var m = memGet("Steam: about", {}) || {}, c = m[appid];
+        if (c && (c.about || Date.now() - c.at < 7 * 86400000)) { gameAbout = c.about || null; return; }
+        var xhr = new XMLHttpRequest();
+        xhr.open("GET", storeApi + "appdetails?appids=" + appid + "&l=english", true);
+        xhr.onreadystatechange = function() {
+            if (xhr.readyState !== XMLHttpRequest.DONE) return;
+            var text = xhr.responseText || "", about = null;
+            try {
+                var d = JSON.parse(text)[String(appid)];
+                if (d && d.success && d.data) {
+                    var x = d.data;
+                    about = { desc: String(x.short_description || "").replace(/<[^>]*>/g, "").replace(/&quot;/g, "\"").replace(/&amp;/g, "&").slice(0, 900),
+                              dev: (x.developers || []).join(", "), pub: (x.publishers || []).join(", "),
+                              rel: x.release_date && !x.release_date.coming_soon ? String(x.release_date.date || "") : "",
+                              genre: (x.genres || []).map(function(g) { return g.description; }).slice(0, 3).join(", ") };
+                }
+            } catch (e) { about = null; }
+            console.log("[steam] GET store appdetails " + appid + " -> " + xhr.status + " (" + text.length + " bytes)" + (about ? "" : "  no details"));
+            var mm = memGet("Steam: about", {}) || {};
+            mm[appid] = { at: Date.now(), about: about };
+            var keys = Object.keys(mm).sort(function(a, b) { return mm[b].at - mm[a].at; });
+            for (var i = 60; i < keys.length; i++) delete mm[keys[i]];
+            memSet("Steam: about", mm);
+            if (gameAppId === appid) gameAbout = about;
+        };
+        xhr.send();
+    }
     function loadGame(appid) {
         reload();
         gameAppId = appid; gameState = 1;
+        loadAbout(appid);
         var cd = cheevosData, g = gameOf(appid);
         cd.currentGameID = 0;
         cd.filterMode = "all"; cd.typeFilter = "all"; cd.setFilter = "all"; cd.sortMode = "default"; cd.sortReverse = false;

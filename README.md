@@ -321,6 +321,7 @@ Sign in under **Settings → Retro Achievements** with your username and your **
 - **RA Search** (X) — find any game in your library and jump straight to its achievements; **B** brings you back to your results.
 - **Game achievements** — filter **All / Earned / Locked** with LB/RB, sort by Default, Points, Rarity or Date with Y, and see each achievement's rarity.
 - From any **Game details** page, the trophy button opens that game's achievements directly.
+- **Inside a game** the tabs are Welcome · Social · Progress. **Welcome** is the game's overview: its art and title, buttons to add it to Home, launch it (both when it's in your library), open its page on xbox.com, the Steam Store or RetroAchievements, and refresh; your recent unlocks in it; and what the game is about.
 
 ---
 

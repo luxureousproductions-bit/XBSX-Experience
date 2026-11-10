@@ -82,6 +82,8 @@ id: root
     readonly property int raTab: raOverviewTab   // theme.qml owns it, so a game opening elsewhere can switch it
     readonly property string tabName: raTabs[raTab]
     readonly property bool onProgress: tabName === "Progress"
+    // Inside a game, Welcome is the game's overview (RAGameWelcome).
+    readonly property bool onGameWelcome: raGameOpen && tabName === "Welcome"
     onTabNameChanged: { updateHelp(); loadLibraryIfNeeded(); }
     function tabIndex(name) { return raTabs.indexOf(name); }
     function selectTab(i) {
@@ -129,11 +131,20 @@ id: root
     RAWelcomeTab {
     id: welcomeTab
         anchors.fill: parent
-        visible: cheevosData.raUserName !== "" && tabName === "Welcome"
+        visible: cheevosData.raUserName !== "" && tabName === "Welcome" && !raGameOpen
         focus: visible && !root.tabsFocused
         onExitUp: root.focusTabs()
         onGoTab: root.goTab(name)
         onHelpStateChanged: root.updateHelp()
+    }
+    // ── Welcome inside a game: the game's overview (RAGameWelcome.qml) ───
+    RAGameWelcome {
+    id: gameWelcome
+        anchors.fill: parent
+        visible: root.onGameWelcome && root.anyOn
+        focus: visible && !root.tabsFocused
+        progress: progressLoader.item
+        onExitUp: root.focusTabs()
     }
 
     RAHeader {
@@ -178,7 +189,7 @@ id: root
             top: achievementsHeader.bottom; bottom: parent.bottom
             left: parent.left; right: parent.right
         }
-        visible: !root.anyOn || (!root.raOn && tabName !== "Gaming" && !root.onProgress)
+        visible: !root.anyOn || (!root.raOn && tabName !== "Gaming" && !root.onProgress && !root.onGameWelcome)
 
         Text {
             anchors.centerIn: parent
@@ -305,6 +316,7 @@ id: root
         // By tabName, not the tabs' visible: this runs from onTabNameChanged,
         // before those bindings have caught up (it read the old tab).
         var st = tabName === "Gaming" ? gamingTab.helpState
+               : onGameWelcome ? ""
                : tabName === "Welcome" ? welcomeTab.helpState
                : tabName === "Social" ? socialTab.helpState : "";
         localHelpModel.clear();
@@ -340,6 +352,12 @@ id: root
     // Clickable prompts: each does what its button does.
     function helpAction(button) {
         if (onProgress) return progressLoader.item ? progressLoader.item.helpAction(button) : false;
+        if (onGameWelcome) {
+            if (button === "cancel") back();
+            else if (button === "details") { if (progressLoader.item) progressLoader.item.refresh(); }
+            else return false;
+            return true;
+        }
         if (tabName === "Gaming" && gamingTab.helpAction(button)) return true;
         if (tabName === "Welcome" && welcomeTab.helpAction(button)) return true;
         if (tabName === "Social" && socialTab.helpAction(button)) return true;
@@ -352,7 +370,9 @@ id: root
 
     // B: from Awards back to Welcome, else out of RA.
     function back() {
-        if (onProgress && progressLoader.item) { progressLoader.item.goBack(); return; }
+        // From a game's Progress or its Welcome: back to the list (or the
+        // details page it was opened from).
+        if ((onProgress || onGameWelcome) && progressLoader.item) { progressLoader.item.goBack(); return; }
         if (tabName === "Awards") { selectTab(tabIndex("Welcome")); playBack(); }
         else previousScreen();
     }
@@ -365,6 +385,11 @@ id: root
         if (api.keys.isPrevPage(event) && !event.isAutoRepeat) { event.accepted = true; stepTab(-1); return; }
         if (api.keys.isNextPage(event) && !event.isAutoRepeat) { event.accepted = true; stepTab(1);  return; }
         // X — refresh (on Progress, the tab refreshes its game with X itself)
+        if (api.keys.isDetails(event) && !event.isAutoRepeat && onGameWelcome) {
+            event.accepted = true;
+            if (progressLoader.item) progressLoader.item.refresh();
+            return;
+        }
         if (api.keys.isDetails(event) && !event.isAutoRepeat && !onProgress) {
             event.accepted = true;
             playAccept();

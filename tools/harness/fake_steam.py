@@ -87,6 +87,18 @@ class H(BaseHTTPRequestHandler):
     def do_GET(self):
         u = urllib.parse.urlparse(self.path); q = dict(urllib.parse.parse_qsl(u.query)); p = u.path
         if p.startswith("/media/"): return self.media(p)
+        # The Store's appdetails (no key): a description for most games, none
+        # for Valley Farm (413150), as for a delisted game.
+        if p == "/storeapi/appdetails":
+            a = int(q.get("appids", "0") or 0)
+            if a not in BYAPP or a == 413150: return self.send(200, {str(a): {"success": False}})
+            name = BYAPP[a][1]
+            return self.send(200, {str(a): {"success": True, "data": {
+                "type": "game", "name": name, "steam_appid": a,
+                "short_description": f"{name} is a made-up game for the test harness: explore, solve its puzzles and chase every achievement. &quot;A fine way to lose an evening.&quot;",
+                "developers": ["Harness Works"], "publishers": ["Fixture House"],
+                "genres": [{"id": "1", "description": "Action"}, {"id": "25", "description": "Adventure"}],
+                "release_date": {"coming_soon": False, "date": "Apr 19, 2011"}}}})
         if q.get("key", "").upper() != GOODKEY:
             return self.send(403, "<html><head><title>Forbidden</title></head><body><h1>Forbidden</h1>Access is denied. Retrying will not help. Please verify your <pre>key=</pre> parameter.</body></html>", "text/html")
         sid = q.get("steamid") or q.get("steamids", "")

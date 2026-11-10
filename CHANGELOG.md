@@ -6,7 +6,23 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 195) · version 1.0
+## Unreleased — main (build 196) · version 1.0
+
+- **A game's Welcome tab is the game's overview,** as on the console's game hub. While a game is open (Welcome · Social · Progress), Welcome showed your own welcome page; now it shows the game, for RetroAchievements, Steam and Xbox games alike. RetroAchievements/RAGameWelcome.qml.
+  - **Top, on your accent color:** the game's box art, its title, where it's from (system and source) and how far you are.
+  - **Buttons:**
+    - **Add to Home / Remove from Home** and **Launch game**, when the game is in your Pegasus library.
+    - **See on xbox.com / See in Steam Store / See on RetroAchievements** opens the game's page in the browser. For Xbox it's the game's Store page when Microsoft's catalog has it, else a search for its name.
+    - **Refresh** reads the game again (X does too).
+  - **Below, on a darker area:**
+    - **Recent activity:** your last unlocks in this game, up to four, with their art, name and how long ago.
+    - **About this game:** the description, then developer, publisher, release year and genre. Your library's metadata comes first; what it lacks comes from the source: Microsoft's product catalog (Xbox), the Steam Store's appdetails (no key needed), or RA's game info (no description there).
+  - Missing pieces are left out: no library copy means no Add to Home or Launch; no description says so.
+  - **Keys:** Left / Right along the buttons, Up to the tabs, B back to the list (or the details page the game was opened from), as from Progress.
+- **Xbox:** the catalog lookup added in 193 for hero art now runs once for every opened title and also keeps the description, developer, publisher, release date, category and Store product ID.
+- **Harness:** fake_xbox.py has an Xbox title that's also in the test library and answers the catalog lookup by title ID; fake_steam.py serves the Store's appdetails (none for one game); fake_ra.py's game info has developer, publisher, genre and release.
+
+## build 195
 
 - **Achievements header, per source.** Every source now has the same three emblems.
   - **Xbox:** Gamerscore on the points medal with a **G** (our own medal art; only the letter changes), Total Achievements (new for Xbox), and Mythic Achievements in place of "Completed Games".

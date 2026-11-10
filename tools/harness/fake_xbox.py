@@ -73,6 +73,14 @@ def titles():
                         "progressPercentage": 15.0, "sourceVersion": 2},
         "images": [{"url": f"{BASE}/img/nightsignal_hero.png", "type": "TitledHeroArt"}, {"url": f"{BASE}/img/nightsignal_box.png", "type": "BoxArt"}],
         "titleHistory": {"lastTimePlayed": iso(NOW - 3600), "visible": True, "canHide": True}})
+    # Build 196: a title that's also in the harness's Pegasus library (by
+    # name), for the game Welcome tab's Add to Home / Launch game.
+    t["titles"].insert(0, {"titleId": "1730000002", "name": "Sky Rally 87", "type": "Game", "devices": ["XboxOne", "XboxSeries"],
+        "displayImage": f"{BASE}/img/skyrally.png", "modernTitleId": "1730000002", "isBundle": False,
+        "achievement": {"currentAchievements": 4, "totalAchievements": 10, "currentGamerscore": 150, "totalGamerscore": 1000,
+                        "progressPercentage": 15.0, "sourceVersion": 2},
+        "images": [{"url": f"{BASE}/img/skyrally_hero.png", "type": "TitledHeroArt"}],
+        "titleHistory": {"lastTimePlayed": iso(NOW - 1800), "visible": True, "canHide": True}})
     for tid, name in (("1480659001", "Rally Classic (360)"), ("1480659000", "Arcade Ghost (360)")):
         t["titles"].append({"titleId": tid, "name": name, "type": "Game", "devices": ["Xbox360"], "mediaItemType": "Xbox360Game",
             "displayImage": f"{BASE}/img/{tid}.png", "modernTitleId": tid, "isBundle": False,
@@ -152,7 +160,7 @@ def x360_all_page(tid, token):
     return {"achievements": page, "pagingInfo": {"continuationToken": str(nxt) if nxt < len(a) else None, "totalRecords": len(a)}}
 
 def ach_for(title_id):
-    if title_id == "1730000001": return night_signal()
+    if title_id in ("1730000001", "1730000002"): return night_signal()
     if title_id == "1297290392": return localize(load("achievements_360_all.json"))
     return localize(load("achievements_one_gameprogress.json"))
 
@@ -217,9 +225,14 @@ class H(BaseHTTPRequestHandler):
         # legacy lookup, its pictures served here).
         if p.startswith("/displaycatalog.mp.microsoft.com/v7.0/products/lookup"):
             sys.stderr.write(f"CATALOG {q.get('alternateId')} {q.get('value')}\n"); sys.stderr.flush()
-            if q.get("alternateId") == "LegacyXboxProductId" and q.get("value") == "66acd000-77fe-1000-9115-d8024d530a87":
+            if (q.get("alternateId") == "LegacyXboxProductId" and q.get("value") == "66acd000-77fe-1000-9115-d8024d530a87") \
+               or (q.get("alternateId") == "XboxTitleId" and q.get("value") in ("1730000001", "1730000002")):
                 d = load("catalog_product_lookup_legacy.json")
-                for im in d["Products"][0]["LocalizedProperties"][0]["Images"]:
+                lp = d["Products"][0]["LocalizedProperties"][0]
+                lp.update({"ProductTitle": "Night Signal X" if q.get("value") == "1730000001" else lp.get("ProductTitle"),
+                           "ShortDescription": "Tune a lighthouse radio through a long night at sea: find every signal, decode what the fleet is saying and bring the boats home. A made-up game for the test harness.",
+                           "DeveloperName": "Harbor Light Games", "PublisherName": "Fixture House"})
+                for im in lp["Images"]:
                     im["Uri"] = f"{BASE}/img/hero_cat_{im['ImagePurpose']}.png" if im.get("Width", 0) >= im.get("Height", 1) else f"{BASE}/img/s_cat_{im['ImagePurpose']}.png"
                 return self.send(200, d)
             return self.send(200, {"BigIds": [], "HasMorePages": False, "Products": [], "TotalResultCount": 0})

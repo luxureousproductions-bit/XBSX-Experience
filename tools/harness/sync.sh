@@ -39,6 +39,8 @@ import glob, os
 patch("RetroAchievements/SteamData.qml", [
     ('readonly property string apiBase: "https://api.steampowered.com/"',
      'readonly property string apiBase: "http://127.0.0.1:8766/" // TEST HARNESS'),
+    ('readonly property string storeApi: "https://store.steampowered.com/api/"',
+     'readonly property string storeApi: "http://127.0.0.1:8766/storeapi/" // TEST HARNESS'),
     ('readonly property string mediaBase: "https://media.steampowered.com/steamcommunity/public/images/apps/"',
      'readonly property string mediaBase: "http://127.0.0.1:8766/media/apps/" // TEST HARNESS')], optional=True)
 for f in glob.glob(f"{H}/RetroAchievements/*.qml"):

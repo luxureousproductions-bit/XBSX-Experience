@@ -216,7 +216,8 @@ class H(BaseHTTPRequestHandler):
                     "ImageBoxArt": f"/Images/{g['GameID']}_box.png", "ConsoleID": g["ConsoleID"], "ConsoleName": g["ConsoleName"],
                     "NumAchievements": g["MaxPossible"], "NumAwardedToUser": g["NumAwarded"],
                     "NumAwardedToUserHardcore": g["NumAwardedHardcore"], "NumDistinctPlayersCasual": 5000, "NumDistinctPlayersHardcore": 1800,
-                    "HighestAwardKind": g["HighestAwardKind"], "HighestAwardDate": g["HighestAwardDate"], "Achievements": achievements(g)}
+                    "HighestAwardKind": g["HighestAwardKind"], "HighestAwardDate": g["HighestAwardDate"], "Achievements": achievements(g),
+                    "Developer": "Pixel Foundry", "Publisher": "Cartridge House", "Genre": "Platformer", "Released": "1994-03-19"}
         elif name == "GetGameExtended":
             # f=5: unofficial achievements; every other game has three.
             g = game(q.get("i"))
