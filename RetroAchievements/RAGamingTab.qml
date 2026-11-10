@@ -372,7 +372,10 @@ id: tab
                 id: chip
                     readonly property bool hot: tab.zone === 0 && tab.chipIndex === index && tab.activeFocus && !tab.railFocus
                     readonly property bool picked: tab.sourceKeys[index] === tab.source
-                    width: Math.max(vpx(150), chipRow2.implicitWidth + vpx(52)); height: vpx(44)
+                    // The four buttons are equal and together span what the
+                    // console's three quick buttons do: about 62 % of the list.
+                    width: Math.max(vpx(96), Math.floor((content.width * 0.62 - chipRow.spacing * (tab.chips.length - 1)) / Math.max(1, tab.chips.length)))
+                    height: vpx(44)
                     color: picked ? theme.accent : tab.cardColor
                     radius: vpx(4)
                     RAFocus { on: parent.hot }
@@ -384,7 +387,9 @@ id: tab
                         SourceLogo { id: chipLogo; key: tab.sourceKeys[index]; size: vpx(22); allowWide: true; anchors.verticalCenter: parent.verticalCenter }
                         Text {
                             // A logo that carries its own wordmark needs no label.
+                            // RetroAchievements: its lettermark alone, when you supplied one.
                             visible: !chipLogo.showsWordmark
+                                     && !(tab.sourceKeys[index] === "ra" && chipLogo.custom !== "")
                             text: modelData
                             color: chip.picked ? (tab.accentIsLight ? "#111111" : "white") : theme.text
                             font.family: bodyFont.name

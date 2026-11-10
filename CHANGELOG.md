@@ -6,7 +6,12 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 197) · version 1.0
+## Unreleased — main (build 198) · version 1.0
+
+- **Gaming pills:** the four source buttons are now equal in width and together span what the console's three quick buttons do (about 62 % of the list's width, measured from Esteban's console photo).
+- **RetroAchievements pill:** just the RA lettermark, no label beside it (when a logo file is supplied; the placeholder keeps its label).
+
+## build 197
 
 Source logos from Esteban's files on the Gaming pills and badges.
 
