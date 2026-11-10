@@ -95,7 +95,7 @@ id: root
     readonly property int  total:    det.NumAchievements || 0
     // An Xbox 360 game with only its unlocked achievements (det.Partial):
     // progress by Gamerscore, and never "every achievement unlocked".
-    readonly property int  pct:      det.Partial ? (det.PossibleScore > 0 ? Math.floor((det.ScoreAchieved || 0) * 100 / det.PossibleScore) : 0)
+    readonly property int  pct:      det.PctShown >= 0 ? det.PctShown : det.Partial ? (det.PossibleScore > 0 ? Math.floor((det.ScoreAchieved || 0) * 100 / det.PossibleScore) : 0)
                                    : total > 0 ? Math.floor(unlocked * 100 / total) : 0
     readonly property bool mythic:   !det.Partial && (det.Award === "mastered" || det.Award === "completed" || (total > 0 && unlocked >= total))
     function fmtDate(ts) { return ts > 0 ? Qt.formatDate(new Date(ts), "MMM d, yyyy") : ""; }

@@ -148,11 +148,17 @@ id: xbox
         var p = memGet("Xbox: profile", null);
         if (p) { gamertag = p.gamertag || ""; gamerpic = p.pic || ""; gamerscore = p.score !== undefined ? p.score : -1; realName = p.real || ""; }
         var t = memGet("Xbox: titles", null);
-        if (t && t.length !== undefined && signedIn) { games = t; gamesRev++; overviewState = 2; overviewAt = Number(memGet("Xbox: titles at", 0)) || 0; }
+        if (t && t.length !== undefined && signedIn) {
+            // Saved before build 194 (no title-history numbers kept apart,
+            // and a Progress page could have overwritten them): shown until
+            // the history is read again, which is now.
+            var old = t.length > 0 && t[0].hu === undefined;
+            games = t; gamesRev++; overviewState = 2; overviewAt = old ? 0 : (Number(memGet("Xbox: titles at", 0)) || 0);
+        }
     }
     function saveAuth() { memSet("Xbox: auth", auth); }
     function clearCache() {
-        ["Xbox: profile", "Xbox: profile at", "Xbox: titles", "Xbox: titles at"].concat(achKeys).forEach(function(k) { if (api.memory.has(k)) api.memory.unset(k); });
+        ["Xbox: profile", "Xbox: profile at", "Xbox: titles", "Xbox: titles at", "Xbox: seen", "Xbox: art"].concat(achKeys).forEach(function(k) { if (api.memory.has(k)) api.memory.unset(k); });
         games = []; gamesRev++; overviewState = 0; overviewAt = 0; profileAt = 0; _ach = {};
         gamertag = ""; gamerpic = ""; gamerscore = -1; realName = "";
     }
@@ -629,6 +635,7 @@ id: xbox
     function snippetN(t, n) { t = redact(t).replace(/\s+/g, " ").trim(); return t.length > n ? t.slice(0, n) + "…" : t; }
     function storeTitles(j) {
         var out = [], logged360 = false, loggedModern = false, logged360n = 0;
+        var seen = memGet(seenKey, {}) || {};
         for (var i = 0; i < j.titles.length; i++) {
             var x = j.titles[i], a = x.achievement || {};
             if (!(a.totalGamerscore > 0) && !(a.currentAchievements > 0)) continue;   // apps, games without achievements
@@ -640,12 +647,14 @@ id: xbox
             var k3 = kind360(x);
             var devs = x.devices || [];
             var last = x.titleHistory ? Date.parse(x.titleHistory.lastTimePlayed) : 0;
-            out.push({ titleId: parseInt(x.titleId) || 0, name: x.name || "", image: img, hero: hero, devices: devs.join(", "),
-                       unlocked: a.currentAchievements || 0, total: a.totalAchievements || 0,
-                       gs: a.currentGamerscore || 0, gsTotal: a.totalGamerscore || 0,
-                       pct: Math.round(a.progressPercentage || (a.totalGamerscore > 0 ? a.currentGamerscore * 100 / a.totalGamerscore : 0)),
+            // hu/ht/hg/hgt/hpct: the title history's own numbers, never
+            // changed. unlocked/total/gs/gsTotal/pct: what's shown (applySeen).
+            out.push(applySeen({ titleId: parseInt(x.titleId) || 0, name: x.name || "", image: img, hero: hero, devices: devs.join(", "),
+                       hu: a.currentAchievements || 0, ht: a.totalAchievements || 0,
+                       hg: a.currentGamerscore || 0, hgt: a.totalGamerscore || 0,
+                       hpct: Math.round(a.progressPercentage || (a.totalGamerscore > 0 ? a.currentGamerscore * 100 / a.totalGamerscore : 0)),
                        lastPlayed: isNaN(last) ? 0 : last, bing: x.bingId || "",
-                       v: k3.is ? 1 : 2, why: k3.why });
+                       v: k3.is ? 1 : 2, why: k3.why }, seen));
             // One raw entry of each kind, so the real shape can be read in lastrun.log.
             if (k3.is && !logged360) { logged360 = true; console.log("[xbox] title entry (360): " + snippetN(JSON.stringify(x), 300)); }
             if (!k3.is && !loggedModern) { loggedModern = true; console.log("[xbox] title entry (modern): " + snippetN(JSON.stringify(x), 300)); }
@@ -662,6 +671,21 @@ id: xbox
         overviewAt = Date.now(); memSet("Xbox: titles at", overviewAt);
         overviewState = 2;
         console.log("[xbox] titles: " + out.length + " with achievements, " + totalGs + " G");
+    }
+    // What a title's list entry shows: the title history's numbers, raised
+    // (never lowered) by what its own achievement list showed when its
+    // Progress page was last read ("Xbox: seen": unlocked, total, Gamerscore
+    // earned and possible). Totals the history leaves at 0 (it often does for
+    // 360 titles) come from that list too.
+    readonly property string seenKey: "Xbox: seen"
+    function applySeen(g, seen) {
+        var s = (seen || {})[g.titleId] || {};
+        g.unlocked = Math.max(g.hu || 0, s.n || 0);
+        g.total    = Math.max(g.ht || 0, s.total || 0);        // 0: not known (the list then shows the unlocked count alone)
+        g.gs       = Math.max(g.hg || 0, s.gs || 0);
+        g.gsTotal  = Math.max(g.hgt || 0, s.gsTotal || 0, g.gs);
+        g.pct      = g.gs > (g.hg || 0) || g.gsTotal > (g.hgt || 0) ? (g.gsTotal > 0 ? Math.round(g.gs * 100 / g.gsTotal) : 0) : (g.hpct || 0);
+        return g;
     }
     function loadOverview(force) {
         reload();
@@ -779,11 +803,23 @@ id: xbox
                 return p.DisplayOrder - q.DisplayOrder;
             });
             var d = det;
-            d.NumAchievements = list.length; d.NumAwardedToUser = n; d.ScoreAchieved = gs; d.PossibleScore = gsAll || d.PossibleScore;
+            // The header never shows less than the title history does. If the
+            // list read here has fewer unlocked (or less Gamerscore) than the
+            // history says, the history's figures stand and a note says so.
+            var hu = g ? (g.hu || 0) : 0, hg = g ? (g.hg || 0) : 0, ht = g ? (g.ht || 0) : 0, hgt = g ? (g.hgt || 0) : 0;
+            var differ = "";
+            if (g) {
+                console.log("[xbox] " + (g.name || titleId) + ": history " + hu + "/" + ht + " " + hg + "G, " + (note !== "" ? "earned list " : "merged ") + n + "/" + list.length + " " + gs + "G"
+                            + (hu > n || hg > gs ? "  (history is higher: shown in the header)" : n > hu || gs > hg ? "  (the list is higher: shown in the games list)" : ""));
+                if (hu > n || hg > gs) differ = "Xbox history: " + Math.max(hu, n) + " unlocked, " + Math.max(hg, gs) + " G (this list: " + n + ", " + gs + " G)";
+            }
+            d.NumAchievements = Math.max(list.length, ht); d.NumAwardedToUser = Math.max(n, hu); d.ScoreAchieved = Math.max(gs, hg); d.PossibleScore = Math.max(gsAll, hgt) || d.PossibleScore;
             // Earned ones only (an Xbox 360 game whose whole list Xbox didn't
             // send): not "every achievement unlocked"; progress by Gamerscore.
             d.Partial = note !== "";
-            if (d.Partial) d.PossibleScore = Math.max(gsAll, g ? g.gsTotal : 0);
+            if (d.Partial) d.PossibleScore = Math.max(gsAll, hgt, g ? g.gsTotal : 0);
+            // History figures in the header: its percent too (as the games list shows).
+            d.PctShown = differ !== "" && g ? g.pct : -1;
             d.FirstUnlock = first; d.LatestUnlock = latest; d.RarestPct = rarest <= 100 ? rarest : 0; d.RarestTitle = rarestTitle;
             if (d.Title === "" && j.achievements[0] && j.achievements[0].titleAssociations) d.Title = j.achievements[0].titleAssociations[0].name;
             d.Loaded = true;
@@ -794,10 +830,20 @@ id: xbox
             cd.statusText = list.length === 0 ? "No achievements for this game\n\n" + gameDiag : "";
             cd.rebuildFilteredCheevos();
             gameState = 2;
-            // The title's numbers in the list follow what was just read.
+            // What was just read is kept beside the title history's numbers
+            // (never over them): the list entry shows the higher of the two.
             var gg = gameOf(titleId);
-            if (gg && note === "") { gg.unlocked = n; gg.total = list.length; gg.gs = gs; if (gsAll) gg.gsTotal = gsAll; gamesRev++; memSet("Xbox: titles", games); }
-            gameNote = note;
+            if (gg && list.length > 0) {
+                var seen = memGet(seenKey, {}) || {};
+                seen[titleId] = { n: n, total: note === "" ? list.length : 0, gs: gs, gsTotal: note === "" ? gsAll : 0, at: Date.now() };
+                var sk = Object.keys(seen).sort(function(a, b) { return seen[b].at - seen[a].at; });
+                for (var si = 200; si < sk.length; si++) delete seen[sk[si]];
+                memSet(seenKey, seen);
+                var before = gg.unlocked + "/" + gg.total + "/" + gg.gs + "/" + gg.gsTotal;
+                applySeen(gg, seen);
+                if (before !== gg.unlocked + "/" + gg.total + "/" + gg.gs + "/" + gg.gsTotal) { gamesRev++; memSet("Xbox: titles", games); }
+            }
+            gameNote = note !== "" && differ !== "" ? note + "  ·  " + differ : note !== "" ? note : differ;
         }
         gameNote = ""; gameDiag = "";
         if (useOpenxbl) { loadRoutes(titleId, g, fill, function(n) { note = n; }, !!force, cached); return; }
@@ -882,7 +928,7 @@ id: xbox
     function diagText(titleId, g, lines) {
         var head = "Diagnostics · build " + BuildInfo.build + " · title " + titleId
                  + (g ? " · " + (g.v === 1 ? "Xbox 360" : "modern") + " (" + (g.why || "title list read before build 192: refresh it") + ")"
-                      + " · title list: " + g.unlocked + "/" + g.total + ", " + g.gs + "/" + g.gsTotal + " G"
+                      + " · title list: " + (g.hu !== undefined ? g.hu : g.unlocked) + "/" + (g.hu !== undefined ? g.ht : g.total) + ", " + (g.hu !== undefined ? g.hg : g.gs) + "/" + (g.hu !== undefined ? g.hgt : g.gsTotal) + " G"
                       : " · not in the title list");
         return [head].concat(lines).join("\n");
     }

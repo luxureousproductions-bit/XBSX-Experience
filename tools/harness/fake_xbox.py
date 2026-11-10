@@ -88,12 +88,19 @@ def titles():
     # Series: no mediaItemType, no sourceVersion, pfn null, three devices.
     t["titles"].insert(1, {"titleId": "1297287815", "pfn": None, "bingId": "66acd000-77fe-1000-9115-d8024d530a87", "name": "Lantern Hollow (360, BC)", "type": "Game",
         "devices": ["Xbox360", "XboxOne", "XboxSeries"], "displayImage": f"{BASE}/img/puzzlebloom.png", "modernTitleId": "1297287815", "isBundle": False,
-        "achievement": {"currentAchievements": 3, "totalAchievements": 12, "currentGamerscore": 30, "totalGamerscore": 200, "progressPercentage": 15.0},
+        "achievement": {"currentAchievements": 0, "totalAchievements": 15, "currentGamerscore": 0, "totalGamerscore": 200, "progressPercentage": 0.0},
         "images": [], "titleHistory": {"lastTimePlayed": iso(NOW - 7200), "visible": True, "canHide": True}})
     t["titles"].insert(2, {"titleId": "1112737749", "pfn": None, "name": "Wasteland Relay (360)", "type": "Game",
         "devices": ["Xbox360"], "displayImage": f"{BASE}/img/1480659001.png", "modernTitleId": "1112737749", "isBundle": False,
         "achievement": {"currentAchievements": 3, "totalAchievements": 0, "currentGamerscore": 40, "totalGamerscore": 200, "progressPercentage": 20.0},
         "images": [], "titleHistory": {"lastTimePlayed": iso(NOW - 10800), "visible": True, "canHide": True}})
+    # Build 194: the title history knows more than the per-title routes give
+    # (21/66, 545/1,350 G; the earned route sends 1, the whole list 15), and
+    # (Lantern Hollow above) less: its history says 0/15, 0 G, its list 1.
+    t["titles"].insert(1, {"titleId": "1297287339", "pfn": None, "name": "Albion Two (360)", "type": "Game",
+        "devices": ["Xbox360"], "displayImage": f"{BASE}/img/1480659000.png", "modernTitleId": "1297287339", "isBundle": False,
+        "achievement": {"currentAchievements": 21, "totalAchievements": 66, "currentGamerscore": 545, "totalGamerscore": 1350, "progressPercentage": 40.0},
+        "images": [], "titleHistory": {"lastTimePlayed": iso(NOW - 5400), "visible": True, "canHide": True}})
     return t
 
 # The shapes build 192 has to read (titles above):
@@ -132,7 +139,7 @@ def night_signal():
             "rarity": {"currentCategory": "Rare" if i in (3, 8) else "Common", "currentPercentage": [61.2, 48.0, 33.5, 4.1, 22.0, 15.8, 9.9, 2.3, 1.1, 0.6][i]}})
     return {"achievements": out, "pagingInfo": {"continuationToken": None, "totalRecords": 10}}
 
-X360 = {"1297290392", "1480659001", "1480659000", "1297287815", "1112737749"}
+X360 = {"1297290392", "1480659001", "1480659000", "1297287815", "1112737749", "1297287339"}
 def x360_earned(tid):
     if tid == "1297290392": return localize(load("achievements_360_earned.json"))
     a = localize(load("achievements_360_all.json"))["achievements"][:3]
@@ -185,6 +192,9 @@ class H(BaseHTTPRequestHandler):
             if m:
                 tid = m.group(2)
                 if tid == "1297287815": return self.send(200, bc_x360(tid), headers=hdr)
+                if tid == "1297287339":
+                    a = x360_earned("1297290392"); [x.update({"titleId": int(tid)}) for x in a["achievements"]]
+                    return self.send(200, a, headers=hdr)
                 if tid == "1112737749":
                     if q.get("maxItems"): return self.send(200, {"items": x360_earned(tid)["achievements"]}, headers=hdr)
                     return self.send(200, EMPTY, headers=hdr)
@@ -194,6 +204,7 @@ class H(BaseHTTPRequestHandler):
             if m:
                 tid = m.group(2)
                 if tid == "1297287815": return self.send(200, bc_all(tid), headers=hdr)
+                if tid == "1297287339": return self.send(200, bc_all(tid)["content"]["titles"][0], headers=hdr)
                 if tid in ("1480659000", "1480659001", "1112737749"): return self.send(500, {"error": "Internal Server Error", "message": "Upstream title achievements failed"}, headers=hdr)
                 return self.send(200, x360_all_page(tid, q.get("continuationToken")), headers=hdr)
             m = re.fullmatch(r"achievements/player/(\d+)/(\d+)", rest)

@@ -6,7 +6,17 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 193) · version 1.0
+## Unreleased — main (build 194) · version 1.0
+
+- **Fixed: the Xbox games list showing lower numbers than Xbox's title history** (360 games at "0/50 · 0/1,000 G", 0%).
+  - **Cause:** opening a game's Progress page wrote that page's counts over the title's entry in the games list and saved them. Until 191 that path was never reached for 360 games (they were served the saved empty lists); from 192 it is. A list read with fewer unlocked than the history knows then lowered the list's numbers: the whole-list route's unlocked flags are placeholders, and the earned route can come back short.
+  - **Now:** each title keeps the title history's own numbers apart, and nothing overwrites them. What a Progress page read is saved beside them (`Xbox: seen`), and the games list shows the higher of the two, never less than the history. Totals the history leaves at 0 come from the page's list.
+  - Titles saved by earlier builds are read again from the history at once.
+- **Progress page header:** it never shows less than the title history either. When the list read for the page has fewer unlocked or less Gamerscore, the header shows the history's figures and percent, and a note beside the count says so ("Xbox history: 21 unlocked, 545 G (this list: 1, 10 G)").
+- **Log:** every page load logs both, e.g. `[xbox] Fable II: history 21/66 545G, merged 1/50 25G`.
+- **Harness:** fake_xbox.py adds a 360 title whose history says 21/66, 545/1,350 G while its routes give 1 of 15, and changes another so its history says 0 while its list has 1. On 193, opening the first lowered its list entry to 1/15 · 10/200 G; on 194 it stays 21/66 · 545/1,350 G · 40%.
+
+## build 193
 
 - **Xbox pictures are sharp.** On the device every Xbox picture looked low-res. The cause was the theme decoding them small, not the links:
   - **Achievement art:** Xbox One/Series art (wide, full size) was decoded at 64×64 like an RA badge, then stretched across the 16:9 panel. It's now decoded at the panel's size and cropped. The achievement pop-up does the same.
