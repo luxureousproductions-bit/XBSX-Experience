@@ -6,7 +6,23 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 192) · version 1.0
+## Unreleased — main (build 193) · version 1.0
+
+- **Xbox pictures are sharp.** On the device every Xbox picture looked low-res. The cause was the theme decoding them small, not the links:
+  - **Achievement art:** Xbox One/Series art (wide, full size) was decoded at 64×64 like an RA badge, then stretched across the 16:9 panel. It's now decoded at the panel's size and cropped. The achievement pop-up does the same.
+  - **Hero:** decoded at 640 px wide for a strip as wide as the screen. It now follows the strip's width.
+  - **List art:** decoded at no more than 300×214, now big enough to cover its frame at the screen's size (never less than before).
+- **Links:** Microsoft image links load over https (the title history sends http). `store-images.s-microsoft.com` is asked for the width it's drawn at (`?q=90&w=`: 600 for box art, 1920 for heroes); without that it sends the original, up to 3840×2160.
+- **Hero art for titles that have none in their history:**
+  - It comes from Microsoft's product catalog: `displaycatalog…/v7.0/products/lookup` by `XboxTitleId`, then (360 titles) by `LegacyXboxProductId` = the history's `bingId`. No sign-in is needed and it doesn't count against OpenXBL.
+  - It picks SuperHeroArt › TitledHeroArt › BrandedKeyArt › FullScreenPromotionalImageArt › wide Screenshot › wide Hero.
+  - Results are saved per title (misses for a week).
+  - Until art is found, or when there isn't any, the box art is shown blurred and dark behind the sharp box art at the top left, never stretched sharp.
+- **Xbox 360 achievement tiles** are 64×64 at the source; no larger version is known. They're drawn near that size (72 on the theme's 1080p scale) centered on a plate, as the 360 showed them, not blown up to the panel. The pop-up does the same at 96.
+- A game that's also in your Pegasus library already uses your box art and fanart (list and Progress page).
+- **Harness:** fake_xbox.py's pictures have real sizes (hero 1920×1080, achievement art 1280×720, 360 tiles 64×64, box art 1080×1080) and fine lines and a size label, so decoding too small shows. It also serves the catalog lookup (OpenXbox's recorded legacy lookup, MIT) for the 360 title that was also played on One/Series.
+
+## build 192
 
 - **Fixed: Xbox 360 games (Fallout 3, Fable II…) showing "No achievements for this game" with no diagnostics.**
   - **Cause (from Esteban's log):** build 190 read 360 titles from the modern route, got 200 with an empty list, and saved it. Build 191 then served that saved empty list ("not played since"), so the x360 routes were never asked and nothing showed as failed.

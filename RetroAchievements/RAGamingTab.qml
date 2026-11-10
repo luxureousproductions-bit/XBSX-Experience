@@ -101,7 +101,7 @@ id: tab
     function xboxRow(g) {
         var done = g.gsTotal > 0 && g.gs >= g.gsTotal;
         return { "Source": "xbox", "TitleID": g.titleId, "GameID": 0, "Title": g.name, "ConsoleName": g.v === 1 ? "Xbox 360" : "Xbox", "ConsoleID": 0,
-                 "ImageIcon": "", "Art": g.image, "Icon": g.image,
+                 "ImageIcon": "", "Art": xboxData.webImg(g.image, 600), "Icon": xboxData.webImg(g.image, 600),
                  "MaxPossible": g.total, "NumAwarded": g.unlocked, "NumAwardedHardcore": 0, "Gs": g.gs, "GsTotal": g.gsTotal, "Pct": g.pct,
                  "Award": done ? "perfect" : "", "AwardDate": "", "LastUnlockMs": g.lastPlayed,
                  "Progress": g.pct / 100 };

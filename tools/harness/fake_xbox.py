@@ -43,8 +43,10 @@ def load(n): return json.load(open(os.path.join(FIX, n), encoding="utf-8"))
 def localize(obj):
     """Image links -> this server (deterministic per URL)."""
     s = json.dumps(obj)
-    s = re.sub(r'https?://(?:images-eds(?:-ssl)?\.xboxlive\.com|store-images\.s-microsoft\.com)/[^"]*',
-               lambda m: f"{BASE}/img/{abs(hash(m.group(0))) % 10**8}.png", s)
+    # images-eds (achievement art) -> /img/a…, store-images (box art) -> /img/s…;
+    # protocol-relative catalog links too.
+    s = re.sub(r'(?:https?:)?//(?:images-eds(?:-ssl)?\.xboxlive\.com|store-images\.(?:s-)?microsoft\.com)/[^"]*',
+               lambda m: f"{BASE}/img/{'a' if 'images-eds' in m.group(0) else 's'}{abs(hash(m.group(0))) % 10**8}.png", s)
     return json.loads(s)
 
 NOW = time.time()
@@ -63,6 +65,8 @@ def titles():
     # Played recently, so they sort to the top.
     for i, x in enumerate(t["titles"]):
         x["titleHistory"]["lastTimePlayed"] = iso(NOW - (i + 3) * 86400)
+        for im in x.get("images") or []:
+            if im["type"] in ("TitledHeroArt", "SuperHeroArt", "Screenshot", "BrandedKeyArt"): im["url"] = f"{BASE}/img/hero_{x['titleId']}_{im['type']}.png"
     t["titles"].insert(0, {"titleId": "1730000001", "name": "Night Signal X", "type": "Game", "devices": ["XboxSeries"],
         "displayImage": f"{BASE}/img/nightsignal.png", "modernTitleId": "1730000001", "isBundle": False,
         "achievement": {"currentAchievements": 4, "totalAchievements": 10, "currentGamerscore": 150, "totalGamerscore": 1000,
@@ -82,7 +86,7 @@ def titles():
         "images": [], "titleHistory": {"lastTimePlayed": iso(NOW - 40 * 86400), "visible": True, "canHide": True}})
     # Build 192: like a device's 360 titles that were also played on One /
     # Series: no mediaItemType, no sourceVersion, pfn null, three devices.
-    t["titles"].insert(1, {"titleId": "1297287815", "pfn": None, "name": "Lantern Hollow (360, BC)", "type": "Game",
+    t["titles"].insert(1, {"titleId": "1297287815", "pfn": None, "bingId": "66acd000-77fe-1000-9115-d8024d530a87", "name": "Lantern Hollow (360, BC)", "type": "Game",
         "devices": ["Xbox360", "XboxOne", "XboxSeries"], "displayImage": f"{BASE}/img/puzzlebloom.png", "modernTitleId": "1297287815", "isBundle": False,
         "achievement": {"currentAchievements": 3, "totalAchievements": 12, "currentGamerscore": 30, "totalGamerscore": 200, "progressPercentage": 15.0},
         "images": [], "titleHistory": {"lastTimePlayed": iso(NOW - 7200), "visible": True, "canHide": True}})
@@ -197,6 +201,17 @@ class H(BaseHTTPRequestHandler):
                 if m.group(2) in X360: return self.send(200, EMPTY, headers=hdr)
                 return self.send(200, ach_for(m.group(2)), headers=hdr)
             return self.send(404, {"error": "Not Found"})
+        # Microsoft's catalog: hero art by Xbox title ID / legacy product ID.
+        # Only Lantern Hollow's legacy ID has a product (OpenXbox's recorded
+        # legacy lookup, its pictures served here).
+        if p.startswith("/displaycatalog.mp.microsoft.com/v7.0/products/lookup"):
+            sys.stderr.write(f"CATALOG {q.get('alternateId')} {q.get('value')}\n"); sys.stderr.flush()
+            if q.get("alternateId") == "LegacyXboxProductId" and q.get("value") == "66acd000-77fe-1000-9115-d8024d530a87":
+                d = load("catalog_product_lookup_legacy.json")
+                for im in d["Products"][0]["LocalizedProperties"][0]["Images"]:
+                    im["Uri"] = f"{BASE}/img/hero_cat_{im['ImagePurpose']}.png" if im.get("Width", 0) >= im.get("Height", 1) else f"{BASE}/img/s_cat_{im['ImagePurpose']}.png"
+                return self.send(200, d)
+            return self.send(200, {"BigIds": [], "HasMorePages": False, "Products": [], "TotalResultCount": 0})
         # Xbox Live direct (Microsoft path)
         auth = self.headers.get("Authorization", "")
         if not auth.startswith("XBL3.0 x=uhs-123;xsts-"): return self.send(401, b"", "text/plain")
@@ -250,11 +265,23 @@ class H(BaseHTTPRequestHandler):
         if p not in H._img:
             from PIL import Image, ImageDraw
             rr = random.Random(p)
-            w, h = (1920, 1080) if "hero" in p else (300, 300)
+            # Sizes as the real ones: hero art 1920x1080, achievement art
+            # (images-eds) 1280x720, 360 tiles 64x64, box art 1080x1080.
+            # Fine lines and text, so a picture decoded too small shows it.
+            w, h = ((1920, 1080) if "hero" in p else (64, 64) if "image-ssl" in p
+                    else (1280, 720) if p.startswith("/img/a") or "ns_ach" in p else (1080, 1080))
             im = Image.new("RGB", (w, h), (rr.randint(20, 200), rr.randint(20, 200), rr.randint(20, 200))); d = ImageDraw.Draw(im)
             for _ in range(6):
                 x, y, s = rr.randint(0, w), rr.randint(0, h), rr.randint(min(w, h) // 6, min(w, h) // 2)
                 d.ellipse((x - s, y - s, x + s, y + s), fill=(rr.randint(0, 255), rr.randint(0, 255), rr.randint(0, 255)))
+            step = max(4, w // 160)
+            for gx in range(0, w, step): d.line((gx, 0, gx, h), fill=(255, 255, 255), width=1) if (gx // step) % 4 == 0 else None
+            try:
+                from PIL import ImageFont
+                f = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", max(10, h // 9))
+            except Exception:
+                f = None
+            d.text((w // 20, h // 20), f"{w}x{h}", fill=(255, 255, 255), font=f, stroke_width=max(1, h // 200), stroke_fill=(0, 0, 0))
             b = io.BytesIO(); im.save(b, "PNG"); H._img[p] = b.getvalue()
         self.send(200, H._img[p], "image/png")
 

@@ -97,14 +97,25 @@ id: pop
     // space left of the card is narrower than the card is tall, so the
     // sides are cropped evenly (badges are drawn centred). RA badges are
     // 64 px pixel art: scaled without smoothing, so they stay crisp.
-    Image {
-    id: badge
+    // Xbox One/Series art: wide and full size, decoded for this size.
+    // Xbox 360: a 64x64 tile, drawn near that size on a plate.
+    readonly property bool tile360: !!pop.ach && pop.ach.Source === "xbox" && pop.ach.BadgeName === "x360tile"
+    readonly property bool xboxArt: !!pop.ach && pop.ach.Source === "xbox" && pop.ach.BadgeName !== "x360tile"
+    Rectangle {
+        visible: pop.tile360
         width: Math.min(card.height, card.x); height: card.height
         x: card.x - width; y: card.y
+        color: Qt.lighter(pop.cardColor, 1.3)
+    }
+    Image {
+    id: badge
+        width: pop.tile360 ? vpx(96) : Math.min(card.height, card.x); height: pop.tile360 ? vpx(96) : card.height
+        x: pop.tile360 ? card.x - Math.min(card.height, card.x) / 2 - width / 2 : card.x - width
+        y: pop.tile360 ? card.y + (card.height - height) / 2 : card.y
         source: !pop.ach ? ""
               : pop.ach.Source === "steam" || pop.ach.Source === "xbox" ? (pop.earned ? pop.ach.Icon : pop.ach.IconLocked)
               : pop.ach.BadgeName ? "https://media.retroachievements.org/Badge/" + pop.ach.BadgeName + (pop.earned ? "" : "_lock") + ".png" : ""
-        sourceSize: Qt.size(64, 64)
+        sourceSize: pop.xboxArt ? Qt.size(decodePxFor(width), decodePxFor(height)) : Qt.size(64, 64)
         smooth: pop.ext; asynchronous: true
         fillMode: Image.PreserveAspectCrop
     }

@@ -147,6 +147,13 @@ Esteban's lastrun.log on 191: on 190, every 360 title had fetched the modern rou
 - **Diagnostics always** when a list is empty: the build, the title, its kind and why, and the title list's numbers. Then either one line per request (route, status, bytes, achievements read, the first 160 characters of the body) or why nothing was asked (rate limited, failed less than an hour ago, no XUID). The same lines go to the log as `[xbox]`.
 - **Retry** (X, or the button) clears the title's saved list and failure and asks again. **Copy diagnostics** (A, or the button) copies the block to the clipboard through a hidden TextInput.
 
+## Build 193: pictures
+
+- **The low-res look came from decode sizes,** not the links: 64×64 for achievement art, 640 px for the hero, 300×214 for list art. These are now sized to what they're drawn at.
+- **store-images.s-microsoft.com** sends the original without parameters (catalog entries list SuperHeroArt at 3840×2160). The theme asks for `?q=90&w=<width>` (600 box art, 1920 hero) and loads it over https.
+- **Hero art** comes from the title history's `images` when present. Otherwise it comes from `https://displaycatalog.mp.microsoft.com/v7.0/products/lookup?alternateId=XboxTitleId&value=<titleId>`, then `alternateId=LegacyXboxProductId&value=<bingId>` (as xbox-webapi-python's catalog provider does, without auth). Results are cached in `Xbox: art`. With no art, the box art is shown blurred.
+- **Xbox 360 tiles** (`image-ssl.xboxlive.com/global/t.<hex>/ach/0/<hex>`) are 64×64, and no larger variant is known. They're drawn near native size on a plate.
+
 ## Still to confirm with a real account
 
 - **OpenXBL response shapes.** The fake server follows the Xbox Live shapes OpenXBL proxies (profile settings, titlehub, achievements contract 2), from OpenXbox's recorded responses. Things to check:

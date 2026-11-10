@@ -50,6 +50,9 @@ id: xbox
     readonly property string profileBase:  "https://profile.xboxlive.com/"
     readonly property string titlehubBase: "https://titlehub.xboxlive.com/"
     readonly property string achBase:      "https://achievements.xboxlive.com/"
+    // Microsoft's product catalog (no sign-in, not counted by OpenXBL): hero
+    // art for titles whose history entry has none.
+    readonly property string catalogBase:  "https://displaycatalog.mp.microsoft.com/"
     readonly property string scope: "XboxLive.signin offline_access"
     // OpenXBL: the API's address. xbl.io/api/v2 is the long-standing one,
     // api.xbl.io/v2 the one its current guide shows; whichever answers is kept.
@@ -539,6 +542,67 @@ id: xbox
         account(0);
     }
 
+    // ── Pictures ─────────────────────────────────────────────────────────
+    // Microsoft's image links, as loaded: https (title history sends http),
+    // and store-images.s-microsoft.com asked for the width it's drawn at
+    // (w>0; without one it sends the original, up to 3840x2160).
+    function webImg(u, w) {
+        u = String(u || "");
+        if (u.indexOf("//") === 0) u = "https:" + u;
+        if (/^http:\/\/[^\/]*(microsoft\.com|xboxlive\.com)\//.test(u)) u = "https://" + u.slice(7);
+        if (w > 0 && /^https:\/\/store-images\.(s-)?microsoft\.com\//.test(u) && !/[?&]w=/.test(u))
+            u += (u.indexOf("?") < 0 ? "?" : "&") + "q=90&w=" + w;
+        return u;
+    }
+    // Hero art for a title from Microsoft's catalog: by its Xbox title ID,
+    // then (a 360 title) by its legacy marketplace ID (the history's bingId,
+    // 66acd000-77fe-1000-9115-d802<title ID in hex>). Saved per title, found
+    // or not (a miss is asked again after a week); the last 60 titles.
+    function pickHero(j) {
+        var p = (j && j.Products || [])[0];
+        if (!p) return "";
+        var imgs = ((p.LocalizedProperties || [])[0] || {}).Images || [];
+        var order = ["SuperHeroArt", "TitledHeroArt", "BrandedKeyArt", "FullScreenPromotionalImageArt", "Screenshot", "Hero"];
+        for (var o = 0; o < order.length; o++)
+            for (var i = 0; i < imgs.length; i++) {
+                var im = imgs[i];
+                if (im.ImagePurpose !== order[o] || !im.Uri) continue;
+                if (im.Width > 0 && im.Height > 0 && im.Width < im.Height) continue;    // wide pictures only
+                return webImg(im.Uri, 1920);
+            }
+        return "";
+    }
+    function catalogArt(titleId, bing, done) {
+        var m = memGet("Xbox: art", {}) || {}, c = m[titleId];
+        if (c && (c.hero !== "" || Date.now() - c.at < 7 * 86400000)) { done(c.hero || ""); return; }
+        var tries = [["XboxTitleId", String(titleId)]];
+        if (bing) tries.push(["LegacyXboxProductId", String(bing)]);
+        function save(h) {
+            var mm = memGet("Xbox: art", {}) || {};
+            mm[titleId] = { at: Date.now(), hero: h };
+            var keys = Object.keys(mm).sort(function(a, b) { return mm[b].at - mm[a].at; });
+            for (var i = 60; i < keys.length; i++) delete mm[keys[i]];
+            memSet("Xbox: art", mm);
+            done(h);
+        }
+        function next(i) {
+            if (i >= tries.length) { save(""); return; }
+            var url = catalogBase + "v7.0/products/lookup?alternateId=" + tries[i][0] + "&value=" + encodeURIComponent(tries[i][1])
+                    + "&market=US&languages=en-US&fieldsTemplate=details&top=1&MS-CV=DGU1mcuYo0WMMp+F.1";
+            var xhr = new XMLHttpRequest();
+            xhr.open("GET", url, true);
+            xhr.onreadystatechange = function() {
+                if (xhr.readyState !== XMLHttpRequest.DONE) return;
+                var text = xhr.responseText || "", hero = "";
+                try { hero = pickHero(JSON.parse(text)); } catch (e) { hero = ""; }
+                console.log("[xbox] catalog art for " + titleId + " by " + tries[i][0] + " -> " + xhr.status + " (" + text.length + " bytes)" + (hero ? ": " + hero : ": none"));
+                if (hero !== "") save(hero); else next(i + 1);
+            };
+            xhr.send();
+        }
+        next(0);
+    }
+
     // ── Titles ───────────────────────────────────────────────────────────
     // Title history -> games (kept with when it was read).
     // An Xbox 360 (or 360 Arcade) title: by media type, the achievement
@@ -580,7 +644,7 @@ id: xbox
                        unlocked: a.currentAchievements || 0, total: a.totalAchievements || 0,
                        gs: a.currentGamerscore || 0, gsTotal: a.totalGamerscore || 0,
                        pct: Math.round(a.progressPercentage || (a.totalGamerscore > 0 ? a.currentGamerscore * 100 / a.totalGamerscore : 0)),
-                       lastPlayed: isNaN(last) ? 0 : last,
+                       lastPlayed: isNaN(last) ? 0 : last, bing: x.bingId || "",
                        v: k3.is ? 1 : 2, why: k3.why });
             // One raw entry of each kind, so the real shape can be read in lastrun.log.
             if (k3.is && !logged360) { logged360 = true; console.log("[xbox] title entry (360): " + snippetN(JSON.stringify(x), 300)); }
@@ -641,12 +705,20 @@ id: xbox
         cd.raGameCheevos.clear(); cd.filteredCheevos = [];
         var det = { "Source": "xbox", "TitleID": titleId, "ID": "xbox:" + titleId,
                     "Title": g ? g.name : "", "ImageIcon": "", "ConsoleName": g ? (g.v === 1 ? "Xbox 360" : "Xbox") : "Xbox",
-                    "Header": g ? g.image : "", "Hero": g ? (g.hero || g.image) : "",
+                    "Header": g ? webImg(g.image, 600) : "", "Hero": g ? (g.hero ? webImg(g.hero, 1920) : webImg(g.image, 600)) : "",
+                    "HeroIsBox": !!g && !g.hero,
                     "Playtime": 0, "LastPlayed": g ? g.lastPlayed : 0,
                     "NumAchievements": g ? g.total : 0, "NumAwardedToUser": g ? g.unlocked : 0, "NumAwardedToUserHardcore": 0,
                     "PossibleScore": g ? g.gsTotal : 0, "ScoreAchieved": g ? g.gs : 0, "Award": "", "AwardDate": "",
                     "FirstUnlock": 0, "LatestUnlock": 0, "RarestPct": 0, "RarestTitle": "", "Loaded": false };
         cd.currentGameDetails = det;
+        // No hero art in the title history: Microsoft's catalog, once per
+        // title (saved); until then the box art, blurred, stands in.
+        if (g && !g.hero) catalogArt(titleId, g.bing, function(h) {
+            if (h === "" || gameTitleId !== titleId) return;
+            det.Hero = h; det.HeroIsBox = false;
+            var c = JSON.parse(JSON.stringify(cd.currentGameDetails)); c.Hero = h; c.HeroIsBox = false; cd.currentGameDetails = c;
+        });
         var v360 = g && g.v === 1;
         dropOldKeys();
         var cached = force ? null : (_ach[titleId] || (memGet(achKey, {}) || {})[titleId]);
@@ -664,7 +736,7 @@ id: xbox
             }
             var list = [], first = 0, latest = 0, rarest = 101, rarestTitle = "", n = 0, gs = 0, gsAll = 0;
             for (var i = 0; i < j.achievements.length; i++) {
-                var a = j.achievements[i], earned = 0, pts = 0, icon = "", r = 0;
+                var a = j.achievements[i], earned = 0, pts = 0, icon = "", r = 0, tile = false;
                 // Xbox 360 rows (contract 1) have unlocked/gamerscore; later ones progressState/rewards.
                 if (a.progressState === undefined && (a.unlocked !== undefined || a.gamerscore !== undefined)) {
                     earned = a.unlocked || a.unlockedOnline ? plausibleTime(a.timeUnlocked) : 0;
@@ -676,20 +748,21 @@ id: xbox
                     if (icon === "" && a.imageId !== undefined)
                         icon = "https://image-ssl.xboxlive.com/global/t." + Number(a.titleId || titleId).toString(16) + "/ach/0/" + Number(a.imageId).toString(16);
                     if (icon === "") icon = det.Header || "";
+                    icon = webImg(icon, 0); tile = true;   // marked in BadgeName (the list model's roles are fixed)
                     if (a.rarity && a.rarity.currentPercentage !== undefined) r = Math.round(parseFloat(a.rarity.currentPercentage) * 10) / 10;
                 } else {
                     earned = a.progressState === "Achieved" ? (Date.parse(a.progression && a.progression.timeUnlocked) || 1) : 0;
                     var rw = a.rewards || [];
                     for (var k = 0; k < rw.length; k++) if (rw[k].type === "Gamerscore") pts += parseInt(rw[k].value) || 0;
                     var ma = a.mediaAssets || [];
-                    for (k = 0; k < ma.length; k++) if (ma[k].type === "Icon") { icon = ma[k].url; break; }
+                    for (k = 0; k < ma.length; k++) if (ma[k].type === "Icon") { icon = webImg(ma[k].url, 0); break; }
                     if (a.rarity && a.rarity.currentPercentage !== undefined) r = Math.round(parseFloat(a.rarity.currentPercentage) * 10) / 10;
                 }
                 var secret = a.isSecret && !earned;
                 list.push({ "Title": secret ? "Secret achievement" : (a.name || ""),
                             "Description": secret ? "Keep playing to unlock this secret achievement."
                                          : (earned ? (a.description || a.lockedDescription || "") : (a.lockedDescription || a.description || "")),
-                            "Points": pts, "TrueRatio": 0, "BadgeName": "",
+                            "Points": pts, "TrueRatio": 0, "BadgeName": tile ? "x360tile" : "",
                             "Icon": icon, "IconLocked": icon, "DisplayOrder": i, "DateEarned": earned, "Hardcore": false,
                             "Rarity": r > 0 ? r : 0, "Type": "", "Set": "", "Hidden": !!a.isSecret, "Secret": secret, "Source": "xbox" });
                 gsAll += pts;

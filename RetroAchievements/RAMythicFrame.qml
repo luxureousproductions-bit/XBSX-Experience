@@ -55,7 +55,10 @@ id: frame
             visible: false                    // decoder for RoundedArt
             smooth: true
             asynchronous: true
-            sourceSize { width: hrpx(300); height: hrpx(214) }   // fits portrait box art and wide fanart
+            // Big enough to cover the frame whatever the picture's shape (a
+            // portrait box art or wide fanart fits inside 1.6x the frame and
+            // still covers it), never under the old 300x214.
+            sourceSize { width: Math.max(hrpx(300), Math.ceil(frame.width * 1.6)); height: Math.max(hrpx(214), Math.ceil(frame.height * 1.6)) }
         }
         // Plain: rounded on the left only (reaches past the clip on the
         // right). Mythic: rounded all round, inside the border.

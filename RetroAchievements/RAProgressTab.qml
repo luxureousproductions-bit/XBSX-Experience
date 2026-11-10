@@ -103,6 +103,11 @@ id: root
     // The hero image and box art from your copy, when it's in your library.
     // Hero: the banner (wide, made for a strip like this), then fanart, then
     // a screenshot; RA's in-game shot when you don't have the game.
+    // An Xbox title whose only art is its box art (no hero in the title
+    // history, none in Microsoft's catalog yet): shown blurred and dark,
+    // never stretched sharp.
+    readonly property bool heroFromBox: isXbox && det.HeroIsBox === true && localArt === ""
+    readonly property bool blurShown: folded || heroFromBox
     readonly property string localArt: localGame ? (localGame.assets.banner || localGame.assets.background || localGame.assets.screenshot || "") : ""
     readonly property string boxArt: {
         if (localGame && localGame.assets.boxFront) return localGame.assets.boxFront;
@@ -323,9 +328,13 @@ id: root
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
             smooth: true
-            sourceSize: Qt.size(hrpx(640), hrpx(360))
+            // Decoded for the strip's real width (it's as wide as the
+            // screen; 640 px was a third of a 1080p screen). An Xbox title
+            // with only box art: a small picture, so not this one but its
+            // blurred copy (below), behind the sharp box art at the top left.
+            sourceSize: root.heroFromBox ? Qt.size(hrpx(640), hrpx(360)) : Qt.size(decodePxFor(width), 0)
             readonly property real shown: status === Image.Ready ? (root.mythic ? 0.6 : 0.5) : 0
-            opacity: blurCopy.active && root.folded ? 0 : shown      // folded: the blurred copy instead
+            opacity: blurCopy.active && root.blurShown ? 0 : shown      // folded (or box art): the blurred copy instead
             Behavior on opacity { NumberAnimation { duration: 220 } }
         }
         // Folded: a blurred copy cross-fades with it. Blurred once from a
@@ -333,9 +342,9 @@ id: root
         // opacity animates.
         Loader {
         id: blurCopy
-            active: root.heroBlurWanted && heroImg.status === Image.Ready
+            active: (root.heroBlurWanted || root.heroFromBox) && heroImg.status === Image.Ready
             anchors.fill: heroImg
-            opacity: root.folded ? heroImg.shown : 0
+            opacity: root.blurShown ? heroImg.shown : 0
             visible: opacity > 0.01
             Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
             sourceComponent: Component {
@@ -345,7 +354,7 @@ id: root
                         anchors.fill: parent
                         source: heroImg.source
                         fillMode: Image.PreserveAspectCrop
-                        sourceSize: heroImg.sourceSize
+                        sourceSize: Qt.size(hrpx(640), hrpx(360))      // blurred anyway
                         visible: false
                     }
                     FastBlur {
@@ -756,6 +765,11 @@ id: root
             readonly property bool selected: index === root.currentIndex && root.zone === 2 && !root.railFocus && root.activeFocus
             readonly property bool steamAch: ach.Source === "steam"
             readonly property bool extAch: ach.Source === "steam" || ach.Source === "xbox"
+            // Xbox One/Series achievement art is a wide picture (16:9, full
+            // size): cropped to the panel and decoded at its size. Xbox 360
+            // tiles are 64x64 at the source: drawn near that size on a plate.
+            readonly property bool xboxArt: ach.Source === "xbox" && ach.BadgeName !== "x360tile"
+            readonly property bool tile360: ach.Source === "xbox" && ach.BadgeName === "x360tile"
             readonly property string badge: extAch ? (earned ? ach.Icon : ach.IconLocked)
                 : ach.BadgeName !== ""
                 ? "https://media.retroachievements.org/Badge/" + ach.BadgeName + (earned ? "" : "_lock") + ".png" : ""
@@ -781,16 +795,34 @@ id: root
                     visible: false                // decoder for RoundedArt
                     asynchronous: true
                     smooth: card.extAch         // crisp pixels, as RA draws them; Steam's icons are photos
-                    sourceSize: Qt.size(hrpx(64), hrpx(64))
+                    sourceSize: card.xboxArt ? Qt.size(decodePxFor(wideArt.width), decodePxFor(wideArt.height)) : Qt.size(hrpx(64), hrpx(64))
                 }
                 // Reaches past the clip on the right, so only the left
                 // corners round (the badge sits 4 px right of centre).
                 RoundedArt {
                     width: parent.width + vpx(8); height: parent.height
                     source: artSrc
-                    stretchEdges: true
+                    stretchEdges: !card.xboxArt
+                    crop: card.xboxArt
                     radius: vpx(4)
-                    visible: artSrc.status === Image.Ready
+                    visible: artSrc.status === Image.Ready && !card.tile360
+                }
+                // Xbox 360: the tile on a plate, as the 360 showed them.
+                Rectangle {
+                    visible: card.tile360
+                    width: parent.width + vpx(8); height: parent.height
+                    radius: vpx(4)
+                    gradient: Gradient {
+                        GradientStop { position: 0.0; color: Qt.lighter(root.cardColor, 1.45) }
+                        GradientStop { position: 1.0; color: Qt.lighter(root.cardColor, 1.15) }
+                    }
+                    RoundedArt {
+                        x: Math.round((wideArt.width - width) / 2); anchors.verticalCenter: parent.verticalCenter
+                        width: vpx(72); height: width
+                        source: artSrc
+                        radius: vpx(4)
+                        visible: artSrc.status === Image.Ready
+                    }
                 }
                 Image {
                     visible: !card.earned
