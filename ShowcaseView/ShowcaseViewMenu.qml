@@ -1793,13 +1793,13 @@ id: root
         highlightMoveDuration: homeWheel.busy ? 0 : animMs(200)
         highlightRangeMode: ListView.ApplyRange 
         preferredHighlightBegin: header.height
-        preferredHighlightEnd: parent.height - (helpMargin * 2)
+        preferredHighlightEnd: parent.height - vpx(100)
         snapMode: ListView.SnapOneItem
         keyNavigationWraps: true
         currentIndex: Math.max(1, storedHomePrimaryIndex)   // 0 is the spacer
         
         cacheBuffer: 1000
-        footer: Item { height: helpMargin }
+        footer: Item { height: vpx(50) }
 
         // When landing on the top row (hero box / system tiles), glide the
         // whole page smoothly to the very top. positionViewAtBeginning() sets
@@ -2726,7 +2726,7 @@ id: root
     Rectangle {
         visible: root.toastText !== ""
         z: 101
-        anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: helpMargin + vpx(16) }
+        anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: vpx(66) }
         width: toastLbl.implicitWidth + vpx(36); height: vpx(40); radius: vpx(4)
         color: menuPal.light ? "#FFFFFF" : "#2C2C2C"
         border.width: Math.max(1, vpx(1)); border.color: menuPal.edge

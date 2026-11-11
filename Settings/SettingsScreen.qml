@@ -2167,7 +2167,7 @@ id: root
         width: listW + glowPad * 2
         // Room for the focus frame and its glow, which reach vpx(12) past
         // the control (FocusFrame.reach); this view clips.
-        topMargin: glowPad; bottomMargin: glowPad
+        topMargin: glowPad; bottomMargin: glowPad + vpx(40)      // the page runs to the bottom of the screen now
         leftMargin: glowPad; rightMargin: glowPad
         spacing: vpx(6)
         orientation: ListView.Vertical

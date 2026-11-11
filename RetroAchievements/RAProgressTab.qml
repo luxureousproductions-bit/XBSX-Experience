@@ -289,7 +289,7 @@ id: root
     onActiveFocusChanged: {
         if (activeFocus && keepState) { keepState = false; return; }
         if (activeFocus) {
-            currentHelpbarModel = null;
+            currentHelpbarModel = localHelpModel;      // the theme's pill shows this page's prompts
             currentIndex = 0;
             zone = 2;
             railFocus = false;
@@ -715,9 +715,9 @@ id: root
     id: list
         visible: root.isList
         // Padding = the focus frame's reach, so the clip never cuts it; the
-        // focused card stays in the top slot; the list ends above the prompts.
-        anchors { left: rail.right; leftMargin: vpx(17); right: parent.right; rightMargin: vpx(53); top: toolRow.bottom; topMargin: vpx(0); bottom: parent.bottom; bottomMargin: helpMargin }
-        leftMargin: vpx(14); rightMargin: vpx(14); topMargin: vpx(14); bottomMargin: vpx(14)
+        // focused card stays in the top slot; the list runs to the bottom of the screen (its bottom padding clears the prompt pill).
+        anchors { left: rail.right; leftMargin: vpx(17); right: parent.right; rightMargin: vpx(53); top: toolRow.bottom; topMargin: vpx(0); bottom: parent.bottom }
+        leftMargin: vpx(14); rightMargin: vpx(14); topMargin: vpx(14); bottomMargin: vpx(14) + helpPad      // helpPad: the last row comes up clear of the prompt pill
         clip: true
         model: root.displayList
         spacing: vpx(14)
@@ -958,8 +958,8 @@ id: root
     GridView {
     id: statsView
         visible: root.onStats
-        anchors { left: rail.right; leftMargin: vpx(17); right: parent.right; rightMargin: vpx(53); top: hero.bottom; topMargin: vpx(9); bottom: parent.bottom; bottomMargin: helpMargin }
-        leftMargin: vpx(14); rightMargin: vpx(14); topMargin: vpx(14); bottomMargin: vpx(14)
+        anchors { left: rail.right; leftMargin: vpx(17); right: parent.right; rightMargin: vpx(53); top: hero.bottom; topMargin: vpx(9); bottom: parent.bottom }
+        leftMargin: vpx(14); rightMargin: vpx(14); topMargin: vpx(14); bottomMargin: vpx(14) + helpPad      // helpPad: the last row comes up clear of the prompt pill
         clip: true
         interactive: true
         keyNavigationEnabled: false
@@ -969,7 +969,7 @@ id: root
         currentIndex: root.onStats ? root.viewIndex : -1
         highlightMoveDuration: 120
         preferredHighlightBegin: vpx(14)
-        preferredHighlightEnd: height - vpx(14)
+        preferredHighlightEnd: height - vpx(14) - helpPad
         highlightRangeMode: GridView.ApplyRange
         delegate: Item {
             width: statsView.cellWidth; height: statsView.cellHeight
@@ -1038,43 +1038,19 @@ id: root
         }
     }
 
-    // ── Local help bar ───────────────────────────────────────────────────
-    Row {
-        z: 110       // above the Filters pop-up's dim, so its prompts show
-        visible: settings.HideButtonHelp === "No"    // "Hide button help"
-        anchors { right: parent.right; rightMargin: globalMargin; bottom: parent.bottom; bottomMargin: vpx(10) }
-        spacing: vpx(16)
-        Repeater {
-            model: localHelpModel
-            delegate: Row {
-                visible: button !== "accept" && button !== "cancel"   // no A / B prompts (the Row skips hidden ones)
-                TapHandler { gesturePolicy: TapHandler.WithinBounds; onTapped: helpClick(button) }
-                HoverHandler { cursorShape: Qt.PointingHandCursor }
-                spacing: vpx(6)
-                Image {
-                    source: "../assets/images/controller/" + buttonbar.processButtonArt(button) + ".png"
-                    width: vpx(32); height: vpx(32)
-                    asynchronous: true
-                    sourceSize { width: hrpx(48); height: hrpx(48) }
-                }
-                Text {
-                    text: name
-                    font.family: subtitleFont.name; font.pixelSize: fpx(19)
-                    color: theme.text
-                    height: vpx(32); verticalAlignment: Text.AlignVCenter
-                }
-            }
-        }
-    }
+    // ── Prompts ──────────────────────────────────────────────────────────
+    // Shown by the theme's prompt pill (Global/ButtonHelpBar.qml), like
+    // every other screen's: this page hands it its model (helpModel).
     // A is always "Select" (shown only where it does something); X is
     // Refresh, as on the rest of the RA page. The achievement pop-up shows no
     // LB / RB prompts (they still step through the achievements).
-    ListModel { id: localHelpModel }
+    ListModel { id: localHelpModel; dynamicRoles: true }
+    property alias helpModel: localHelpModel
     function updateHelp() {
         localHelpModel.clear();
         if (matchPicker.visible) {
             localHelpModel.append({ name: "Select", button: "accept" });
-            localHelpModel.append({ name: "Search", button: "filters" });
+            localHelpModel.append({ name: "Search", button: "filters", keep: true });   // Y is shown here (the pill leaves A, B and Y out otherwise)
             localHelpModel.append({ name: "Close",  button: "cancel" });
             return;
         }

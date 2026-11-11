@@ -2488,7 +2488,7 @@ id: root
         visible: opacity > 0
         opacity: root.toastText !== "" ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: animMs(160) } }
-        anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: helpMargin + vpx(16) }
+        anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: vpx(66) }
         width: toastLbl.implicitWidth + vpx(36); height: vpx(40); radius: vpx(4)
         color: menuPal.light ? "#FFFFFF" : "#2C2C2C"
         border.width: Math.max(1, vpx(1)); border.color: menuPal.edge
@@ -2674,7 +2674,7 @@ id: root
             top: pageTitle.bottom; topMargin: vpx(8)
             left: parent.left; leftMargin: root.mainX - pad
             right: parent.right; rightMargin: globalMargin - pad
-            bottom: parent.bottom; bottomMargin: globalMargin + helpMargin
+            bottom: parent.bottom; bottomMargin: globalMargin + vpx(50)
         }
         readonly property real pad: vpx(14)              // room for the focus frame (FocusFrame.reach)
         readonly property real tileH: vpx(124)
@@ -2875,7 +2875,7 @@ id: root
             top: toolRow.bottom; topMargin: vpx(24)
             left: parent.left; leftMargin: root.mainX
             right: parent.right; rightMargin: globalMargin
-            bottom: parent.bottom; bottomMargin: globalMargin + helpMargin
+            bottom: parent.bottom; bottomMargin: globalMargin + vpx(50)
         }
         model: !gridFlushing ? displayModel : 0
         resolve: getCurrentGame

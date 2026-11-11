@@ -2172,7 +2172,14 @@ id: root
         if (!c) return fpx(n);
         return c.scales ? fpxScaleAt(n, c.scales[textStepIdx]) : fpxAt(n, c.mult[0], c.mult[1], c.mult[2]);
     }
-    property real helpMargin: buttonbar.height + buttonbar.anchors.bottomMargin
+    // Nothing is reserved for the button prompts any more: every screen's
+    // content runs to the bottom of the screen and the prompt pill floats
+    // over it (as on the console). helpMargin stays for the old layouts'
+    // sums; it is 0. helpPad is the pill's reach from the bottom: lists add
+    // it to their bottom padding (inside the scroll area), so the last row
+    // can always come up clear of the pill.
+    property real helpMargin: 0
+    readonly property real helpPad: vpx(60)
     property int transitionTime: 100
 
     // State settings
@@ -3096,16 +3103,17 @@ id: root
         // Select: the Guide Menu (the App drawer). In My games & apps it's the
         // pill's first prompt (ButtonHelpBar), clear of the rail's corner.
         // Settings shows only Y Search, as the console does.
-        leftPromptText: (drawerOpen || hideAppsPrompt || root.state === "settingsscreen") ? "" : "Guide Menu"
+        // Discover's pill has all four of its own prompts instead.
+        leftPromptText: (drawerOpen || hideAppsPrompt || root.state === "settingsscreen" || root.state === "discoverscreen") ? "" : "Guide"
         // Path is relative to ButtonHelpBar.qml, NOT this file: the string is
         // converted to a url by the `source:` binding inside that component, so
         // it resolves against that component's folder. Same "../" the delegate
         // beside it uses.
         leftPromptIcon: "../assets/images/icon_select.svg"
-        // The RetroAchievements page draws its prompts lower; Apps follows.
-        leftPromptNudge: root.state === "achievementsscreen" ? vpx(12) : 0
-        // Home and My games & apps: the console's pill, over the tiles.
-        pill: root.state === "allgamesscreen" || root.state === "showcasescreen" || root.state === "settingsscreen"
+        // Every screen: the console's pill, floating over the content.
+        pill: true
+        // Discover: A, X, Y and B all shown (elsewhere A, B and Y go without saying).
+        showAll: root.state === "discoverscreen"
         promptColor: helpPromptColor
     }
 

@@ -138,8 +138,8 @@ id: tab
         // own Left jumped to the previous row instead of reaching the rail).
         // Padding on every side = the focus frame's reach, so the clip never
         // cuts it (the left edge of the first column used to be cut off).
-        anchors { left: rail.right; leftMargin: vpx(32); right: parent.right; rightMargin: vpx(31); top: parent.top; topMargin: vpx(10); bottom: parent.bottom; bottomMargin: helpMargin }
-        leftMargin: vpx(14); rightMargin: vpx(14); bottomMargin: vpx(14)
+        anchors { left: rail.right; leftMargin: vpx(32); right: parent.right; rightMargin: vpx(31); top: parent.top; topMargin: vpx(10); bottom: parent.bottom }
+        leftMargin: vpx(14); rightMargin: vpx(14); bottomMargin: vpx(14) + helpPad      // helpPad: the last row comes up clear of the prompt pill
         clip: true
         topMargin: vpx(14)
         keyNavigationEnabled: false

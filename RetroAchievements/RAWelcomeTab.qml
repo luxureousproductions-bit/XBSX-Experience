@@ -355,8 +355,8 @@ id: tab
         }
         ListView {
         id: awardList
-            anchors { left: parent.left; right: parent.right; top: panelHead.bottom; topMargin: vpx(16); bottom: parent.bottom; bottomMargin: helpMargin }
-            leftMargin: vpx(14); rightMargin: vpx(14); topMargin: vpx(8); bottomMargin: vpx(8)
+            anchors { left: parent.left; right: parent.right; top: panelHead.bottom; topMargin: vpx(16); bottom: parent.bottom }
+            leftMargin: vpx(14); rightMargin: vpx(14); topMargin: vpx(8); bottomMargin: vpx(8) + helpPad      // helpPad: the last row comes up clear of the prompt pill
             clip: true
             model: tab.panelOpen || panel.visible ? cheevosData.awardsList : []
             currentIndex: tab.panelIndex

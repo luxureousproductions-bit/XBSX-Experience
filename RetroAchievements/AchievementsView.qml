@@ -30,7 +30,7 @@ id: root
     onActiveFocusChanged: {
         if (activeFocus) {
             if (!tabKeys.activeFocus) tabsFocused = false;
-            currentHelpbarModel = null;
+            syncHelpModel();
             cheevosData.reload();
             if (!initialized && cheevosData.raUserName !== "") {
                 initialized = true;
@@ -264,44 +264,15 @@ id: root
     readonly property var detailsGame: raDetailsGame
     onDetailsGameChanged: if (progressLoader.item) progressLoader.item.startLookup()
 
-    // ── Local help bar (bottom-right) ────────────────────────────────────
-    // Right-aligned: the shared button bar puts the Apps prompt bottom-left on
-    // every screen, and these used to start there too and overlap it.
-    Row {
-        z: 5   // above the bottom fade
-        // Progress shows its own; "Hide button help" hides these too.
-        visible: !root.onProgress && settings.HideButtonHelp === "No"
-        anchors {
-            right: parent.right; rightMargin: globalMargin
-            bottom: parent.bottom; bottomMargin: vpx(10)
-        }
-        spacing: vpx(20)
-
-        Repeater {
-            model: localHelpModel
-            delegate: Row {
-                visible: button !== "accept" && button !== "cancel"   // no A / B prompts (the Row skips hidden ones)
-                TapHandler { gesturePolicy: TapHandler.WithinBounds; onTapped: helpClick(button) }
-                HoverHandler { cursorShape: Qt.PointingHandCursor }
-                spacing: vpx(8)
-                Image {
-                    source: "../assets/images/controller/"
-                            + buttonbar.processButtonArt(button) + ".png"
-                    width: vpx(32); height: vpx(32)
-                    asynchronous: true
-                    sourceSize { width: hrpx(48); height: hrpx(48) }
-                }
-                Text {
-                    text: name
-                    font.family: subtitleFont.name
-                    font.pixelSize: fpx(20)
-                    color: theme.text
-                    height: vpx(32)
-                    verticalAlignment: Text.AlignVCenter
-                }
-            }
-        }
+    // ── Prompts ──────────────────────────────────────────────────────────
+    // Shown by the theme's prompt pill (Global/ButtonHelpBar.qml), as on
+    // every other screen: this page hands it its model, or the open game's
+    // Progress page's while that's the tab shown.
+    function syncHelpModel() {
+        if (!activeFocus) return;
+        currentHelpbarModel = (onProgress && progressLoader.item) ? progressLoader.item.helpModel : localHelpModel;
     }
+    onOnProgressChanged: syncHelpModel()
 
     ListModel {
     id: localHelpModel

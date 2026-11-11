@@ -49,7 +49,8 @@ id: root
             var it = m.get(i); if (!it) continue;
             var b = it.button;
             // A screen can keep one (keep: true): Settings shows Y Search, as the console does.
-            if ((b === "accept" || b === "cancel" || b === "filters") && it.keep !== true) continue;
+            // (and a screen can show them all: showAll, Discover)
+            if ((b === "accept" || b === "cancel" || b === "filters") && it.keep !== true && !root.showAll) continue;
             var o = { name: it.name, button: b, icon: (it.icon !== undefined && it.icon !== null) ? it.icon : "" };
             if (b === "menu") { if (!menuOff) menu.push(o); } else out.push(o);
         }
@@ -106,6 +107,8 @@ id: root
     // dark rounded plate, so they read over tiles. Off unless the screen
     // asks for it (theme.qml: Full library).
     property bool pill: false
+    // Every prompt of the model, A, B and Y included (Discover).
+    property bool showAll: false
     Rectangle {
         visible: root.pill && promptList.width > 0
         anchors { right: parent.right; rightMargin: -vpx(14); top: parent.top; topMargin: -vpx(7) }
@@ -131,7 +134,7 @@ id: root
             model: root.shown
             delegate: buttonhelpDelegate
         }
-        // In the pill, Guide Menu (Select) is its first prompt: leftmost.
+        // In the pill, Guide (Select) is its first prompt: leftmost.
         Item {
             visible: root.pill && root.leftPromptText !== ""
             width: pillGuide.width; height: pillGuide.height

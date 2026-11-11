@@ -530,9 +530,10 @@ id: tab
             // padding keeps the focus outline and the frame glow inside.
             // The tab's Keys do all moves (keyNavigationEnabled off).
             // Padding = the focus frame's reach (gap + ring + glow), so the
-            // clip never cuts it; the list ends above the button prompts.
-            anchors { left: parent.left; leftMargin: -vpx(14); right: parent.right; rightMargin: -vpx(14); top: parent.top; topMargin: vpx(117); bottom: parent.bottom; bottomMargin: helpMargin }
-            leftMargin: vpx(14); rightMargin: vpx(14); topMargin: vpx(14); bottomMargin: vpx(14)
+            // clip never cuts it; the list runs to the bottom of the screen (its
+            // bottom padding clears the prompt pill).
+            anchors { left: parent.left; leftMargin: -vpx(14); right: parent.right; rightMargin: -vpx(14); top: parent.top; topMargin: vpx(117); bottom: parent.bottom }
+            leftMargin: vpx(14); rightMargin: vpx(14); topMargin: vpx(14); bottomMargin: vpx(14) + helpPad      // helpPad: the last row comes up clear of the prompt pill
             model: tab.games
             spacing: vpx(14)          // = the top padding, so no sliver of the card above shows
             clip: true
@@ -780,8 +781,8 @@ id: tab
         ListView {
         id: lbGameList
             visible: tab.lbLevel === 0
-            anchors { left: parent.left; leftMargin: -vpx(14); right: parent.right; rightMargin: -vpx(14); top: parent.top; topMargin: vpx(110); bottom: parent.bottom; bottomMargin: helpMargin }
-            leftMargin: vpx(14); rightMargin: vpx(14); topMargin: vpx(14); bottomMargin: vpx(14)
+            anchors { left: parent.left; leftMargin: -vpx(14); right: parent.right; rightMargin: -vpx(14); top: parent.top; topMargin: vpx(110); bottom: parent.bottom }
+            leftMargin: vpx(14); rightMargin: vpx(14); topMargin: vpx(14); bottomMargin: vpx(14) + helpPad      // helpPad: the last row comes up clear of the prompt pill
             clip: true
             model: tab.lbGames
             spacing: vpx(10)
@@ -789,7 +790,7 @@ id: tab
             currentIndex: tab.lbGameIndex
             highlightMoveDuration: 120
             preferredHighlightBegin: vpx(14)
-            preferredHighlightEnd: height - vpx(14)
+            preferredHighlightEnd: height - vpx(14) - helpPad
             highlightRangeMode: ListView.ApplyRange
             Text {
                 anchors { top: parent.top; topMargin: vpx(30); horizontalCenter: parent.horizontalCenter }
@@ -838,8 +839,8 @@ id: tab
         ListView {
         id: lbBoardList
             visible: tab.lbLevel === 1
-            anchors { left: parent.left; leftMargin: -vpx(14); right: parent.right; rightMargin: -vpx(14); top: parent.top; topMargin: vpx(110); bottom: parent.bottom; bottomMargin: helpMargin }
-            leftMargin: vpx(14); rightMargin: vpx(14); topMargin: vpx(14); bottomMargin: vpx(14)
+            anchors { left: parent.left; leftMargin: -vpx(14); right: parent.right; rightMargin: -vpx(14); top: parent.top; topMargin: vpx(110); bottom: parent.bottom }
+            leftMargin: vpx(14); rightMargin: vpx(14); topMargin: vpx(14); bottomMargin: vpx(14) + helpPad      // helpPad: the last row comes up clear of the prompt pill
             clip: true
             model: tab.lbBoards
             spacing: vpx(12)
@@ -847,7 +848,7 @@ id: tab
             currentIndex: tab.lbBoardIndex
             highlightMoveDuration: 120
             preferredHighlightBegin: vpx(14)
-            preferredHighlightEnd: height - vpx(14)
+            preferredHighlightEnd: height - vpx(14) - helpPad
             highlightRangeMode: ListView.ApplyRange
             Text {
                 anchors { top: parent.top; topMargin: vpx(30); horizontalCenter: parent.horizontalCenter }

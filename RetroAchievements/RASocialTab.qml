@@ -211,8 +211,8 @@ id: tab
     GridView {
     id: feedGrid
         visible: tab.isFeed
-        anchors { left: rail.right; leftMargin: vpx(31); right: parent.right; rightMargin: vpx(39); top: rail.top; topMargin: vpx(10); bottom: parent.bottom; bottomMargin: helpMargin }
-        leftMargin: vpx(14); rightMargin: vpx(14); topMargin: vpx(14); bottomMargin: vpx(14)
+        anchors { left: rail.right; leftMargin: vpx(31); right: parent.right; rightMargin: vpx(39); top: rail.top; topMargin: vpx(10); bottom: parent.bottom }
+        leftMargin: vpx(14); rightMargin: vpx(14); topMargin: vpx(14); bottomMargin: vpx(14) + helpPad      // helpPad: the last row comes up clear of the prompt pill
         clip: true
         focus: tab.isFeed && !tab.railFocus
         model: tab.isFeed ? cheevosData.feed : []
@@ -221,7 +221,7 @@ id: tab
         keyNavigationEnabled: false
         highlightMoveDuration: 120
         preferredHighlightBegin: vpx(14)
-        preferredHighlightEnd: height - vpx(14)
+        preferredHighlightEnd: height - vpx(14) - helpPad
         highlightRangeMode: GridView.ApplyRange
         property bool navReady: false
         Component.onCompleted: navReady = true
@@ -336,8 +336,8 @@ id: tab
     ListView {
     id: list
         visible: !tab.isFeed
-        anchors { left: rail.right; leftMargin: vpx(31); right: parent.right; rightMargin: vpx(53); top: rail.top; topMargin: tab.isBoard ? vpx(86) : vpx(10); bottom: parent.bottom; bottomMargin: helpMargin }
-        leftMargin: vpx(14); rightMargin: vpx(14); topMargin: vpx(14); bottomMargin: vpx(14)
+        anchors { left: rail.right; leftMargin: vpx(31); right: parent.right; rightMargin: vpx(53); top: rail.top; topMargin: tab.isBoard ? vpx(86) : vpx(10); bottom: parent.bottom }
+        leftMargin: vpx(14); rightMargin: vpx(14); topMargin: vpx(14); bottomMargin: vpx(14) + helpPad      // helpPad: the last row comes up clear of the prompt pill
         clip: true
         focus: !tab.isFeed && !tab.railFocus
         model: tab.isFeed ? [] : tab.rows
@@ -345,7 +345,7 @@ id: tab
         keyNavigationEnabled: false
         highlightMoveDuration: 120
         preferredHighlightBegin: vpx(14)
-        preferredHighlightEnd: height - vpx(14)
+        preferredHighlightEnd: height - vpx(14) - helpPad
         highlightRangeMode: ListView.ApplyRange
         property bool navReady: false
         Component.onCompleted: navReady = true

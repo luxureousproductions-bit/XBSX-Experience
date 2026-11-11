@@ -6,7 +6,21 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 200) · version 1.0
+## Unreleased — main (build 201) · version 1.0
+
+- **One prompt pill on every screen.** The console's pill (dark rounded plate, bottom right) was on Home, My games & apps and Settings; the rest still had the old bar. Now it's everywhere:
+  - **Achievement pages** (Welcome, Social, Gaming, Awards, a game's Welcome and Progress) drew their own prompt rows. They hand their prompts to the theme's pill instead, so they look and sit the same as everywhere else.
+  - **Game details** and the other screens on the shared bar get the pill too.
+  - **Library search results:** their Open / Back prompts are in the pill style, bottom right.
+- **"Guide Menu" is "Guide"** in the prompts.
+- **Discover:** its pill shows all four of its prompts, A Launch · X Hide · Y Game Details · B Back, and no Guide prompt (the button still opens the Guide).
+- **Nothing is reserved for the prompts any more.** Content runs to the bottom of the screen and the pill floats over it.
+  - Lists (Gaming and its leaderboards, a game's achievements and stats, Social, Awards, the Welcome awards panel, Settings) keep the room as padding inside the scroll area, so the last row comes up clear of the pill instead of being cut off by a shorter viewport.
+  - Pop-ups (a player's card, a leaderboard) center on the whole screen.
+- **Home keeps its "prompts showing: rows 45 px higher" rule.** The console's Home has no pill, so there's nothing to copy; with ours showing, the lower position puts the pill over the fourth promo tile's label. Hide button help still gives the console's exact position.
+- Not renamed: the Guide menu's entry in Settings › Status bar ("Guide menu"), which is the name of that page, not a prompt.
+
+## build 200
 
 - **Xbox header emblems from picture files.** The theme doesn't draw Microsoft's emblems; it shows the files in `assets/images/emblems/xbox/`, cut from pictures Esteban supplied (cropped, the background keyed out, nothing redrawn: tools/emblems_cut.py). A missing file falls back to the theme's own emblem, and any file can be replaced. assets/images/emblems/README.txt has the names and sizes.
   - **Gamerscore medal:** `gamerscore_<n>.png` for the 14 milestones (1K, 3K, 5K, 10K, 20K, 35K, 50K, 75K, 100K, 200K, 500K, 1M, 3M, 5M). The header shows the highest one at or below your Gamerscore; below 1,000 it's the 1K medal, dimmed.

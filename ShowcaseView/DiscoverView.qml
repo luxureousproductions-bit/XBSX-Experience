@@ -176,7 +176,7 @@ id: root
     // One-line hint while videos can't play here.
     Rectangle {
         visible: videoUnsupported && showInfo
-        anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: helpMargin + vpx(70) }
+        anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: vpx(120) }
         width: videoHint.implicitWidth + vpx(40); height: videoHint.implicitHeight + vpx(20)
         radius: height / 2
         color: "#CC000000"

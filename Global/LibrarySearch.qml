@@ -490,9 +490,17 @@ id: searchOverlay
 
     // Results-page help prompts. The keyboard draws its own while typing.
     // "Hide button help" hides them.
+    // In the theme's prompt pill style and place (bottom right, on a dark
+    // rounded plate, over the results).
+    Rectangle {
+        visible: searchPrompts.visible
+        anchors { fill: searchPrompts; leftMargin: -vpx(14); rightMargin: -vpx(14); topMargin: -vpx(5); bottomMargin: -vpx(5) }
+        radius: vpx(6); color: "#000000"; opacity: 0.45
+    }
     Row {
+    id: searchPrompts
         visible: searchOverlay.showingResults && settings.HideButtonHelp === "No"
-        anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: vpx(12) }
+        anchors { right: parent.right; rightMargin: globalMargin; bottom: parent.bottom; bottomMargin: vpx(22) }
         spacing: vpx(20)
         Repeater {
             model: [ { n: "Open", b: "accept" },
@@ -510,8 +518,8 @@ id: searchOverlay
                 Text {
                     text: modelData.n
                     font.family: subtitleFont.name
-                    font.pixelSize: fpx(18)
-                    color: menuPal.ink
+                    font.pixelSize: fpx(16)
+                    color: "#f2f2f2"            // on the dark plate, whatever the page's color
                     height: vpx(30)
                     verticalAlignment: Text.AlignVCenter
                 }
