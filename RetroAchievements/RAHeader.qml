@@ -243,7 +243,15 @@ id: header
             width: vpx(120); height: width
             sourceSize: Qt.size(hrpx(120), hrpx(120))
             smooth: true
-            source: Emb.dataUrl(Emb.hexgem(theme.accent, "h"))
+            // Xbox: the trophy from its file (XboxEmblems), turned to your
+            // accent; without the file, and for RA and Steam, the theme's own.
+            readonly property string xboxFile: header.xboxOnly ? xboxEmblems.url("trophy") : ""
+            fillMode: Image.PreserveAspectFit
+            scale: xboxFile !== "" ? 0.8 : 1
+            layer.enabled: xboxFile !== ""
+            layer.smooth: true
+            layer.effect: XboxEmblemTint { shift: xboxEmblems.trophyShift; satMul: xboxEmblems.trophySat }
+            source: xboxFile !== "" ? xboxFile : Emb.dataUrl(Emb.hexgem(theme.accent, "h"))
         }
         Column {
             anchors { left: statAch.right; leftMargin: vpx(4); verticalCenter: statAch.verticalCenter }

@@ -411,7 +411,7 @@ shortname: androidgames
 
 ### Xbox emblems
 
-The Achievements page's Xbox header shows its Gamerscore medal and Mythic emblem from picture files in `assets/images/emblems/xbox/`: `gamerscore_<n>.png` (one per milestone: 1000, 3000, 5000, 10000, 20000, 35000, 50000, 75000, 100000, 200000, 500000, 1000000, 3000000, 5000000), `mythic.png` and `mythic_locked.png`. PNG, square, transparent background, 256×256 or larger. Remove a file and the theme draws its own emblem instead; replace one to use another picture. Restart Pegasus afterwards. Details: `assets/images/emblems/README.txt`.
+The Achievements page's Xbox header shows its Gamerscore medal and Mythic emblem from picture files in `assets/images/emblems/xbox/`: `gamerscore_<n>.png` (one per milestone: 1000, 3000, 5000, 10000, 20000, 35000, 50000, 75000, 100000, 200000, 500000, 1000000, 3000000, 5000000), `mythic.png`, `mythic_locked.png` and `trophy.png` (Total Achievements). PNG, square, transparent background, 256×256 or larger. Remove a file and the theme draws its own emblem instead; replace one to use another picture. Restart Pegasus afterwards. Details: `assets/images/emblems/README.txt`.
 
 ### Source logos
 

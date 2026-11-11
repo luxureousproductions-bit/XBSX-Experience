@@ -6,7 +6,15 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 202) · version 1.0
+## Unreleased — main (build 203) · version 1.0
+
+Xbox header: the Total Achievements trophy from Esteban's picture.
+
+- **File:** `assets/images/emblems/xbox/trophy.png`, cut from the picture he supplied (cropped, the dark background keyed out, nothing redrawn). It replaces the theme's own trophy on the Xbox header only; RA, Steam and All keep the theme's.
+- **Color:** the picture came from a console set to a blue accent, so it is always turned from its blue to your accent (the same shader as the medals), pale under a gray accent.
+- **Sharpness:** the source is soft at its full 800 px but is drawn at about 150 px, where it reads clean. Remove the file and the theme's own trophy comes back.
+
+## build 202
 
 - **The Xbox emblem pictures follow your accent color,** as the console's do and as the theme's own emblems already did (those are drawn from the accent). With a blue accent the Gamerscore medal and the Mythic emblem stayed green beside a blue trophy.
   - **How:** the files aren't changed. Where one is shown, it's drawn through one small shader pass (RetroAchievements/XboxEmblemTint.qml, an Image's `layer.effect`) that turns every pixel's hue by one angle, so the picture's main hue lands on your accent's and its own range of hues moves round with it.

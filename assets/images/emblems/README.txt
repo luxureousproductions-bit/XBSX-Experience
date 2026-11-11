@@ -11,6 +11,9 @@ can be replaced by another with the same name (restart Pegasus afterwards).
   xbox/mythic.png           Mythic, unlocked: the header's Mythic Achievements
                             emblem and a title's Mythic card once it's 100 %.
   xbox/mythic_locked.png    Mythic, locked: a title's Mythic card until then.
+  xbox/trophy.png           Total Achievements: the trophy in its hexagon. This
+                            one is blue (it came from a console set to a blue
+                            accent); the theme turns it to your accent.
 
 Format: PNG, square, transparent background, the emblem filling the square
 (a few pixels of margin). 256x256 or larger is plenty: they're drawn at about

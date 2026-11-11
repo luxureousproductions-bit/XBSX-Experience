@@ -6,6 +6,7 @@
 //       100000, 200000, 500000, 1000000, 3000000, 5000000
 //   assets/images/emblems/xbox/mythic.png           Mythic, unlocked
 //   assets/images/emblems/xbox/mythic_locked.png    Mythic, locked
+//   assets/images/emblems/xbox/trophy.png           Total Achievements (the trophy)
 //
 // These are picture files a user supplied, cut out as they are (cropped, the
 // background keyed out, nothing redrawn: tools/emblems_cut.py). The theme
@@ -20,7 +21,7 @@ Item {
 id: emblems
     visible: false
     readonly property var tiers: [1000, 3000, 5000, 10000, 20000, 35000, 50000, 75000, 100000, 200000, 500000, 1000000, 3000000, 5000000]
-    readonly property var names: tiers.map(function(n) { return "gamerscore_" + n; }).concat(["mythic", "mythic_locked"])
+    readonly property var names: tiers.map(function(n) { return "gamerscore_" + n; }).concat(["mythic", "mythic_locked", "trophy"])
     property var found: ({})
     property int rev: 0
     function url(name) { var r = rev; return found[name] || ""; }
@@ -57,6 +58,11 @@ id: emblems
     // Each picture's own main hue, in degrees (measured from the files).
     function medalHue(gs) { var t = tierFor(Math.max(0, gs)); return t <= 10000 ? 120 : t <= 500000 ? 150 : 109; }
     readonly property real mythicHue: 149
+    // The trophy picture came from a console set to a blue accent (240
+    // degrees), so it is always turned: straight from its blue to your accent.
+    readonly property real trophyHue: 240
+    readonly property real trophyShift: accentHsv.s < 0.04 ? 0 : (accentHsv.h - trophyHue / 360 + 2) % 1
+    readonly property real trophySat: accentHsv.s < 0.04 ? 0.0 : satMul
     // The turn for one picture: by your accent's distance from stock green,
     // and, once your accent is clearly another color (40 degrees away or
     // more), also by the picture's own distance from green, so its main hue
