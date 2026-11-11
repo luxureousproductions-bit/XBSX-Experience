@@ -6,7 +6,20 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 198) · version 1.0
+## Unreleased — main (build 199) · version 1.0
+
+- **Fixed: another game's art on an Xbox (or Steam) page** (Halo: The Master Chief Collection showing 007 Nightfire's hero and icon).
+  - **Cause:** the Progress page takes its hero, box art and Launch button from your Pegasus copy of the game. It tried the game you last looked at in Pegasus first, and counted it as "this game" when its RetroAchievements id equaled the page's. A Steam or Xbox page has no RA id (0), and an unpaired library game has none either (0), so 0 = 0 matched: whatever game's details you had opened last lent its art, and its Launch button, to every Steam and Xbox page. It came and went with what you'd looked at before.
+  - **Now:** for a Steam or Xbox game only the whole normalized title can match your library, the last-looked-at game included. Never an id of 0, never a partial title.
+- **Every late reply is checked against the game on screen.** The page records whose game it shows (`ra:<id>`, `steam:<appid>`, `xbox:<titleId>`). A reply for a game opened before, from any source, is dropped and logged ("dropped a late reply…"). Until now each source only checked its own last game, so a slow Steam reply could land on an Xbox page opened after it, and an Xbox title's late failure text could land on the next title.
+- **Xbox header: banner art first,** so less is cut away.
+  - From the title history's pictures and Microsoft's catalog, by purpose: SuperHeroArt › TitledHeroArt › BrandedKeyArt › Hero › FeaturePromotionalSquareArt (cropped) › Screenshot, then the blurred box art. The catalog's picture is used when it's a better kind than the history's.
+  - The banner keeps its shape across the strip and is cut from near its top (a fifth of the overflow above, the rest below), not from its middle.
+  - Logged as `[xbox] hero <title>: <purpose> WxH`.
+- **Xbox 360 achievement rows:** the 64 px tile at twice its size, straight on the row: no lighter plate behind it, the icon and text areas are one color. The pop-up does the same at three times. Smoothing stays on: without it the tiles' anti-aliased edges turn to stairs.
+- **Harness:** `SLOW_TITLE=<titleId>:<seconds>` makes fake_xbox.py answer one title late (open it, go back, open another).
+
+## build 198
 
 - **Gaming pills:** the four source buttons are now equal in width and together span what the console's three quick buttons do (about 62 % of the list's width, measured from Esteban's console photo).
 - **RetroAchievements pill:** just the RA lettermark, no label beside it (when a logo file is supplied; the placeholder keeps its label).

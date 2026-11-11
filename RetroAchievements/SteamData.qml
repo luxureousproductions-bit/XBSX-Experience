@@ -417,13 +417,14 @@ id: steam
             var keys = Object.keys(mm).sort(function(a, b) { return mm[b].at - mm[a].at; });
             for (var i = 60; i < keys.length; i++) delete mm[keys[i]];
             memSet("Steam: about", mm);
-            if (gameAppId === appid) gameAbout = about;
+            if (gameAppId === appid && cheevosData.pageKey === "steam:" + appid) gameAbout = about;
         };
         xhr.send();
     }
     function loadGame(appid) {
         reload();
         gameAppId = appid; gameState = 1;
+        cheevosData.pageKey = "steam:" + appid;
         loadAbout(appid);
         var cd = cheevosData, g = gameOf(appid);
         cd.currentGameID = 0;
@@ -443,10 +444,10 @@ id: steam
         var schema = null, mine = null, pct = null, failed = "";
         function finish() {
             if (failed !== "" || schema === null || mine === null || pct === null) {
-                if (failed !== "" && gameAppId === appid) { gameState = 3; cd.statusText = failed; }
+                if (failed !== "" && gameAppId === appid && cd.pageKey === "steam:" + appid) { gameState = 3; cd.statusText = failed; }
                 return;
             }
-            if (gameAppId !== appid) return;
+            if (gameAppId !== appid || cd.pageKey !== "steam:" + appid) { console.log("[steam] dropped a late reply for app " + appid + " (the page shows " + cd.pageKey + ")"); return; }
             var byName = {};
             for (var i = 0; i < mine.length; i++) byName[mine[i].apiname] = mine[i];
             var list = [], first = 0, latest = 0, rarest = 101, rarestTitle = "", n = 0;

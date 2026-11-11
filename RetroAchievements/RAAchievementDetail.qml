@@ -98,18 +98,20 @@ id: pop
     // sides are cropped evenly (badges are drawn centred). RA badges are
     // 64 px pixel art: scaled without smoothing, so they stay crisp.
     // Xbox One/Series art: wide and full size, decoded for this size.
-    // Xbox 360: a 64x64 tile, drawn near that size on a plate.
+    // Xbox 360: a 64x64 tile, drawn at three times its size.
     readonly property bool tile360: !!pop.ach && pop.ach.Source === "xbox" && pop.ach.BadgeName === "x360tile"
     readonly property bool xboxArt: !!pop.ach && pop.ach.Source === "xbox" && pop.ach.BadgeName !== "x360tile"
+    // (the tile sits straight on the card's color: one panel)
+    readonly property int tilePx: 64 * 3 * Math.max(1, Math.round(vpx(1) / 1.5))
     Rectangle {
         visible: pop.tile360
         width: Math.min(card.height, card.x); height: card.height
         x: card.x - width; y: card.y
-        color: Qt.lighter(pop.cardColor, 1.3)
+        color: pop.cardColor
     }
     Image {
     id: badge
-        width: pop.tile360 ? vpx(96) : Math.min(card.height, card.x); height: pop.tile360 ? vpx(96) : card.height
+        width: pop.tile360 ? pop.tilePx : Math.min(card.height, card.x); height: pop.tile360 ? pop.tilePx : card.height
         x: pop.tile360 ? card.x - Math.min(card.height, card.x) / 2 - width / 2 : card.x - width
         y: pop.tile360 ? card.y + (card.height - height) / 2 : card.y
         source: !pop.ach ? ""

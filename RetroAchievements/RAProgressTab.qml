@@ -108,6 +108,9 @@ id: root
     // never stretched sharp.
     readonly property bool heroFromBox: isXbox && det.HeroIsBox === true && localArt === ""
     readonly property bool blurShown: folded || heroFromBox
+    // An Xbox 360 achievement tile (64 px at the source), doubled: 128 px on
+    // a 720p or 1080p screen, 256 on 4K; never taller than its row.
+    readonly property int tilePx: Math.min(Math.round(vpx(130)), 64 * 2 * Math.max(1, Math.round(vpx(1) / 1.5)))
     readonly property string localArt: localGame ? (localGame.assets.banner || localGame.assets.background || localGame.assets.screenshot || "") : ""
     readonly property string boxArt: {
         if (localGame && localGame.assets.boxFront) return localGame.assets.boxFront;
@@ -249,14 +252,22 @@ id: root
     function resolveLocal(force) {
         var t = det.Title || "";
         var id = cheevosData.currentGameID;
-        var key = id + "|" + t + "|" + (det.ConsoleName || "");
+        var key = id + "|" + t + "|" + (det.ConsoleName || "") + "|" + (det.Source || "ra");
         if (key === localFor && !force) return;
         localFor = key;
         if (t === "") { localGame = null; return; }
         // currentGame first when it's this RA game: paired with it, or the
         // same title and not paired with something else.
+        // A Steam or Xbox game has no RA id (id is 0 here): only its title
+        // can say it's the same game, the whole normalized title, never a
+        // partial one. (Until build 198 an unpaired currentGame "matched" id
+        // 0, so the game last looked at in Pegasus lent its art, and its
+        // Launch button, to any Steam or Xbox page.)
+        var want = cheevosData.titleKey(t);
+        var sameTitle = !!currentGame && want !== "" && cheevosData.titleKey(currentGame.title) === want;
         var cp = currentGame ? cheevosData.pairedId(currentGame) : 0;
-        if (currentGame && (cp === id || (cp === 0 && cheevosData.titleKey(currentGame.title) === cheevosData.titleKey(t))))
+        if (isExt) localGame = sameTitle ? currentGame : cheevosData.findLocalGame(t, "", 0);
+        else if (currentGame && ((id > 0 && cp === id) || (cp === 0 && sameTitle)))
             localGame = currentGame;
         else
             localGame = cheevosData.findLocalGame(t, det.ConsoleName || "", id);
@@ -320,8 +331,16 @@ id: root
         // header's clip does the folding), so it's never re-laid out per frame.
         Image {
         id: heroImg
-            anchors { left: parent.left; right: parent.right; top: parent.top }
-            height: vpx(270)
+            anchors { left: parent.left; right: parent.right }
+            // An Xbox banner keeps its own shape (as wide as the strip) and
+            // is cut from near its top, where a banner's title and faces
+            // are, not from its middle. Everything else fills the strip.
+            readonly property bool banner: root.isXbox && !root.heroFromBox && root.localArt === "" && status === Image.Ready && implicitWidth > 0
+            height: banner ? Math.max(vpx(270), Math.round(width * implicitHeight / implicitWidth)) : vpx(270)
+            y: banner ? -Math.round((height - vpx(270)) * 0.2) : 0
+            onStatusChanged: if (status === Image.Ready && root.isXbox && root.localArt === "")
+                console.log("[xbox] hero " + (det.Title || det.TitleID) + ": " + (det.HeroPurpose || "?") + " "
+                            + (det.HeroW > 0 ? det.HeroW + "x" + det.HeroH : implicitWidth + "x" + implicitHeight + " as loaded"))
             source: root.localArt !== "" ? root.localArt
                   : root.isExt ? (det.Hero || det.Header || "")
                   : (det.ImageIngame ? "https://media.retroachievements.org" + det.ImageIngame : "")
@@ -794,7 +813,7 @@ id: root
                     source: card.badge
                     visible: false                // decoder for RoundedArt
                     asynchronous: true
-                    smooth: card.extAch         // crisp pixels, as RA draws them; Steam's icons are photos
+                    smooth: card.extAch         // crisp pixels, as RA draws them; Steam's icons and Xbox's art are pictures (a 360 tile too: doubled without smoothing, its anti-aliased edges turn to stairs)
                     sourceSize: card.xboxArt ? Qt.size(decodePxFor(wideArt.width), decodePxFor(wideArt.height)) : Qt.size(hrpx(64), hrpx(64))
                 }
                 // Reaches past the clip on the right, so only the left
@@ -807,22 +826,14 @@ id: root
                     radius: vpx(4)
                     visible: artSrc.status === Image.Ready && !card.tile360
                 }
-                // Xbox 360: the tile on a plate, as the 360 showed them.
-                Rectangle {
-                    visible: card.tile360
-                    width: parent.width + vpx(8); height: parent.height
-                    radius: vpx(4)
-                    gradient: Gradient {
-                        GradientStop { position: 0.0; color: Qt.lighter(root.cardColor, 1.45) }
-                        GradientStop { position: 1.0; color: Qt.lighter(root.cardColor, 1.15) }
-                    }
-                    RoundedArt {
-                        x: Math.round((wideArt.width - width) / 2); anchors.verticalCenter: parent.verticalCenter
-                        width: vpx(72); height: width
-                        source: artSrc
-                        radius: vpx(4)
-                        visible: artSrc.status === Image.Ready
-                    }
+                // Xbox 360: the 64 px tile at twice its size, in the middle of the
+                // panel, straight on the card: the row is one color.
+                RoundedArt {
+                    visible: card.tile360 && artSrc.status === Image.Ready
+                    x: Math.round((wideArt.width - width) / 2); y: Math.round((wideArt.height - height) / 2)
+                    width: root.tilePx; height: width
+                    source: artSrc
+                    radius: vpx(3)
                 }
                 Image {
                     visible: !card.earned

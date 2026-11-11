@@ -816,8 +816,14 @@ id: root
         );
     }
 
+    // Whose game the Progress page is showing: "ra:<id>", "steam:<appid>" or
+    // "xbox:<titleId>", set by whichever source opened it last. Every reply
+    // that fills the page checks it's still for that game: a slow reply for
+    // a game opened before (from any source) is dropped.
+    property string pageKey: ""
     function loadGameAchievements(gameID) {
         currentGameID = gameID;
+        pageKey = "ra:" + gameID;
         filterMode    = "all";      // reset filters on each new game
         typeFilter    = "all";
         setFilter     = "all";
@@ -845,6 +851,7 @@ id: root
             "GetGameInfoAndUserProgress",
             "u=" + encodeURIComponent(raUserName) + "&g=" + gameID + "&a=1",   // a=1: award kind + date
             function(resp) {
+                if (pageKey !== "ra:" + gameID) { console.log("[ra] dropped a late reply for game " + gameID + " (the page shows " + pageKey + ")"); return; }
                 var det = {
                     "Title":                    resp.Title       || "",
                     "ImageIcon":                resp.ImageIcon   || "",

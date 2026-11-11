@@ -193,6 +193,11 @@ class H(BaseHTTPRequestHandler):
             m = re.fullmatch(r"achievements/player/(\d+)", rest)
             if m: return self.send(200, {"content": titles(), "code": 200}, headers=hdr)
             tidm = re.search(r"/(\d{9,10})$", rest)
+            # SLOW_TITLE=<titleId>:<seconds>: that title's replies come late
+            # (open it, go back, open another: the late reply must not land
+            # on the other title's page).
+            if tidm and os.environ.get("SLOW_TITLE", "").startswith(tidm.group(1) + ":"):
+                time.sleep(float(os.environ["SLOW_TITLE"].split(":")[1]))
             if tidm:
                 REQS[tidm.group(1)] = REQS.get(tidm.group(1), 0) + 1
                 sys.stderr.write(f"REQ {tidm.group(1)} #{REQS[tidm.group(1)]} {rest}{'?' + u.query if u.query else ''}\n"); sys.stderr.flush()

@@ -572,19 +572,27 @@ id: xbox
     // then (a 360 title) by its legacy marketplace ID (the history's bingId,
     // 66acd000-77fe-1000-9115-d802<title ID in hex>). Saved per title, found
     // or not (a miss is asked again after a week); the last 60 titles.
+    // The header wants banner art, so less of it is cut away: the wide
+    // purposes first, in this order; a square promotional picture (cropped)
+    // and a screenshot only after them. Tall pictures never.
+    readonly property var heroOrder: ["SuperHeroArt", "TitledHeroArt", "BrandedKeyArt", "Hero", "FeaturePromotionalSquareArt", "Screenshot"]
+    // The best of a list of pictures, the catalog's ({ImagePurpose, Uri,
+    // Width, Height}) or the title history's ({type, url}):
+    // { url, purpose, rank, w, h } or null.
+    function bestHero(imgs) {
+        var best = null;
+        for (var i = 0; i < (imgs || []).length; i++) {
+            var im = imgs[i], p = String(im.ImagePurpose || im.type || ""), u = im.Uri || im.url || "", r = heroOrder.indexOf(p);
+            var w = im.Width || 0, h = im.Height || 0;
+            if (r < 0 || !u) continue;
+            if (w > 0 && h > 0 && w < h) continue;
+            if (!best || r < best.rank) best = { url: webImg(u, 1920), purpose: p, rank: r, w: w, h: h };
+        }
+        return best;
+    }
     function pickHero(j) {
         var p = (j && j.Products || [])[0];
-        if (!p) return "";
-        var imgs = ((p.LocalizedProperties || [])[0] || {}).Images || [];
-        var order = ["SuperHeroArt", "TitledHeroArt", "BrandedKeyArt", "FullScreenPromotionalImageArt", "Screenshot", "Hero"];
-        for (var o = 0; o < order.length; o++)
-            for (var i = 0; i < imgs.length; i++) {
-                var im = imgs[i];
-                if (im.ImagePurpose !== order[o] || !im.Uri) continue;
-                if (im.Width > 0 && im.Height > 0 && im.Width < im.Height) continue;    // wide pictures only
-                return webImg(im.Uri, 1920);
-            }
-        return "";
+        return p ? bestHero(((p.LocalizedProperties || [])[0] || {}).Images || []) : null;
     }
     // The same product entry says what the game is: its description,
     // developer, publisher, release date, category and Store product ID
@@ -611,29 +619,30 @@ id: xbox
     function catalogArt(titleId, bing, done) {
         var m = memGet("Xbox: art", {}) || {}, c = m[titleId];
         // Saved before build 196 (no `about`): asked once more.
-        if (c && c.about !== undefined && (c.about || c.hero !== "" || Date.now() - c.at < 7 * 86400000)) { done(c); return; }
+        // (or before 199: no record of which kind of picture the hero is)
+        if (c && c.about !== undefined && c.heroP !== undefined && (c.about || c.hero !== "" || Date.now() - c.at < 7 * 86400000)) { done(c); return; }
         var tries = [["XboxTitleId", String(titleId)]];
         if (bing) tries.push(["LegacyXboxProductId", String(bing)]);
         function save(h, about) {
             var mm = memGet("Xbox: art", {}) || {};
-            mm[titleId] = { at: Date.now(), hero: h, about: about || null };
+            mm[titleId] = { at: Date.now(), hero: h ? h.url : "", heroP: h ? h.purpose : "", heroR: h ? h.rank : 99, heroW: h ? h.w : 0, heroH: h ? h.h : 0, about: about || null };
             var keys = Object.keys(mm).sort(function(a, b) { return mm[b].at - mm[a].at; });
             for (var i = 60; i < keys.length; i++) delete mm[keys[i]];
             memSet("Xbox: art", mm);
             done(mm[titleId]);
         }
         function next(i) {
-            if (i >= tries.length) { save("", null); return; }
+            if (i >= tries.length) { save(null, null); return; }
             var url = catalogBase + "v7.0/products/lookup?alternateId=" + tries[i][0] + "&value=" + encodeURIComponent(tries[i][1])
                     + "&market=US&languages=en-US&fieldsTemplate=details&top=1&MS-CV=DGU1mcuYo0WMMp+F.1";
             var xhr = new XMLHttpRequest();
             xhr.open("GET", url, true);
             xhr.onreadystatechange = function() {
                 if (xhr.readyState !== XMLHttpRequest.DONE) return;
-                var text = xhr.responseText || "", hero = "", about = null;
-                try { var j = JSON.parse(text); hero = pickHero(j); about = pickAbout(j); } catch (e) { hero = ""; about = null; }
+                var text = xhr.responseText || "", hero = null, about = null;
+                try { var j = JSON.parse(text); hero = pickHero(j); about = pickAbout(j); } catch (e) { hero = null; about = null; }
                 console.log("[xbox] catalog for " + titleId + " by " + tries[i][0] + " -> " + xhr.status + " (" + text.length + " bytes)"
-                            + (about ? ": " + (about.title || about.pid) + (hero ? ", hero art" : ", no hero art") : ": no product"));
+                            + (about ? ": " + (about.title || about.pid) + (hero ? ", " + hero.purpose + (hero.w ? " " + hero.w + "x" + hero.h : "") : ", no banner art") : ": no product"));
                 if (about) save(hero, about); else next(i + 1);
             };
             xhr.send();
@@ -674,8 +683,7 @@ id: xbox
             var img = x.displayImage || "";
             var imgs = x.images || [];
             for (var k = 0; k < imgs.length; k++) if (imgs[k].type === "BoxArt" || imgs[k].type === "Poster") { img = imgs[k].url; break; }
-            var hero = "";
-            for (k = 0; k < imgs.length; k++) if (imgs[k].type === "TitledHeroArt" || imgs[k].type === "SuperHeroArt" || imgs[k].type === "Screenshot") { hero = imgs[k].url; break; }
+            var bh = bestHero(imgs), hero = bh ? bh.url : "";
             var k3 = kind360(x);
             var devs = x.devices || [];
             var last = x.titleHistory ? Date.parse(x.titleHistory.lastTimePlayed) : 0;
@@ -685,7 +693,7 @@ id: xbox
                        hu: a.currentAchievements || 0, ht: a.totalAchievements || 0,
                        hg: a.currentGamerscore || 0, hgt: a.totalGamerscore || 0,
                        hpct: Math.round(a.progressPercentage || (a.totalGamerscore > 0 ? a.currentGamerscore * 100 / a.totalGamerscore : 0)),
-                       lastPlayed: isNaN(last) ? 0 : last, bing: x.bingId || "",
+                       lastPlayed: isNaN(last) ? 0 : last, bing: x.bingId || "", heroP: bh ? bh.purpose : "", heroR: bh ? bh.rank : 99,
                        v: k3.is ? 1 : 2, why: k3.why }, seen));
             // One raw entry of each kind, so the real shape can be read in lastrun.log.
             if (k3.is && !logged360) { logged360 = true; console.log("[xbox] title entry (360): " + snippetN(JSON.stringify(x), 300)); }
@@ -751,8 +759,12 @@ id: xbox
     }
 
     // ── One title, for the Progress page ─────────────────────────────────
+    // Is the page still this title's? (Another title, or a Steam or RA game,
+    // may have been opened while a reply was on its way.)
+    function showing(titleId) { return gameTitleId === titleId && cheevosData.pageKey === "xbox:" + titleId; }
     function loadGame(titleId, force) {
         gameTitleId = titleId; gameState = 1;
+        cheevosData.pageKey = "xbox:" + titleId;
         var cd = cheevosData, g = gameOf(titleId);
         cd.currentGameID = 0;
         cd.filterMode = "all"; cd.typeFilter = "all"; cd.setFilter = "all"; cd.sortMode = "default"; cd.sortReverse = false;
@@ -762,7 +774,7 @@ id: xbox
         var det = { "Source": "xbox", "TitleID": titleId, "ID": "xbox:" + titleId,
                     "Title": g ? g.name : "", "ImageIcon": "", "ConsoleName": g ? (g.v === 1 ? "Xbox 360" : "Xbox") : "Xbox",
                     "Header": g ? webImg(g.image, 600) : "", "Hero": g ? (g.hero ? webImg(g.hero, 1920) : webImg(g.image, 600)) : "",
-                    "HeroIsBox": !!g && !g.hero,
+                    "HeroIsBox": !!g && !g.hero, "HeroPurpose": g && g.hero ? (g.heroP || "title history") : "BoxArt (blurred)", "HeroW": 0, "HeroH": 0,
                     "Playtime": 0, "LastPlayed": g ? g.lastPlayed : 0,
                     "NumAchievements": g ? g.total : 0, "NumAwardedToUser": g ? g.unlocked : 0, "NumAwardedToUserHardcore": 0,
                     "PossibleScore": g ? g.gsTotal : 0, "ScoreAchieved": g ? g.gs : 0, "Award": "", "AwardDate": "",
@@ -773,12 +785,17 @@ id: xbox
         // The same lookup says what the game is (its Welcome tab's About).
         gameAbout = null;
         if (g) catalogArt(titleId, g.bing, function(e) {
-            if (gameTitleId !== titleId) return;
+            if (!showing(titleId)) return;
             gameAbout = e.about || null;
+            // The catalog's picture when it's a better kind of banner than
+            // the title history's (or the history has none).
             var h = e.hero || "";
-            if (h === "" || g.hero) return;
-            det.Hero = h; det.HeroIsBox = false;
-            var c = JSON.parse(JSON.stringify(cd.currentGameDetails)); c.Hero = h; c.HeroIsBox = false; cd.currentGameDetails = c;
+            var mine = g.hero ? (g.heroR !== undefined ? g.heroR : 1) : 99;
+            if (h === "" || !(e.heroR < mine)) return;
+            var set = { Hero: h, HeroIsBox: false, HeroPurpose: e.heroP + " (catalog)", HeroW: e.heroW || 0, HeroH: e.heroH || 0 };
+            var c = JSON.parse(JSON.stringify(cd.currentGameDetails));
+            for (var k in set) { det[k] = set[k]; c[k] = set[k]; }
+            cd.currentGameDetails = c;
         });
         var v360 = g && g.v === 1;
         dropOldKeys();
@@ -787,7 +804,7 @@ id: xbox
         if (cached && !(cached.list && cached.list.length > 0)) cached = null;
         var note = "";
         function fill(s, j, t) {
-            if (gameTitleId !== titleId) return;
+            if (!showing(titleId)) { console.log("[xbox] dropped a late reply for title " + titleId + " (the page shows " + cd.pageKey + ")"); return; }
             if ((s !== 200 || !j || !j.achievements) && cached) { note = s === 429 ? t : ""; j = { achievements: cached.list }; s = 200; }
             if (s !== 200 || !j || !j.achievements) {
                 gameState = 3; cd.statusText = s === -1 || s === 429 ? t : xblText(s, j, 7) + "  (" + detail(s, t) + ")";
@@ -1009,6 +1026,7 @@ id: xbox
         var cd = cheevosData, v360 = !!g && g.v === 1;
         var expect = !g || g.total > 0 || g.unlocked > 0 || g.gsTotal > 0;
         function stop(lines, msg) {
+            if (!showing(titleId)) { console.log("[xbox] dropped a late result for title " + titleId + " (the page shows " + cd.pageKey + ")"); return; }
             gameDiag = diagText(titleId, g, lines);
             logDiag(gameDiag);
             if (cached) { console.log("[xbox] showing the saved list for " + titleId); fill(200, { achievements: cached.list }, ""); return; }
