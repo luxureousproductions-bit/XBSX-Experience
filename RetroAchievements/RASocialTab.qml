@@ -217,7 +217,7 @@ id: tab
         focus: tab.isFeed && !tab.railFocus
         model: tab.isFeed ? cheevosData.feed : []
         cellWidth: (width - leftMargin - rightMargin) / 2
-        cellHeight: vpx(164)
+        cellHeight: vpx(204)
         keyNavigationEnabled: false
         highlightMoveDuration: 120
         preferredHighlightBegin: vpx(14)
@@ -245,10 +245,43 @@ id: tab
                 radius: vpx(4)
                 color: tab.cardColor
                 clip: true
+                // The picture is the card's whole header, edge to edge, as
+                // the console's feed cards have it: the achievement's badge
+                // whole and crisp in the middle of the strip, its edge colors
+                // carried out to the sides (RoundedArt's widescreen patch,
+                // as on a game's Progress rows). Who and when sit over it.
+                Item {
+                id: pic
+                    anchors { left: parent.left; right: parent.right; top: parent.top }
+                    height: vpx(124)
+                    clip: true
+                    Image {
+                    id: badgeSrc
+                        source: tab.badgeUrl(modelData.badge)
+                        sourceSize: Qt.size(64, 64)
+                        smooth: false; asynchronous: true
+                        visible: false
+                    }
+                    RoundedArt {
+                        width: parent.width; height: parent.height + vpx(8)      // only the top corners round
+                        source: badgeSrc
+                        stretchEdges: true
+                        radius: vpx(4)
+                        visible: badgeSrc.status === Image.Ready
+                    }
+                    Rectangle {
+                        anchors { left: parent.left; right: parent.right; top: parent.top }
+                        height: vpx(52)
+                        gradient: Gradient {
+                            GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, 0.62) }
+                            GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.0) }
+                        }
+                    }
+                }
                 Image {
                 id: av
-                    x: vpx(14); y: vpx(12)
-                    width: vpx(24); height: width
+                    x: vpx(12); y: vpx(10)
+                    width: vpx(26); height: width
                     source: "https://media.retroachievements.org/UserPic/" + modelData.user + ".png"
                     sourceSize: Qt.size(hrpx(48), hrpx(48))
                     fillMode: Image.PreserveAspectCrop
@@ -258,24 +291,18 @@ id: tab
                     anchors { left: av.right; leftMargin: vpx(8); verticalCenter: av.verticalCenter; right: ago.left; rightMargin: vpx(8) }
                     elide: Text.ElideRight
                     text: tab.isMe(modelData.user) ? "You" : modelData.user
-                    color: theme.text; font.family: bodyFont.name; font.pixelSize: fpx(15)
+                    color: "white"; font.family: bodyFont.name; font.pixelSize: fpx(15)
+                    style: Text.Raised; styleColor: Qt.rgba(0, 0, 0, 0.6)
                 }
                 Text {
                 id: ago
-                    anchors { right: parent.right; rightMargin: vpx(14); verticalCenter: av.verticalCenter }
+                    anchors { right: parent.right; rightMargin: vpx(12); verticalCenter: av.verticalCenter }
                     text: cheevosData.timeAgo(modelData.ms)
-                    color: theme.text; opacity: 0.6; font.family: bodyFont.name; font.pixelSize: fpx(14)
-                }
-                Image {
-                id: badge
-                    anchors { right: parent.right; rightMargin: vpx(16); top: av.bottom; topMargin: vpx(10) }
-                    width: vpx(60); height: width
-                    source: tab.badgeUrl(modelData.badge)
-                    sourceSize: Qt.size(64, 64)
-                    smooth: false; asynchronous: true
+                    color: "white"; opacity: 0.9; font.family: bodyFont.name; font.pixelSize: fpx(14)
+                    style: Text.Raised; styleColor: Qt.rgba(0, 0, 0, 0.6)
                 }
                 Column {
-                    anchors { left: parent.left; leftMargin: vpx(14); right: badge.left; rightMargin: vpx(12); bottom: parent.bottom; bottomMargin: vpx(12) }
+                    anchors { left: parent.left; leftMargin: vpx(14); right: parent.right; rightMargin: vpx(14); top: pic.bottom; topMargin: vpx(9) }
                     spacing: vpx(2)
                     Row {
                         width: parent.width

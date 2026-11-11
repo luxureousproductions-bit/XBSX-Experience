@@ -827,14 +827,14 @@ id: xbox
                         icon = "https://image-ssl.xboxlive.com/global/t." + Number(a.titleId || titleId).toString(16) + "/ach/0/" + Number(a.imageId).toString(16);
                     if (icon === "") icon = det.Header || "";
                     icon = webImg(icon, 0); tile = true;   // marked in BadgeName (the list model's roles are fixed)
-                    if (a.rarity && a.rarity.currentPercentage !== undefined) r = Math.round(parseFloat(a.rarity.currentPercentage) * 10) / 10;
+                    if (a.rarity && a.rarity.currentPercentage !== undefined) r = Math.round(parseFloat(a.rarity.currentPercentage) * 100) / 100;      // two decimals, as the console shows
                 } else {
                     earned = a.progressState === "Achieved" ? (Date.parse(a.progression && a.progression.timeUnlocked) || 1) : 0;
                     var rw = a.rewards || [];
                     for (var k = 0; k < rw.length; k++) if (rw[k].type === "Gamerscore") pts += parseInt(rw[k].value) || 0;
                     var ma = a.mediaAssets || [];
                     for (k = 0; k < ma.length; k++) if (ma[k].type === "Icon") { icon = webImg(ma[k].url, 0); break; }
-                    if (a.rarity && a.rarity.currentPercentage !== undefined) r = Math.round(parseFloat(a.rarity.currentPercentage) * 10) / 10;
+                    if (a.rarity && a.rarity.currentPercentage !== undefined) r = Math.round(parseFloat(a.rarity.currentPercentage) * 100) / 100;      // two decimals, as the console shows
                 }
                 var secret = a.isSecret && !earned;
                 list.push({ "Title": secret ? "Secret achievement" : (a.name || ""),

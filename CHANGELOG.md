@@ -6,7 +6,20 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 203) · version 1.0
+## Unreleased — main (build 204) · version 1.0
+
+- **The trophy and Mythic emblem pictures are the standard for every source.** Total achievements' trophy and the Mythic emblem (header, a game's Mythic card locked and unlocked, the achievement pop-up) come from the files in `assets/images/emblems/xbox/` on RA, Steam, Xbox and All, turned to your accent. The points medal stays the theme's own for RA (P) and Steam (S): the file medals have a G in them, and the artwork isn't altered.
+- **Mythic at 0 is a bare star** (the theme's own), as the console shows it; the ringed emblem once you have one.
+- **Social's activity cards:** the achievement's picture is the card's whole header, edge to edge, as on the console's feed cards (the badge whole in the middle, its edge colors carried out to the sides), with who and when over it and the achievement under it.
+- **Closer to the console (from Esteban's photos; the full list is docs/CONSOLE_AUDIT.md):**
+  - Header labels in sentence case: "Total gamerscore", "Total achievements", "Total points", "Steam completion".
+  - Xbox: a small G before "N until next milestone", and the next milestone's small medal at the right end of the bar.
+  - The focused tab is a pill filled with the bright accent (it was a pale one); the selected, unfocused tab keeps its underline.
+  - Xbox list cards: the trophy count and the G score in their own columns.
+  - Xbox achievement rows: "23.04% of gamers unlocked this" (two decimals, "gamers"), no "Rare" label, and the diamond before the G for anything under 10%.
+- **A game's Welcome tab** was checked on every way into a game (the Gaming list, Home's RetroAchievements tile, a details page's RA and Steam buttons): all of them open the game, so Welcome is the game's overview on each. From a details page, while RA is still looking the game up, it now shows that game's title instead of "Loading…".
+
+## build 203
 
 Xbox header: the Total Achievements trophy from Esteban's picture.
 

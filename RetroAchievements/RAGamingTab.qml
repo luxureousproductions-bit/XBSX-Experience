@@ -680,9 +680,22 @@ id: tab
                                 layer.effect: ColorOverlay { color: theme.text }
                             }
                             Text {
-                                // Xbox: the achievements you have (its total is often unknown) and Gamerscore.
-                                text: card.xboxGame ? g.NumAwarded + (g.MaxPossible > 0 ? "/" + g.MaxPossible : "") + "   ·   " + cheevosData.raFmt(g.Gs) + "/" + cheevosData.raFmt(g.GsTotal) + " G"
+                                // Xbox: the achievements you have (its total is often unknown), then,
+                                // in its own column as on the console, the G and your Gamerscore.
+                                width: card.xboxGame ? Math.max(vpx(86), implicitWidth + vpx(12)) : implicitWidth
+                                text: card.xboxGame ? g.NumAwarded + (g.MaxPossible > 0 ? "/" + g.MaxPossible : "")
                                     : g.NumAwarded + "/" + g.MaxPossible
+                                color: theme.text
+                                font.family: bodyFont.name; font.pixelSize: fpx(16)
+                            }
+                            PointsGlyph {
+                                visible: card.xboxGame; letter: "G"; size: vpx(15)
+                                fill: whiteBackground ? "#303030" : "#e6e6e6"; textColor: tab.cardColor
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+                            Text {
+                                visible: card.xboxGame
+                                text: card.xboxGame ? cheevosData.raFmt(g.Gs) + "/" + cheevosData.raFmt(g.GsTotal) : ""
                                 color: theme.text
                                 font.family: bodyFont.name; font.pixelSize: fpx(16)
                             }

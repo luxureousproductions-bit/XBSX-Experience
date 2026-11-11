@@ -472,7 +472,7 @@ id: root
                 sourceSize: Qt.size(Math.max(hrpx(88), Math.ceil(width)), Math.max(hrpx(88), Math.ceil(height)))
                 smooth: true
                 // An Xbox title: the Mythic emblem's files (locked / unlocked) when they're there.
-                readonly property string xboxFile: root.isXbox ? xboxEmblems.mythic(root.mythic) : ""
+                readonly property string xboxFile: xboxEmblems.mythic(root.mythic)      // every source (build 204)
                 fillMode: Image.PreserveAspectFit
                 scale: xboxFile !== "" ? 0.82 : 1
                 // Unlocked: it follows your accent. Locked is gray: as it is.
@@ -789,7 +789,10 @@ id: root
             readonly property var ach: modelData
             readonly property bool earned: ach.DateEarned > 0
             readonly property var tier: cheevosData.rarityTier(ach.Rarity)
-            readonly property bool rare: tier.rank >= 3          // Very / Ultra Rare: the diamond
+            // The diamond: Very / Ultra Rare; on an Xbox title, as the console
+            // marks them, anything under 10 % of gamers.
+            readonly property bool xboxAch: ach.Source === "xbox"
+            readonly property bool rare: xboxAch ? (ach.Rarity > 0 && ach.Rarity < 10) : tier.rank >= 3
             readonly property bool selected: index === root.currentIndex && root.zone === 2 && !root.railFocus && root.activeFocus
             readonly property bool steamAch: ach.Source === "steam"
             readonly property bool extAch: ach.Source === "steam" || ach.Source === "xbox"
@@ -870,13 +873,15 @@ id: root
                     topPadding: vpx(4)
                     spacing: vpx(6)
                     Text {
-                        visible: card.tier.rank > 0
+                        visible: card.tier.rank > 0 && !card.xboxAch       // Xbox: the percent alone, as the console (the diamond says rare)
                         text: card.tier.name
                         color: card.tier.color
                         font.family: titleFont.name; font.pixelSize: fpx(13)
                     }
                     Text {
-                        text: ach.Rarity > 0 ? (card.tier.rank > 0 ? "\u00B7  " : "") + ach.Rarity + "% of players unlocked this" : ""
+                        text: !(ach.Rarity > 0) ? ""
+                            : card.xboxAch ? Number(ach.Rarity).toFixed(2) + "% of gamers unlocked this"
+                            : (card.tier.rank > 0 ? "\u00B7  " : "") + ach.Rarity + "% of players unlocked this"
                         color: theme.text; opacity: 0.55; font.family: bodyFont.name; font.pixelSize: fpx(13)
                     }
                 }

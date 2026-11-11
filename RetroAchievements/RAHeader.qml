@@ -171,7 +171,7 @@ id: header
             anchors { left: statPoints.right; leftMargin: vpx(6); verticalCenter: statPoints.verticalCenter }
             spacing: vpx(2)
             visible: !header.steamOnly && !header.xboxOnly
-            Text { text: "Total Points"; color: "#f5f5f5"; font.family: titleFont.name; font.pixelSize: fpx(17) }
+            Text { text: "Total points"; color: "#f5f5f5"; font.family: titleFont.name; font.pixelSize: fpx(17) }
             Row {
                 spacing: vpx(6)
                 PointsGlyph { size: vpx(18); fill: "#ececec"; textColor: header.band; anchors.verticalCenter: parent.verticalCenter }
@@ -197,7 +197,7 @@ id: header
             visible: header.steamOnly
             anchors { left: statPoints.right; leftMargin: vpx(6); verticalCenter: statPoints.verticalCenter }
             spacing: vpx(2)
-            Text { text: "Steam Completion"; color: "#f5f5f5"; font.family: titleFont.name; font.pixelSize: fpx(17) }
+            Text { text: "Steam completion"; color: "#f5f5f5"; font.family: titleFont.name; font.pixelSize: fpx(17) }
             Text { text: steamData.overviewState >= 2 || steamData.games.length > 0 ? steamData.percentComplete + "%" : "\u2014"; color: "white"; font.family: bodyFont.name; font.pixelSize: fpx(28) }
             Item {
                 width: vpx(234); height: vpx(4)
@@ -216,23 +216,43 @@ id: header
             visible: header.xboxOnly
             anchors { left: statPoints.right; leftMargin: vpx(6); verticalCenter: statPoints.verticalCenter }
             spacing: vpx(2)
-            Text { text: "Gamerscore"; color: "#f5f5f5"; font.family: titleFont.name; font.pixelSize: fpx(17) }
+            Text { text: "Total gamerscore"; color: "#f5f5f5"; font.family: titleFont.name; font.pixelSize: fpx(17) }
             Row {
                 spacing: vpx(6)
                 PointsGlyph { size: vpx(18); fill: "#ececec"; textColor: header.band; letter: "G"; anchors.verticalCenter: parent.verticalCenter }
                 Text { text: xboxData.gamerscore >= 0 ? cheevosData.raFmt(xboxData.gamerscore) : "-"; color: "white"; font.family: bodyFont.name; font.pixelSize: fpx(28) }
             }
+            // The bar to the next milestone, that milestone's small medal at
+            // its right end; under it a small G and "N until next milestone",
+            // as on the console.
             Item {
                 width: vpx(234); height: vpx(4)
-                Rectangle { anchors.fill: parent; color: header.cDark }
-                Rectangle { width: parent.width * header.xboxMilestoneFill; height: parent.height; color: "#eeeeee" }
+                Rectangle { anchors.fill: parent; anchors.rightMargin: nextMedal.visible ? vpx(30) : 0; color: header.cDark }
+                Rectangle { width: (parent.width - (nextMedal.visible ? vpx(30) : 0)) * header.xboxMilestoneFill; height: parent.height; color: "#eeeeee" }
+                Image {
+                id: nextMedal
+                    readonly property string file: header.xboxNext > 0 ? xboxEmblems.url("gamerscore_" + header.xboxNext) : ""
+                    visible: file !== ""
+                    anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                    width: vpx(26); height: width
+                    source: file
+                    sourceSize: Qt.size(Math.max(hrpx(48), Math.ceil(width * 2)), Math.max(hrpx(48), Math.ceil(height * 2)))
+                    smooth: true; asynchronous: true
+                    layer.enabled: visible && xboxEmblems.tintOn
+                    layer.smooth: true
+                    layer.effect: XboxEmblemTint { fileHue: xboxEmblems.medalHue(header.xboxNext) }
+                }
             }
-            Text {
-                topPadding: vpx(4)
-                text: xboxData.gamerscore < 0 ? ""
-                    : header.xboxNext > 0 ? cheevosData.raFmt(header.xboxNext - xboxData.gamerscore) + " until " + cheevosData.raFmt(header.xboxNext)
-                    : "Every milestone reached"
-                color: "#d4ddd4"; font.family: bodyFont.name; font.pixelSize: fpx(13)
+            Row {
+                topPadding: vpx(6)
+                spacing: vpx(5)
+                PointsGlyph { visible: header.xboxNext > 0 && xboxData.gamerscore >= 0; size: vpx(13); fill: "#d4ddd4"; textColor: header.band; letter: "G"; anchors.bottom: parent.bottom; anchors.bottomMargin: vpx(1) }
+                Text {
+                    text: xboxData.gamerscore < 0 ? ""
+                        : header.xboxNext > 0 ? cheevosData.raFmt(header.xboxNext - xboxData.gamerscore) + " until next milestone"
+                        : "Every milestone reached"
+                    color: "#d4ddd4"; font.family: bodyFont.name; font.pixelSize: fpx(13)
+                }
             }
         }
 
@@ -245,7 +265,7 @@ id: header
             smooth: true
             // Xbox: the trophy from its file (XboxEmblems), turned to your
             // accent; without the file, and for RA and Steam, the theme's own.
-            readonly property string xboxFile: header.xboxOnly ? xboxEmblems.url("trophy") : ""
+            readonly property string xboxFile: xboxEmblems.url("trophy")      // every source (build 204)
             fillMode: Image.PreserveAspectFit
             scale: xboxFile !== "" ? 0.8 : 1
             layer.enabled: xboxFile !== ""
@@ -256,7 +276,7 @@ id: header
         Column {
             anchors { left: statAch.right; leftMargin: vpx(4); verticalCenter: statAch.verticalCenter }
             spacing: vpx(2)
-            Text { text: "Total Achievements"; color: "#f5f5f5"; font.family: titleFont.name; font.pixelSize: fpx(17) }
+            Text { text: "Total achievements"; color: "#f5f5f5"; font.family: titleFont.name; font.pixelSize: fpx(17) }
             Text {
                 text: header.src === "steam" ? cheevosData.raFmt(steamData.totalUnlocked)
                     : header.src === "xbox" ? cheevosData.raFmt(xboxData.totalUnlocked)
@@ -290,7 +310,12 @@ id: header
             sourceSize: Qt.size(Math.max(hrpx(150), Math.ceil(width)), Math.max(hrpx(150), Math.ceil(height)))
             smooth: true
             // Xbox: the Mythic emblem's file when there is one.
-            readonly property string xboxFile: header.xboxOnly ? xboxEmblems.mythic(true) : ""
+            // None yet: the bare star (the theme's own), as the console shows
+            // at 0; the ringed emblem's file once you have one.
+            readonly property int mythicCount: header.src === "steam" ? steamData.perfectGames
+                : header.src === "xbox" ? xboxData.completedGames
+                : cheevosData.masteredCount + cheevosData.completedCount + (header.steamIn ? steamData.perfectGames : 0) + (header.xboxIn ? xboxData.completedGames : 0)
+            readonly property string xboxFile: mythicCount > 0 ? xboxEmblems.mythic(true) : ""      // every source (build 204)
             fillMode: Image.PreserveAspectFit
             scale: xboxFile !== "" ? 0.7 : 1
             layer.enabled: xboxFile !== "" && xboxEmblems.tintOn

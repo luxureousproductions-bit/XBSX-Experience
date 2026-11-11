@@ -2,7 +2,7 @@
 // The tabs across the top of every RetroAchievements page, as on the
 // console: plain white labels, the selected one bold with an accent line
 // under it; while the tab row itself has focus (`focused`: Up from the top
-// of a tab) the selected one is a lit pill with a soft glow instead. LB /
+// of a tab) the selected one is a pill filled with the bright accent instead. LB /
 // RB move between them (the page handles the keys); a tap emits
 // tabClicked. Used by RAHeader and the Progress tab's hero.
 
@@ -24,6 +24,10 @@ id: bar
                                                cAccent.g + (1 - cAccent.g) * 0.25,
                                                cAccent.b + (1 - cAccent.b) * 0.25, 1)
 
+    // The focused tab's fill: your accent at full strength, lifted a little
+    // (the bands behind the tabs are its dark shades).
+    readonly property color bright: light(0.16)
+    readonly property bool brightIsLight: (0.299 * bright.r + 0.587 * bright.g + 0.114 * bright.b) > 0.66
     spacing: vpx(34)
     Repeater {
         model: bar.tabs
@@ -35,19 +39,21 @@ id: bar
             Item {
                 visible: parent.pill
                 anchors { fill: label; leftMargin: -vpx(12); rightMargin: -vpx(12); topMargin: -vpx(5); bottomMargin: -vpx(5) }
-                Rectangle { anchors.fill: parent; anchors.margins: -vpx(6); radius: vpx(9); color: bar.light(0.5); opacity: 0.16 }
-                Rectangle { anchors.fill: parent; anchors.margins: -vpx(3); radius: vpx(6); color: bar.light(0.55); opacity: 0.32 }
+                // The console's: a pill filled with the bright accent, white
+                // label, a soft glow of the same color round it.
+                Rectangle { anchors.fill: parent; anchors.margins: -vpx(6); radius: vpx(9); color: bar.bright; opacity: 0.18 }
+                Rectangle { anchors.fill: parent; anchors.margins: -vpx(3); radius: vpx(6); color: bar.bright; opacity: 0.34 }
                 Rectangle {
                     anchors.fill: parent; radius: vpx(4)
-                    color: bar.light(0.62)
-                    border.width: vpx(1); border.color: bar.light(0.85)
+                    color: bar.bright
+                    border.width: vpx(1); border.color: bar.light(0.45)
                 }
             }
             Text {
             id: label
                 anchors { horizontalCenter: parent.horizontalCenter; top: parent.top }
                 text: modelData
-                color: parent.pill ? bar.mixc(bar.cAccent, Qt.rgba(0, 0, 0, 1), 0.7) : "white"
+                color: parent.pill && bar.brightIsLight ? "#111111" : "white"
                 opacity: parent.on ? 1 : 0.85
                 font.family: parent.on ? titleFont.name : bodyFont.name
                 font.pixelSize: fpx(19)

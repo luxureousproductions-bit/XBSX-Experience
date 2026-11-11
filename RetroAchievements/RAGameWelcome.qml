@@ -179,7 +179,7 @@ id: page
         spacing: vpx(4)
         Text {
             width: parent.width; elide: Text.ElideRight
-            text: det.Title || "Loading…"
+            text: det.Title || (raDetailsGame ? raDetailsGame.title : "Loading…")      // from a details page while RA looks the game up: that game's own title
             color: page.ink
             font.family: titleFont.name; font.pixelSize: fpx(38); font.bold: true
         }

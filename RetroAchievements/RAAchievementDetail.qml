@@ -324,7 +324,7 @@ id: pop
                 id: myth
                     width: vpx(56); height: width
                     sourceSize: Qt.size(hrpx(112), hrpx(112))
-                    readonly property string xboxFile: pop.xbox ? xboxEmblems.mythic(host.mythic) : ""
+                    readonly property string xboxFile: host ? xboxEmblems.mythic(host.mythic) : ""      // every source (build 204)
                     fillMode: Image.PreserveAspectFit
                     scale: xboxFile !== "" ? 0.82 : 1
                     layer.enabled: xboxFile !== "" && !!host && host.mythic && xboxEmblems.tintOn
