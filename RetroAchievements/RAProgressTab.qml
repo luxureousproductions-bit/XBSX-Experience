@@ -475,6 +475,10 @@ id: root
                 readonly property string xboxFile: root.isXbox ? xboxEmblems.mythic(root.mythic) : ""
                 fillMode: Image.PreserveAspectFit
                 scale: xboxFile !== "" ? 0.82 : 1
+                // Unlocked: it follows your accent. Locked is gray: as it is.
+                layer.enabled: xboxFile !== "" && root.mythic && xboxEmblems.tintOn
+                layer.smooth: true
+                layer.effect: XboxEmblemTint { fileHue: xboxEmblems.mythicHue }
                 source: xboxFile !== "" ? xboxFile
                       : root.mythic ? Emb.dataUrl(Emb.mythic(theme.accent, "g")) : Emb.dataUrl(Emb.mythicLocked(theme.accent, "q"))
             }

@@ -6,7 +6,17 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 201) · version 1.0
+## Unreleased — main (build 202) · version 1.0
+
+- **The Xbox emblem pictures follow your accent color,** as the console's do and as the theme's own emblems already did (those are drawn from the accent). With a blue accent the Gamerscore medal and the Mythic emblem stayed green beside a blue trophy.
+  - **How:** the files aren't changed. Where one is shown, it's drawn through one small shader pass (RetroAchievements/XboxEmblemTint.qml, an Image's `layer.effect`) that turns every pixel's hue by one angle, so the picture's main hue lands on your accent's and its own range of hues moves round with it.
+  - **Kept:** each pixel's brightness. White and gray pixels (highlights, the G) stay as they are; the change fades in with a pixel's saturation.
+  - **Saturation** follows your accent's: a gray or very pale accent gives a gray or pale emblem.
+  - **Stock Xbox green:** nothing changes, and the shader pass isn't used at all.
+  - **Where:** the Xbox header's medal and Mythic emblem, a title's Mythic card and the achievement pop-up. The locked Mythic emblem is gray and stays as it is.
+  - The pictures' own hues, measured from the files: 120° for the 1K–10K medals, about 150° for 20K–500K and the Mythic emblem, about 109° for 1M–5M. Each is turned from its own, so a teal medal doesn't come out indigo under a blue accent.
+
+## build 201
 
 - **One prompt pill on every screen.** The console's pill (dark rounded plate, bottom right) was on Home, My games & apps and Settings; the rest still had the old bar. Now it's everywhere:
   - **Achievement pages** (Welcome, Social, Gaming, Awards, a game's Welcome and Progress) drew their own prompt rows. They hand their prompts to the theme's pill instead, so they look and sit the same as everywhere else.

@@ -29,6 +29,49 @@ id: emblems
     function nextTier(gs) { for (var i = 0; i < tiers.length; i++) if (gs < tiers[i]) return tiers[i]; return 0; }
     function medal(gs) { return url("gamerscore_" + tierFor(Math.max(0, gs))); }
     function mythic(unlocked) { return url(unlocked ? "mythic" : "mythic_locked"); }
+
+    // ── Following the accent (XboxEmblemTint.qml) ────────────────────────
+    // The pictures are the console's stock green (their hues, measured:
+    // 120 degrees for the 1K-10K medals, about 150 for 20K-500K and the
+    // Mythic emblem, about 109 for 1M-5M). Stock Xbox green, #107C10, is
+    // 120 degrees with 87 % saturation: the reference. hueShift is how far
+    // round your accent is from it (in turns); satMul how saturated it is
+    // beside it (mostly followed, never much above the artwork's own).
+    readonly property real refHue: 120 / 360
+    readonly property real refSat: 0.87
+    function hsvOf(c) {
+        var mx = Math.max(c.r, c.g, c.b), mn = Math.min(c.r, c.g, c.b), d = mx - mn, h = 0;
+        if (d > 0.0001) {
+            if (mx === c.r) h = ((c.g - c.b) / d) % 6;
+            else if (mx === c.g) h = (c.b - c.r) / d + 2;
+            else h = (c.r - c.g) / d + 4;
+            h /= 6; if (h < 0) h += 1;
+        }
+        return { h: h, s: mx > 0 ? d / mx : 0, v: mx };
+    }
+    // (theme.accent is a hex string: Qt.darker(…, 1) makes it a color, with r, g and b)
+    readonly property var accentHsv: hsvOf(Qt.darker(theme.accent, 1.0))
+    // A gray accent has no hue: nothing to turn to.
+    readonly property real hueShift: accentHsv.s < 0.04 ? 0 : (accentHsv.h - refHue + 1) % 1
+    readonly property real satMul: 1 + (Math.min(1.15, accentHsv.s / refSat) - 1) * 0.85
+    // Each picture's own main hue, in degrees (measured from the files).
+    function medalHue(gs) { var t = tierFor(Math.max(0, gs)); return t <= 10000 ? 120 : t <= 500000 ? 150 : 109; }
+    readonly property real mythicHue: 149
+    // The turn for one picture: by your accent's distance from stock green,
+    // and, once your accent is clearly another color (40 degrees away or
+    // more), also by the picture's own distance from green, so its main hue
+    // lands on your accent (a teal medal doesn't come out indigo under a
+    // blue accent). Near stock green that second part fades out: with the
+    // stock accent every picture is exactly as it is.
+    function shiftFor(fileDeg) {
+        if (accentHsv.s < 0.04) return 0;
+        var d = accentHsv.h - refHue;
+        if (d > 0.5) d -= 1; else if (d < -0.5) d += 1;
+        var k = Math.min(1, Math.abs(d) * 360 / 40); k = k * k * (3 - 2 * k);
+        return (d - k * (fileDeg / 360 - refHue) + 2) % 1;
+    }
+    // Stock green (or as good as): the pictures are drawn as they are.
+    readonly property bool tintOn: Math.min(hueShift, 1 - hueShift) > 0.008 || Math.abs(satMul - 1) > 0.03
     Repeater {
         model: emblems.names
         Image {

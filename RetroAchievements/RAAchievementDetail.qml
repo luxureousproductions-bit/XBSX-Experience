@@ -327,6 +327,9 @@ id: pop
                     readonly property string xboxFile: pop.xbox ? xboxEmblems.mythic(host.mythic) : ""
                     fillMode: Image.PreserveAspectFit
                     scale: xboxFile !== "" ? 0.82 : 1
+                    layer.enabled: xboxFile !== "" && !!host && host.mythic && xboxEmblems.tintOn
+                    layer.smooth: true
+                    layer.effect: XboxEmblemTint { fileHue: xboxEmblems.mythicHue }
                     source: xboxFile !== "" ? xboxFile
                           : host ? (host.mythic ? Emb.dataUrl(Emb.mythic(theme.accent, "d")) : Emb.dataUrl(Emb.mythicLocked(theme.accent, "e"))) : ""
                 }

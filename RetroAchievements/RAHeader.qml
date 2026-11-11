@@ -158,6 +158,10 @@ id: header
             readonly property string xboxMedal: header.xboxOnly ? xboxEmblems.medal(xboxData.gamerscore) : ""
             fillMode: Image.PreserveAspectFit
             scale: xboxMedal !== "" ? 0.86 : 1          // the files fill their square; ours have room for a glow
+            // The file follows your accent, as our own emblems do.
+            layer.enabled: xboxMedal !== "" && xboxEmblems.tintOn
+            layer.smooth: true
+            layer.effect: XboxEmblemTint { fileHue: xboxEmblems.medalHue(xboxData.gamerscore) }
             opacity: xboxMedal !== "" && xboxData.gamerscore < xboxEmblems.tiers[0] ? 0.45 : 1
             source: xboxMedal !== "" ? xboxMedal
                   : header.steamOnly ? Emb.dataUrl(Emb.medallion(theme.accent, "s", "S"))
@@ -281,6 +285,9 @@ id: header
             readonly property string xboxFile: header.xboxOnly ? xboxEmblems.mythic(true) : ""
             fillMode: Image.PreserveAspectFit
             scale: xboxFile !== "" ? 0.7 : 1
+            layer.enabled: xboxFile !== "" && xboxEmblems.tintOn
+            layer.smooth: true
+            layer.effect: XboxEmblemTint { fileHue: xboxEmblems.mythicHue }
             source: xboxFile !== "" ? xboxFile : Emb.dataUrl(Emb.mythic(theme.accent, "y"))
         }
         Column {
