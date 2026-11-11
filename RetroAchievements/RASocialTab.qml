@@ -184,7 +184,7 @@ id: tab
                     readonly property bool on: index === tab.railIndex
                     readonly property bool hot: on && tab.railFocus && tab.activeFocus
                     width: rail.width; height: vpx(42)
-                    color: hot ? theme.accent : (on ? tab.railSel : "transparent")
+                    color: hot ? Qt.lighter(theme.accent, 1.28) : (on ? tab.railSel : "transparent")      // focused: the bright accent, as the tab pill
                     readonly property color ink: hot ? (tab.accentIsLight ? "#111111" : "white") : theme.text
                     Rectangle {
                         visible: parent.on && !parent.hot

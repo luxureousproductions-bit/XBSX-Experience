@@ -100,7 +100,7 @@ id: tab
                     width: rail.width; height: vpx(42)
                     // As in Settings: an accent plate while the rail has focus,
                     // a grey plate with an accent edge while you're in the grid.
-                    color: hot ? theme.accent : (on ? tab.railSel : "transparent")
+                    color: hot ? Qt.lighter(theme.accent, 1.28) : (on ? tab.railSel : "transparent")      // focused: the bright accent, as the tab pill
                     readonly property color ink: hot ? (tab.accentIsLight ? "#111111" : "white") : theme.text
                     Rectangle {
                         visible: parent.on && !parent.hot

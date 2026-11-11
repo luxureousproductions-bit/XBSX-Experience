@@ -578,7 +578,7 @@ id: root
                     readonly property bool hot: on && root.railFocus && root.activeFocus
                     readonly property color ink: hot ? (root.accentIsLight ? "#111111" : "white") : theme.text
                     width: rail.width; height: vpx(42)
-                    color: hot ? theme.accent : (on ? root.railSel : "transparent")
+                    color: hot ? Qt.lighter(theme.accent, 1.28) : (on ? root.railSel : "transparent")      // focused: the bright accent, as the tab pill
                     Rectangle {
                         visible: parent.on && !parent.hot
                         anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
@@ -885,8 +885,16 @@ id: root
                         color: theme.text; opacity: 0.55; font.family: bodyFont.name; font.pixelSize: fpx(13)
                     }
                 }
+                // Xbox, locked: a small lock in place of the word, as the console.
+                RAIcon {
+                    visible: card.xboxAch && !card.earned
+                    size: vpx(14); opacity: 0.85
+                    source: "../assets/images/fluent/lock.svg"
+                }
                 Text {
+                    visible: text !== ""
                     text: (card.earned ? "Unlocked " + root.fmtDate(ach.DateEarned) + (card.extAch ? "" : ach.Hardcore ? "  ·  hardcore" : "  ·  softcore")
+                                       : card.xboxAch ? (ach.Secret ? "secret" : "")
                                        : ("Locked" + (ach.Secret ? "  ·  secret" : "") + (ach.Type === "missable" ? "  ·  missable" : "")))
                           + (ach.Set === "Unofficial" ? "  ·  unofficial" : ach.Set ? "  ·  " + ach.Set + " subset" : "")
                     color: theme.text; opacity: 0.85; font.family: bodyFont.name; font.pixelSize: fpx(13)

@@ -6,7 +6,16 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 204) · version 1.0
+## Unreleased — main (build 205) · version 1.0
+
+- **docs/CONSOLE_AUDIT.md:** every difference found between Esteban's ten console photos (now in `docs/reference/console/`, named by screen) and the theme's matching screens, each marked done, fix next, plan, can't or ours. It includes what the console's Mythic card shows: the base game's achievements only (0/52 of 133), and what each source gives us to tell those apart.
+- **docs/HUB_PLAN.md:** research and options for a merged Social page, "Friends who play", Feed, Watch and Stats tabs, Twitch (the Device Code Grant) and Discord (a webhook and the server widget; no sign-in is possible), with what was verified against each service's documentation and what wasn't. Mockups in `docs/mockups/`.
+- **From the audit:**
+  - Xbox achievement rows: a small lock under the percent in place of the word "Locked".
+  - The focused rail row is the bright accent, as the focused tab.
+- **Log:** opening an Xbox title logs its achievements' field names and how the list splits by `productId` (`[xbox] achievement fields …`), to find out whether add-on achievements can be told from the base game's.
+
+## build 204
 
 - **The trophy and Mythic emblem pictures are the standard for every source.** Total achievements' trophy and the Mythic emblem (header, a game's Mythic card locked and unlocked, the achievement pop-up) come from the files in `assets/images/emblems/xbox/` on RA, Steam, Xbox and All, turned to your accent. The points medal stays the theme's own for RA (P) and Steam (S): the file medals have a G in them, and the artwork isn't altered.
 - **Mythic at 0 is a bare star** (the theme's own), as the console shows it; the ringed emblem once you have one.

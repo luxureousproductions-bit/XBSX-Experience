@@ -812,6 +812,17 @@ id: xbox
                 cd.statusText += "\n\n" + gameDiag;
                 return;
             }
+            // For telling a base game's achievements from its add-ons' (the
+            // console's Mythic counts the base game only; docs/CONSOLE_AUDIT.md):
+            // what fields an achievement has here, and how the list splits by
+            // productId. Logged once per title opened.
+            if (j.achievements.length > 0 && j.achievements[0].progressState !== undefined) {
+                var pids = {}, a0 = j.achievements[0];
+                for (var pi = 0; pi < j.achievements.length; pi++) { var pk = String(j.achievements[pi].productId || "none"); pids[pk] = (pids[pk] || 0) + 1; }
+                console.log("[xbox] achievement fields for " + titleId + ": " + Object.keys(a0).sort().join(",")
+                            + "  ·  by productId: " + JSON.stringify(pids)
+                            + "  ·  platforms " + JSON.stringify(a0.platforms || null) + "  achievementType " + a0.achievementType);
+            }
             var list = [], first = 0, latest = 0, rarest = 101, rarestTitle = "", n = 0, gs = 0, gsAll = 0;
             for (var i = 0; i < j.achievements.length; i++) {
                 var a = j.achievements[i], earned = 0, pts = 0, icon = "", r = 0, tile = false;
