@@ -469,9 +469,14 @@ id: root
             id: mythicIcon
                 x: vpx(10); anchors.verticalCenter: parent.verticalCenter
                 width: vpx(88); height: width
-                sourceSize: Qt.size(hrpx(88), hrpx(88))
+                sourceSize: Qt.size(Math.max(hrpx(88), Math.ceil(width)), Math.max(hrpx(88), Math.ceil(height)))
                 smooth: true
-                source: root.mythic ? Emb.dataUrl(Emb.mythic(theme.accent, "g")) : Emb.dataUrl(Emb.mythicLocked(theme.accent, "q"))
+                // An Xbox title: the Mythic emblem's files (locked / unlocked) when they're there.
+                readonly property string xboxFile: root.isXbox ? xboxEmblems.mythic(root.mythic) : ""
+                fillMode: Image.PreserveAspectFit
+                scale: xboxFile !== "" ? 0.82 : 1
+                source: xboxFile !== "" ? xboxFile
+                      : root.mythic ? Emb.dataUrl(Emb.mythic(theme.accent, "g")) : Emb.dataUrl(Emb.mythicLocked(theme.accent, "q"))
             }
             Column {
                 anchors { left: mythicIcon.right; leftMargin: vpx(12); right: parent.right; rightMargin: vpx(20); verticalCenter: parent.verticalCenter }

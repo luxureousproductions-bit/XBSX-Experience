@@ -55,7 +55,7 @@ def iso(t): return time.strftime("%Y-%m-%dT%H:%M:%S.0000000Z", time.gmtime(t))
 PROFILE = {"profileUsers": [{"id": XUID, "hostId": XUID, "settings": [
     {"id": "Gamertag", "value": "PixelPilgrim"}, {"id": "ModernGamertag", "value": "PixelPilgrim"},
     {"id": "ModernGamertagSuffix", "value": ""}, {"id": "UniqueModernGamertag", "value": "PixelPilgrim"},
-    {"id": "RealName", "value": ""}, {"id": "Gamerscore", "value": "48215"},
+    {"id": "RealName", "value": ""}, {"id": "Gamerscore", "value": os.environ.get("FAKE_GS", "48215")},
     {"id": "GameDisplayPicRaw", "value": f"{BASE}/img/gamerpic.png"}, {"id": "AccountTier", "value": "Gold"}],
     "isSponsoredUser": False}]}
 
@@ -132,7 +132,7 @@ REQS = {}
 def night_signal():
     out = []
     for i in range(10):
-        got = i < 4
+        got = i < 4 or bool(os.environ.get("FAKE_ALLDONE"))     # FAKE_ALLDONE=1: every one unlocked (a Mythic title)
         out.append({"id": str(i + 1), "serviceConfigId": "00000000-0000-0000-0000-000067000001",
             "name": f"Signal {i + 1}" if i < 7 else f"Hidden Frequency {i - 6}",
             "titleAssociations": [{"name": "Night Signal X", "id": 1730000001}],

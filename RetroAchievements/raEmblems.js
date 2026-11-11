@@ -42,10 +42,13 @@ var P_PATH = "M-9,-15 h11 a8.5,8.5 0 0 1 0,17 h-5.2 v13 h-5.8 Z M-3.2,-10 v7.2 h
 // A G in the same weight (Xbox's Gamerscore): our own letter, a ring open
 // on the right with a bar to its middle.
 var G_PATH = "M10.6,-8.9 A13.8,13.8 0 1 0 13.6,2.3 V-2.9 H0.9 V2.3 H7.9 A8.2,8.2 0 1 1 6.3,-5.3 Z";
-// letter: "P" (RA's points, the default) or "G" (Gamerscore).
+// An S in the same weight (Steam): our own letter, two half rings.
+var S_PATH = "M9.6,-9.4 A10.2,7.6 0 0 0 -9.6,-7.6 C-9.6,1.6 4.2,-0.9 4.2,6.6 A4.6,3.4 0 0 1 -4.9,7.3 L-10.3,9.1 A10.4,7.8 0 0 0 9.9,7.3 C9.9,-2.1 -3.9,0.6 -3.9,-7.1 A4.4,3.3 0 0 1 4.4,-7.5 Z";
+// letter: "P" (RA's points, the default), "G" (Gamerscore: the theme's own
+// stand-in when the Xbox medal files are missing) or "S" (Steam).
 function medallion(a, k, letter) {
     k = k || "m";
-    var glyph = letter === "G" ? G_PATH : P_PATH;
+    var glyph = letter === "G" ? G_PATH : letter === "S" ? S_PATH : P_PATH;
     var defs = glow(k + "g", a, 64) + metal(k + "rim", a, .35, 1) + metal(k + "band", a, 1, 1)
         + rad(k + "well", [[0, D(a, .35)], [.7, D(a, .7)], [1, D(a, .85)]], 0, -6, 40)
         + rad(k + "gem", [[0, L(a, .75)], [.35, L(a, .15)], [.8, D(a, .25)], [1, D(a, .5)]], -8, -10, 34)

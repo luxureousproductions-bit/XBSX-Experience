@@ -409,6 +409,10 @@ shortname: androidgames
 | **System logos** | `assets/images/logospng/<shortname>.png` | Used on system tiles, headers, Discover and search results. Systems without a logo show their name instead |
 | **Source logos** | `assets/images/sources/all`, `ra`, `steam`, `xbox` + `.svg` or `.png` | The logos on the Achievements page's **All · RetroAchievements · Steam · Xbox** buttons and on each card's badge under All. See below |
 
+### Xbox emblems
+
+The Achievements page's Xbox header shows its Gamerscore medal and Mythic emblem from picture files in `assets/images/emblems/xbox/`: `gamerscore_<n>.png` (one per milestone: 1000, 3000, 5000, 10000, 20000, 35000, 50000, 75000, 100000, 200000, 500000, 1000000, 3000000, 5000000), `mythic.png` and `mythic_locked.png`. PNG, square, transparent background, 256×256 or larger. Remove a file and the theme draws its own emblem instead; replace one to use another picture. Restart Pegasus afterwards. Details: `assets/images/emblems/README.txt`.
+
 ### Source logos
 
 The theme draws its own simple placeholder icons for RetroAchievements, Steam and Xbox (All has none). To use other logos, such as the official ones, put your own files in `assets/images/sources/`:

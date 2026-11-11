@@ -27,3 +27,13 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Xbox emblem pictures (assets/images/emblems/xbox/) and source logos (assets/images/sources/)
+
+These picture files were supplied by the theme's author and are included as
+supplied: the emblems cropped out of them with the background keyed out
+(tools/emblems_cut.py), nothing redrawn. The artwork and logos belong to their
+owners (the Xbox Gamerscore medals and Mythic emblem: Microsoft; the source
+logos: RetroAchievements, Valve, Microsoft). They are not covered by this
+theme's license. Every one is optional: delete a file and the theme draws its
+own emblem or placeholder icon instead.

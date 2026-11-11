@@ -55,6 +55,15 @@ id: header
     function light(c, t)   { return mixc(c, Qt.rgba(1, 1, 1, 1), t); }
     readonly property color band: mixc(cDark, cMid, 0.45)
 
+    // Gamerscore milestones (Xbox's own: XboxEmblems.tiers): the next one,
+    // and how far along from the last one you are.
+    readonly property int xboxNext: xboxEmblems.nextTier(Math.max(0, xboxData.gamerscore))
+    readonly property real xboxMilestoneFill: {
+        var gs = Math.max(0, xboxData.gamerscore);
+        if (xboxNext === 0) return 1;
+        var from = gs >= xboxEmblems.tiers[0] ? xboxEmblems.tierFor(gs) : 0;
+        return Math.max(0, Math.min(1, (gs - from) / (xboxNext - from)));
+    }
     // Points milestones: RA has none, so every 5,000 points is one.
     readonly property int pts: cheevosData.hardcorePoints
     readonly property int nextMilestone: (Math.floor(pts / 5000) + 1) * 5000
@@ -138,11 +147,20 @@ id: header
         id: statPoints
             x: parent.width * 0.068 - vpx(12); y: vpx(96)
             width: vpx(124); height: width
-            sourceSize: Qt.size(hrpx(124), hrpx(124))
+            sourceSize: Qt.size(Math.max(hrpx(124), Math.ceil(width)), Math.max(hrpx(124), Math.ceil(height)))
             smooth: true
             // RA: the points medal (P). Xbox: the same medal with a G
             // (Gamerscore). Steam has no points: the achievements gem.
-            source: header.steamOnly ? Emb.dataUrl(Emb.hexgem(theme.accent, "s"))
+            // Xbox: the Gamerscore milestone medal for your score, from its
+            // file (XboxEmblems; dimmed below the first milestone); without
+            // the file, the theme's own medal with a G. RA and Steam: the
+            // theme's own medal, with a P or an S.
+            readonly property string xboxMedal: header.xboxOnly ? xboxEmblems.medal(xboxData.gamerscore) : ""
+            fillMode: Image.PreserveAspectFit
+            scale: xboxMedal !== "" ? 0.86 : 1          // the files fill their square; ours have room for a glow
+            opacity: xboxMedal !== "" && xboxData.gamerscore < xboxEmblems.tiers[0] ? 0.45 : 1
+            source: xboxMedal !== "" ? xboxMedal
+                  : header.steamOnly ? Emb.dataUrl(Emb.medallion(theme.accent, "s", "S"))
                   : header.xboxOnly ? Emb.dataUrl(Emb.medallion(theme.accent, "g", "G")) : Emb.dataUrl(Emb.medallion(theme.accent, "m"))
         }
         Column {
@@ -203,11 +221,13 @@ id: header
             Item {
                 width: vpx(234); height: vpx(4)
                 Rectangle { anchors.fill: parent; color: header.cDark }
-                Rectangle { width: parent.width * (xboxData.totalGsPossible > 0 ? xboxData.totalGs / xboxData.totalGsPossible : 0); height: parent.height; color: "#eeeeee" }
+                Rectangle { width: parent.width * header.xboxMilestoneFill; height: parent.height; color: "#eeeeee" }
             }
             Text {
                 topPadding: vpx(4)
-                text: cheevosData.raFmt(xboxData.totalGs) + " of " + cheevosData.raFmt(xboxData.totalGsPossible) + " G in " + xboxData.games.length + " games"
+                text: xboxData.gamerscore < 0 ? ""
+                    : header.xboxNext > 0 ? cheevosData.raFmt(header.xboxNext - xboxData.gamerscore) + " until " + cheevosData.raFmt(header.xboxNext)
+                    : "Every milestone reached"
                 color: "#d4ddd4"; font.family: bodyFont.name; font.pixelSize: fpx(13)
             }
         }
@@ -255,9 +275,13 @@ id: header
         id: statMastery
             x: parent.width * 0.69 - vpx(12); y: vpx(93)
             width: vpx(150); height: width
-            sourceSize: Qt.size(hrpx(150), hrpx(150))
+            sourceSize: Qt.size(Math.max(hrpx(150), Math.ceil(width)), Math.max(hrpx(150), Math.ceil(height)))
             smooth: true
-            source: Emb.dataUrl(Emb.mythic(theme.accent, "y"))
+            // Xbox: the Mythic emblem's file when there is one.
+            readonly property string xboxFile: header.xboxOnly ? xboxEmblems.mythic(true) : ""
+            fillMode: Image.PreserveAspectFit
+            scale: xboxFile !== "" ? 0.7 : 1
+            source: xboxFile !== "" ? xboxFile : Emb.dataUrl(Emb.mythic(theme.accent, "y"))
         }
         Column {
             anchors { left: statMastery.right; leftMargin: vpx(0); verticalCenter: statMastery.verticalCenter }

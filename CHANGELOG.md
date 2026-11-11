@@ -6,7 +6,17 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 199) · version 1.0
+## Unreleased — main (build 200) · version 1.0
+
+- **Xbox header emblems from picture files.** The theme doesn't draw Microsoft's emblems; it shows the files in `assets/images/emblems/xbox/`, cut from pictures Esteban supplied (cropped, the background keyed out, nothing redrawn: tools/emblems_cut.py). A missing file falls back to the theme's own emblem, and any file can be replaced. assets/images/emblems/README.txt has the names and sizes.
+  - **Gamerscore medal:** `gamerscore_<n>.png` for the 14 milestones (1K, 3K, 5K, 10K, 20K, 35K, 50K, 75K, 100K, 200K, 500K, 1M, 3M, 5M). The header shows the highest one at or below your Gamerscore; below 1,000 it's the 1K medal, dimmed.
+  - **Under the number:** "N until <next milestone>" with the thin bar running from the last milestone to the next, as RA's "until 25,000".
+  - **Mythic:** `mythic.png` (unlocked) on the header's Mythic Achievements and on a title's Mythic card once it's 100%; `mythic_locked.png` on the card until then. Same in the achievement pop-up.
+- **Steam's first emblem** is the theme's own medal with an **S** (it was the achievements gem, the same as its second). RA keeps its P. The theme's G medal remains as the stand-in when the Xbox medal files are missing.
+- The header's and the Mythic card's emblems are decoded at the size they're drawn (they were decoded for a smaller size and scaled up on 1080p screens).
+- **Not included:** the trophy hexagon. The picture supplied for it is a blurry, blue-tinted photo crop, so Total Achievements keeps the theme's own trophy emblem until there's a clean file.
+
+## build 199
 
 - **Fixed: another game's art on an Xbox (or Steam) page** (Halo: The Master Chief Collection showing 007 Nightfire's hero and icon).
   - **Cause:** the Progress page takes its hero, box art and Launch button from your Pegasus copy of the game. It tried the game you last looked at in Pegasus first, and counted it as "this game" when its RetroAchievements id equaled the page's. A Steam or Xbox page has no RA id (0), and an unpaired library game has none either (0), so 0 = 0 matched: whatever game's details you had opened last lent its art, and its Launch button, to every Steam and Xbox page. It came and went with what you'd looked at before.

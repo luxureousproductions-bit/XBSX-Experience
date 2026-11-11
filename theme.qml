@@ -53,6 +53,11 @@ id: root
     SourceLogos {
     id: sourceLogos
     }
+    // The Xbox header's emblems, from files in assets/images/emblems/xbox
+    // (else the theme's own).
+    XboxEmblems {
+    id: xboxEmblems
+    }
 
     // Load settings
     // Bumped by SettingsScreen after any save. Bindings that reference it become
