@@ -216,7 +216,7 @@ id: tab
                     { key: "steam",   name: "Steam",   on: steamData.configured },
                     { key: "xbox",    name: "Xbox",    on: xboxData.configured || xboxData.signedIn },
                     { key: "twitch",  name: "Twitch",  on: twitchData.signedIn },
-                    { key: "discord", name: "Discord", on: api.memory.has("Discord webhook") && String(api.memory.get("Discord webhook")) !== "" }
+                    { key: "discord", name: "Discord", on: discordData.configured }
                 ]
                 delegate: Rectangle {
                     height: vpx(30); radius: height / 2

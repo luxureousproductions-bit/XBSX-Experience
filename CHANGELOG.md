@@ -6,7 +6,19 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 214) · version 1.0
+## Unreleased — main (build 215) · version 1.0
+
+Step 4 of docs/HUB_PLAN.md, second part: the Discord webhook. Tested against the harness's fake webhook only.
+
+- **Settings › Account › Discord:** Webhook URL (kept hidden, as the API keys are), Post achievements, Post what you play (both off until you turn them on), and Send a test message. The page says how to make a webhook, and that Rich Presence isn't possible from Pegasus.
+- **Post achievements:** an achievement of yours is posted when the theme next sees it: on RetroAchievements from Social's feed, and on any source when you open the game's page. The theme isn't running while you play, so it's not the moment you unlock it. Only unlocks from after you turned this on.
+- **Post what you play:** one line when you launch a game from the theme ("**Name** started playing **Game** (System)"); the same game again within ten minutes isn't posted.
+- **Never spam:** a burst of unlocks is one message (the first five named, the rest counted); one post every three seconds at most; nothing is posted twice (the last 400 are remembered, and marked before sending, so a failed post isn't retried later); Discord's "slow down" (429 with `retry_after`) is waited out and that post sent again. Mentions are switched off, so a title with an @ pings nobody.
+- **The URL is never logged.** The log has `[discord] post -> <status>` and how many were queued, nothing else.
+- Welcome's Discord chip is bright once a webhook URL is set.
+- Harness: `tools/harness/fake_discord.py` (answers 204, 429 once on request, 404 for another webhook; writes each post's body to its own log).
+
+## build 214
 
 Fixes to Xbox social (build 212) from a device's screenshot and log.
 

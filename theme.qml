@@ -52,6 +52,10 @@ id: root
     TwitchData {
     id: twitchData
     }
+    // Discord: posts to a channel's webhook (Settings › Account › Discord).
+    DiscordData {
+    id: discordData
+    }
     // The achievement sources' logos: yours from assets/images/sources, else
     // the theme's placeholders.
     SourceLogos {
@@ -566,6 +570,8 @@ id: root
         "Bottom fade":                               "Strong",
         "RA game art":                               "Fanart + logo",
         "Progress header":                           "Game art",
+        "Discord: post achievements":                "No",
+        "Discord: post what you play":               "No",
         "Box Art":                                   "3D",
         "Collection 1":                              "Recommended",
         "Collection 1 - Ratio":                      "0.66",
@@ -2663,6 +2669,7 @@ id: root
     }
 
     function launchGameScreen() {
+        discordData.nowPlaying(launchingGame);          // (only with Settings › Account › Discord › Post what you play)
         playAccept();
         launchSuspended = false;
         navigator.go("launchgamescreen");

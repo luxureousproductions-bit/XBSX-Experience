@@ -190,7 +190,7 @@ They are static pages in the theme's look (`docs/mockups/gen.py`, rendered at 19
 - Every OpenXBL route beyond account, titles and achievements: friends, presence, activity feed, DVR, stats. Paths, shapes and whether they answer on the free plan. Build 210's Settings › Account › Xbox › Test social features asks eight candidate routes once each and logs the answers (`[xbox] probe …`): a device log (build 210) showed all eight answer 200 on the free plan, and build 212 builds Xbox social on `friends`, `activity/feed` and `achievements/stats`. Still unverified: the field names inside a person and an activity item beyond the first 160 characters the probe showed (read tolerantly; build 212 logs the keys).
 - Whether the Xbox achievements payload marks base-game achievements (`docs/CONSOLE_AUDIT.md`, "Mythic and the base game"). Build 205 logs the fields to find out.
 - Twitch (built in 213): `streams/followed` and its fields were checked against a copy of Twitch's reference; `users`, `games?name=` and `streams?game_id=` are from memory. Nothing was tried against Twitch itself (the harness has a fake).
-- Discord: no device flow (not listed, not explicitly ruled out); the widget JSON's behavior without auth and when disabled.
+- Discord: no device flow (not listed, not explicitly ruled out); the widget JSON's behavior without auth and when disabled (the widget isn't built). The webhook (built in 215) was only tried against the harness's fake: the 204 answer, the 429 `retry_after` body and `allowed_mentions` are from Discord's documentation as remembered.
 - HLS playback in QML `Video` on Android and on PC.
 - Steam's "news needs no key" (long-standing behavior; the page read doesn't restate it).
 

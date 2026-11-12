@@ -43,6 +43,10 @@ patch("RetroAchievements/SteamData.qml", [
      'readonly property string storeApi: "http://127.0.0.1:8766/storeapi/" // TEST HARNESS'),
     ('readonly property string mediaBase: "https://media.steampowered.com/steamcommunity/public/images/apps/"',
      'readonly property string mediaBase: "http://127.0.0.1:8766/media/apps/" // TEST HARNESS')], optional=True)
+# Discord: the harness copy also accepts the fake webhook's address (fake_discord.py, port 8769).
+patch("RetroAchievements/DiscordData.qml", [
+    ('readonly property bool configured: /^https:',
+     'readonly property bool configured: /^http:\\/\\/127\\.0\\.0\\.1:8769\\/api\\/webhooks\\//.test(url) || /^https:')], optional=True)
 # Twitch: the fake sign-in and Helix (fake_twitch.py, port 8768).
 patch("RetroAchievements/TwitchData.qml", [
     ('readonly property string idBase: "https://id.twitch.tv/oauth2/"',
