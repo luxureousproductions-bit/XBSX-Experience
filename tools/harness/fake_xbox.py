@@ -59,6 +59,47 @@ PROFILE = {"profileUsers": [{"id": XUID, "hostId": XUID, "settings": [
     {"id": "GameDisplayPicRaw", "value": f"{BASE}/img/gamerpic.png"}, {"id": "AccountTier", "value": "Gold"}],
     "isSponsoredUser": False}]}
 
+# Friends (peoplehub people) and the activity feed, for Social.
+def person(xuid, tag, gs, online, title=None, tid=None, last="Home", fav=False):
+    return {"xuid": xuid, "isFavorite": fav, "isFollowingCaller": True, "isFollowedByCaller": True, "isIdentityShared": False,
+            "addedDateTimeUtc": iso(NOW - 400 * 86400), "displayName": tag, "realName": "", "displayPicRaw": f"{BASE}/img/s_pic_{xuid}.png",
+            "showUserAsAvatar": "1", "gamertag": tag, "gamerScore": str(gs), "modernGamertag": tag, "modernGamertagSuffix": "", "uniqueModernGamertag": tag,
+            "xboxOneRep": "GoodPlayer", "presenceState": "Online" if online else "Offline",
+            "presenceText": title if (online and title) else ("Online" if online else f"Last seen 2d ago: {last}"),
+            "presenceDevices": None, "isBroadcasting": False, "isCloaked": None, "isQuarantined": False, "isXbox360Gamerpic": False,
+            "lastSeenDateTimeUtc": None if online else iso(NOW - 2 * 86400), "suggestion": None, "recommendation": None, "search": None,
+            "titleHistory": None, "multiplayerSummary": None, "recentPlayer": None, "follower": None, "preferredColor": None,
+            "presenceDetails": ([{"IsBroadcasting": False, "Device": "Scarlett", "DeviceSubType": None, "GameplayType": None, "PresenceText": "Home", "State": "Active", "TitleId": "750323071", "TitleType": None, "IsPrimary": False, "IsGame": False, "RichPresenceText": None},
+                                 {"IsBroadcasting": False, "Device": "Scarlett", "DeviceSubType": None, "GameplayType": None, "PresenceText": title, "State": "Active", "TitleId": tid, "TitleType": None, "IsPrimary": True, "IsGame": True, "RichPresenceText": "In a race"}] if (online and title) else
+                                [{"IsBroadcasting": False, "Device": "XboxOne", "PresenceText": f"Last seen 2d ago: {last}", "State": "LastSeen", "TitleId": "750323071", "IsPrimary": True, "IsGame": False, "RichPresenceText": None}]),
+            "titlePresence": None, "titleSummaries": None, "presenceTitleIds": None, "detail": None, "communityManagerTitles": None,
+            "socialManager": None, "broadcast": None, "avatar": None, "linkedAccounts": None, "colorTheme": "gamerpicblur", "preferredFlag": "", "preferredPlatforms": []}
+
+def _lazy_social():
+    global PEOPLE, ACTIVITY
+    PEOPLE = [person("2533274800000111", "Marrowind", 18450, True, "Sky Rally 87", "1730000002", fav=True),
+              person("2533274800000112", "Tall Ghost 77", 92310, True, "Forza Horizon 9", "1999999999"),
+              person("2533274800000113", "DanaK", 4120, True),
+              person("2533274800000114", "OldBean", 51200, False, last="Night Signal X"),
+              person("2533274800000115", "Lindqvist", 760, False)]
+    def item(kind, tag, xuid, hours, title, tid, **kw):
+        base = {"userXuid": xuid, "gamertag": tag, "displayName": tag, "realName": "", "userImageUri": f"{BASE}/img/s_pic_{xuid}.png",
+                "userImageUriMd": f"{BASE}/img/s_pic_{xuid}.png", "date": iso(NOW - hours * 3600), "contentTitle": title, "titleId": tid,
+                "platform": "XboxOne", "contentImageUri": f"{BASE}/img/hero_feed_{tid}.png", "feedItemId": f"{kind}-{xuid}-{hours}",
+                "activityItemType": kind, "contentType": "Game", "hasLiked": False, "numLikes": 0, "numComments": 0, "numShares": 0}
+        base.update(kw); return base
+    ACTIVITY = [
+        item("Screenshot", "Marrowind", "2533274800000111", 2, "Sky Rally 87", "1730000002", screenshotId="a668b310-0000-4000-8000-000000000001",
+             screenshotThumbnail=f"{BASE}/img/hero_shotA.png", screenshotUri=f"{BASE}/img/hero_shotA.png", shortDescription="Marrowind took a screenshot", itemText=""),
+        item("Achievement", "Tall Ghost 77", "2533274800000112", 5, "Sky Rally 87", "1730000002", achievementName="Photo Finish", achievementDescription="Win a race by under a tenth of a second.",
+             achievementIcon=f"{BASE}/img/hero_achB.png", gamerscore=30, rarityCategory="Rare", rarityPercentage=4.2, shortDescription="Tall Ghost 77 unlocked an achievement", itemImage=f"{BASE}/img/hero_achB.png"),
+        item("GameDVR", "DanaK", "2533274800000113", 9, "Night Signal X", "1730000001", clipId="c1", clipName="Storm landing", clipThumbnail=f"{BASE}/img/hero_clipC.png", shortDescription="DanaK recorded a clip"),
+        item("TextPost", "OldBean", "2533274800000114", 20, "", "", itemText="Anyone up for co-op tonight?", shortDescription="OldBean shared a post"),
+        item("Played", "Lindqvist", "2533274800000115", 30, "Forza Horizon 9", "1999999999", shortDescription="Lindqvist played Forza Horizon 9"),
+        item("Achievement", "Marrowind", "2533274800000111", 50, "Night Signal X", "1730000001", achievementName="Signal 9", achievementDescription="Tune in to signal 9.",
+             achievementIcon=f"{BASE}/img/hero_achD.png", gamerscore=15, shortDescription="Marrowind unlocked an achievement")]
+PEOPLE, ACTIVITY = None, None
+
 def titles():
     t = localize(load("titlehub_titlehistory.json"))
     t["xuid"] = XUID
@@ -183,6 +224,7 @@ class H(BaseHTTPRequestHandler):
         return self.rfile.read(n).decode() if n else ""
 
     def do_GET(self):
+        if PEOPLE is None: _lazy_social()
         u = urllib.parse.urlparse(self.path); p = u.path; q = dict(urllib.parse.parse_qsl(u.query))
         if p.startswith("/img/"): return self.img(p)
         if p.startswith("/xbl/api/v2/"):
@@ -193,19 +235,25 @@ class H(BaseHTTPRequestHandler):
             if key == LIMIT and rest != "account":
                 return self.send(429, {"error": "Too Many Requests", "message": "Rate limit exceeded"}, headers={"X-RateLimit-Remaining": "0", "X-RateLimit-Reset": "1260"})
             if rest == "account": return self.send(200, PROFILE, headers=hdr)
-            # The social routes the probe asks (made-up shapes: the real ones
-            # aren't known, which is what the probe is for). Some answer, one
-            # is empty, the rest aren't found.
-            if rest == "friends":
-                return self.send(200, {"content": {"people": [{"xuid": "2533274800000111", "displayName": "Marrowind", "gamertag": "Marrowind", "gamerScore": "18450",
-                    "presenceState": "Online", "presenceText": "Sky Rally 87", "isFavorite": False}]}, "code": 200}, headers=hdr)
-            if rest == "presence":
-                return self.send(200, [{"xuid": "2533274800000111", "state": "Online", "devices": [{"type": "XboxSeriesX", "titles": [{"id": "1730000002", "name": "Sky Rally 87"}]}]}], headers=hdr)
-            if rest.endswith("/presence"): return self.send(200, {"xuid": rest.split("/")[0], "state": "Offline", "lastSeen": {"deviceType": "XboxSeriesX", "titleName": "Home"}}, headers=hdr)
-            if rest == "activity/feed": return self.send(200, b"", "application/json", headers=hdr)
-            if rest == "dvr/screenshots": return self.send(200, {"content": {"values": [], "continuationToken": None}, "code": 200}, headers=hdr)
-            if rest in ("dvr/gameclips", "player/summary") or rest.startswith("achievements/stats/"):
-                return self.send(404, {"error": "Not Found", "message": "Route not found"}, headers=hdr)
+            # The social routes, in the shapes a device's probe showed (build
+            # 210: each inside {"content": ..., "code": 200}) and Xbox's
+            # peoplehub / activity feed / userstats field names. Made-up people.
+            if rest == "friends": return self.send(200, {"content": {"people": PEOPLE, "recommendationSummary": None, "friendFinderState": None, "accountLinkDetails": None}, "code": 200}, headers=hdr)
+            if rest == "player/summary": return self.send(200, {"content": {"people": [person("2533274900000001", "PixelPilgrim", 3345, False)], "recommendationSummary": None, "friendFinderState": None}, "code": 200}, headers=hdr)
+            if rest == "presence" or rest.endswith("/presence"):
+                return self.send(200, {"content": {"xuid": XUID, "state": "Offline", "lastSeen": {"deviceType": "XboxOne", "titleId": "1730000002", "titleName": "Sky Rally 87", "timestamp": iso(NOW - 86400)}, "cloaked": False}, "code": 200}, headers=hdr)
+            if rest == "activity/feed": return self.send(200, {"content": {"numItems": len(ACTIVITY), "activityItems": ACTIVITY, "pollingToken": "0", "pollingIntervalSeconds": 0, "contToken": "0"}, "code": 200}, headers=hdr)
+            if rest == "dvr/gameclips": return self.send(200, {"content": {"gameClips": [], "pagingInfo": {"continuationToken": None}}, "code": 200}, headers=hdr)
+            if rest == "dvr/screenshots": return self.send(200, {"content": {"screenshots": [], "pagingInfo": {"continuationToken": None}}, "code": 200}, headers=hdr)
+            if rest.startswith("achievements/stats/"):
+                tid = rest.rsplit("/", 1)[1]
+                return self.send(200, {"content": {"groups": [{"name": "Hero", "titleid": tid, "statlistscollection": [{"arrangebyfield": "xuid", "arrangebyfieldid": XUID, "stats": [
+                    {"groupproperties": {"Ordinal": "1", "SortOrder": "Descending", "DisplayName": "Minutes Played", "DisplayFormat": "Integer", "DisplaySemantic": "Best"},
+                     "xuid": XUID, "scid": "00000000-0000-0000-0000-00006b1e3a18", "name": "MinutesPlayed", "type": "Integer", "value": "1894", "properties": {}},
+                    {"groupproperties": {"Ordinal": "2", "SortOrder": "Descending", "DisplayName": "Races Won", "DisplayFormat": "Integer", "DisplaySemantic": "Cumulative"},
+                     "xuid": XUID, "scid": "00000000-0000-0000-0000-00006b1e3a18", "name": "RacesWon", "type": "Integer", "value": "57", "properties": {}},
+                    {"groupproperties": {"Ordinal": "3"}, "xuid": XUID, "scid": "00000000-0000-0000-0000-00006b1e3a18", "name": "BestLap", "type": "Integer", "properties": {}}]}]}],
+                    "statlistscollection": []}, "code": 200}, headers=hdr)
             m = re.fullmatch(r"achievements/player/(\d+)", rest)
             if m: return self.send(200, {"content": titles(), "code": 200}, headers=hdr)
             tidm = re.search(r"/(\d{9,10})$", rest)

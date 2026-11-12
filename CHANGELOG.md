@@ -6,7 +6,21 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 211) · version 1.0
+## Unreleased — main (build 212) · version 1.0
+
+Xbox social, through OpenXBL. Build 210's test on a device showed `friends`, `activity/feed` and `achievements/stats/<titleId>` all answer on the free plan; this builds on those three. Only the start of each reply was seen, so field names are read tolerantly and logged once to be corrected: `[xbox] people[0] keys: …`, `[xbox] activity[0..2] type=… keys: …`, `[xbox] stats for <titleId>: name=value, …`.
+
+- **Social: Xbox friends in the merged list**, with the Xbox logo. Who's in a game comes with the friends list itself (presenceState, presenceText, presenceDetails), so "Playing now" costs no request per friend.
+- **Social's feed: your Xbox activity feed.** Friends' achievements, screenshots, game clips and posts, each card's header the item's picture. "Played" and other items with nothing to show are left out.
+- **Show: All / RetroAchievements / Steam / Xbox** (whichever are set up). Social is there with Xbox alone too.
+- **An Xbox game's Social tab:** Playing now (friends whose presence is this title) and Friends who play (friends with an unlock, screenshot or clip from the title in your activity feed). Each friend's own title history would say more, at a request a friend: not asked, no button for it yet.
+- **An Xbox game's Feed:** the activity feed's items from that title first, then the Xbox Wire stories and Store pictures as before. X reads the feed again there now, so Refresh is back in the pill for it.
+- **An Xbox game's Stats:** "Time played" from Xbox's own stats for the title (MinutesPlayed), as the console shows it, and any other stat it returns with a number.
+- **Requests:** friends and the activity feed at most every five minutes each, and only while Social or an Xbox game's page asks (X asks again, at most every 30 seconds); a title's stats once a day. Settings › Account › Xbox › Test connection's line shows how many of the hour's requests are left.
+- OpenXBL sign-in only. The test and its Copy results stay as they are.
+- Harness: the fake OpenXBL server answers these routes in the device's shapes (peoplehub people, activityItems, the "Hero" stats group), with made-up people.
+
+## build 211
 
 - **Gaming headers show only the emblem files** (All, RetroAchievements, Steam, Xbox); the theme's own drawn emblems are the fallback for a missing file, nothing else.
   - Mythic: `emblems/xbox/mythic.png` on all four, whatever the count. Build 204's rule (our bare star at 0) is gone: that was the drawn star seen on Xbox and Steam.

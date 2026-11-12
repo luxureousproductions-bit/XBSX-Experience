@@ -247,7 +247,7 @@ id: root
             top: achievementsHeader.bottom; bottom: parent.bottom
             left: parent.left; right: parent.right
         }
-        visible: !root.anyOn || (!root.raOn && tabName !== "Gaming" && !raGameOpen && !(tabName === "Social" && steamData.configured))
+        visible: !root.anyOn || (!root.raOn && tabName !== "Gaming" && !raGameOpen && !(tabName === "Social" && (steamData.configured || xboxData.socialOn)))
 
         Text {
             anchors.centerIn: parent
@@ -273,7 +273,7 @@ id: root
     id: socialTab
         anchors.fill: parent
         bandHeight: achievementsHeader.height
-        visible: (cheevosData.raUserName !== "" || steamData.configured) && tabName === "Social" && !raGameOpen
+        visible: (cheevosData.raUserName !== "" || steamData.configured || xboxData.socialOn) && tabName === "Social" && !raGameOpen
         focus: visible && !root.tabsFocused
         onExitUp: root.focusTabs()
         onHelpStateChanged: root.updateHelp()
@@ -351,10 +351,11 @@ id: root
                : tabName === "Social" ? socialTab.helpState : "";
         localHelpModel.clear();
         // Feed: A opens a story in the browser; X reads it again (an Xbox
-        // game's is made of what's already here: nothing to read again).
+        // game's with the Microsoft sign-in is made of what's already here:
+        // nothing to read again; with OpenXBL, X reads your activity feed).
         if (raGameOpen && tabName === "Feed") {
             localHelpModel.append({ name: "Select", button: "accept" });
-            if (feedTab.kind !== "xbox") localHelpModel.append({ name: "Refresh", button: "details" });
+            if (feedTab.kind !== "xbox" || xboxData.socialOn) localHelpModel.append({ name: "Refresh", button: "details" });
             localHelpModel.append({ name: "Back", button: "cancel" });
             return;
         }
@@ -482,6 +483,7 @@ id: root
         initialized = false;
         cheevosData.refreshAll();
         if (tabName === "Social" && steamData.configured) steamData.loadFriends(true);
+        if (tabName === "Social" && xboxData.socialOn) { xboxData.loadFriends(true); xboxData.loadActivity(true); }
     }
 
     // The last row dissolves under the help bar (same fade as the grids).

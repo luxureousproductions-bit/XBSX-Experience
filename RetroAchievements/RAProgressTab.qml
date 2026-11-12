@@ -291,6 +291,7 @@ id: root
         viewIndex = 0;
         if (railIndex === 1 && !isExt) cheevosData.loadGameRank(cheevosData.currentGameID);
         if (railIndex === 1 && isSteam) steamData.loadStats(det.AppID);
+        if (railIndex === 1 && isXbox) xboxData.loadStats(det.TitleID);
         Qt.callLater(function() { if (!root.railFocus) root.enterView(); root.updateHelp(); });
     }
     function playTimeText(sec) {
@@ -953,10 +954,19 @@ id: root
         if (isXbox) {
             out.push(["Gamerscore",    (d.ScoreAchieved || 0) + " / " + (d.PossibleScore || 0), "G"]);
             out.push(["Achievements",  (d.NumAwardedToUser || 0) + " / " + (d.NumAchievements || 0), pct + "% complete"]);
+            // Xbox's own stats for the title (achievements/stats, OpenXBL):
+            // time played first, as the console; then whatever else it has.
+            var xs = xboxData.gameStatsFor === String(d.TitleID) ? xboxData.gameStats : [], more = [];
+            for (var xi = 0; xi < xs.length; xi++) {
+                var v = parseFloat(xs[xi].value);
+                if (xs[xi].name === "MinutesPlayed" && v >= 0) out.push(["Time played", v >= 60 ? Math.floor(v / 60) + " h " + Math.round(v % 60) + " m" : Math.round(v) + " m", "from Xbox"]);
+                else if (!isNaN(v)) more.push([xs[xi].label.replace(/([a-z])([A-Z])/g, "$1 $2"), cheevosData.raFmt(Math.round(v)), "from Xbox"]);
+            }
             out.push(["Last played",   d.LastPlayed > 0 ? fmtDate(d.LastPlayed) : "-", "from Xbox"]);
             out.push(["Rarest unlock", d.RarestPct > 0 ? d.RarestPct + "%" : "-", d.RarestTitle || ""]);
             out.push(["First unlock",  d.FirstUnlock > 0 ? fmtDate(d.FirstUnlock) : "-", ""]);
             out.push(["Latest unlock", d.LatestUnlock > 0 ? fmtDate(d.LatestUnlock) : "-", ""]);
+            for (var mi = 0; mi < more.length && mi < 6; mi++) out.push(more[mi]);
             out.push(["In your library", lg ? "Yes" : "No", lg ? (lg.collections.count > 0 ? lg.collections.get(0).name : "") : "no game of yours has this title"]);
             return out;
         }

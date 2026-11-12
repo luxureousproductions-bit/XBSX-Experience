@@ -8,8 +8,9 @@
 //           (API_GetGameRankAndScore, t=1) and what you and the people you
 //           follow unlocked in it this week (Social's feed, when it has been
 //           read; nothing is asked for here).
-//   Xbox    the console's feed is the game's club, which nothing we can read
-//           gives. Shown instead, labelled as what they are: Xbox Wire
+//   Xbox    your activity feed's items from this title (friends' unlocks,
+//           screenshots, clips, posts: XboxData.loadActivity, OpenXBL),
+//           then, labelled as what they are: Xbox Wire
 //           stories that name the game (Home's news, already fetched and
 //           saved) and the Store's screenshots of it (the catalog lookup the
 //           game's page already makes). No request of its own.
@@ -46,7 +47,8 @@ id: page
         // bindings that depend on it have caught up)
         var k = pageKey, c = _cache[k], kind = kindOf(k), gameId = k.slice(k.indexOf(":") + 1);
         items = []; loading = false;
-        if (k === "" || kind === "xbox" || kind === "") return;
+        if (kind === "xbox") { xboxData.loadActivity(force); return; }
+        if (k === "" || kind === "") return;
         if (!force && c && Date.now() - c.at < 60 * 60 * 1000) { items = c.items; return; }
         loading = true;
         var out = [], left = kind === "ra" ? 2 : 1;
@@ -112,16 +114,25 @@ id: page
     readonly property var xboxItems: {
         var out = [];
         if (kind !== "xbox") return out;
+        // Your activity feed's items from this title first.
+        var xa = xboxData.activity;
+        for (var q = 0; q < xa.length && out.length < 18; q++) {
+            if (xa[q].titleId !== gameId) continue;
+            out.push({ source: "xbox", label: xa[q].kind === "achievement" ? "Unlocked" : xa[q].kind === "screenshot" ? "Screenshot" : xa[q].kind === "clip" ? "Clip" : "Post",
+                       who: xa[q].user, avatar: xa[q].avatar, title: xa[q].kind === "screenshot" ? "" : xa[q].title, text: xa[q].text, ms: xa[q].ms, pic: xa[q].pic, url: "" });
+        }
+        var fromFeed = out.length, wire = [];
         var name = plain(det.Title), brief = plain(String(det.Title || "").split(/:| - /)[0]);
         var n = api.memory.has("Xbox news cache") ? api.memory.get("Xbox news cache") : null;
         var l = n && n.items ? n.items : [];
         if (name.length >= 6) for (var i = 0; i < l.length; i++) {
             var hay = plain(l[i].title) + plain(l[i].summary);
             if (hay.indexOf(name) < 0 && !(brief.length >= 10 && hay.indexOf(brief) >= 0)) continue;
-            out.push({ source: "xbox", label: "Xbox Wire", who: "", avatar: "", title: clean(l[i].title), text: clean(l[i].summary).slice(0, 280),
+            wire.push({ source: "xbox", label: "Xbox Wire", who: "", avatar: "", title: clean(l[i].title), text: clean(l[i].summary).slice(0, 280),
                        ms: Date.parse(l[i].date) || 0, pic: l[i].image || "", url: l[i].link || "" });
         }
-        out.sort(function(a, b) { return b.ms - a.ms; });
+        wire.sort(function(a, b) { return b.ms - a.ms; });
+        out = out.concat(wire);
         var a = xboxData.gameAbout, shots = a && a.shots ? a.shots : [];
         for (var j = 0; j < shots.length; j++)
             out.push({ source: "xbox", label: "Store", who: "", avatar: "", title: "", text: "From the game's Store page", ms: 0, pic: shots[j], url: xboxData.storeUrl(det.Title) });

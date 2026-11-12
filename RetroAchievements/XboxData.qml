@@ -101,6 +101,140 @@ id: xbox
     property string testText: ""
     property string testDetail: ""
 
+    // ── Social: friends, what they're doing, the activity feed, stats ─────
+    // OpenXBL only. Build 210's probe on a device showed these routes answer
+    // on the free plan, each reply inside { content, code }:
+    //   friends                       Xbox's peoplehub: people[] with
+    //                                 gamertag, displayPicRaw, gamerScore,
+    //                                 presenceState, presenceText,
+    //                                 presenceDetails[] (so who's in what
+    //                                 comes with the list: no request each)
+    //   activity/feed                 activityItems[]: achievements,
+    //                                 screenshots, clips, posts
+    //   achievements/stats/<titleId>  groups[] "Hero" > statlistscollection[]
+    //                                 > stats[] (name, value)
+    // Budget (150 requests an hour, shared with everything else): friends
+    // and the feed at most every five minutes each, only while Social or a
+    // game's page asks; a title's stats once a day. Field names are read
+    // tolerantly (several spellings); the first person's and the first three
+    // items' keys are logged once so the reading can be corrected.
+    //   friends:  [{ id, name, avatar, gs, online, playing, game, titleId, text, fav }]
+    //   activity: [{ source: "xbox", user, avatar, ms, kind, title, text, game, titleId, pic }]
+    readonly property bool socialOn: useOpenxbl && configured
+    property var friends: []
+    property int friendsState: 0          // 0 not asked, 1 loading, 2 loaded, 3 failed
+    property string friendsNote: ""
+    property real friendsAt: 0
+    property var activity: []
+    property int activityState: 0
+    property real activityAt: 0
+    property bool _loggedPeople: false
+    property bool _loggedActivity: false
+    readonly property int socialMs: 5 * 60 * 1000
+    function inner(j) { var c = j ? (j.content !== undefined ? j.content : j.Content) : null; return c && typeof c === "object" ? c : (j || {}); }
+    function pick(o) { for (var i = 1; i < arguments.length; i++) { var v = o[arguments[i]]; if (v !== undefined && v !== null && v !== "") return v; } return ""; }
+    function loadFriends(force) {
+        reload();
+        if (!socialOn || friendsState === 1) return;
+        if (friendsState === 2 && Date.now() - friendsAt < (force ? 30 * 1000 : socialMs)) return;
+        if (!auth.xuid) { loadProfile(function(ok) { if (ok) xbox.loadFriends(force); }); return; }
+        friendsState = 1;
+        oget("friends", "friends", function(s, j, t) {
+            var c = inner(j), l = c.people || c.People;
+            if (s !== 200 || !l || l.length === undefined) { friendsState = 3; friendsNote = s === 429 ? t : xblText(s, j, 6); return; }
+            var out = [];
+            for (var i = 0; i < l.length; i++) {
+                var p = lowerKeys(l[i]);
+                if (!_loggedPeople) { _loggedPeople = true; console.log("[xbox] people[0] keys: " + Object.keys(l[i]).join(",")); }
+                var det = p.presenceDetails || [], game = "", tid = "";
+                for (var k = 0; k < det.length; k++) {
+                    var d = lowerKeys(det[k]);
+                    if (String(d.state) === "Active" && d.isGame && (game === "" || d.isPrimary)) { game = String(d.presenceText || ""); tid = String(d.titleId || ""); }
+                }
+                var online = String(p.presenceState || "").toLowerCase() === "online";
+                out.push({ id: String(p.xuid || ""), name: String(pick(p, "modernGamertag", "gamertag", "displayName")), avatar: webImg(p.displayPicRaw, 0),
+                           gs: parseInt(p.gamerScore) || 0, online: online, playing: online && game !== "", game: game, titleId: tid,
+                           text: String(p.presenceText || ""), fav: p.isFavorite === true });
+            }
+            out.sort(function(a, b) {
+                var ra = a.playing ? 0 : a.online ? 1 : 2, rb = b.playing ? 0 : b.online ? 1 : 2;
+                return ra !== rb ? ra - rb : a.name.toLowerCase().localeCompare(b.name.toLowerCase());
+            });
+            friends = out; friendsState = 2; friendsNote = ""; friendsAt = Date.now();
+            console.log("[xbox] friends: " + out.length + ", " + out.filter(function(f) { return f.playing; }).length + " in a game");
+        });
+    }
+    function loadActivity(force) {
+        reload();
+        if (!socialOn || activityState === 1) return;
+        if (activityState === 2 && Date.now() - activityAt < (force ? 30 * 1000 : socialMs)) return;
+        activityState = 1;
+        oget("activity/feed", "activity/feed", function(s, j, t) {
+            var c = inner(j), l = c.activityItems || c.ActivityItems;
+            if (s !== 200 || !l || l.length === undefined) { activityState = 3; return; }
+            var out = [];
+            for (var i = 0; i < l.length; i++) {
+                var a = lowerKeys(l[i]);
+                var type = String(pick(a, "activityItemType", "contentType", "type"));
+                if (i < 3 && !_loggedActivity) console.log("[xbox] activity[" + i + "] type=" + type + " keys: " + Object.keys(l[i]).join(","));
+                var lt = type.toLowerCase();
+                var kind = a.achievementName || lt.indexOf("achievement") >= 0 ? "achievement"
+                         : a.screenshotId || a.screenshotThumbnail || lt.indexOf("screenshot") >= 0 ? "screenshot"
+                         : a.clipId || a.clipThumbnail || lt.indexOf("dvr") >= 0 || lt.indexOf("clip") >= 0 ? "clip"
+                         : lt.indexOf("post") >= 0 || lt.indexOf("text") >= 0 ? "post" : "";
+                if (kind === "") continue;                    // (played, followed, broadcasts: not shown)
+                var title = kind === "achievement" ? String(pick(a, "achievementName", "itemText"))
+                          : kind === "screenshot" ? "Screenshot"
+                          : kind === "clip" ? String(pick(a, "clipName", "clipCaption") || "Game clip")
+                          : String(pick(a, "itemText", "ugcCaption", "description"));
+                if (title === "") continue;
+                out.push({ source: "xbox", kind: kind, user: String(pick(a, "modernGamertag", "gamertag", "displayName", "authorInfo")),
+                           avatar: webImg(pick(a, "userImageUriMd", "userImageUri", "displayPicRaw"), 0),
+                           ms: Date.parse(pick(a, "date", "startTime", "timestamp")) || 0, title: title,
+                           text: kind === "achievement" ? String(pick(a, "achievementDescription", "shortDescription")) : String(pick(a, "shortDescription", "description")),
+                           gs: parseInt(a.gamerscore) || 0,
+                           game: String(pick(a, "contentTitle", "titleName", "vuiDisplayName")), titleId: String(pick(a, "titleId", "contentTitleId")),
+                           pic: webImg(pick(a, "screenshotThumbnail", "clipThumbnail", "itemImage", "achievementIcon", "contentImageUri"), 0) });
+            }
+            _loggedActivity = true;
+            out.sort(function(x, y) { return y.ms - x.ms; });
+            activity = out; activityState = 2; activityAt = Date.now();
+            console.log("[xbox] activity: " + out.length + " of " + l.length + " items shown");
+        });
+    }
+    // A title's stats ("Hero" group): [{ name, label, value }], once a day.
+    property var gameStats: []
+    property string gameStatsFor: ""
+    function loadStats(titleId) {
+        var id = String(titleId || "");
+        if (!socialOn || id === "" || id === "0") return;
+        var m = memGet("Xbox: stats", {}) || {}, c = m[id];
+        gameStatsFor = id; gameStats = c ? c.stats : [];
+        if (c && Date.now() - c.at < 24 * 3600 * 1000) return;
+        oget("achievements/stats/" + id, "achievements/stats/" + id, function(s, j) {
+            var g = inner(j).groups || [], out = [];
+            for (var i = 0; i < g.length; i++) {
+                var sl = g[i].statlistscollection || [];
+                for (var k = 0; k < sl.length; k++) {
+                    var st = sl[k].stats || [];
+                    for (var n = 0; n < st.length; n++) {
+                        var x = st[n], gp = x.groupproperties || {}, pr = x.properties || {};
+                        if (x.value === undefined || x.value === null || x.value === "") continue;
+                        out.push({ name: String(x.name || ""), label: String(gp.DisplayName || pr.DisplayName || x.name || ""), value: String(x.value) });
+                    }
+                }
+            }
+            if (s !== 200) return;
+            console.log("[xbox] stats for " + id + ": " + (out.map(function(x) { return x.name + "=" + x.value; }).join(", ") || "none"));
+            var mm = memGet("Xbox: stats", {}) || {};
+            mm[id] = { at: Date.now(), stats: out };
+            var keys = Object.keys(mm).sort(function(a, b) { return mm[b].at - mm[a].at; });
+            for (var q = 40; q < keys.length; q++) delete mm[keys[q]];
+            memSet("Xbox: stats", mm);
+            if (gameStatsFor === id) gameStats = out;
+        });
+    }
+
     // ── Test social features (Settings › Account › Xbox) ─────────────────
     // Nothing in the theme uses OpenXBL's friends, presence, activity,
     // captures or stats routes yet: which exist, and what they answer, isn't
@@ -259,6 +393,8 @@ id: xbox
         games = []; gamesRev++; overviewState = 0; overviewAt = 0;
         testState = ""; testText = ""; testDetail = ""; signState = ""; signText = "";
         probeState = ""; probeText = ""; probeDetail = ""; probeLog = "";
+        friends = []; friendsState = 0; activity = []; activityState = 0; gameStats = [];
+        if (api.memory.has("Xbox: stats")) api.memory.unset("Xbox: stats");
         if (api.memory.has("Xbox: probe")) api.memory.unset("Xbox: probe");
         ["Xbox: auth", "Xbox: profile", "Xbox: profile at", "Xbox: titles", "Xbox: titles at"].concat(achKeys).forEach(function(k) { if (api.memory.has(k)) api.memory.unset(k); });
         profileAt = 0; _ach = {};

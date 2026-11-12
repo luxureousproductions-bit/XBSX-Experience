@@ -12,8 +12,11 @@
 //                    how long they've played and when last
 //                    (SteamData.loadFriendGames: one GetOwnedGames per
 //                    friend, a second apart, once a day).
-//   Xbox             nothing yet (no friends route has been tested): the tab
-//                    isn't offered for an Xbox game.
+//   Xbox             Playing now: friends whose presence is this title (the
+//                    friends list carries it). Friends who play: friends
+//                    with an unlock, screenshot or clip from this title in
+//                    your activity feed. (Each friend's own title history
+//                    would say more, at a request a friend: not asked.)
 //
 // Nobody is invented: with nothing to show the tab isn't there
 // (AchievementsView asks `rows`). A on an RA player opens their card.
@@ -43,6 +46,7 @@ id: page
         var k = pageKey, kd = kindOf(k), id = k.slice(k.indexOf(":") + 1), c = _cache[k];
         topPlayers = []; loading = false; index = 0;
         if (kd === "steam") { steamData.loadFriends(false); steamData.loadFriendGames(); return; }
+        if (kd === "xbox") { xboxData.loadFriends(false); xboxData.loadActivity(false); return; }
         if (kd !== "ra" || me === "") return;
         if (!force && c && Date.now() - c.at < 24 * 3600 * 1000) { topPlayers = c.top; return; }
         loading = true;
@@ -64,6 +68,7 @@ id: page
     function refresh() {
         playAccept();
         if (kind === "steam") { steamData.loadFriends(true); return; }
+        if (kind === "xbox") { xboxData.loadFriends(true); xboxData.loadActivity(true); return; }
         load(true);
     }
 
@@ -96,6 +101,24 @@ id: page
             }
             if (nowIn.length > 0) out = out.concat([{ head: "Playing now" }], nowIn);
             if (rest.length > 0) out = out.concat([{ head: "Friends who play" }], rest);
+        } else if (kind === "xbox") {
+            // In this title now (the friends list's presence); then friends
+            // with something from this title in your activity feed.
+            var xf = xboxData.friends, xa = xboxData.activity, inNow = [], seenX = {}, act = [];
+            for (i = 0; i < xf.length; i++) if (xf[i].playing && xf[i].titleId === gameId) {
+                seenX[xf[i].name.toLowerCase()] = true;
+                inNow.push({ source: "xbox", user: xf[i].name, avatar: xf[i].avatar, sub: "In the game now", playing: true });
+            }
+            for (i = 0; i < xa.length; i++) {
+                var un = String(xa[i].user).toLowerCase();
+                if (xa[i].titleId !== gameId || seenX[un] || un === String(xboxData.gamertag).toLowerCase()) continue;
+                seenX[un] = true;
+                act.push({ source: "xbox", user: xa[i].user, avatar: xa[i].avatar,
+                           sub: (xa[i].kind === "achievement" ? "Unlocked " + xa[i].title : xa[i].kind === "screenshot" ? "Took a screenshot" : xa[i].kind === "clip" ? "Recorded a clip" : "Posted")
+                                + (xa[i].ms > 0 ? " " + cheevosData.timeAgo(xa[i].ms) + " ago" : "") });
+            }
+            if (inNow.length > 0) out = out.concat([{ head: "Playing now" }], inNow);
+            if (act.length > 0) out = out.concat([{ head: "Friends who play" }], act);
         }
         return out;
     }
@@ -162,7 +185,7 @@ id: page
                 id: av
                     anchors { left: rankText.right; leftMargin: rankText.visible ? vpx(8) : vpx(20); verticalCenter: parent.verticalCenter }
                     width: vpx(42); height: width
-                    source: cell.isHead ? "" : modelData.source === "steam" ? (modelData.avatar || "") : "https://media.retroachievements.org/UserPic/" + modelData.user + ".png"
+                    source: cell.isHead ? "" : modelData.source !== "ra" ? (modelData.avatar || "") : "https://media.retroachievements.org/UserPic/" + modelData.user + ".png"
                     sourceSize: Qt.size(hrpx(84), hrpx(84))
                     fillMode: Image.PreserveAspectCrop; asynchronous: true; smooth: true
                     Rectangle {

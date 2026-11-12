@@ -1441,7 +1441,7 @@ id: root
             return xboxData.signedIn && !xboxData.useOpenxbl ? "Signed in as " + (xboxData.gamertag || xboxData.auth.gtg || "…") + "  ·  sign in again"
                  : xboxData.clientIdOk ? "Shows a code to enter at microsoft.com/link" : "Enter the client ID first";
         if (name === "Xbox: test connection") {
-            if (xboxData.testState === "") return xboxData.useOpenxbl ? (xboxData.configured ? "Check the key with OpenXBL (3 requests)" : "Paste the OpenXBL key first")
+            if (xboxData.testState === "") return xboxData.useOpenxbl ? (xboxData.configured ? "Check the key with OpenXBL (3 requests)" + (xboxData.rateLeft >= 0 ? "  \u00B7  " + xboxData.rateLeft + " left this hour" : "") : "Paste the OpenXBL key first")
                                                  : xboxData.signedIn ? "Check each sign-in step with Xbox Live" : "Sign in first";
             return xboxData.testText;
         }
