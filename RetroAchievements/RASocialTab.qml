@@ -1,10 +1,14 @@
 // XBSX-Experience – RASocialTab.qml
-// The Social tab of the RetroAchievements page, after the console's:
+// The Social tab of the Achievements page, after the console's. People and
+// unlocks come from RetroAchievements (who you follow) and Steam (your
+// friends list, SteamData.loadFriends), in one list: a source logo on each
+// when both are set up, "Playing now" first, and the rail's Show row to look
+// at one source only. Steam alone (no RA sign-in) gets the first three views.
 //   header  the newest activity (who, what they unlocked, in which game) on
 //           the band, with View (that player's card) and the achievement's
 //           badge faint behind it
-//   rail    Activity feed, Friends, Following, Followers, Leaderboard,
-//           Top 10 worldwide
+//   rail    Activity feed, Playing now, Friends, Following, Followers,
+//           Leaderboard, Top 10 worldwide; then Show (All / RA / Steam)
 //   feed    the last 7 days of unlocks by you and the people you follow, as
 //           cards two to a row (CheevosData.loadFeed, read the first time
 //           this tab is shown)
@@ -33,12 +37,30 @@ id: tab
     signal exitUp()
 
     property real bandHeight: vpx(269)         // the header band above the rail
-    readonly property var railNames: ["Activity feed", "Friends", "Following", "Followers", "Leaderboard", "Top 10 worldwide"]
+    // Sources: RetroAchievements (the people you follow) and Steam (your
+    // friends list: SteamData.loadFriends). One list, a source logo on each
+    // person when both are set up, and "Show" to look at one source only.
+    readonly property bool raOn: cheevosData.raUserName !== ""
+    readonly property bool steamOn: steamData.configured
+    readonly property bool both: raOn && steamOn
+    property string show: "all"                // "all" | "ra" | "steam"
+    readonly property bool raShown: raOn && show !== "steam"
+    readonly property bool steamShown: steamOn && show !== "ra"
+    readonly property var showNames: ({ "all": "All", "ra": "RetroAchievements", "steam": "Steam" })
+    function cycleShow() { show = show === "all" ? "ra" : show === "ra" ? "steam" : "all"; list.currentIndex = 0; feedGrid.currentIndex = 0; playAccept(); }
+    property bool showFocus: false             // on the rail's Show row
+
+    readonly property var railNames: {
+        var n = ["Activity feed", "Playing now", "Friends"];
+        if (raOn) n = n.concat(["Following", "Followers", "Leaderboard", "Top 10 worldwide"]);
+        return n;
+    }
     property int railIndex: 0
     property bool railFocus: false
     property bool viewFocus: false             // on the header's View button
-    readonly property bool isFeed: railIndex === 0
-    readonly property bool isBoard: railIndex === 4
+    readonly property string view: railNames[Math.min(railIndex, railNames.length - 1)]
+    readonly property bool isFeed: view === "Activity feed"
+    readonly property bool isBoard: view === "Leaderboard"
 
     readonly property string me: cheevosData.raUserName
     function isMe(u) { return (u || "").toLowerCase() === me.toLowerCase(); }
@@ -55,18 +77,72 @@ id: tab
         return out;
     }
     readonly property var board: withMe(cheevosData.followingList)
-    readonly property var friends: byName(cheevosData.followingList.filter(function(p) { return p.mutual; }))
-    readonly property bool ranked: railIndex === 4 || railIndex === 5
-    readonly property var rows: railIndex === 1 ? friends
-                              : railIndex === 2 ? byName(cheevosData.followingList)
-                              : railIndex === 3 ? byName(cheevosData.followersList)
-                              : railIndex === 4 ? board
-                              : railIndex === 5 ? cheevosData.topTenList : []
+    // A Steam friend as a row: what they're doing in place of points.
+    function steamRow(f) {
+        return { source: "steam", user: f.name, avatar: f.avatar, points: -1, playing: f.gameId !== "", online: f.online,
+                 sub: f.gameId !== "" ? "Playing " + (f.game || "a game")
+                    : f.online ? (f.state === 3 || f.state === 4 ? "Away" : "Online")
+                    : f.priv ? "Private profile"
+                    : f.lastSeen > 0 ? "Last online " + cheevosData.timeAgo(f.lastSeen) + " ago" : "Offline" };
+    }
+    // RA has no "in a game now" without a request per person: someone who
+    // unlocked something in the last 30 minutes (the feed has it) is playing.
+    readonly property var raRecent: {
+        var out = {}, f = cheevosData.feed, now = Date.now();
+        for (var i = 0; i < f.length; i++) {
+            var k = String(f[i].user).toLowerCase();
+            if (!isMe(f[i].user) && !out[k] && now - f[i].ms < 30 * 60 * 1000) out[k] = f[i];
+        }
+        return out;
+    }
+    function raRow(p) {
+        var r = raRecent[String(p.user).toLowerCase()];
+        return { source: "ra", user: p.user, points: p.points, softcore: p.softcore, mutual: p.mutual, playing: !!r, online: !!r,
+                 sub: r ? "Playing " + r.game + "  \u00B7  unlocked " + r.title + " " + cheevosData.timeAgo(r.ms) + " ago" : "You follow each other" };
+    }
+    function byPresence(l) {
+        l.sort(function(a, b) {
+            var ra = a.playing ? 0 : a.online ? 1 : 2, rb = b.playing ? 0 : b.online ? 1 : 2;
+            return ra !== rb ? ra - rb : String(a.user).toLowerCase().localeCompare(String(b.user).toLowerCase());
+        });
+        return l;
+    }
+    // Friends: RA's (people you follow who follow you back) and Steam's.
+    readonly property var friends: {
+        var out = [];
+        if (raShown) out = cheevosData.followingList.filter(function(p) { return p.mutual; }).map(raRow);
+        if (steamShown) out = out.concat(steamData.friends.map(steamRow));
+        return byPresence(out);
+    }
+    // Playing now: Steam friends in a game; anyone you follow on RA who
+    // unlocked something in the last half hour.
+    readonly property var playingNow: {
+        var out = [];
+        if (raShown) out = cheevosData.followingList.filter(function(p) { return !!raRecent[String(p.user).toLowerCase()]; }).map(raRow);
+        if (steamShown) out = out.concat(steamData.friends.filter(function(f) { return f.gameId !== ""; }).map(steamRow));
+        return byPresence(out);
+    }
+    // The feed: RA's unlocks and Steam friends' (in the game they're in), newest first.
+    readonly property var feedAll: {
+        var out = [];
+        if (raShown) out = out.concat(cheevosData.feed);
+        if (steamShown) out = out.concat(steamData.friendFeed);
+        if (raShown && steamShown) out.sort(function(a, b) { return b.ms - a.ms; });
+        return out;
+    }
+    readonly property bool feedLoading: (raShown && cheevosData.feedState === 1) || (steamShown && steamData.friendsState === 1)
+    readonly property bool ranked: isBoard || view === "Top 10 worldwide"
+    readonly property var rows: view === "Playing now" ? playingNow
+                              : view === "Friends" ? friends
+                              : view === "Following" ? byName(cheevosData.followingList)
+                              : view === "Followers" ? byName(cheevosData.followersList)
+                              : isBoard ? board
+                              : view === "Top 10 worldwide" ? cheevosData.topTenList : []
     readonly property int myRank: { for (var i = 0; i < board.length; i++) if (isMe(board[i].user)) return i + 1; return 0; }
     readonly property var nextUp: myRank > 1 ? board[myRank - 2] : null
 
     // The featured activity: the newest in the feed.
-    readonly property var featured: cheevosData.feed.length > 0 ? cheevosData.feed[0] : null
+    readonly property var featured: feedAll.length > 0 ? feedAll[0] : null
 
     readonly property color cardColor: whiteBackground ? "#ffffff" : "#2e2e2e"
     readonly property color railSel:   whiteBackground ? "#ffffff" : "#2b2b2b"
@@ -80,8 +156,12 @@ id: tab
     // The feed loads the first time this tab is shown (it's a request per
     // person you follow, so not on every visit to RA), once follows are known.
     function maybeLoadFeed() {
-        if (visible && cheevosData.feedState === 0 && cheevosData.followingTotal >= 0) cheevosData.loadFeed();
+        if (visible && raOn && cheevosData.feedState === 0 && cheevosData.followingTotal >= 0) cheevosData.loadFeed();
+        if (visible && steamOn) steamData.loadFriends(false);
     }
+    // Who's in a game changes: Steam's presence is read again every two
+    // minutes while the page is open (one request per 100 friends).
+    Timer { interval: 2 * 60 * 1000 + 2000; repeat: true; running: tab.visible && tab.steamOn; onTriggered: steamData.loadFriends(false) }
     onVisibleChanged: maybeLoadFeed()
     Connections {
         target: cheevosData
@@ -93,13 +173,11 @@ id: tab
     // open, "people" in the content (A opens a card).
     readonly property string helpState: playerCard.visible ? "player" : (!railFocus ? "people" : "")
     function openPlayer() {
-        if (viewFocus) { if (featured) playerCard.open(featured.user); return; }
-        if (isFeed) {
-            if (feedGrid.currentIndex >= 0 && feedGrid.currentIndex < cheevosData.feed.length)
-                playerCard.open(cheevosData.feed[feedGrid.currentIndex].user);
-            return;
-        }
-        if (list.currentIndex >= 0 && list.currentIndex < rows.length) playerCard.open(rows[list.currentIndex].user);
+        // (the card is RetroAchievements': a Steam friend has none)
+        var it = viewFocus ? featured
+               : isFeed ? (feedGrid.currentIndex >= 0 && feedGrid.currentIndex < feedAll.length ? feedAll[feedGrid.currentIndex] : null)
+               : (list.currentIndex >= 0 && list.currentIndex < rows.length ? rows[list.currentIndex] : null);
+        if (it && it.source !== "steam") playerCard.open(it.user);
     }
     function helpAction(b) {
         if (playerCard.visible) { if (b === "cancel" || b === "accept") playerCard.close(); return true; }
@@ -119,7 +197,7 @@ id: tab
         id: featBadge
             anchors { right: parent.right; rightMargin: parent.width * 0.06; verticalCenter: parent.verticalCenter; verticalCenterOffset: vpx(12) }
             width: vpx(180); height: width
-            source: tab.featured ? tab.badgeUrl(tab.featured.badge) : ""
+            source: !tab.featured ? "" : tab.featured.source === "steam" ? tab.featured.pic : tab.badgeUrl(tab.featured.badge)
             sourceSize: Qt.size(64, 64)
             smooth: false; asynchronous: true
             visible: false
@@ -145,20 +223,20 @@ id: tab
             Text {
                 width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
                 text: tab.featured ? (tab.isMe(tab.featured.user) ? "You" : tab.featured.user)
-                      : (cheevosData.feedState === 1 ? "" : "Social")
+                      : (tab.feedLoading ? "" : "Social")
                 color: "white"; font.family: titleFont.name; font.pixelSize: fpx(40)
             }
             Text {
                 width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
                 textFormat: Text.StyledText
                 text: tab.featured ? "unlocked <b>" + tab.featured.title + "</b> in " + tab.featured.game
-                      : (cheevosData.feedState === 1 ? "Loading activity…" : "No activity in the last 7 days")
+                      : (tab.feedLoading ? "Loading activity…" : "No activity in the last 7 days")
                 color: "#f0f0f0"; font.family: bodyFont.name; font.pixelSize: fpx(18)
             }
             Item { width: 1; height: vpx(10) }
             Rectangle {
             id: viewBtn
-                visible: tab.featured !== null
+                visible: tab.featured !== null && tab.featured.source !== "steam"
                 readonly property bool hot: tab.viewFocus && tab.activeFocus && !playerCard.visible
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: vpx(250); height: vpx(44)
@@ -182,7 +260,7 @@ id: tab
                 model: tab.railNames
                 delegate: Rectangle {
                     readonly property bool on: index === tab.railIndex
-                    readonly property bool hot: on && tab.railFocus && tab.activeFocus
+                    readonly property bool hot: on && tab.railFocus && !tab.showFocus && tab.activeFocus
                     width: rail.width; height: vpx(42)
                     color: hot ? Qt.lighter(theme.accent, 1.28) : (on ? tab.railSel : "transparent")      // focused: the bright accent, as the tab pill
                     readonly property color ink: hot ? (tab.accentIsLight ? "#111111" : "white") : theme.text
@@ -193,12 +271,38 @@ id: tab
                     }
                     Text {
                         anchors { left: parent.left; leftMargin: vpx(74); verticalCenter: parent.verticalCenter }
-                        text: modelData
+                        text: modelData + (modelData === "Playing now" && tab.playingNow.length > 0 ? " (" + tab.playingNow.length + ")" : "")
                         color: parent.ink; opacity: parent.on ? 1 : 0.8
                         font.family: bodyFont.name; font.pixelSize: fpx(17)
                     }
-                    TapHandler { onTapped: { tab.railIndex = index; tab.railFocus = true; tab.viewFocus = false; tab.forceActiveFocus(); playNav(); } }
+                    TapHandler { onTapped: { tab.railIndex = index; tab.railFocus = true; tab.showFocus = false; tab.viewFocus = false; tab.forceActiveFocus(); playNav(); } }
                 }
+            }
+            // Show: which source's people and unlocks (A steps through them).
+            Item { width: 1; height: vpx(14); visible: tab.both }
+            Rectangle {
+            id: showRow
+                visible: tab.both
+                readonly property bool hot: tab.railFocus && tab.showFocus && tab.activeFocus
+                x: vpx(60); width: rail.width - vpx(76); height: vpx(40)
+                radius: vpx(4); color: tab.cardColor
+                RAFocus { on: showRow.hot }
+                Text {
+                    anchors { left: parent.left; leftMargin: vpx(14); verticalCenter: parent.verticalCenter }
+                    text: "Show: " + tab.showNames[tab.show]
+                    color: theme.text; font.family: bodyFont.name; font.pixelSize: fpx(15)
+                }
+                TapHandler { onTapped: { tab.railFocus = true; tab.showFocus = true; tab.viewFocus = false; tab.forceActiveFocus(); tab.cycleShow(); } }
+            }
+            // Why Steam's people are missing (a private friends list, mostly).
+            Item { width: 1; height: vpx(10); visible: steamNote.visible }
+            Text {
+            id: steamNote
+                visible: tab.steamOn && steamData.friendsState === 3 && steamData.friendsNote !== ""
+                x: vpx(60); width: rail.width - vpx(76)
+                wrapMode: Text.WordWrap
+                text: "Steam: " + steamData.friendsNote
+                color: theme.text; opacity: 0.6; font.family: bodyFont.name; font.pixelSize: fpx(12)
             }
         }
     }
@@ -215,7 +319,7 @@ id: tab
         leftMargin: vpx(14); rightMargin: vpx(14); topMargin: vpx(14); bottomMargin: vpx(14) + helpPad      // helpPad: the last row comes up clear of the prompt pill
         clip: true
         focus: tab.isFeed && !tab.railFocus
-        model: tab.isFeed ? cheevosData.feed : []
+        model: tab.isFeed ? tab.feedAll : []
         cellWidth: (width - leftMargin - rightMargin) / 2
         cellHeight: vpx(204)
         keyNavigationEnabled: false
@@ -229,8 +333,9 @@ id: tab
 
         Text {
             anchors { top: parent.top; topMargin: vpx(100); horizontalCenter: parent.horizontalCenter }
-            visible: cheevosData.feed.length === 0
-            text: cheevosData.feedState === 1 ? "Loading activity…"
+            visible: tab.feedAll.length === 0
+            text: tab.feedLoading ? "Loading activity…"
+                  : tab.show === "steam" || !tab.raOn ? "No unlocks from Steam friends in the games they're playing now"
                   : "No unlocks from you or the people you follow in the last 7 days"
             color: theme.text; opacity: 0.55
             font.family: bodyFont.name; font.pixelSize: fpx(16)
@@ -238,6 +343,7 @@ id: tab
 
         delegate: Item {
             width: feedGrid.cellWidth; height: feedGrid.cellHeight
+            readonly property bool isSteam: modelData.source === "steam"
             Rectangle {
             id: card
                 readonly property bool hot: index === feedGrid.currentIndex && !tab.railFocus && !tab.viewFocus && tab.activeFocus && !playerCard.visible
@@ -257,9 +363,10 @@ id: tab
                     clip: true
                     Image {
                     id: badgeSrc
-                        source: tab.badgeUrl(modelData.badge)
-                        sourceSize: Qt.size(64, 64)
-                        smooth: false; asynchronous: true
+                        // (a Steam unlock: the game's picture; the Web API gives a friend's unlock no icon)
+                        source: isSteam ? modelData.pic : tab.badgeUrl(modelData.badge)
+                        sourceSize: isSteam ? Qt.size(460, 215) : Qt.size(64, 64)
+                        smooth: isSteam; asynchronous: true
                         visible: false
                     }
                     RoundedArt {
@@ -282,7 +389,7 @@ id: tab
                 id: av
                     x: vpx(12); y: vpx(10)
                     width: vpx(26); height: width
-                    source: "https://media.retroachievements.org/UserPic/" + modelData.user + ".png"
+                    source: isSteam ? modelData.avatar : "https://media.retroachievements.org/UserPic/" + modelData.user + ".png"
                     sourceSize: Qt.size(hrpx(48), hrpx(48))
                     fillMode: Image.PreserveAspectCrop
                     asynchronous: true
@@ -290,16 +397,22 @@ id: tab
                 Text {
                     anchors { left: av.right; leftMargin: vpx(8); verticalCenter: av.verticalCenter; right: ago.left; rightMargin: vpx(8) }
                     elide: Text.ElideRight
-                    text: tab.isMe(modelData.user) ? "You" : modelData.user
+                    text: !isSteam && tab.isMe(modelData.user) ? "You" : modelData.user
                     color: "white"; font.family: bodyFont.name; font.pixelSize: fpx(15)
                     style: Text.Raised; styleColor: Qt.rgba(0, 0, 0, 0.6)
                 }
                 Text {
                 id: ago
-                    anchors { right: parent.right; rightMargin: vpx(12); verticalCenter: av.verticalCenter }
+                    anchors { right: srcChip.visible ? srcChip.left : parent.right; rightMargin: srcChip.visible ? vpx(8) : vpx(12); verticalCenter: av.verticalCenter }
                     text: cheevosData.timeAgo(modelData.ms)
                     color: "white"; opacity: 0.9; font.family: bodyFont.name; font.pixelSize: fpx(14)
                     style: Text.Raised; styleColor: Qt.rgba(0, 0, 0, 0.6)
+                }
+                SourceLogo {
+                id: srcChip
+                    visible: tab.both
+                    anchors { right: parent.right; rightMargin: vpx(12); verticalCenter: av.verticalCenter }
+                    key: isSteam ? "steam" : "ra"; size: vpx(16)
                 }
                 Column {
                     anchors { left: parent.left; leftMargin: vpx(14); right: parent.right; rightMargin: vpx(14); top: pic.bottom; topMargin: vpx(9) }
@@ -307,16 +420,16 @@ id: tab
                     Row {
                         width: parent.width
                         spacing: vpx(6)
-                        PointsGlyph { size: vpx(15); fill: whiteBackground ? "#303030" : "#e6e6e6"; textColor: card.color; anchors.verticalCenter: parent.verticalCenter }
+                        PointsGlyph { visible: !isSteam; size: vpx(15); fill: whiteBackground ? "#303030" : "#e6e6e6"; textColor: card.color; anchors.verticalCenter: parent.verticalCenter }
                         Text {
-                            width: parent.width - vpx(21); elide: Text.ElideRight
-                            text: modelData.points + "  ·  " + modelData.title
+                            width: parent.width - (isSteam ? 0 : vpx(21)); elide: Text.ElideRight
+                            text: isSteam ? modelData.title : modelData.points + "  ·  " + modelData.title
                             color: theme.text; font.family: titleFont.name; font.pixelSize: fpx(17)
                         }
                     }
                     Text {
                         width: parent.width; elide: Text.ElideRight
-                        text: "Unlocked in " + modelData.game + (modelData.hardcore ? "" : "  ·  softcore")
+                        text: "Unlocked in " + modelData.game + (isSteam || modelData.hardcore ? "" : "  ·  softcore")
                         color: theme.text; opacity: 0.65; font.family: bodyFont.name; font.pixelSize: fpx(13)
                     }
                 }
@@ -381,10 +494,12 @@ id: tab
         Text {
             anchors { top: parent.top; topMargin: vpx(100); horizontalCenter: parent.horizontalCenter }
             visible: tab.rows.length === 0 || (tab.isBoard && tab.rows.length === 1)
-            text: tab.railIndex === 5 ? "Loading…"
-                  : cheevosData.followingTotal < 0 ? "Loading…"
-                  : tab.railIndex === 1 ? "No friends yet: people you follow who follow you back show here"
-                  : tab.railIndex === 3 ? "No followers yet"
+            text: tab.view === "Top 10 worldwide" ? "Loading…"
+                  : (tab.raShown && cheevosData.followingTotal < 0) || (tab.steamShown && steamData.friendsState === 1) ? "Loading…"
+                  : tab.view === "Playing now" ? "Nobody is playing right now"
+                  : tab.view === "Friends" ? (tab.show === "steam" || !tab.raOn ? (steamData.friendsState === 3 ? steamData.friendsNote : "No Steam friends to show")
+                                              : "No friends yet: people you follow on RetroAchievements who follow you back show here")
+                  : tab.view === "Followers" ? "No followers yet"
                   : "You don't follow anyone yet: follow players on retroachievements.org"
             color: theme.text; opacity: 0.55
             font.family: bodyFont.name; font.pixelSize: fpx(16)
@@ -392,7 +507,9 @@ id: tab
 
         delegate: Rectangle {
         id: row
-            readonly property bool mine: tab.isMe(modelData.user)
+            readonly property bool isSteam: modelData.source === "steam"
+            readonly property bool mine: !isSteam && tab.isMe(modelData.user)
+            readonly property bool hasPts: modelData.points !== undefined && modelData.points >= 0
             readonly property bool hot: ListView.isCurrentItem && !tab.railFocus && !tab.viewFocus && tab.activeFocus && !playerCard.visible
             width: list.width - list.leftMargin - list.rightMargin
             height: vpx(64)
@@ -417,10 +534,24 @@ id: tab
             id: av2
                 anchors { left: rankText.right; leftMargin: tab.ranked ? vpx(8) : vpx(20); verticalCenter: parent.verticalCenter }
                 width: vpx(42); height: width
-                source: modelData.user ? "https://media.retroachievements.org/UserPic/" + modelData.user + ".png" : ""
+                source: row.isSteam ? (modelData.avatar || "") : modelData.user ? "https://media.retroachievements.org/UserPic/" + modelData.user + ".png" : ""
                 sourceSize: Qt.size(hrpx(84), hrpx(84))
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true; smooth: true
+                // In a game or online: a dot on the picture's corner.
+                Rectangle {
+                    visible: modelData.online === true
+                    anchors { right: parent.right; bottom: parent.bottom; rightMargin: -vpx(3); bottomMargin: -vpx(3) }
+                    width: vpx(13); height: width; radius: width / 2
+                    color: modelData.playing === true ? Qt.lighter(theme.accent, 1.4) : "#bdbdbd"
+                    border.width: vpx(2); border.color: row.color
+                }
+            }
+            SourceLogo {
+            id: rowChip
+                visible: tab.both && (tab.view === "Friends" || tab.view === "Playing now")
+                anchors { right: parent.right; rightMargin: vpx(20); verticalCenter: parent.verticalCenter }
+                key: row.isSteam ? "steam" : "ra"; size: vpx(20)
             }
             Column {
                 anchors { left: av2.right; leftMargin: vpx(14); right: ptsCol.left; rightMargin: vpx(12); verticalCenter: parent.verticalCenter }
@@ -431,25 +562,28 @@ id: tab
                 }
                 Text {
                     visible: text !== ""
-                    text: row.mine || tab.railIndex === 5 ? ""
-                          : tab.railIndex === 1 ? "You follow each other"
-                          : tab.railIndex === 3 ? (modelData.mutual ? "You follow each other" : "Follows you")
+                    width: parent.width; elide: Text.ElideRight
+                    text: modelData.sub !== undefined ? modelData.sub
+                          : row.mine || tab.view === "Top 10 worldwide" ? ""
+                          : tab.view === "Followers" ? (modelData.mutual ? "You follow each other" : "Follows you")
                           : (modelData.mutual ? "Follows you" : "You follow")
                     color: theme.text; opacity: 0.6; font.family: bodyFont.name; font.pixelSize: fpx(13)
                 }
             }
             Column {
             id: ptsCol
-                anchors { right: parent.right; rightMargin: vpx(20); verticalCenter: parent.verticalCenter }
+                visible: row.hasPts
+                width: row.hasPts ? implicitWidth : 0
+                anchors { right: rowChip.visible ? rowChip.left : parent.right; rightMargin: rowChip.visible ? vpx(16) : vpx(20); verticalCenter: parent.verticalCenter }
                 Row {
                     anchors.right: parent.right
                     spacing: vpx(6)
                     PointsGlyph { size: vpx(16); fill: whiteBackground ? "#303030" : "#e6e6e6"; textColor: row.color; anchors.verticalCenter: parent.verticalCenter }
-                    Text { text: cheevosData.raFmt(modelData.points); color: theme.text; font.family: bodyFont.name; font.pixelSize: fpx(20) }
+                    Text { text: row.hasPts ? cheevosData.raFmt(modelData.points) : ""; color: theme.text; font.family: bodyFont.name; font.pixelSize: fpx(20) }
                 }
                 Text {
                     anchors.right: parent.right
-                    text: tab.railIndex === 5 ? cheevosData.raFmt(modelData.retro) + " RetroPoints"
+                    text: !row.hasPts ? "" : tab.view === "Top 10 worldwide" ? cheevosData.raFmt(modelData.retro) + " RetroPoints"
                                               : (modelData.softcore > 0 ? cheevosData.raFmt(modelData.softcore) + " softcore" : "")
                     visible: text !== ""
                     color: theme.text; opacity: 0.6; font.family: bodyFont.name; font.pixelSize: fpx(12)
@@ -472,7 +606,7 @@ id: tab
     }
 
     // ── Keys ─────────────────────────────────────────────────────────────
-    readonly property int count: isFeed ? cheevosData.feed.length : rows.length
+    readonly property int count: isFeed ? feedAll.length : rows.length
     readonly property int cursor: isFeed ? feedGrid.currentIndex : list.currentIndex
     function setCursor(i) { if (isFeed) feedGrid.currentIndex = i; else list.currentIndex = i; }
     readonly property int cols: isFeed ? 2 : 1
@@ -483,14 +617,22 @@ id: tab
     Keys.onUpPressed: {
         event.accepted = true;
         if (playerCard.visible) return;
-        if (railFocus) { if (railIndex > 0) { railIndex--; playNav(); } else exitUp(); return; }
+        if (railFocus) {
+            if (showFocus) { showFocus = false; playNav(); }
+            else if (railIndex > 0) { railIndex--; playNav(); } else exitUp();
+            return;
+        }
         if (viewFocus) { exitUp(); return; }
         if (cursor - cols >= 0) setCursor(cursor - cols);
         else upFromTop();
     }
     Keys.onDownPressed: {
         event.accepted = true;
-        if (railFocus) { if (railIndex < railNames.length - 1) { railIndex++; playNav(); } return; }
+        if (railFocus) {
+            if (railIndex < railNames.length - 1) { railIndex++; playNav(); }
+            else if (both && !showFocus) { showFocus = true; playNav(); }
+            return;
+        }
         if (viewFocus) { viewFocus = false; playNav(); return; }
         if (cursor + cols < count) setCursor(cursor + cols);
         else if (cols > 1 && Math.floor(cursor / cols) < Math.floor((count - 1) / cols)) setCursor(count - 1);
@@ -504,13 +646,14 @@ id: tab
     Keys.onRightPressed: {
         event.accepted = true;
         if (viewFocus) return;
-        if (railFocus) { railFocus = false; playNav(); return; }
+        if (railFocus) { railFocus = false; showFocus = false; playNav(); return; }
         if (cols > 1 && cursor % cols < cols - 1 && cursor + 1 < count) setCursor(cursor + 1);
     }
     Keys.onPressed: {
         if (api.keys.isAccept(event) && !event.isAutoRepeat) {
             event.accepted = true;
-            if (railFocus) { railFocus = false; playNav(); }
+            if (railFocus && showFocus) cycleShow();
+            else if (railFocus) { railFocus = false; playNav(); }
             else openPlayer();
         }
     }

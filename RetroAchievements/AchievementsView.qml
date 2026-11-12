@@ -225,7 +225,7 @@ id: root
             top: achievementsHeader.bottom; bottom: parent.bottom
             left: parent.left; right: parent.right
         }
-        visible: !root.anyOn || (!root.raOn && tabName !== "Gaming" && !root.onProgress && !root.onGameWelcome)
+        visible: !root.anyOn || (!root.raOn && tabName !== "Gaming" && !raGameOpen && !(tabName === "Social" && steamData.configured))
 
         Text {
             anchors.centerIn: parent
@@ -251,7 +251,7 @@ id: root
     id: socialTab
         anchors.fill: parent
         bandHeight: achievementsHeader.height
-        visible: cheevosData.raUserName !== "" && tabName === "Social"
+        visible: (cheevosData.raUserName !== "" || steamData.configured) && tabName === "Social"
         focus: visible && !root.tabsFocused
         onExitUp: root.focusTabs()
         onHelpStateChanged: root.updateHelp()
@@ -390,7 +390,7 @@ id: root
         if (tabName === "Social" && socialTab.helpAction(button)) return true;
         if (button === "accept") return false;
         else if (button === "cancel") back();
-        else if (button === "details") { playAccept(); initialized = false; cheevosData.refreshAll(); }
+        else if (button === "details") refreshPage();
         else return false;
         return true;
     }
@@ -422,10 +422,15 @@ id: root
         if (api.keys.isDetails(event) && !event.isAutoRepeat && tabName === "Watch") { event.accepted = true; return; }
         if (api.keys.isDetails(event) && !event.isAutoRepeat && !onProgress) {
             event.accepted = true;
-            playAccept();
-            initialized = false;
-            cheevosData.refreshAll();
+            refreshPage();
         }
+    }
+    // X: everything again (on Social, Steam's friends and what they're doing too).
+    function refreshPage() {
+        playAccept();
+        initialized = false;
+        cheevosData.refreshAll();
+        if (tabName === "Social" && steamData.configured) steamData.loadFriends(true);
     }
 
     // The last row dissolves under the help bar (same fade as the grids).

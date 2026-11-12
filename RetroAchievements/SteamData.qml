@@ -278,6 +278,105 @@ id: steam
         }, true);
     }
 
+    // ── Friends (Social) ─────────────────────────────────────────────────
+    // GetFriendList (yours must be public: a private one answers 401), kept
+    // an hour; then GetPlayerSummaries, 100 people a call, for names,
+    // pictures and what they're doing now (read again when Social is shown
+    // or refreshed, at most every two minutes). Steam has no friends'
+    // activity feed: recent unlocks are read only for the game a friend is
+    // in right now (one GetPlayerAchievements each, at most eight friends,
+    // kept ten minutes).
+    //   friends: [{ id, name, avatar, state, online, gameId, game, lastSeen (ms), priv }]
+    //   friendFeed: [{ source: "steam", user, avatar, ms, title, game, appid, pic }]
+    property var friends: []
+    property int friendsState: 0          // 0 not asked, 1 loading, 2 loaded, 3 failed
+    property string friendsNote: ""
+    property real presenceAt: 0
+    property var friendFeed: []
+    property var _unlockCache: ({})       // "id:appid" -> { at, list }
+    readonly property int friendsPlaying: { var n = 0; for (var i = 0; i < friends.length; i++) if (friends[i].gameId) n++; return n; }
+    function loadFriends(force) {
+        reload();
+        if (!configured || friendsState === 1) return;
+        var now = Date.now();
+        if (!force && friendsState === 2 && now - presenceAt < 2 * 60 * 1000) return;
+        friendsState = 1;
+        function withIds() {
+            var saved = memGet("Steam: friends", null);
+            if (!force && saved && saved.owner === steamId && saved.ids && now - (saved.at || 0) < 60 * 60 * 1000) { presence(saved.ids); return; }
+            request("ISteamUser/GetFriendList/v1/", "steamid=" + steamId + "&relationship=friend", function(status, json, text) {
+                if (status === 401) { friends = []; friendFeed = []; friendsState = 3; friendsNote = "Your Steam friends list is private. On Steam: Privacy settings \u203A Friends list: Public."; return; }
+                var l = json && json.friendslist && json.friendslist.friends;
+                if (status !== 200 || !l) { friendsState = 3; friendsNote = failText(status, json, text); return; }
+                var ids = [];
+                for (var i = 0; i < l.length; i++) if (l[i].steamid) ids.push(String(l[i].steamid));
+                memSet("Steam: friends", { owner: steamId, at: Date.now(), ids: ids });
+                console.log("[steam] friends: " + ids.length);
+                presence(ids);
+            }, true);
+        }
+        function presence(ids) {
+            if (ids.length === 0) { friends = []; friendFeed = []; friendsState = 2; friendsNote = ""; presenceAt = Date.now(); return; }
+            var out = [], left = Math.ceil(ids.length / 100), bad = "";
+            for (var b = 0; b < ids.length; b += 100) {
+                request("ISteamUser/GetPlayerSummaries/v2/", "steamids=" + ids.slice(b, b + 100).join(","), function(status, json, text) {
+                    var pl = json && json.response && json.response.players;
+                    if (status !== 200 || !pl) bad = failText(status, json, text);
+                    else for (var i = 0; i < pl.length; i++) {
+                        var p = pl[i];
+                        out.push({ id: String(p.steamid), name: p.personaname || "", avatar: p.avatarmedium || p.avatar || "",
+                                   state: p.personastate || 0, online: (p.personastate || 0) > 0,
+                                   gameId: p.gameid ? String(p.gameid) : "", game: p.gameextrainfo || "",
+                                   lastSeen: (p.lastlogoff || 0) * 1000, priv: p.communityvisibilitystate !== 3 });
+                    }
+                    if (--left > 0) return;
+                    if (out.length === 0 && bad !== "") { friendsState = 3; friendsNote = bad; return; }
+                    // In a game first, then online, then most recently seen.
+                    out.sort(function(a, b) {
+                        var ra = a.gameId ? 0 : a.online ? 1 : 2, rb = b.gameId ? 0 : b.online ? 1 : 2;
+                        if (ra !== rb) return ra - rb;
+                        if (ra === 2 && a.lastSeen !== b.lastSeen) return b.lastSeen - a.lastSeen;
+                        return a.name.toLowerCase().localeCompare(b.name.toLowerCase());
+                    });
+                    friends = out; friendsState = 2; friendsNote = ""; presenceAt = Date.now();
+                    loadFriendFeed();
+                }, true);
+            }
+        }
+        if (steamId === "") resolveId(function(id, why) { if (id) withIds(); else { friendsState = 3; friendsNote = why || ""; } }, true);
+        else withIds();
+    }
+    // What friends unlocked in the last 7 days in the game they're in now.
+    function loadFriendFeed() {
+        var playing = friends.filter(function(f) { return f.gameId !== "" && !f.priv && /^[0-9]+$/.test(f.gameId); }).slice(0, 8);
+        var out = [], left = playing.length, now = Date.now(), week = 7 * 24 * 3600 * 1000;
+        function done() {
+            if (--left > 0) return;
+            out.sort(function(a, b) { return b.ms - a.ms; });
+            friendFeed = out.slice(0, 40);
+        }
+        if (left === 0) { friendFeed = []; return; }
+        playing.forEach(function(f) {
+            var k = f.id + ":" + f.gameId, c = _unlockCache[k];
+            function take(list) { for (var i = 0; i < list.length; i++) out.push(list[i]); done(); }
+            if (c && now - c.at < 10 * 60 * 1000) { take(c.list); return; }
+            request("ISteamUserStats/GetPlayerAchievements/v1/", "steamid=" + f.id + "&appid=" + f.gameId + "&l=english", function(status, json) {
+                var a = json && json.playerstats && json.playerstats.achievements, list = [];
+                if (status === 200 && a) for (var i = 0; i < a.length; i++) {
+                    var ms = (a[i].unlocktime || 0) * 1000;
+                    if (a[i].achieved && ms > 0 && now - ms < week)
+                        list.push({ source: "steam", user: f.name, avatar: f.avatar, ms: ms, title: a[i].name || a[i].apiname || "",
+                                    game: f.game || json.playerstats.gameName || "", appid: f.gameId,
+                                    pic: "https://cdn.cloudflare.steamstatic.com/steam/apps/" + f.gameId + "/header.jpg" });
+                }
+                list.sort(function(x, y) { return y.ms - x.ms; });
+                list = list.slice(0, 5);
+                var uc = _unlockCache; uc[k] = { at: Date.now(), list: list }; _unlockCache = uc;
+                take(list);
+            });
+        });
+    }
+
     // ── Overview ─────────────────────────────────────────────────────────
     // Per game: "unlocked|total|lastUnlock|readAt" by appid ("Steam: progress").
     property var progress: ({})

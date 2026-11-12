@@ -6,7 +6,22 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 207) · version 1.0
+## Unreleased — main (build 208) · version 1.0
+
+Step 2 of docs/HUB_PLAN.md, first part: Steam beside RetroAchievements on Social. Tested against the harness's fake Steam server only (no real key here).
+
+- **Steam friends on Social.** Your Steam friends list (`GetFriendList`, kept an hour) with names, pictures and what each is doing now (`GetPlayerSummaries`, 100 people a call; read when Social is shown, on Refresh, and every two minutes while the page is open).
+- **One list.** Friends is RetroAchievements' (people you follow who follow you back) and Steam's together, with the source's logo on each person when both are set up: in a game first, then online, then by name. A dot on the picture says in a game (bright) or online (gray).
+- **Playing now (N)** in the rail: Steam friends in a game, and anyone you follow on RA who unlocked something in the last half hour (RA has no "in a game" without a request per person; the feed already has this).
+- **Recent unlocks.** Steam has no friends' activity feed, so the feed adds what a friend unlocked in the last 7 days in the game they're in right now (one `GetPlayerAchievements` each, at most eight friends, kept ten minutes). The card's picture is the game's (the Web API gives a friend's unlock no icon).
+- **Show: All / RetroAchievements / Steam** at the bottom of the rail (A steps through them) filters the feed, Playing now and Friends.
+- **Steam without RetroAchievements:** Social is there with Activity feed, Playing now and Friends.
+- A private Steam friends list (Steam answers 401) says so under the rail, with where to change it.
+- A on a Steam friend does nothing yet: the player card is RetroAchievements'.
+- **Fix:** with Steam or Xbox only (no RA sign-in), a game's Watch tab was covered by the "this page is RetroAchievements'" message.
+- Harness: the fake Steam server has a friends list (seven people, two in a game, one private), their summaries, libraries and unlocks.
+
+## build 207
 
 Step 1 of docs/HUB_PLAN.md, second part (nothing here needs a sign-in).
 

@@ -35,6 +35,17 @@ GOODKEY = "0123456789ABCDEF0123456789ABCDEF"
 PUBLIC, PRIVATE, HIDDEN = "76561198000000001", "76561198000000002", "76561198000000003"
 VANITY = {"esteban": PUBLIC, "privateguy": PRIVATE, "hiddengames": HIDDEN}
 
+# Friends of PUBLIC: name, personastate, game id, game name, private, last seen (s ago).
+FRIENDS = {
+    "76561198000000111": ("Marrowind",     1, 2050650, "Night Signal", False, 600),
+    "76561198000000112": ("PixelPilgrim77", 1, 730111, "Counter Siege", False, 900),
+    "76561198000000113": ("Dana K",        1, 0, "", False, 1200),
+    "76561198000000114": ("teacup",        3, 0, "", False, 4000),
+    "76561198000000115": ("Old Bean",      0, 0, "", False, 3 * 86400),
+    "76561198000000116": ("xX_Ghost_Xx",   0, 0, "", True, 0),
+    "76561198000000117": ("Lindqvist",     0, 0, "", False, 30 * 86400),
+}
+
 def ach_set(appid, n, got, hidden=(), pct_as_str=True, days_ago=1):
     out = []
     for i in range(n):
@@ -107,9 +118,23 @@ class H(BaseHTTPRequestHandler):
         if p == "/ISteamUser/ResolveVanityURL/v1/":
             v = q.get("vanityurl", "").lower()
             return self.send(200, {"response": {"steamid": VANITY[v], "success": 1}} if v in VANITY else {"response": {"success": 42, "message": "No match"}})
+        # Friends: PUBLIC has seven (two in a game, one of them in a game
+        # PUBLIC owns; one private); PRIVATE's list is private (401).
+        if p == "/ISteamUser/GetFriendList/v1/":
+            if sid != PUBLIC: return self.send(401, {})
+            return self.send(200, {"friendslist": {"friends": [
+                {"steamid": f, "relationship": "friend", "friend_since": NOW - (i + 3) * 40 * DAY} for i, f in enumerate(FRIENDS)]}})
         if p == "/ISteamUser/GetPlayerSummaries/v2/":
             players = []
             for s in sid.split(","):
+                if s in FRIENDS:
+                    name, state, gid, gname, priv, ago = FRIENDS[s]
+                    pl = {"steamid": s, "communityvisibilitystate": 1 if priv else 3, "profilestate": 1, "personaname": name,
+                          "profileurl": f"https://steamcommunity.com/profiles/{s}/",
+                          "avatar": f"{BASE}/avatars/{s}.jpg", "avatarmedium": f"{BASE}/avatars/{s}_medium.jpg",
+                          "avatarfull": f"{BASE}/avatars/{s}_full.jpg", "personastate": state, "lastlogoff": NOW - ago}
+                    if gid: pl.update({"gameid": str(gid), "gameextrainfo": gname})
+                    players.append(pl); continue
                 if s not in (PUBLIC, PRIVATE, HIDDEN): continue
                 pl = {"steamid": s, "communityvisibilitystate": 1 if s == PRIVATE else 3, "profilestate": 1,
                       "personaname": {PUBLIC: "Estebanzo", PRIVATE: "Shy Guy", HIDDEN: "Quiet Collector"}[s],
@@ -121,9 +146,23 @@ class H(BaseHTTPRequestHandler):
                 players.append(pl)
             return self.send(200, {"response": {"players": players}})
         if p == "/IPlayerService/GetOwnedGames/v1/":
+            # Friends' libraries (public ones): a few of PUBLIC's games each.
+            if sid in FRIENDS:
+                if FRIENDS[sid][4]: return self.send(200, {"response": {}})
+                k = int(sid[-2:])
+                mine = [g for i, g in enumerate(GAMES) if (i + k) % 3 != 0]
+                return self.send(200, {"response": {"game_count": len(mine), "games": [
+                    {"appid": g[0], "playtime_forever": 0 if (g[0] + k) % 5 == 0 else 60 * (k + 1) + g[0] % 500,
+                     "rtime_last_played": NOW - (k + 1) * 2 * DAY} for g in mine]}})
             if sid != PUBLIC: return self.send(200, {"response": {}})
             return self.send(200, owned(q.get("include_appinfo") == "1"))
         if p == "/ISteamUserStats/GetPlayerAchievements/v1/":
+            # A friend in a game: three unlocks in the last day.
+            if sid in FRIENDS and not FRIENDS[sid][4]:
+                a = int(q.get("appid", "0") or 0)
+                return self.send(200, {"playerstats": {"steamID": sid, "gameName": FRIENDS[sid][3] or "Game", "success": True, "achievements": [
+                    {"apiname": f"ACH_{a}_{i:02d}", "achieved": 1 if i < 3 else 0, "unlocktime": NOW - (i + 1) * 2700 if i < 3 else 0,
+                     "name": f"Achievement {i + 1}", "description": f"Do thing number {i + 1}."} for i in range(6)]}})
             if sid != PUBLIC: return self.send(403, {"playerstats": {"error": "Profile is not public", "success": False}})
             g = BYAPP.get(int(q.get("appid", "0") or 0))
             if not g or not g[4]: return self.send(400, {"playerstats": {"error": "Requested app has no stats", "success": False}})
