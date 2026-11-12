@@ -1,0 +1,226 @@
+// XBSX-Experience – RAGameSocial.qml
+// A game's Social tab: who else plays it, from what each source really has.
+//
+//   Playing now      Steam friends in this game right now (their presence,
+//                    already read for Social); on RetroAchievements, people
+//                    you follow who unlocked something in it in the last
+//                    half hour (Social's feed, when it has been read).
+//   RA               Top players: the game's high scores
+//                    (API_GetGameRankAndScore, one request, kept a day).
+//                    RA has no "which of the people I follow played this".
+//   Steam            Friends who play: your friends who own the game, with
+//                    how long they've played and when last
+//                    (SteamData.loadFriendGames: one GetOwnedGames per
+//                    friend, a second apart, once a day).
+//   Xbox             nothing yet (no friends route has been tested): the tab
+//                    isn't offered for an Xbox game.
+//
+// Nobody is invented: with nothing to show the tab isn't there
+// (AchievementsView asks `rows`). A on an RA player opens their card.
+
+import QtQuick 2.15
+import "../Global"
+
+FocusScope {
+id: page
+
+    signal exitUp()
+    readonly property var det: cheevosData.currentGameDetails
+    readonly property string pageKey: raGameOpen ? cheevosData.pageKey : ""
+    function kindOf(k) { return k.indexOf("steam:") === 0 ? "steam" : k.indexOf("xbox:") === 0 ? "xbox" : k.indexOf("ra:") === 0 ? "ra" : ""; }
+    readonly property string kind: kindOf(pageKey)
+    readonly property string gameId: pageKey.slice(pageKey.indexOf(":") + 1)
+    readonly property string me: cheevosData.raUserName
+    function isMe(u) { return me !== "" && String(u || "").toLowerCase() === me.toLowerCase(); }
+
+    // ── RA: the game's top players ───────────────────────────────────────
+    property var topPlayers: []               // [{ user, score, count }]
+    property bool loading: false
+    property var _cache: ({})          // pageKey -> { at, top }
+    onPageKeyChanged: load(false)
+    function load(force) {
+        // (from the key itself: its dependent bindings haven't caught up yet)
+        var k = pageKey, kd = kindOf(k), id = k.slice(k.indexOf(":") + 1), c = _cache[k];
+        topPlayers = []; loading = false; index = 0;
+        if (kd === "steam") { steamData.loadFriends(false); steamData.loadFriendGames(); return; }
+        if (kd !== "ra" || me === "") return;
+        if (!force && c && Date.now() - c.at < 24 * 3600 * 1000) { topPlayers = c.top; return; }
+        loading = true;
+        cheevosData.raRequest("GetGameRankAndScore", "g=" + id + "&t=0", function(resp) {
+            var r = resp && resp.length !== undefined ? resp : [], out = [];
+            for (var i = 0; i < r.length && i < 20; i++)
+                if (r[i].User) out.push({ user: String(r[i].User), score: parseInt(r[i].TotalScore) || 0, count: parseInt(r[i].NumAchievements) || 0 });
+            var cc = _cache; cc[k] = { at: Date.now(), top: out }; _cache = cc;
+            if (pageKey !== k) return;
+            topPlayers = out; loading = false;
+            console.log("[gamesocial] " + k + ": " + out.length + " top players");
+        }, function() { if (pageKey === k) loading = false; });
+    }
+    // Steam's friends arrive (or were cached): then who owns what.
+    Connections {
+        target: steamData
+        onFriendsStateChanged: if (page.kind === "steam" && steamData.friendsState === 2) steamData.loadFriendGames()
+    }
+    function refresh() {
+        playAccept();
+        if (kind === "steam") { steamData.loadFriends(true); return; }
+        load(true);
+    }
+
+    // ── The rows: a heading, then its people ─────────────────────────────
+    function hours(min) { return min >= 60 ? Math.floor(min / 60) + " h" : min + " min"; }
+    readonly property var rows: {
+        var out = [], i;
+        if (kind === "ra") {
+            var f = cheevosData.feed, now = Date.now(), seen = {}, live = [];
+            for (i = 0; i < f.length; i++) {
+                var u = String(f[i].user).toLowerCase();
+                if (String(f[i].gameId) !== gameId || seen[u] || isMe(f[i].user) || now - f[i].ms > 30 * 60 * 1000) continue;
+                seen[u] = true;
+                live.push({ source: "ra", user: f[i].user, sub: "Unlocked " + f[i].title + " " + cheevosData.timeAgo(f[i].ms) + " ago", playing: true });
+            }
+            if (live.length > 0) out = out.concat([{ head: "Playing now" }], live);
+            if (topPlayers.length > 0) {
+                out.push({ head: "Top players" });
+                for (i = 0; i < topPlayers.length; i++)
+                    out.push({ source: "ra", user: topPlayers[i].user, rank: i + 1, sub: topPlayers[i].count + " achievements", value: cheevosData.raFmt(topPlayers[i].score), points: true });
+            }
+        } else if (kind === "steam") {
+            var fr = steamData.friendsWithGame(gameId), nowIn = [], rest = [];
+            for (i = 0; i < fr.length; i++) {
+                var p = fr[i];
+                if (p.playing) nowIn.push({ source: "steam", user: p.name, avatar: p.avatar, sub: "In the game now", playing: true });
+                else rest.push({ source: "steam", user: p.name, avatar: p.avatar,
+                                 sub: p.last > 0 ? "Last played " + cheevosData.timeAgo(p.last) + " ago" : (p.minutes > 0 ? "" : "Owns it, hasn't played"),
+                                 value: p.minutes > 0 ? hours(p.minutes) : "" });
+            }
+            if (nowIn.length > 0) out = out.concat([{ head: "Playing now" }], nowIn);
+            if (rest.length > 0) out = out.concat([{ head: "Friends who play" }], rest);
+        }
+        return out;
+    }
+    onRowsChanged: if (index >= rows.length || (rows.length > 0 && rows[index].head !== undefined)) index = firstRow()
+    function firstRow() { for (var i = 0; i < rows.length; i++) if (rows[i].head === undefined) return i; return 0; }
+    function step(d) {
+        for (var i = index + d; i >= 0 && i < rows.length; i += d) if (rows[i].head === undefined) { index = i; playNav(); return true; }
+        return false;
+    }
+    property int index: 0
+    readonly property var current: index < rows.length ? rows[index] : null
+    readonly property bool canOpen: current !== null && current.source === "ra"
+    readonly property bool cardOpen: playerCard.visible
+    function openItem() { if (canOpen) playerCard.open(current.user); }
+    onActiveFocusChanged: if (activeFocus && !playerCard.visible && rows.length > 0 && rows[index].head !== undefined) index = firstRow()
+
+    readonly property color cardColor: whiteBackground ? "#ffffff" : "#2e2e2e"
+    readonly property color cAccent: theme.accent
+    function mixc(a, b, t) { return Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, 1); }
+
+    ListView {
+    id: list
+        anchors { fill: parent; leftMargin: parent.width * 0.16; rightMargin: parent.width * 0.16 }
+        leftMargin: vpx(14); rightMargin: vpx(14); topMargin: vpx(14); bottomMargin: vpx(14) + helpPad
+        clip: true
+        model: page.visible ? page.rows : []
+        spacing: vpx(8)
+        keyNavigationEnabled: false
+        currentIndex: page.index
+        highlightMoveDuration: 120
+        preferredHighlightBegin: vpx(60)
+        preferredHighlightEnd: height - vpx(14) - helpPad
+        highlightRangeMode: ListView.ApplyRange
+        delegate: Item {
+        id: cell
+            readonly property bool isHead: modelData.head !== undefined
+            readonly property bool mine: !isHead && modelData.source === "ra" && page.isMe(modelData.user)
+            readonly property bool hot: index === page.index && page.activeFocus && !playerCard.visible
+            width: list.width - list.leftMargin - list.rightMargin
+            height: isHead ? vpx(44) : vpx(64)
+            Text {
+                visible: cell.isHead
+                anchors { left: parent.left; bottom: parent.bottom; bottomMargin: vpx(4) }
+                text: cell.isHead ? modelData.head : ""
+                color: theme.text; font.family: titleFont.name; font.pixelSize: fpx(20)
+            }
+            Rectangle {
+            id: row
+                visible: !cell.isHead
+                anchors.fill: parent
+                radius: vpx(4)
+                color: cell.mine ? page.mixc(page.cardColor, page.cAccent, whiteBackground ? 0.14 : 0.22) : page.cardColor
+                RAFocus { on: cell.hot }
+                Text {
+                id: rankText
+                    visible: modelData.rank !== undefined
+                    anchors { left: parent.left; leftMargin: vpx(20); verticalCenter: parent.verticalCenter }
+                    width: visible ? vpx(52) : 0
+                    text: visible ? "#" + modelData.rank : ""
+                    color: visible && modelData.rank <= 3 ? Qt.lighter(page.cAccent, whiteBackground ? 1.0 : 1.5) : theme.text
+                    font.family: titleFont.name; font.pixelSize: fpx(26)
+                }
+                Image {
+                id: av
+                    anchors { left: rankText.right; leftMargin: rankText.visible ? vpx(8) : vpx(20); verticalCenter: parent.verticalCenter }
+                    width: vpx(42); height: width
+                    source: cell.isHead ? "" : modelData.source === "steam" ? (modelData.avatar || "") : "https://media.retroachievements.org/UserPic/" + modelData.user + ".png"
+                    sourceSize: Qt.size(hrpx(84), hrpx(84))
+                    fillMode: Image.PreserveAspectCrop; asynchronous: true; smooth: true
+                    Rectangle {
+                        visible: modelData.playing === true
+                        anchors { right: parent.right; bottom: parent.bottom; rightMargin: -vpx(3); bottomMargin: -vpx(3) }
+                        width: vpx(13); height: width; radius: width / 2
+                        color: Qt.lighter(theme.accent, 1.4); border.width: vpx(2); border.color: row.color
+                    }
+                }
+                Column {
+                    anchors { left: av.right; leftMargin: vpx(14); right: valueRow.left; rightMargin: vpx(12); verticalCenter: parent.verticalCenter }
+                    Text {
+                        width: parent.width; elide: Text.ElideRight
+                        text: cell.isHead ? "" : modelData.user + (cell.mine ? " (you)" : "")
+                        color: theme.text; font.family: bodyFont.name; font.pixelSize: fpx(18)
+                    }
+                    Text {
+                        visible: text !== ""
+                        width: parent.width; elide: Text.ElideRight
+                        text: modelData.sub || ""
+                        color: theme.text; opacity: 0.6; font.family: bodyFont.name; font.pixelSize: fpx(13)
+                    }
+                }
+                Row {
+                id: valueRow
+                    anchors { right: parent.right; rightMargin: vpx(20); verticalCenter: parent.verticalCenter }
+                    spacing: vpx(6)
+                    PointsGlyph { visible: modelData.points === true; size: vpx(16); fill: whiteBackground ? "#303030" : "#e6e6e6"; textColor: row.color; anchors.verticalCenter: parent.verticalCenter }
+                    Text { text: modelData.value || ""; color: theme.text; font.family: bodyFont.name; font.pixelSize: fpx(20) }
+                }
+            }
+            TapHandler {
+                enabled: !cell.isHead
+                onTapped: { page.forceActiveFocus(); if (page.index === index) page.openItem(); else page.index = index; }
+            }
+        }
+    }
+    Text {
+        anchors { top: parent.top; topMargin: vpx(120); horizontalCenter: parent.horizontalCenter }
+        visible: page.rows.length === 0
+        text: page.loading || (page.kind === "steam" && (steamData.friendsState === 1 || steamData.friendGamesBusy)) ? "Loading…" : "Nobody to show for this game yet"
+        color: theme.text; opacity: 0.55; font.family: bodyFont.name; font.pixelSize: fpx(16)
+    }
+
+    Keys.onUpPressed: { event.accepted = true; if (!step(-1)) exitUp(); }
+    Keys.onDownPressed: { event.accepted = true; step(1); }
+    Keys.onLeftPressed: event.accepted = true
+    Keys.onRightPressed: event.accepted = true
+    Keys.onPressed: {
+        if (event.isAutoRepeat) return;
+        if (api.keys.isAccept(event)) { event.accepted = true; openItem(); }
+        else if (api.keys.isDetails(event)) { event.accepted = true; refresh(); }
+    }
+
+    RAPlayerCard {
+    id: playerCard
+        parent: page.parent                     // over the page's header too
+        z: 120
+        onClosed: { playerCard.focus = false; page.forceActiveFocus(); }
+    }
+}

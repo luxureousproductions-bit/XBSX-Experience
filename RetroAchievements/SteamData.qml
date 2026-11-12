@@ -377,6 +377,58 @@ id: steam
         });
     }
 
+    // ── Friends who play a game (a game's Social tab) ────────────────────
+    // Each friend's library (GetOwnedGames: public profiles only), one
+    // request a second, at most 150 friends, once a day. Only the games you
+    // have too are kept: { friend id: { appid: [minutes, last played (s)] } }.
+    property var friendGames: ({})
+    property int friendGamesRev: 0
+    property bool friendGamesBusy: false
+    Timer { id: fgTimer; interval: 1000; property var next: null; onTriggered: if (next) next() }
+    function loadFriendGames() {
+        if (friendGamesBusy || friendsState !== 2 || friends.length === 0) return;
+        var saved = memGet("Steam: friend games", null);
+        if (saved && saved.owner === steamId && saved.by && Date.now() - (saved.at || 0) < 24 * 3600 * 1000) {
+            if (friendGamesRev === 0) { friendGames = saved.by; friendGamesRev++; }
+            return;
+        }
+        var mine = {}, list = friends.filter(function(f) { return !f.priv; }).slice(0, 150), by = {}, i = 0, got = 0;
+        for (var g = 0; g < games.length; g++) mine[games[g].appid] = true;
+        if (list.length === 0) return;
+        friendGamesBusy = true;
+        function step() {
+            if (i >= list.length) {
+                friendGamesBusy = false;
+                friendGames = by; friendGamesRev++;
+                memSet("Steam: friend games", { owner: steamId, at: Date.now(), by: by });
+                console.log("[steam] friends' games: " + got + " of " + list.length + " friends have a public library");
+                return;
+            }
+            var f = list[i++];
+            request("IPlayerService/GetOwnedGames/v1/", "steamid=" + f.id + "&include_played_free_games=1", function(status, json) {
+                var l = json && json.response && json.response.games, m = {};
+                if (status === 200 && l) {
+                    got++;
+                    for (var k = 0; k < l.length; k++) if (mine[l[k].appid]) m[l[k].appid] = [l[k].playtime_forever || 0, l[k].rtime_last_played || 0];
+                }
+                by[f.id] = m;
+                fgTimer.next = step; fgTimer.restart();
+            });
+        }
+        step();
+    }
+    // Your friends with this game: in it now first, then by when they last played.
+    function friendsWithGame(appid) {
+        var r = friendGamesRev, out = [], id = String(appid);
+        for (var i = 0; i < friends.length; i++) {
+            var f = friends[i], g = (friendGames[f.id] || {})[id], playing = f.gameId === id;
+            if (!g && !playing) continue;
+            out.push({ name: f.name, avatar: f.avatar, playing: playing, minutes: g ? g[0] : 0, last: g ? g[1] * 1000 : 0 });
+        }
+        out.sort(function(a, b) { return a.playing !== b.playing ? (a.playing ? -1 : 1) : (b.last - a.last) || (b.minutes - a.minutes); });
+        return out;
+    }
+
     // ── Overview ─────────────────────────────────────────────────────────
     // Per game: "unlocked|total|lastUnlock|readAt" by appid ("Steam: progress").
     property var progress: ({})

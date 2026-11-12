@@ -110,6 +110,17 @@ class H(BaseHTTPRequestHandler):
                 "developers": ["Harness Works"], "publishers": ["Fixture House"],
                 "genres": [{"id": "1", "description": "Action"}, {"id": "25", "description": "Adventure"}],
                 "release_date": {"coming_soon": False, "date": "Apr 19, 2011"}}}})
+        # A game's news (no key needed): five items for most games, none for Valley Farm.
+        if p == "/ISteamNews/GetNewsForApp/v2/":
+            a = int(q.get("appid", "0") or 0)
+            if a not in BYAPP or a == 413150: return self.send(200, {"appnews": {"appid": a, "newsitems": [], "count": 0}})
+            name = BYAPP[a][1]
+            heads = ["Patch 1.4 is out", "Weekend event: double drops", "Developer diary: the road ahead", "Soundtrack now available", "Hotfix for the save bug"]
+            return self.send(200, {"appnews": {"appid": a, "count": len(heads), "newsitems": [
+                {"gid": str(a * 10 + i), "title": f"{name}: {h}", "url": f"https://store.steampowered.com/news/app/{a}/view/{i}", "is_external_url": False,
+                 "author": "Harness Works", "feedlabel": "Community Announcements", "feedname": "steam_community_announcements", "feed_type": 1, "appid": a,
+                 "contents": "[h1]What's new[/h1] {STEAM_CLAN_IMAGE}/1/abc.png A made-up announcement for the test harness with <b>some markup</b> in it, a link https://example.com/x and enough words to need cutting off somewhere along the way...",
+                 "date": NOW - (i * 3 + 1) * DAY} for i, h in enumerate(heads)]}})
         if q.get("key", "").upper() != GOODKEY:
             return self.send(403, "<html><head><title>Forbidden</title></head><body><h1>Forbidden</h1>Access is denied. Retrying will not help. Please verify your <pre>key=</pre> parameter.</body></html>", "text/html")
         sid = q.get("steamid") or q.get("steamids", "")

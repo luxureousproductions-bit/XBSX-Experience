@@ -98,6 +98,17 @@
 		<post-id xmlns="com-wordpress:feed-additions:1">227703</post-id>
 	</item>
 	<item>
+		<title>Sky Rally 87 Gets a Photo Mode and Two New Tracks</title>
+		<link>https://news.xbox.com/en-us/2026/11/02/sky-rally-87-photo-mode/</link>
+		<dc:creator><![CDATA[Xbox Wire Staff]]></dc:creator>
+		<pubDate>Mon, 02 Nov 2026 16:00:00 +0000</pubDate>
+		<category><![CDATA[Games]]></category>
+		<guid isPermaLink="false">https://news.xbox.com/en-us/?p=227650</guid>
+		<description><![CDATA[<p>A made-up story for the harness: the game's Feed tab finds it by the game's name.</p>]]></description>
+		<content:encoded><![CDATA[<p>Intro text.</p><figure class="wp-block-image"><img decoding="async" width="1920" height="1080" src="file://@DIR@/wire3.jpg" alt="" class="wp-image-1"/></figure><p>Body.</p>]]></content:encoded>
+		<post-id xmlns="com-wordpress:feed-additions:1">227650</post-id>
+	</item>
+	<item>
 		<title>Coming to Xbox Game Pass: November Wave 1 &#8211; Ten Games Including a Day One Launch</title>
 		<link>https://news.xbox.com/en-us/2026/11/04/xbox-game-pass-november-2026-wave-1/</link>
 		<dc:creator><![CDATA[Xbox Wire Staff]]></dc:creator>

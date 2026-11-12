@@ -15,8 +15,9 @@ can be replaced by another with the same name (restart Pegasus afterwards).
                             one is blue (it came from a console set to a blue
                             accent); the theme turns it to your accent.
 
-Your own medals for RetroAchievements and Steam (optional; none ship with the
-theme). With no file, those two keep the theme's own medal with a P or an S.
+Medals for RetroAchievements and Steam (optional). The theme ships one
+medal.png for each (supplied by the theme's author, 163x163). With no file,
+those two show the theme's own medal with a P or an S.
 
   ra/medal_<n>.png          RetroAchievements: the medal for your points.
   steam/medal_<n>.png       Steam: the medal for your achievements. Steam has

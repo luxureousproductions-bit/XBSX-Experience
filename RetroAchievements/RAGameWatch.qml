@@ -3,7 +3,8 @@
 //
 //   Yours first: the video snap, screenshots, title screen and fanart of
 //   your copy of the game in Pegasus (its assets). A RetroAchievements game
-//   you don't have falls back to RA's in-game, title and box pictures. With
+//   you don't have falls back to RA's in-game, title and box pictures, an
+//   Xbox game to the Store's screenshots (the catalog, already read). With
 //   nothing to show the tab isn't there at all (AchievementsView asks
 //   `media`).
 //
@@ -57,6 +58,11 @@ id: page
             if (det.ImageIngame && det.ImageIngame !== det.ImageTitle) add("image", base + det.ImageIngame, "In game (RetroAchievements)");
             if (det.ImageTitle)  add("image", base + det.ImageTitle, "Title screen (RetroAchievements)");
             if (det.ImageBoxArt) add("image", base + det.ImageBoxArt, "Box art (RetroAchievements)");
+        }
+        // An Xbox game with no picture of yours: the Store's screenshots.
+        if (det.Source === "xbox" && pics === 0) {
+            var ab = xboxData.gameAbout, sh = ab && ab.shots ? ab.shots : [];
+            for (var j = 0; j < sh.length; j++) add("image", sh[j], "Screenshot (Xbox Store)");
         }
         return out;
     }

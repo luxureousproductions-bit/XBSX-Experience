@@ -237,7 +237,11 @@ class H(BaseHTTPRequestHandler):
                 lp.update({"ProductTitle": "Night Signal X" if q.get("value") == "1730000001" else lp.get("ProductTitle"),
                            "ShortDescription": "Tune a lighthouse radio through a long night at sea: find every signal, decode what the fleet is saying and bring the boats home. A made-up game for the test harness.",
                            "DeveloperName": "Harbor Light Games", "PublisherName": "Fixture House"})
+                # The Store's screenshots (the recorded product has none).
+                lp["Images"] = [im for im in lp["Images"] if im.get("ImagePurpose") != "Screenshot"] + [
+                    {"ImagePurpose": "Screenshot", "Width": 1920, "Height": 1080, "Uri": f"{BASE}/img/hero_shot{n}_{q.get('value')}.png"} for n in range(3)]
                 for im in lp["Images"]:
+                    if im["ImagePurpose"] == "Screenshot": continue
                     im["Uri"] = f"{BASE}/img/hero_cat_{im['ImagePurpose']}.png" if im.get("Width", 0) >= im.get("Height", 1) else f"{BASE}/img/s_cat_{im['ImagePurpose']}.png"
                 return self.send(200, d)
             return self.send(200, {"BigIds": [], "HasMorePages": False, "Products": [], "TotalResultCount": 0})

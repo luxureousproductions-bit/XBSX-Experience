@@ -6,7 +6,25 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 208) · version 1.0
+## Unreleased — main (build 209) · version 1.0
+
+Step 2 of docs/HUB_PLAN.md, second part: a game's Feed and Social, and step 1's two leftovers. The Steam parts were tested against the harness's fake server only.
+
+- **A game's Feed tab** (RAGameFeed.qml): cards, newest first, the picture filling the card. The tab is only there when there's something in it. A game's tabs are now Welcome · Feed · Progress · Stats · Social · Watch, each but Welcome, Progress and Stats only when it has something to show.
+  - Steam: the game's news (`ISteamNews/GetNewsForApp`: title, excerpt, date), kept an hour. A opens the story in the browser.
+  - RetroAchievements: the game's comment wall (`API_GetComments`), its latest masters (`API_GetGameRankAndScore`, t=1), and this week's unlocks in it by you and the people you follow (from Social's feed when it has been read).
+  - Xbox: the console's feed is the game's club, which we can't read. Shown instead, labelled as what they are: Xbox Wire stories that name the game (Home's news, already fetched) and the Store's screenshots of it (the catalog lookup the page already makes). No new request.
+- **A game's Social tab** (RAGameSocial.qml), in place of the general Social page it showed before:
+  - RetroAchievements: Top players (the game's high scores, one request, kept a day), you highlighted; above them anyone you follow who unlocked something in the game in the last half hour. A opens a player's card.
+  - Steam: Playing now (friends in the game) and Friends who play (friends who own it, with hours played and when last). Their libraries are read once a day, one `GetOwnedGames` per friend a second apart, at most 150 friends, public profiles only; only the games you have too are kept.
+  - Xbox: not offered (no friends route has been tested: step 3).
+- **An Xbox game's Watch** falls back to the Store's screenshots when your copy has no pictures.
+- **The header folds on Stats** to the game's icon, title and tabs from the third row of tiles down, as Progress does from its third achievement. Feed, Social and Watch have that short header all the time.
+- **Refresh in the pill:** every tab was gone through. X does nothing on a game's Watch and on an Xbox game's Feed; Refresh is left out there and stays everywhere else (where X reads the page again).
+- **RetroAchievements and Steam medals:** the theme now ships the author's own P and S medals (`assets/images/emblems/ra/medal.png`, `steam/medal.png`, 163×163), drawn at the Xbox medal's size and turned to your accent like it. Delete a file for the theme's own drawn medal.
+- Harness: the fake servers answer Steam news, RA comments and high scores, and Store screenshots; the news fixture has a story naming a fake Xbox game.
+
+## build 208
 
 Step 2 of docs/HUB_PLAN.md, first part: Steam beside RetroAchievements on Social. Tested against the harness's fake Steam server only (no real key here).
 

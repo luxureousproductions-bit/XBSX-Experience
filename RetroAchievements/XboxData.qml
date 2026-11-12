@@ -604,7 +604,17 @@ id: xbox
         return { pid: String(p.ProductId || ""), title: String(lp.ProductTitle || ""),
                  desc: String(lp.ShortDescription || lp.ProductDescription || "").slice(0, 900),
                  dev: String(lp.DeveloperName || ""), pub: String(lp.PublisherName || ""),
-                 rel: String(mp.OriginalReleaseDate || ""), genre: String(pr.Category || "") };
+                 rel: String(mp.OriginalReleaseDate || ""), genre: String(pr.Category || ""), shots: pickShots(lp.Images || []) };
+    }
+    // The Store's screenshots of the game (up to six, widest first).
+    function pickShots(images) {
+        var out = [], seen = {};
+        for (var i = 0; i < images.length && out.length < 6; i++) {
+            var im = images[i], u = webImg(im.Uri, 1280);
+            if (im.ImagePurpose !== "Screenshot" || !u || seen[u] || (im.Width || 0) < (im.Height || 0)) continue;
+            seen[u] = true; out.push(u);
+        }
+        return out;
     }
     // What's known about the open title (pickAbout), or null.
     property var gameAbout: null
@@ -620,7 +630,8 @@ id: xbox
         var m = memGet("Xbox: art", {}) || {}, c = m[titleId];
         // Saved before build 196 (no `about`): asked once more.
         // (or before 199: no record of which kind of picture the hero is)
-        if (c && c.about !== undefined && c.heroP !== undefined && (c.about || c.hero !== "" || Date.now() - c.at < 7 * 86400000)) { done(c); return; }
+        // (or before 209: no Store screenshots)
+        if (c && c.about !== undefined && c.heroP !== undefined && (c.about === null || c.about.shots !== undefined) && (c.about || c.hero !== "" || Date.now() - c.at < 7 * 86400000)) { done(c); return; }
         var tries = [["XboxTitleId", String(titleId)]];
         if (bing) tries.push(["LegacyXboxProductId", String(bing)]);
         function save(h, about) {

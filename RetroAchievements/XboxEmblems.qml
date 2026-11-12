@@ -16,8 +16,8 @@
 // starts (an Image's status: stock Pegasus can't list a folder). See
 // assets/images/emblems/README.txt.
 //
-// Your own medals for RetroAchievements and Steam (none ship with the theme;
-// without them those two keep the theme's own P and S medals):
+// Medals for RetroAchievements and Steam (the theme ships a medal.png for
+// each; without a file those two show the theme's own P and S medals):
 //
 //   assets/images/emblems/ra/medal_<n>.png      by your RA points
 //   assets/images/emblems/steam/medal_<n>.png   by Steam achievements x 10

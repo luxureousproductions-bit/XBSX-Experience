@@ -50,7 +50,8 @@ id: root
     // Search, as on the console's Progress page: the bar slides out of the
     // Search button, the header folds up and the keyboard comes up below.
     property bool searching: false
-    readonly property bool folded: searching || (isList && zone === 2 && currentIndex >= 2)
+    // (Stats: from the third row of tiles down, as the list from its third row)
+    readonly property bool folded: searching || (isList && zone === 2 && currentIndex >= 2) || (onStats && zone === 3 && viewIndex >= 4)
     // The header art's blurred copy: built the first time the header folds
     // and kept (blurred once per picture, not per frame of the fold).
     property bool heroBlurWanted: false

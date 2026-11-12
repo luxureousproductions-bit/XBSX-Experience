@@ -37,3 +37,10 @@ owners (the Xbox Gamerscore medals and Mythic emblem: Microsoft; the source
 logos: RetroAchievements, Valve, Microsoft). They are not covered by this
 theme's license. Every one is optional: delete a file and the theme draws its
 own emblem or placeholder icon instead.
+
+The RetroAchievements and Steam points medals
+(assets/images/emblems/ra/medal.png, assets/images/emblems/steam/medal.png)
+were also supplied by the theme's author, as finished pictures: only the
+empty padding around them was trimmed, nothing redrawn or overlaid. They are
+not covered by this theme's license either, and are optional in the same way:
+delete one and the theme draws its own P or S medal.

@@ -82,11 +82,10 @@ id: root
     // it has something to show (Social is RetroAchievements').
     readonly property var baseTabs: ["Welcome", "Social", "Gaming", "Awards"]
     readonly property var gameTabs: {
-        var t = ["Welcome", "Progress", "Stats"];
-        // Social is RetroAchievements' for now: a Steam or Xbox game has
-        // nothing of its own to show there yet, so the tab isn't offered.
-        var src = cheevosData.currentGameDetails.Source;
-        if (raOn && src !== "steam" && src !== "xbox") t.push("Social");
+        // Feed: only with something in it (RAGameFeed).
+        var t = feedTab.shown.length > 0 ? ["Welcome", "Feed", "Progress", "Stats"] : ["Welcome", "Progress", "Stats"];
+        // Social: who else plays this game (RAGameSocial), when there's anyone.
+        if (gameSocial.rows.length > 0) t.push("Social");
         // Watch: only with something to watch (the game's own media).
         if (watchTab.media.length > 0) t.push("Watch");
         return t;
@@ -166,6 +165,27 @@ id: root
         onExitUp: root.focusTabs()
     }
 
+    // ── Feed inside a game: what's new about it (RAGameFeed.qml) ─────────
+    RAGameFeed {
+    id: feedTab
+        anchors { top: achievementsHeader.bottom; left: parent.left; right: parent.right; bottom: parent.bottom }
+        visible: raGameOpen && root.anyOn && tabName === "Feed"
+        focus: visible && !root.tabsFocused
+        onExitUp: root.focusTabs()
+        onCanOpenChanged: root.updateHelp()
+    }
+
+    // ── Social inside a game: who else plays it (RAGameSocial.qml) ───────
+    RAGameSocial {
+    id: gameSocial
+        anchors { top: achievementsHeader.bottom; left: parent.left; right: parent.right; bottom: parent.bottom }
+        visible: raGameOpen && root.anyOn && tabName === "Social"
+        focus: visible && !root.tabsFocused
+        onExitUp: root.focusTabs()
+        onCanOpenChanged: root.updateHelp()
+        onCardOpenChanged: root.updateHelp()
+    }
+
     // ── Watch inside a game: its own media (RAGameWatch.qml) ─────────────
     RAGameWatch {
     id: watchTab
@@ -186,8 +206,10 @@ id: root
               : (gamingTab.source === "steam" && !steamData.configured) || (gamingTab.source === "xbox" && !xboxData.configured) ? "ra" : gamingTab.source
         tabs: raTabs.slice(0, tabCount)
         current: raTab >= tabCount ? 0 : raTab           // Awards sits under Welcome
-        mode: tabName === "Welcome" || tabName === "Watch" ? "compact" : (tabName === "Social" ? "band" : "stats")
-        gameMarkAlways: tabName === "Watch"
+        // Inside a game every tab but Progress and Stats (which draw their
+        // own) has the short header: the game's icon and title, and the tabs.
+        mode: tabName === "Welcome" || raGameOpen ? "compact" : (tabName === "Social" ? "band" : "stats")
+        gameMarkAlways: raGameOpen && tabName !== "Welcome"
         // Inside a game: its small icon and title at the top left, as on
         // the console's hub tabs.
         gameTitle: raGameOpen ? (cheevosData.currentGameDetails.Title || "") : ""
@@ -251,7 +273,7 @@ id: root
     id: socialTab
         anchors.fill: parent
         bandHeight: achievementsHeader.height
-        visible: (cheevosData.raUserName !== "" || steamData.configured) && tabName === "Social"
+        visible: (cheevosData.raUserName !== "" || steamData.configured) && tabName === "Social" && !raGameOpen
         focus: visible && !root.tabsFocused
         onExitUp: root.focusTabs()
         onHelpStateChanged: root.updateHelp()
@@ -328,6 +350,21 @@ id: root
                : tabName === "Welcome" ? welcomeTab.helpState
                : tabName === "Social" ? socialTab.helpState : "";
         localHelpModel.clear();
+        // Feed: A opens a story in the browser; X reads it again (an Xbox
+        // game's is made of what's already here: nothing to read again).
+        if (raGameOpen && tabName === "Feed") {
+            localHelpModel.append({ name: "Select", button: "accept" });
+            if (feedTab.kind !== "xbox") localHelpModel.append({ name: "Refresh", button: "details" });
+            localHelpModel.append({ name: "Back", button: "cancel" });
+            return;
+        }
+        if (raGameOpen && tabName === "Social") {
+            if (gameSocial.cardOpen) { localHelpModel.append({ name: "Close", button: "cancel" }); return; }
+            localHelpModel.append({ name: "Select", button: "accept" });
+            localHelpModel.append({ name: "Refresh", button: "details" });
+            localHelpModel.append({ name: "Back", button: "cancel" });
+            return;
+        }
         // Watch: X does nothing there, so no Refresh.
         if (raGameOpen && tabName === "Watch") {
             if (watchTab.viewing) {
@@ -372,6 +409,20 @@ id: root
     // Clickable prompts: each does what its button does.
     function helpAction(button) {
         if (onProgress) return progressLoader.item ? progressLoader.item.helpAction(button) : false;
+        if (raGameOpen && tabName === "Feed") {
+            if (button === "cancel") back();
+            else if (button === "accept") feedTab.openItem();
+            else if (button === "details") feedTab.refresh();
+            else return false;
+            return true;
+        }
+        if (raGameOpen && tabName === "Social") {
+            if (button === "cancel") back();
+            else if (button === "accept") gameSocial.openItem();
+            else if (button === "details") gameSocial.refresh();
+            else return false;
+            return true;
+        }
         if (raGameOpen && tabName === "Watch") {
             if (button === "cancel") back();
             else if (button === "prevPage") watchTab.stepViewer(-1);
@@ -419,7 +470,7 @@ id: root
             if (progressLoader.item) progressLoader.item.refresh();
             return;
         }
-        if (api.keys.isDetails(event) && !event.isAutoRepeat && tabName === "Watch") { event.accepted = true; return; }
+        if (api.keys.isDetails(event) && !event.isAutoRepeat && raGameOpen && (tabName === "Watch" || tabName === "Feed" || tabName === "Social")) { event.accepted = true; return; }
         if (api.keys.isDetails(event) && !event.isAutoRepeat && !onProgress) {
             event.accepted = true;
             refreshPage();

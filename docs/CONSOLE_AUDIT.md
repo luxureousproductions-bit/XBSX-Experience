@@ -129,4 +129,4 @@ Recommendation: 1 now, 2 if the log supports it. Don't ship 3: a Mythic emblem s
 
 - 18: done in 206.
 - 31: done in 206 (Settings › "A game's page header": Game art / Plain).
-- 49: done in 207 for a game's Watch tab (the only tab where X does nothing).
+- 49: done in 207 and 209. Every tab was gone through: X does nothing only on a game's Watch and on an Xbox game's Feed, and Refresh is left out of the pill on those two.

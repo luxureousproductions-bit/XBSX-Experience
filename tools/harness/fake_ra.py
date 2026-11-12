@@ -14,7 +14,7 @@ sync.sh points the theme's apiBase at http://127.0.0.1:8765/API/API_.
 Sign in with any username and key (drawerrun.sh json:
 {"RA Username":"Tester","RA API Key":"x"}).
 """
-import json, random, sys, urllib.parse
+import json, random, sys, time, urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8765
@@ -208,6 +208,18 @@ class H(BaseHTTPRequestHandler):
             body = {"Count": len(GAMES[o:o + c]), "Total": len(GAMES), "Results": GAMES[o:o + c]}
         elif name == "GetUserAwards":
             body = awards()
+        elif name == "GetComments":
+            rr = random.Random(int(q.get("i", 0) or 0)); who = ["Krazyhammer", "Moonglow", "Lemonhead", "Retrorick"]
+            res = [] if int(q.get("i", 0) or 0) % 5 == 0 else [
+                {"User": who[k % 4], "Submitted": time.strftime("%Y-%m-%dT%H:%M:%S.000000Z", time.gmtime(time.time() - (k * 5 + 1) * 86400)),
+                 "CommentText": ["The last boss achievement needs the true ending, not just any ending.", "Great set, the speedrun one took me a week.",
+                                 "Is the level 4 warp allowed in hardcore?", "Mastered! Loved every minute."][k]} for k in range(4)]
+            body = {"Count": len(res), "Total": len(res), "Results": res}
+        elif name == "GetGameRankAndScore":
+            body = [{"User": u, "NumAchievements": 64, "TotalScore": 729, "LastAward": time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime(time.time() - (k * 9 + 2) * 86400))}
+                    for k, u in enumerate(["Kaiseryoshi", "SpeedyGonz"])] if q.get("t") == "1" else \
+                   [{"User": u, "NumAchievements": 64 - k * 3, "TotalScore": 729 - k * 31, "LastAward": "2026-10-22 12:00:00"}
+                    for k, u in enumerate(["Legend1", "Krazyhammer", "Moonglow", "Tester", "Lemonhead", "WarioWare", "Pixelpal", "Bitbard"])]
         elif name == "GetUserGameRankAndScore":
             body = [{"User": user, "TotalScore": 315, "LastAward": "2026-10-22 12:00:00", "UserRank": 412}]
         elif name == "GetGameInfoAndUserProgress":
