@@ -128,7 +128,7 @@ id: page
     }
     Text {
         anchors { left: filterBox.right; leftMargin: vpx(16); verticalCenter: filterBox.verticalCenter }
-        text: page.shown.length + (page.shown.length === 1 ? " item" : " items") + (page.localGame ? "  ·  from your library" : "")
+        text: page.shown.length + (page.shown.length === 1 ? " item" : " items") + (page.filterIndex === 3 ? "  ·  live on Twitch" : page.localGame ? "  ·  from your library" : "")
         color: theme.text; opacity: 0.6
         font.family: bodyFont.name; font.pixelSize: fpx(15)
     }

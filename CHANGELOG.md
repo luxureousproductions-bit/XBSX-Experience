@@ -6,7 +6,17 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 212) · version 1.0
+## Unreleased — main (build 213) · version 1.0
+
+Step 4 of docs/HUB_PLAN.md, first part: Twitch. Tested against the harness's fake Twitch only.
+
+- **Settings › Account › Twitch.** Your own app's Client ID (the page says how: dev.twitch.tv, Client Type Public), Sign in and Sign out. Sign in is Twitch's Device Code Grant: it shows a code to enter at twitch.tv/activate on your phone or computer and waits; no browser on the device, no secret. The theme asks only for `user:read:follows`. The token is kept in api.memory and renewed by itself; Sign out forgets it. Tokens and codes are never logged (`[twitch] <call> -> <status>`).
+- **Social: "Live on Twitch (N)"** in the rail: the channels you follow that are live, with the game, viewers and title. A opens the stream in the Twitch app or the browser. Read when Social is shown and every two minutes while it's open.
+- **A game's Watch: who's streaming it now**, as thumbnails marked LIVE with the channel and viewers, the channels you follow first; A opens the stream. A "Streams" entry joins the filter. The game is matched by its exact name on Twitch, so a title Twitch spells differently has none. Asked when a game opens (two requests the first time, kept five minutes), so Watch can be there for streams alone.
+- **Welcome: a connected-accounts row** where the console shows its linked-account icons: a chip each for RA, Steam, Xbox, Twitch and Discord, bright when set up, dim when not. Shown, not focusable. Twitch and Discord have no icon of the theme's own (their logos aren't ours to draw): the chip is the name, with your file before it when there is one (`assets/images/sources/twitch.png|svg`, `discord.png|svg`). The Twitch picture that was shown there before, set up or not, is now that file.
+- Harness: `tools/harness/fake_twitch.py` (the device-code sign-in and four Helix calls).
+
+## build 212
 
 Xbox social, through OpenXBL. Build 210's test on a device showed `friends`, `activity/feed` and `achievements/stats/<titleId>` all answer on the free plan; this builds on those three. Only the start of each reply was seen, so field names are read tolerantly and logged once to be corrected: `[xbox] people[0] keys: …`, `[xbox] activity[0..2] type=… keys: …`, `[xbox] stats for <titleId>: name=value, …`.
 
