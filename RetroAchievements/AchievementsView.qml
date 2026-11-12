@@ -484,6 +484,7 @@ id: root
         cheevosData.refreshAll();
         if (tabName === "Social" && steamData.configured) steamData.loadFriends(true);
         if (tabName === "Social" && xboxData.socialOn) { xboxData.loadFriends(true); xboxData.loadActivity(true); }
+        if (tabName === "Social") twitchData.loadFollowed(true);
     }
 
     // The last row dissolves under the help bar (same fade as the grids).

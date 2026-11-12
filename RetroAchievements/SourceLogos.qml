@@ -19,7 +19,9 @@ import QtQuick 2.15
 Item {
 id: logos
     visible: false
-    readonly property var keys: ["all", "ra", "steam", "xbox"]
+    // (twitch and discord have no placeholder icon: a labelled chip without
+    // a file, on Welcome's connected-accounts row)
+    readonly property var keys: ["all", "ra", "steam", "xbox", "twitch", "discord"]
     property var found: ({})          // "ra.svg" -> url
     property int rev: 0
     // The file to draw for a source, or "" (use the placeholder).
@@ -31,7 +33,7 @@ id: logos
              : key === "xbox" ? "../assets/images/fluent/xbox.svg" : "";
     }
     Repeater {
-        model: 8
+        model: logos.keys.length * 2
         Image {
             readonly property string file: logos.keys[index >> 1] + (index % 2 ? ".png" : ".svg")
             visible: false

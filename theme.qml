@@ -48,6 +48,10 @@ id: root
     XboxData {
     id: xboxData
     }
+    // Twitch: followed channels that are live, streams of a game (Settings › Account › Twitch).
+    TwitchData {
+    id: twitchData
+    }
     // The achievement sources' logos: yours from assets/images/sources, else
     // the theme's placeholders.
     SourceLogos {

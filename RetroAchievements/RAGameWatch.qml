@@ -6,7 +6,8 @@
 //   you don't have falls back to RA's in-game, title and box pictures, an
 //   Xbox game to the Store's screenshots (the catalog, already read). With
 //   nothing to show the tab isn't there at all (AchievementsView asks
-//   `media`).
+//   `media`). Signed in to Twitch (Settings › Account › Twitch), the game's
+//   live streams follow, the channels you follow first.
 //
 //   A drop-down filters them (Everything / Videos / Screenshots), as the
 //   console's; a filter with nothing in it shows the console's outlined box.
@@ -42,7 +43,7 @@ id: page
     }
     readonly property var media: {
         var out = [], lg = localGame, seen = {};
-        function add(kind, src, label) { if (src && !seen[src]) { seen[src] = true; out.push({ kind: kind, src: src, label: label }); } }
+        function add(kind, src, label, pic) { if (src && !seen[src]) { seen[src] = true; out.push({ kind: kind, src: src, label: label, pic: pic || "" }); } }
         if (lg) {
             var a = lg.assets;
             listOf(a, "videoList", "video").forEach(function(v) { add("video", v, "Video"); });
@@ -64,14 +65,26 @@ id: page
             var ab = xboxData.gameAbout, sh = ab && ab.shots ? ab.shots : [];
             for (var j = 0; j < sh.length; j++) add("image", sh[j], "Screenshot (Xbox Store)");
         }
+        // Twitch: who's streaming this game now (TwitchData; signed in only),
+        // the channels you follow first. A opens the stream in the Twitch
+        // app or the browser.
+        if (twitchData.signedIn) {
+            var st = twitchData.streamsFor(det.Title), fol = {}, fl = twitchData.followed, a2 = [], b2 = [];
+            for (var f = 0; f < fl.length; f++) fol[fl[f].login] = true;
+            for (var q = 0; q < st.length; q++) (fol[st[q].login] ? a2 : b2).push(st[q]);
+            a2.concat(b2).forEach(function(x) { add("stream", x.url, x.name + "  \u00B7  " + cheevosData.raFmt(x.viewers) + " watching", x.thumb); });
+        }
         return out;
     }
-    readonly property var filterNames: ["Everything", "Videos", "Screenshots"]
+    // (asked when a game opens, so the tab can be there for streams alone)
+    readonly property string streamTitle: raGameOpen && twitchData.signedIn ? String(det.Title || "") : ""
+    onStreamTitleChanged: if (streamTitle !== "") twitchData.loadGameStreams(streamTitle)
+    readonly property var filterNames: twitchData.signedIn ? ["Everything", "Videos", "Screenshots", "Streams"] : ["Everything", "Videos", "Screenshots"]
     property int filterIndex: 0
     readonly property var shown: {
         var m = media;
         if (filterIndex === 0) return m;
-        var want = filterIndex === 1 ? "video" : "image";
+        var want = filterIndex === 1 ? "video" : filterIndex === 3 ? "stream" : "image";
         return m.filter(function(x) { return x.kind === want; });
     }
     onShownChanged: if (index >= shown.length) index = Math.max(0, shown.length - 1)
@@ -151,7 +164,7 @@ id: page
                 // (its first screenshot, else its box art), dimmed.
                 Image {
                     anchors.fill: parent
-                    source: cell.isVideo ? (page.poster || "") : modelData.src
+                    source: cell.isVideo ? (page.poster || "") : (modelData.pic || modelData.src)
                     fillMode: Image.PreserveAspectCrop
                     asynchronous: true; smooth: true
                     sourceSize: Qt.size(decodePxFor(tile.width), decodePxFor(tile.height))
@@ -172,6 +185,14 @@ id: page
                             autoPlay: true
                         }
                     }
+                }
+                // A stream: LIVE, top left.
+                Rectangle {
+                    visible: modelData.kind === "stream"
+                    x: vpx(10); y: vpx(10)
+                    width: liveText.implicitWidth + vpx(14); height: vpx(22); radius: vpx(3)
+                    color: "#d22"
+                    Text { id: liveText; anchors.centerIn: parent; text: "LIVE"; color: "white"; font.family: titleFont.name; font.pixelSize: fpx(12) }
                 }
                 RAIcon {
                     visible: cell.isVideo && !(cell.hot && page.videoOk)
@@ -215,7 +236,7 @@ id: page
             spacing: vpx(8)
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: page.filterIndex === 1 ? "There are no videos of this game yet." : page.filterIndex === 2 ? "There are no screenshots of this game yet." : "There's nothing to watch for this game yet."
+                text: page.filterIndex === 3 ? "Nobody is streaming this game on Twitch right now." : page.filterIndex === 1 ? "There are no videos of this game yet." : page.filterIndex === 2 ? "There are no screenshots of this game yet." : "There's nothing to watch for this game yet."
                 color: theme.text; font.family: titleFont.name; font.pixelSize: fpx(22)
             }
             Text {
@@ -237,11 +258,18 @@ id: page
     }
 
     // ── Full screen ──────────────────────────────────────────────────────
-    function openViewer() { if (shown.length === 0) return; viewing = true; playAccept(); }
+    function openViewer() {
+        if (shown.length === 0) return;
+        playAccept();
+        if (shown[index].kind === "stream") { Qt.openUrlExternally(shown[index].src); return; }      // the Twitch app or the browser
+        viewing = true;
+    }
     function stepViewer(d) {
         var n = shown.length;
         if (n < 2) return;
-        index = (index + d + n) % n; playNav();
+        // (streams aren't shown here: step past them)
+        for (var k = 0; k < n; k++) { index = (index + d + n) % n; if (shown[index].kind !== "stream") break; }
+        playNav();
     }
     Rectangle {
     id: viewer

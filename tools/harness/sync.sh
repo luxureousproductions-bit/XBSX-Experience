@@ -43,6 +43,12 @@ patch("RetroAchievements/SteamData.qml", [
      'readonly property string storeApi: "http://127.0.0.1:8766/storeapi/" // TEST HARNESS'),
     ('readonly property string mediaBase: "https://media.steampowered.com/steamcommunity/public/images/apps/"',
      'readonly property string mediaBase: "http://127.0.0.1:8766/media/apps/" // TEST HARNESS')], optional=True)
+# Twitch: the fake sign-in and Helix (fake_twitch.py, port 8768).
+patch("RetroAchievements/TwitchData.qml", [
+    ('readonly property string idBase: "https://id.twitch.tv/oauth2/"',
+     'readonly property string idBase: "http://127.0.0.1:8768/oauth2/" // TEST HARNESS'),
+    ('readonly property string apiBase: "https://api.twitch.tv/helix/"',
+     'readonly property string apiBase: "http://127.0.0.1:8768/helix/" // TEST HARNESS')], optional=True)
 for f in glob.glob(f"{H}/RetroAchievements/*.qml"):
     t = open(f).read()
     if "https://cdn.cloudflare.steamstatic.com/steam/apps/" in t:

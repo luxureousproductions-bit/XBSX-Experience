@@ -185,15 +185,42 @@ id: tab
                 }
             }
         }
-        // A linked account, where the console shows its Twitch icon. For looks for
-        // now: it isn't focusable and does nothing.
+        // Connected accounts, where the console shows its linked-account
+        // icons: a chip per service, bright when it's set up, dim when not
+        // (Settings › Account sets them up). The logo is your file from
+        // assets/images/sources when there is one, else the theme's
+        // placeholder icon; Twitch and Discord have none, so the name alone.
+        // Shown, not focusable.
         Item { width: 1; height: vpx(18) }
-        Image {
-            width: vpx(28); height: width
-            source: "../assets/images/twitch.png"
-            sourceSize: Qt.size(hrpx(56), hrpx(56))
-            smooth: true; mipmap: true
-            opacity: 0.95
+        Row {
+            spacing: vpx(8)
+            Repeater {
+                model: [
+                    { key: "ra",      name: "RetroAchievements", on: cheevosData.raUserName !== "" },
+                    { key: "steam",   name: "Steam",   on: steamData.configured },
+                    { key: "xbox",    name: "Xbox",    on: xboxData.configured || xboxData.signedIn },
+                    { key: "twitch",  name: "Twitch",  on: twitchData.signedIn },
+                    { key: "discord", name: "Discord", on: api.memory.has("Discord webhook") && String(api.memory.get("Discord webhook")) !== "" }
+                ]
+                delegate: Rectangle {
+                    height: vpx(30); radius: height / 2
+                    width: chipRow.width + vpx(22)
+                    color: Qt.rgba(0, 0, 0, modelData.on ? 0.32 : 0.16)
+                    border.width: vpx(1); border.color: Qt.rgba(1, 1, 1, modelData.on ? 0.35 : 0.12)
+                    opacity: modelData.on ? 1 : 0.5
+                    Row {
+                    id: chipRow
+                        anchors.centerIn: parent
+                        spacing: vpx(6)
+                        SourceLogo { key: modelData.key; size: vpx(16); anchors.verticalCenter: parent.verticalCenter }
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: modelData.key === "ra" ? "RA" : modelData.name
+                            color: "white"; font.family: bodyFont.name; font.pixelSize: fpx(13)
+                        }
+                    }
+                }
+            }
         }
         Item { width: 1; height: vpx(16) }
         // Latest awards: two rows of five

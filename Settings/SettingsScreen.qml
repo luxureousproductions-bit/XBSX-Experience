@@ -383,6 +383,14 @@ id: root
         ListElement { settingName: "Xbox: sign out"; label: "Sign out / clear"; setting: ""; action: true }
     }
 
+    // ── Account › Twitch ──
+    ListModel {
+    id: twitchModel
+        ListElement { settingName: "Twitch client ID"; label: "Client ID"; setting: ""; inputType: "text" }
+        ListElement { settingName: "Twitch: sign in"; label: "Sign in"; setting: ""; action: true }
+        ListElement { settingName: "Twitch: sign out"; label: "Sign out"; setting: ""; action: true }
+    }
+
     // ── Account › Your name ──
     // As the console's real name: shown on your profile page above your
     // RetroAchievements username. Saved in api.memory like every setting.
@@ -660,6 +668,7 @@ id: root
             { title: "Sign-in & security",    icon: "lock",            page: { pageName: "Sign-in & security",    listmodel: signInModel,          lead: "Your RetroAchievements account." } },
             { title: "Steam",                 icon: "steam",           page: { pageName: "Steam",                 listmodel: steamModel,           lead: "Your Steam achievements, beside RetroAchievements.\n\nWeb API key: get one at steamcommunity.com/dev/apikey (Steam only gives keys to accounts that have spent $5). Copy it, then PASTE it here.\n\nProfile: your SteamID64, your profile's link, or its custom URL name.\n\nYour profile's Privacy settings must have Game details set to Public, and \u201CAlways keep my total playtime private\u201D unticked, or Steam won't share your games and achievements.\n\nTest connection checks each step (key, name, profile, games, achievements) and shows Steam's answer for the one that fails; the same lines go to lastrun.log as [steam]." } },
             { title: "Xbox",                  icon: "xbox",            page: { pageName: "Xbox",                  listmodel: xboxModel,            lead: "Your Xbox profile and achievements, through OpenXBL (xbl.io).\n\nGet a key: sign up at xbl.io with the Microsoft account you use on Xbox, verify your phone number, and copy the API key from your dashboard. Then PASTE it into OpenXBL API key here.\n\nThe free plan allows 150 requests an hour. The theme stays well under it: your profile is read at most every 10 minutes, your games every 15, and a game's achievements only when you open it and have played it since. If the limit is reached, it says when to try again and shows what was saved.\n\nSign out / clear forgets the key and everything saved from Xbox." } },
+            { title: "Twitch",                icon: "play_circle",     page: { pageName: "Twitch",                listmodel: twitchModel,          lead: "Twitch: the channels you follow that are live (Achievements \u203A Social), and who's streaming a game (the game's Watch tab). A opens a stream in the Twitch app or the browser.\n\nClient ID: Twitch needs an app of your own. At dev.twitch.tv \u203A Your Console \u203A Applications \u203A Register Your Application: any name, OAuth Redirect URL http://localhost, Category anything, Client Type Public. (Your Twitch account needs two-factor sign-in for this.) Copy its Client ID and PASTE it here.\n\nSign in shows a code: enter it at twitch.tv/activate on your phone or computer. The theme only asks to see who you follow (user:read:follows). Sign out forgets the sign-in." } },
             { title: "Your name",             icon: "person",          page: { pageName: "Your name",             listmodel: yourNameModel,        lead: "Your real name, shown on your profile as the console shows it. Type it, or paste it with PASTE." } }
         ] },
         { name: "System", panels: [
@@ -1427,6 +1436,8 @@ id: root
     function runAction(name) {
         if (name === "Steam: test connection") steamData.testConnection();
         else if (name === "Xbox: sign in") openXboxSignIn();
+        else if (name === "Twitch: sign in") { if (twitchData.signState === "code" || twitchData.signState === "starting") twitchData.cancelSignIn(); else twitchData.startSignIn(); }
+        else if (name === "Twitch: sign out") { twitchData.signOut(); memRevision++; }
         else if (name === "Xbox: test connection") xboxData.testConnection();
         else if (name === "Xbox: test social") { probeCopied = false; xboxData.probeSocial(); }
         else if (name === "Xbox: copy probe") copyProbe();
@@ -1437,6 +1448,13 @@ id: root
             if (steamData.testState === "") return steamData.configured ? "Check the key and profile with Steam" : "Enter the key and profile first";
             return steamData.testText;          // the ✓ / ✗ is an icon (statusMark), not a glyph Android lacks
         }
+        if (name === "Twitch: sign in") {
+            if (twitchData.signState === "code") return "Enter " + twitchData.userCode + " at " + twitchData.verifyUrl + "  \u00B7  A cancels";
+            if (twitchData.signState === "starting" || twitchData.signState === "fail") return twitchData.signText;
+            return twitchData.signedIn ? "Signed in as " + (twitchData.auth.name || twitchData.auth.login) + "  \u00B7  sign in again"
+                 : twitchData.configured ? "Shows a code to enter at twitch.tv/activate" : "Enter the Client ID first";
+        }
+        if (name === "Twitch: sign out") return twitchData.signedIn ? "Forget the Twitch sign-in" : "Not signed in";
         if (name === "Xbox: sign in")
             return xboxData.signedIn && !xboxData.useOpenxbl ? "Signed in as " + (xboxData.gamertag || xboxData.auth.gtg || "…") + "  ·  sign in again"
                  : xboxData.clientIdOk ? "Shows a code to enter at microsoft.com/link" : "Enter the client ID first";
@@ -2121,6 +2139,11 @@ id: root
         readonly property string body: {
             var e = entry; if (!e) return currentPage ? currentPage.lead : "";
             // Test connection: the whole result first (the row's line is cut short).
+            // Twitch sign-in: where to go and the code, on their own lines.
+            if (e.settingName === "Twitch: sign in" && twitchData.signState === "code")
+                return "On your phone or computer, open\n\n        " + twitchData.verifyUrl + "\n\nand enter the code\n\n        " + twitchData.userCode + "\n\nWaiting for you to enter it (the code lasts 30 minutes). A cancels.";
+            if (e.settingName === "Twitch: sign in" && (twitchData.signState === "fail" || twitchData.signState === "ok"))
+                return twitchData.signText + "\n\n" + (currentPage ? currentPage.lead : "");
             // Test social features: every route's answer.
             if ((e.settingName === "Xbox: test social" || e.settingName === "Xbox: copy probe") && xboxData.probeState === "done")
                 return xboxData.probeDetail;
@@ -2924,6 +2947,7 @@ id: root
                 settingsEpoch++; settingsList.settingsVersion++;
                 // Steam: the new key or profile is read at once; an old test result goes.
                 if (editSettingName === "Steam Web API key" || editSettingName === "Steam profile") { steamData.reload(); steamData.testState = ""; }
+                if (editSettingName === "Twitch client ID") twitchData.reload();
                 if (editSettingName === "Xbox client ID" || editSettingName === "OpenXBL API key") { xboxData.reload(); xboxData.testState = ""; xboxData.probeState = ""; }
                 kbOpen = false;
                 focusContent();

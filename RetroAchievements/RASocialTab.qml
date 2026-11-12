@@ -66,11 +66,12 @@ id: tab
         return k === "screenshot" ? (it.game ? "From " + it.game : "") : k === "clip" ? "Clip" + (it.game ? " from " + it.game : "")
              : k === "post" ? "Post" : "Unlocked in " + it.game;
     }
-    function ext(it) { return !!it && (it.source === "steam" || it.source === "xbox"); }
+    function ext(it) { return !!it && (it.source === "steam" || it.source === "xbox" || it.source === "twitch"); }
     property bool showFocus: false             // on the rail's Show row
 
     readonly property var railNames: {
         var n = ["Activity feed", "Playing now", "Friends"];
+        if (twitchData.signedIn) n.push("Live on Twitch");
         if (raOn) n = n.concat(["Following", "Followers", "Leaderboard", "Top 10 worldwide"]);
         return n;
     }
@@ -159,7 +160,13 @@ id: tab
     }
     readonly property bool feedLoading: (raShown && cheevosData.feedState === 1) || (steamShown && steamData.friendsState === 1) || (xboxShown && xboxData.activityState === 1)
     readonly property bool ranked: isBoard || view === "Top 10 worldwide"
-    readonly property var rows: view === "Playing now" ? playingNow
+    // Twitch: the channels you follow that are live now (A opens the stream).
+    readonly property var liveRows: twitchData.followed.map(function(x) {
+        return { source: "twitch", user: x.name, avatar: x.thumb, points: -1, playing: true, online: true, url: x.url,
+                 sub: (x.game !== "" ? x.game + "  \u00B7  " : "") + cheevosData.raFmt(x.viewers) + " watching  \u00B7  " + x.title };
+    })
+    readonly property var rows: view === "Live on Twitch" ? liveRows
+                              : view === "Playing now" ? playingNow
                               : view === "Friends" ? friends
                               : view === "Following" ? byName(cheevosData.followingList)
                               : view === "Followers" ? byName(cheevosData.followersList)
@@ -186,7 +193,9 @@ id: tab
         if (visible && raOn && cheevosData.feedState === 0 && cheevosData.followingTotal >= 0) cheevosData.loadFeed();
         if (visible && steamOn) steamData.loadFriends(false);
         if (visible && xboxOn) { xboxData.loadFriends(false); xboxData.loadActivity(false); }
+        if (visible) twitchData.loadFollowed(false);
     }
+    Timer { interval: 2 * 60 * 1000 + 5000; repeat: true; running: tab.visible && twitchData.signedIn; onTriggered: twitchData.loadFollowed(false) }
     // Xbox: friends (their presence comes with the list) and the feed, at
     // most every five minutes each while the page is open.
     Timer { interval: 5 * 60 * 1000 + 3000; repeat: true; running: tab.visible && tab.xboxOn; onTriggered: { xboxData.loadFriends(false); xboxData.loadActivity(false); } }
@@ -208,7 +217,8 @@ id: tab
         var it = viewFocus ? featured
                : isFeed ? (feedGrid.currentIndex >= 0 && feedGrid.currentIndex < feedAll.length ? feedAll[feedGrid.currentIndex] : null)
                : (list.currentIndex >= 0 && list.currentIndex < rows.length ? rows[list.currentIndex] : null);
-        if (it && !ext(it)) playerCard.open(it.user);
+        if (it && it.url) { playAccept(); Qt.openUrlExternally(it.url); }
+        else if (it && !ext(it)) playerCard.open(it.user);
     }
     function helpAction(b) {
         if (playerCard.visible) { if (b === "cancel" || b === "accept") playerCard.close(); return true; }
@@ -302,7 +312,8 @@ id: tab
                     }
                     Text {
                         anchors { left: parent.left; leftMargin: vpx(74); verticalCenter: parent.verticalCenter }
-                        text: modelData + (modelData === "Playing now" && tab.playingNow.length > 0 ? " (" + tab.playingNow.length + ")" : "")
+                        text: modelData + (modelData === "Playing now" && tab.playingNow.length > 0 ? " (" + tab.playingNow.length + ")"
+                                         : modelData === "Live on Twitch" && tab.liveRows.length > 0 ? " (" + tab.liveRows.length + ")" : "")
                         color: parent.ink; opacity: parent.on ? 1 : 0.8
                         font.family: bodyFont.name; font.pixelSize: fpx(17)
                     }
@@ -528,6 +539,7 @@ id: tab
             visible: tab.rows.length === 0 || (tab.isBoard && tab.rows.length === 1)
             text: tab.view === "Top 10 worldwide" ? "Loading…"
                   : (tab.raShown && cheevosData.followingTotal < 0) || (tab.steamShown && steamData.friendsState === 1) || (tab.xboxShown && xboxData.friendsState === 1) ? "Loading…"
+                  : tab.view === "Live on Twitch" ? (twitchData.followedState === 1 ? "Loading…" : twitchData.followedState === 3 ? "Twitch didn't answer: X tries again" : "Nobody you follow on Twitch is live right now")
                   : tab.view === "Playing now" ? "Nobody is playing right now"
                   : tab.view === "Friends" ? (tab.show === "xbox" ? (xboxData.friendsState === 3 ? xboxData.friendsNote : "No Xbox friends to show")
                                               : tab.show === "steam" || !tab.raOn ? (steamData.friendsState === 3 ? steamData.friendsNote : "No Steam friends to show")
@@ -582,7 +594,7 @@ id: tab
             }
             SourceLogo {
             id: rowChip
-                visible: tab.both && (tab.view === "Friends" || tab.view === "Playing now")
+                visible: (tab.both && (tab.view === "Friends" || tab.view === "Playing now")) || tab.view === "Live on Twitch"
                 anchors { right: parent.right; rightMargin: vpx(20); verticalCenter: parent.verticalCenter }
                 key: modelData.source || "ra"; size: vpx(20)
             }
