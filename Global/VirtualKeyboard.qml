@@ -310,6 +310,10 @@ id: root
 
             Rectangle {
             id: fieldBox
+                // What's typed can be longer than the field (a webhook URL,
+                // as dots): the field clips, and the text slides left so the
+                // caret is always in view.
+                clip: true
 
                 width: root.panelW
                 height: vpx(46)
@@ -322,8 +326,12 @@ id: root
                 readonly property string shown:
                     root.masked ? "\u2022".repeat(root.text.length) : root.text
 
+                // How far the text has slid left to keep the caret inside.
+                readonly property real shift: Math.max(0, caretMetrics.width - (width - vpx(28)))
                 Text {
-                    anchors { left: parent.left; leftMargin: vpx(12); verticalCenter: parent.verticalCenter }
+                id: fieldText
+                    x: vpx(12) - fieldBox.shift
+                    anchors.verticalCenter: parent.verticalCenter
                     text: root.text === "" ? "Type to search..." : fieldBox.shown
                     color: root.text === "" ? menuPal.dim : root.ink
                     font.family: subtitleFont.name
@@ -352,9 +360,13 @@ id: root
                     height: fieldBox.height * 0.55
                     color: theme.accent
                     anchors.verticalCenter: parent.verticalCenter
-                    x: vpx(12) + Math.min(fieldBox.width - vpx(24), caretMetrics.width)
+                    x: vpx(12) + caretMetrics.width - fieldBox.shift
                     visible: root.text !== ""
                 }
+                // The field's own padding, kept clear of text that has slid
+                // under it (left) or runs on past it (right).
+                Rectangle { visible: fieldBox.shift > 0; x: vpx(2); y: vpx(2); width: vpx(8); height: parent.height - vpx(4); color: fieldBox.color }
+                Rectangle { visible: fieldText.x + fieldText.implicitWidth > fieldBox.width - vpx(10); x: parent.width - vpx(10); y: vpx(2); width: vpx(8); height: parent.height - vpx(4); color: fieldBox.color }
             }
         }
 

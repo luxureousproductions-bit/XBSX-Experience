@@ -58,7 +58,6 @@ id: tab
     // (friends = people you follow who follow you back), Steam's friends
     // list, and Xbox's people (peoplehub: you follow them / they follow you /
     // both). Steam's and Xbox's lists are read when this page is shown.
-    readonly property int services: 1 + (steamData.configured && steamData.friendsState === 2 ? 1 : 0) + (xboxData.socialOn && xboxData.friendsState === 2 ? 1 : 0)
     readonly property int allFriends: friendsCount + (steamData.friendsState === 2 ? steamData.friends.length : 0) + xboxData.friendsMutual
     readonly property int allFollowing: Math.max(0, cheevosData.followingTotal) + xboxData.friendsFollowing
     readonly property int allFollowers: Math.max(0, cheevosData.followersTotal) + xboxData.friendsFollowers
@@ -196,11 +195,6 @@ id: tab
                 }
             }
         }
-        Text {
-            visible: tab.services > 1
-            text: "on " + tab.services + " services"
-            color: "#e2e2e2"; opacity: 0.8; font.family: bodyFont.name; font.pixelSize: fpx(13)
-        }
         // Connected accounts, where the console shows its linked-account
         // icons: a chip per service, bright when it's set up, dim when not
         // (Settings › Account sets them up). The logo is your file from
@@ -209,7 +203,7 @@ id: tab
         // Shown, not focusable.
         Item { width: 1; height: vpx(18) }
         Row {
-            spacing: vpx(8)
+            spacing: vpx(14)
             Repeater {
                 model: [
                     { key: "ra",      name: "RetroAchievements", on: cheevosData.raUserName !== "" },
@@ -218,22 +212,22 @@ id: tab
                     { key: "twitch",  name: "Twitch",  on: twitchData.signedIn },
                     { key: "discord", name: "Discord", on: discordData.configured }
                 ]
-                delegate: Rectangle {
-                    height: vpx(30); radius: height / 2
-                    width: chipRow.width + vpx(22)
-                    color: Qt.rgba(0, 0, 0, modelData.on ? 0.32 : 0.16)
-                    border.width: vpx(1); border.color: Qt.rgba(1, 1, 1, modelData.on ? 0.35 : 0.12)
-                    opacity: modelData.on ? 1 : 0.5
-                    Row {
-                    id: chipRow
-                        anchors.centerIn: parent
-                        spacing: vpx(6)
-                        SourceLogo { key: modelData.key; size: vpx(16); anchors.verticalCenter: parent.verticalCenter }
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: modelData.key === "ra" ? "RA" : modelData.name
-                            color: "white"; font.family: bodyFont.name; font.pixelSize: fpx(13)
-                        }
+                // A service with a logo file: the logo alone, all at one
+                // height. One without: its name in a chip.
+                delegate: Item {
+                    readonly property bool hasFile: sourceLogos.url(modelData.key) !== ""
+                    height: vpx(30)
+                    width: hasFile ? fileLogo.width : nameChip.width
+                    opacity: modelData.on ? 1 : 0.35
+                    SourceLogo { id: fileLogo; visible: parent.hasFile; key: modelData.key; size: vpx(26); allowWide: true; anchors.verticalCenter: parent.verticalCenter }
+                    Rectangle {
+                    id: nameChip
+                        visible: !parent.hasFile
+                        height: parent.height; radius: height / 2
+                        width: chipText.implicitWidth + vpx(24)
+                        color: Qt.rgba(0, 0, 0, 0.3)
+                        border.width: vpx(1); border.color: Qt.rgba(1, 1, 1, 0.3)
+                        Text { id: chipText; anchors.centerIn: parent; text: modelData.name; color: "white"; font.family: bodyFont.name; font.pixelSize: fpx(13) }
                     }
                 }
             }

@@ -23,6 +23,9 @@ Item {
 id: frame
 
     property string source: ""
+    // Shown when `source` can't be loaded (a Steam game with no header
+    // picture answers "Not Found"): tried once, no retrying.
+    property string fallback: ""
     property bool   mastered: false
     // The card's corner radius: the art sits flush with the card's left edge,
     // so its left corners follow the card's and its right corners are square
@@ -51,7 +54,10 @@ id: frame
         clip: true
         Image {
         id: art
-            source: frame.source
+            property bool failed: false
+            source: failed ? frame.fallback : frame.source
+            onStatusChanged: if (status === Image.Error && !failed && frame.fallback !== "" && frame.fallback !== frame.source) failed = true
+            Connections { target: frame; onSourceChanged: art.failed = false }
             visible: false                    // decoder for RoundedArt
             smooth: true
             asynchronous: true

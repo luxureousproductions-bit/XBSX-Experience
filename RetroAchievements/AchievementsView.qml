@@ -83,7 +83,7 @@ id: root
     readonly property var baseTabs: ["Welcome", "Social", "Gaming", "Awards"]
     readonly property var gameTabs: {
         // Feed: only with something in it (RAGameFeed).
-        var t = feedTab.shown.length > 0 ? ["Welcome", "Feed", "Progress", "Stats"] : ["Welcome", "Progress", "Stats"];
+        var t = feedTab.shown.length > 0 ? ["Welcome", "Feed", "Progress"] : ["Welcome", "Progress"];
         // Social: who else plays this game (RAGameSocial), when there's anyone.
         if (gameSocial.rows.length > 0) t.push("Social");
         // Watch: only with something to watch (the game's own media).
@@ -95,10 +95,10 @@ id: root
     // theme.qml owns both (raOverviewTab, and raGameTab by name inside a
     // game), so a game opening elsewhere can switch them.
     readonly property int raTab: raGameOpen ? Math.max(0, gameTabs.indexOf(raGameTab)) : raOverviewTab
-    readonly property string tabName: raTabs[raTab]
+    readonly property string tabName: raTabs[raTab] || raTabs[0]      // (a list that has just got shorter)
     // Progress and Stats are both the game's page (RAProgressTab): its
     // achievements, or its Stats tiles under the same header.
-    readonly property bool onStatsTab: tabName === "Stats"
+    readonly property bool onStatsTab: false       // (Stats is back in Progress's rail: build 216)
     readonly property bool onProgress: tabName === "Progress" || onStatsTab
     // Inside a game, Welcome is the game's overview (RAGameWelcome).
     readonly property bool onGameWelcome: raGameOpen && tabName === "Welcome"
@@ -280,6 +280,7 @@ id: root
         focus: visible && !root.tabsFocused
         onExitUp: root.focusTabs()
         onHelpStateChanged: root.updateHelp()
+        onRefreshAsked: root.refreshPage()
     }
 
     // ── Gaming tab: every game you've played (RAGamingTab.qml) ───────────
@@ -395,6 +396,8 @@ id: root
             localHelpModel.append({ name: "Close", button: "cancel" });
             return;
         }
+        // Social: Start opens More options (Show, Refresh).
+        if (tabName === "Social" && !raGameOpen) localHelpModel.append({ name: "More options", button: "menu" });
         localHelpModel.append({ name: "Select",  button: "accept" });
         localHelpModel.append({ name: "Refresh", button: "details" });
         localHelpModel.append({ name: "Back",    button: "cancel" });
@@ -456,6 +459,7 @@ id: root
         // details page it was opened from).
         // (every tab of a game, its Social too)
         if (raGameOpen && tabName === "Watch" && watchTab.closePopup()) return;
+        if (raGameOpen && tabName === "Social" && gameSocial.cancelConfirm()) return;
         if (raGameOpen && progressLoader.item) { progressLoader.item.goBack(); return; }
         if (tabName === "Awards") { selectTab(tabIndex("Welcome")); playBack(); }
         else previousScreen();
@@ -465,6 +469,9 @@ id: root
             event.accepted = true;
             back();
         }
+        // Start on Social (wherever the focus is on it): its More options.
+        // On every other tab Start isn't taken, so Pegasus gets it.
+        if ((event.key === 1048587 || event.key === Qt.Key_F1) && !event.isAutoRepeat && tabName === "Social" && !raGameOpen && socialTab.visible) { event.accepted = true; socialTab.openSheet(); return; }
         // LB / RB — tabs, as on the Xbox
         if (api.keys.isPrevPage(event) && !event.isAutoRepeat) { event.accepted = true; stepTab(-1); return; }
         if (api.keys.isNextPage(event) && !event.isAutoRepeat) { event.accepted = true; stepTab(1);  return; }

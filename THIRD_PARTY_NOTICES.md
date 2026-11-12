@@ -44,3 +44,9 @@ were also supplied by the theme's author, as finished pictures: only the
 empty padding around them was trimmed, nothing redrawn or overlaid. They are
 not covered by this theme's license either, and are optional in the same way:
 delete one and the theme draws its own P or S medal.
+
+The Twitch and Discord logo pictures (assets/images/sources/twitch.png,
+discord.png; white on transparent) were supplied by the theme's author too,
+cut out as they are. The logos belong to Twitch Interactive and Discord; they
+are not covered by this theme's license. Delete a file and the theme shows
+the service's name in its place.

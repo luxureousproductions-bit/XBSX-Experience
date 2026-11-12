@@ -74,12 +74,14 @@ id: tab
     property var viewItem: null
     function closeView() { viewItem = null; playBack(); tab.forceActiveFocus(); }
     function ext(it) { return !!it && (it.source === "steam" || it.source === "xbox" || it.source === "twitch"); }
-    property bool showFocus: false             // on the rail's Show row
+    property bool showFocus: false             // (the rail's Show row, builds 208-215: now in More options)
+    // How the featured item's picture sits in the header: "behind" the words, or "above" them.
+    property string heroStyle: "behind"
 
     readonly property var railNames: {
         var n = ["Activity feed", "Playing now", "Friends"];
         if (twitchData.signedIn) n.push("Live on Twitch");
-        if (raOn) n = n.concat(["Following", "Followers", "Leaderboard", "Top 10 worldwide"]);
+        if (raOn) n = n.concat(["Following", "Followers"]);
         return n;
     }
     property int railIndex: 0
@@ -218,7 +220,7 @@ id: tab
 
     // For the page's prompts (AchievementsView): "player" while a card is
     // open, "people" in the content (A opens a card).
-    readonly property string helpState: playerCard.visible || viewItem !== null ? "player" : (!railFocus ? "people" : "")
+    readonly property string helpState: sheet.open ? "menu" : playerCard.visible || viewItem !== null ? "player" : (!railFocus ? "people" : "")
     function openPlayer() {
         // (the card is RetroAchievements': a Steam friend has none)
         var it = viewFocus ? featured
@@ -229,6 +231,8 @@ id: tab
         else if (it && !ext(it)) playerCard.open(it.user);
     }
     function helpAction(b) {
+        if (sheet.open) { if (b === "cancel" || b === "menu") closeSheet(); return true; }
+        if (b === "menu") { openSheet(); return true; }
         if (viewItem !== null) { if (b === "cancel" || b === "accept") closeView(); return true; }
         if (playerCard.visible) { if (b === "cancel" || b === "accept") playerCard.close(); return true; }
         if (b === "accept" && !railFocus) { openPlayer(); return true; }
@@ -241,57 +245,70 @@ id: tab
     id: feature
         anchors { left: parent.left; right: parent.right; top: parent.top }
         height: tab.bandHeight
-        // The achievement's badge, big and faint, fading out to the left so
-        // it has no hard edge on the band.
+        // The featured item's picture, centered and large, never stretched
+        // (heroStyle): "behind": it fills the band's height under the tabs,
+        // whole, its edge colors carried out to the sides (RoundedArt, as on
+        // the cards), darkened so the words over it read; "above": a crisp
+        // tile over the words. An RA badge is 64 px: scaled up sharp, as the
+        // Xbox 360 tiles are.
         XImg {
         id: featBadge
-            anchors { right: parent.right; rightMargin: parent.width * 0.06; verticalCenter: parent.verticalCenter; verticalCenterOffset: vpx(12) }
-            width: vpx(180); height: width
-            want: !tab.featured ? "" : tab.ext(tab.featured) ? tab.featured.pic : tab.badgeUrl(tab.featured.badge)
-            sourceSize: Qt.size(64, 64)
-            smooth: false; asynchronous: true
+            readonly property bool wide: tab.ext(tab.featured)
+            want: !tab.featured ? "" : wide ? tab.featured.pic : tab.badgeUrl(tab.featured.badge)
+            sourceSize: wide ? Qt.size(decodePxFor(vpx(520)), 0) : Qt.size(64, 64)
+            smooth: wide
             visible: false
         }
-        OpacityMask {
-            anchors.fill: featBadge
-            source: featBadge
-            visible: featBadge.status === Image.Ready
-            opacity: 0.3
-            maskSource: Rectangle {
-                width: featBadge.width; height: featBadge.height
+        Item {
+            visible: tab.heroStyle === "behind" && featBadge.status === Image.Ready
+            anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+            height: parent.height - vpx(60)             // (the tabs stay clear above it)
+            clip: true
+            RoundedArt { anchors.fill: parent; source: featBadge; stretchEdges: true; radius: 0 }
+            Rectangle {
+                anchors.fill: parent
                 gradient: Gradient {
-                    orientation: Gradient.Horizontal
-                    GradientStop { position: 0.0; color: "transparent" }
-                    GradientStop { position: 0.7; color: "white" }
+                    GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, 0.12) }
+                    GradientStop { position: 0.45; color: Qt.rgba(0, 0, 0, 0.42) }
+                    GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.72) }
                 }
             }
         }
+        RoundedArt {
+            visible: tab.heroStyle === "above" && featBadge.status === Image.Ready
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: vpx(58); height: vpx(104); width: featBadge.wide ? Math.round(height * 16 / 9) : height
+            source: featBadge; stretchEdges: true; radius: vpx(6)
+        }
         Column {
-            anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: vpx(84) }
+            readonly property bool low: tab.heroStyle === "above" && featBadge.status === Image.Ready
+            anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: low ? vpx(166) : vpx(92) }
             width: parent.width * 0.6
-            spacing: vpx(4)
+            spacing: low ? vpx(0) : vpx(4)
             Text {
                 width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
                 text: tab.featured ? (tab.isMe(tab.featured.user) ? "You" : tab.featured.user)
                       : (tab.feedLoading ? "" : "Social")
-                color: "white"; font.family: titleFont.name; font.pixelSize: fpx(40)
+                color: "white"; font.family: titleFont.name; font.pixelSize: parent.low ? fpx(26) : fpx(40)
+                style: Text.Raised; styleColor: Qt.rgba(0, 0, 0, 0.5)
             }
             Text {
                 width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
                 textFormat: Text.StyledText
                 text: tab.featured ? tab.bandLine(tab.featured)
                       : (tab.feedLoading ? "Loading activity…" : "No activity in the last 7 days")
-                color: "#f0f0f0"; font.family: bodyFont.name; font.pixelSize: fpx(18)
+                color: "#f0f0f0"; font.family: bodyFont.name; font.pixelSize: parent.low ? fpx(15) : fpx(18)
+                style: Text.Raised; styleColor: Qt.rgba(0, 0, 0, 0.5)
             }
-            Item { width: 1; height: vpx(10) }
+            Item { width: 1; height: parent.low ? vpx(4) : vpx(10) }
             Rectangle {
             id: viewBtn
                 visible: tab.featured !== null && !tab.ext(tab.featured)
                 readonly property bool hot: tab.viewFocus && tab.activeFocus && !playerCard.visible
                 anchors.horizontalCenter: parent.horizontalCenter
-                width: vpx(250); height: vpx(44)
+                width: vpx(250); height: parent.low ? vpx(32) : vpx(44)
                 radius: vpx(4)
-                color: Qt.rgba(0, 0, 0, 0.35)
+                color: Qt.rgba(0, 0, 0, 0.45)
                 RAFocus { on: viewBtn.hot }
                 Text { anchors.centerIn: parent; text: "View"; color: "white"; font.family: bodyFont.name; font.pixelSize: fpx(17) }
                 TapHandler { onTapped: { tab.viewFocus = true; tab.railFocus = false; tab.forceActiveFocus(); tab.openPlayer(); } }
@@ -330,10 +347,10 @@ id: tab
                 }
             }
             // Show: which source's people and unlocks (A steps through them).
-            Item { width: 1; height: vpx(14); visible: tab.both }
+            Item { width: 1; height: vpx(14); visible: false }
             Rectangle {
             id: showRow
-                visible: tab.both
+                visible: false               // (More options has Show now)
                 readonly property bool hot: tab.railFocus && tab.showFocus && tab.activeFocus
                 x: vpx(60); width: rail.width - vpx(76); height: vpx(40)
                 radius: vpx(4); color: tab.cardColor
@@ -567,7 +584,7 @@ id: tab
             readonly property bool hasPts: modelData.points !== undefined && modelData.points >= 0
             readonly property bool hot: ListView.isCurrentItem && !tab.railFocus && !tab.viewFocus && tab.activeFocus && !playerCard.visible
             width: list.width - list.leftMargin - list.rightMargin
-            height: vpx(64)
+            height: vpx(86)
             radius: vpx(4)
             color: mine ? tab.mixc(tab.cardColor, tab.cAccent, whiteBackground ? 0.14 : 0.22) : tab.cardColor
             RAFocus { on: row.hot }
@@ -585,20 +602,31 @@ id: tab
                 color: index < 3 ? Qt.lighter(tab.cAccent, whiteBackground ? 1.0 : 1.5) : theme.text
                 font.family: titleFont.name; font.pixelSize: fpx(26)
             }
-            XImg {
+            // The picture, round (as the console's people), with a dot on
+            // its edge for in a game (bright) or online (gray).
+            Item {
             id: av2
-                placeholder: row.isSteam
-                anchors { left: rankText.right; leftMargin: tab.ranked ? vpx(8) : vpx(20); verticalCenter: parent.verticalCenter }
-                width: vpx(42); height: width
-                want: row.isSteam ? (modelData.avatar || "") : modelData.user ? "https://media.retroachievements.org/UserPic/" + modelData.user + ".png" : ""
-                sourceSize: Qt.size(hrpx(84), hrpx(84))
-                fillMode: Image.PreserveAspectCrop
-                asynchronous: true; smooth: true
-                // In a game or online: a dot on the picture's corner.
+                anchors { left: rankText.right; leftMargin: tab.ranked ? vpx(8) : vpx(22); verticalCenter: parent.verticalCenter }
+                width: vpx(60); height: width
+                XImg {
+                id: av2Img
+                    anchors.fill: parent
+                    placeholder: row.isSteam
+                    want: row.isSteam ? (modelData.avatar || "") : modelData.user ? "https://media.retroachievements.org/UserPic/" + modelData.user + ".png" : ""
+                    sourceSize: Qt.size(hrpx(120), hrpx(120))
+                    fillMode: Image.PreserveAspectCrop
+                    smooth: true
+                    visible: false
+                }
+                OpacityMask {
+                    anchors.fill: parent
+                    source: av2Img
+                    maskSource: Rectangle { width: av2.width; height: av2.height; radius: width / 2 }
+                }
                 Rectangle {
                     visible: modelData.online === true
-                    anchors { right: parent.right; bottom: parent.bottom; rightMargin: -vpx(3); bottomMargin: -vpx(3) }
-                    width: vpx(13); height: width; radius: width / 2
+                    anchors { right: parent.right; bottom: parent.bottom; rightMargin: vpx(1); bottomMargin: vpx(1) }
+                    width: vpx(16); height: width; radius: width / 2
                     color: modelData.playing === true ? Qt.lighter(theme.accent, 1.4) : "#bdbdbd"
                     border.width: vpx(2); border.color: row.color
                 }
@@ -607,14 +635,15 @@ id: tab
             id: rowChip
                 visible: (tab.both && (tab.view === "Friends" || tab.view === "Playing now")) || tab.view === "Live on Twitch"
                 anchors { right: parent.right; rightMargin: vpx(20); verticalCenter: parent.verticalCenter }
-                key: modelData.source || "ra"; size: vpx(20)
+                key: modelData.source || "ra"; size: vpx(26)
             }
             Column {
-                anchors { left: av2.right; leftMargin: vpx(14); right: ptsCol.left; rightMargin: vpx(12); verticalCenter: parent.verticalCenter }
+                anchors { left: av2.right; leftMargin: vpx(18); right: ptsCol.left; rightMargin: vpx(12); verticalCenter: parent.verticalCenter }
+                spacing: vpx(3)
                 Text {
                     width: parent.width; elide: Text.ElideRight
                     text: modelData.user + (row.mine ? " (you)" : "")
-                    color: theme.text; font.family: bodyFont.name; font.pixelSize: fpx(18)
+                    color: theme.text; font.family: bodyFont.name; font.pixelSize: fpx(23)
                 }
                 Text {
                     visible: text !== ""
@@ -623,7 +652,7 @@ id: tab
                           : row.mine || tab.view === "Top 10 worldwide" ? ""
                           : tab.view === "Followers" ? (modelData.mutual ? "You follow each other" : "Follows you")
                           : (modelData.mutual ? "Follows you" : "You follow")
-                    color: theme.text; opacity: 0.6; font.family: bodyFont.name; font.pixelSize: fpx(13)
+                    color: theme.text; opacity: 0.65; font.family: bodyFont.name; font.pixelSize: fpx(16)
                 }
             }
             Column {
@@ -686,7 +715,6 @@ id: tab
         event.accepted = true;
         if (railFocus) {
             if (railIndex < railNames.length - 1) { railIndex++; playNav(); }
-            else if (both && !showFocus) { showFocus = true; playNav(); }
             return;
         }
         if (viewFocus) { viewFocus = false; playNav(); return; }
@@ -706,12 +734,43 @@ id: tab
         if (cols > 1 && cursor % cols < cols - 1 && cursor + 1 < count) setCursor(cursor + 1);
     }
     Keys.onPressed: {
+        // Start: More options (here it's the theme's, not Pegasus's menu).
+        // (Start on a controller; F1 on a keyboard, Pegasus's own menu key)
+        if ((event.key === 1048587 || event.key === Qt.Key_F1) && !event.isAutoRepeat) { event.accepted = true; if (!playerCard.visible) openSheet(); return; }
         if (api.keys.isAccept(event) && !event.isAutoRepeat) {
             event.accepted = true;
             if (railFocus && showFocus) cycleShow();
             else if (railFocus) { railFocus = false; playNav(); }
             else openPlayer();
         }
+    }
+
+    // ── More options (Start) ─────────────────────────────────────────────
+    // Show: whose people and unlocks (the services that are set up), and
+    // Refresh. Start is the theme's on this page; B or Start closes.
+    signal refreshAsked()
+    readonly property var sheetItems: {
+        var out = [], icons = { "all": "people_community", "ra": "retroachievements", "steam": "steam", "xbox": "xbox" };
+        for (var i = 0; i < showOrder.length; i++)
+            out.push({ act: "show:" + showOrder[i], text: "Show: " + showNames[showOrder[i]], icon: icons[showOrder[i]], on: show === showOrder[i] });
+        out.push({ act: "refresh", text: "Refresh", icon: "arrow_clockwise", rule: true });
+        return out;
+    }
+    function openSheet() { playAccept(); sheet.show(); }
+    function closeSheet() { sheet.open = false; playBack(); tab.forceActiveFocus(); }
+    OptionsSheet {
+    id: sheet
+        parent: tab.parent
+        z: 130
+        title: "More options"
+        items: tab.sheetItems
+        onPicked: {
+            if (item.act === "refresh") { sheet.open = false; tab.forceActiveFocus(); tab.refreshAsked(); return; }
+            tab.show = item.act.slice(5); list.currentIndex = 0; feedGrid.currentIndex = 0; playAccept();
+            sheet.open = false; tab.forceActiveFocus();
+        }
+        onBack: tab.closeSheet()
+        onClosed: tab.closeSheet()
     }
 
     // An Xbox screenshot, full screen (its full-size picture when the item

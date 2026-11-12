@@ -225,7 +225,7 @@ id: root
         railIndex = statsTab ? 1 : 0;                  // onRailIndexChanged moves the focus in
         if (!statsTab) zone = 2;
     }
-    readonly property var railNames: ["Achievements"]
+    readonly property var railNames: ["Achievements", "Stats"]        // (Stats was a tab of its own in builds 206-215)
     // Settings › Retro Achievements › A game's page header: Game art (the
     // hero picture) or Plain (a dark band, as the console's).
     readonly property bool heroArtOn: { var e = settingsEpoch; return settingsStore.get("Progress header", "Game art") !== "Plain"; }

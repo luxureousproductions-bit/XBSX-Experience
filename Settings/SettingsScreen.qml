@@ -1946,7 +1946,13 @@ id: root
                         radius: vpx(3)
                         color: menuPal.light ? "#E4E4E4" : "#232323"
                         Rectangle { anchors { right: parent.right; top: parent.top; bottom: parent.bottom } width: vpx(3); color: parent.color }
+                        // A service's own logo file (assets/images/sources) in
+                        // place of the plain icon, when there is one.
+                        readonly property string logoKey: modelData.title === "Steam" ? "steam" : modelData.title === "Xbox" ? "xbox" : modelData.title === "Twitch" ? "twitch" : modelData.title === "Discord" ? "discord" : ""
+                        readonly property bool hasLogo: logoKey !== "" && sourceLogos.url(logoKey) !== ""
+                        SourceLogo { visible: parent.hasLogo; anchors.centerIn: parent; key: parent.logoKey; size: vpx(30) }
                         Image {
+                            visible: !parent.hasLogo
                             anchors.centerIn: parent
                             width: vpx(30); height: width
                             source: "../assets/images/fluent/" + modelData.icon + ".svg"
@@ -2165,7 +2171,9 @@ id: root
             if (e.settingName === "Steam: test connection" && steamData.testState !== "" && steamData.testState !== "testing")
                 return (steamData.testDetail !== "" ? steamData.testDetail : steamData.testText) + "\n\n" + (currentPage ? currentPage.lead : "");
             var t = root.hasInfo(e.settingName) ? root.infoText(e.settingName) : "";
-            if (t === "" && e.note !== undefined && e.note !== "") t = e.note;
+            // (only a search result has a note: asking any other row's model
+            // for one was a binding loop, once per row looked at)
+            if (t === "" && openPanel === searchPanel && e.note !== undefined && e.note !== "") t = e.note;
             return t !== "" ? t : (currentPage ? currentPage.lead : "");
         }
         Column {

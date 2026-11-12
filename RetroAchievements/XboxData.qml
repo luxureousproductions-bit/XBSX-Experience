@@ -174,9 +174,12 @@ id: xbox
             for (var i = 0; i < l.length; i++) {
                 var p = lowerKeys(l[i]);
                 if (!_loggedPeople) { _loggedPeople = true; console.log("[xbox] people[0] keys: " + Object.keys(l[i]).join(",")); }
-                var det = p.presenceDetails || [], game = "", tid = "", tids = [];
+                // seen: every game in their presence, in it now or last seen in it
+                // (a device's list: 14 of 19 friends have these; it costs nothing).
+                var det = p.presenceDetails || [], game = "", tid = "", tids = [], seen = [];
                 for (var k = 0; k < det.length; k++) {
                     var d = lowerKeys(det[k]);
+                    if (d.isGame && d.titleId) seen.push({ titleId: String(d.titleId), text: String(d.presenceText || ""), now: String(d.state) === "Active" });
                     if (String(d.state) !== "Active") continue;
                     if (d.titleId) tids.push(String(d.titleId));
                     if (d.isGame && (game === "" || d.isPrimary)) { game = String(d.presenceText || ""); tid = String(d.titleId || ""); }
@@ -188,7 +191,7 @@ id: xbox
                 var both = p.isFollowedByCaller === undefined && p.isFollowingCaller === undefined;
                 out.push({ id: String(p.xuid || ""), name: String(pick(p, "modernGamertag", "gamertag", "displayName")), avatar: String(p.displayPicRaw || ""),
                            gs: parseInt(p.gamerScore) || 0, online: online, playing: online && game !== "", game: game, titleId: tid, titleIds: online ? tids : [],
-                           text: String(p.presenceText || ""), fav: p.isFavorite === true,
+                           text: String(p.presenceText || ""), fav: p.isFavorite === true, seen: seen,
                            iFollow: both || p.isFollowedByCaller === true, followsMe: p.isFollowingCaller === true,
                            mutual: both || (p.isFollowedByCaller === true && p.isFollowingCaller === true) });
             }
@@ -253,6 +256,69 @@ id: xbox
             console.log("[xbox] activity: " + out.length + " of " + l.length + " items shown");
         });
     }
+    // ── Find friends who play (a game's Social tab, on request) ──────────
+    // The friends list doesn't say what each friend has played (a device's
+    // log: titleHistory 0/19). Asking does: each friend's title history, the
+    // same call as your own, one request a friend. Only when you choose it,
+    // at most 20 friends a go (those not asked in the last week first), a
+    // second apart, kept a week: { xuid: { at, titles: { titleId: [gs, total, last played ms] } } }.
+    property var friendTitles: ({})
+    property int friendTitlesRev: 0
+    property bool findBusy: false
+    property int findDone: 0
+    property int findTotal: 0
+    readonly property int findCap: 20
+    function loadFriendTitlesCache() { if (friendTitlesRev === 0) { friendTitles = memGet("Xbox: friend titles", {}) || {}; friendTitlesRev++; } }
+    // Who'd be asked now: friends with no answer in the last week, up to the cap.
+    function findList() {
+        var r = friendTitlesRev, out = [], week = 7 * 24 * 3600 * 1000;
+        for (var i = 0; i < friends.length && out.length < findCap; i++) {
+            var c = friendTitles[friends[i].id];
+            if (!c || Date.now() - c.at > week) out.push(friends[i]);
+        }
+        return out;
+    }
+    Timer { id: findGap; interval: 1000; property var next: null; onTriggered: if (next) next() }
+    function findFriendsWhoPlay() {
+        loadFriendTitlesCache();
+        if (!socialOn || findBusy) return;
+        var list = findList(), i = 0, ft = friendTitles;
+        if (list.length === 0) return;
+        findBusy = true; findDone = 0; findTotal = list.length;
+        function step() {
+            if (i >= list.length) {
+                findBusy = false; friendTitles = ft; friendTitlesRev++;
+                memSet("Xbox: friend titles", ft);
+                console.log("[xbox] friends' titles: asked " + list.length);
+                return;
+            }
+            var f = list[i++];
+            oget("achievements/player/" + f.id, "achievements/player/<friend>", function(s, j, t) {
+                if (s === 429) { findBusy = false; friendTitles = ft; friendTitlesRev++; memSet("Xbox: friend titles", ft); return; }
+                var l = j && (j.titles || (inner(j).titles)), m = {};
+                if (s === 200 && l && l.length !== undefined) for (var k = 0; k < l.length; k++) {
+                    var x = l[k], a = x.achievement || {}, h = x.titleHistory || {};
+                    if (x.titleId) m[String(x.titleId)] = [parseInt(a.currentGamerscore) || 0, parseInt(a.totalGamerscore) || 0, Date.parse(h.lastTimePlayed) || 0];
+                }
+                if (i === 1) console.log("[xbox] a friend's title history -> " + s + ", " + Object.keys(m).length + " titles");
+                ft[f.id] = { at: Date.now(), titles: m };
+                findDone = i; friendTitlesRev++;
+                findGap.next = step; findGap.restart();
+            });
+        }
+        step();
+    }
+    // Friends known to have this title: [{ name, avatar, gs, total, last }].
+    function friendsWithTitle(titleId) {
+        var r = friendTitlesRev, out = [], id = String(titleId);
+        for (var i = 0; i < friends.length; i++) {
+            var c = friendTitles[friends[i].id], t = c && c.titles ? c.titles[id] : null;
+            if (t) out.push({ id: friends[i].id, name: friends[i].name, avatar: friends[i].avatar, gs: t[0], total: t[1], last: t[2] });
+        }
+        out.sort(function(a, b) { return b.last - a.last; });
+        return out;
+    }
+
     // A title's stats ("Hero" group): [{ name, label, value }], once a day.
     property var gameStats: []
     property string gameStatsFor: ""
@@ -445,6 +511,7 @@ id: xbox
         testState = ""; testText = ""; testDetail = ""; signState = ""; signText = "";
         probeState = ""; probeText = ""; probeDetail = ""; probeLog = "";
         friends = []; friendsState = 0; activity = []; activityState = 0; gameStats = [];
+        friendTitles = ({}); friendTitlesRev++; if (api.memory.has("Xbox: friend titles")) api.memory.unset("Xbox: friend titles");
         if (api.memory.has("Xbox: stats")) api.memory.unset("Xbox: stats");
         if (api.memory.has("Xbox: probe")) api.memory.unset("Xbox: probe");
         ["Xbox: auth", "Xbox: profile", "Xbox: profile at", "Xbox: titles", "Xbox: titles at"].concat(achKeys).forEach(function(k) { if (api.memory.has(k)) api.memory.unset(k); });

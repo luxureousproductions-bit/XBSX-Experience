@@ -166,8 +166,15 @@ id: root
             readonly property bool ready: status === MediaPlayer.Loaded
                                        || status === MediaPlayer.Buffered
             readonly property bool go: root.armed && ready && root.playbackActive
-            onGoChanged: if (go && playbackState !== MediaPlayer.PlayingState) play()
-            onReadyChanged: if (go && playbackState !== MediaPlayer.PlayingState) play()
+            // (started a moment later, not from inside these handlers: play()
+            // changes status at once, which `ready` is being worked out from:
+            // a binding loop)
+            function playSoon() {
+                var v = videocomponent;
+                Qt.callLater(function() { try { if (v.go && v.playbackState !== MediaPlayer.PlayingState) v.play(); } catch (e) {} });
+            }
+            onGoChanged: if (go) playSoon()
+            onReadyChanged: if (go) playSoon()
 
             // Invisible until playing (a loaded-but-idle VideoOutput paints
             // black). Shown from the first real frame and faded in over the

@@ -6,7 +6,25 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 215) · version 1.0
+## Unreleased — main (build 216) · version 1.0
+
+- **Stats is back under Progress's rail** (Achievements / Stats), as before build 206; the Stats tab is gone. Its two columns of tiles and what each source fills them with (RA's splits, Steam's named stats, Xbox's time played) are kept.
+- **Social's people rows are bigger and their pictures round:** taller rows, a larger picture, larger name and line, the in-a-game dot on the picture's edge. Friends, Playing now, Following, Followers, Live on Twitch, and a game's Social.
+- **"Leaderboard" and "Top 10 worldwide" are gone from Social's rail.**
+- **More options on Social (Start):** Show: All / RetroAchievements / Steam / Xbox (the ones set up) and Refresh. The Show row has left the rail; the pill shows "More options". Start is still Pegasus's on every other tab (a keyboard's F1 opens the sheet too).
+- **Logos only:** Welcome's connected-accounts row and Settings › Account's Steam, Xbox, Twitch and Discord tiles show the service's logo file alone, all at one size, dim on Welcome when not connected. A service with no file keeps its name chip (Welcome) or plain icon (Settings). The line "on N services" under Welcome's counts is gone; the counts stay.
+- **Social's header picture** is centered and large, never stretched: it fills the band's height under the tabs, whole, its edge colors carried out to the sides, darkened so the name and line over it read. A 64-pixel RA badge is scaled up sharp. (`heroStyle` in RASocialTab.qml: "behind", the default, or "above": a crisp tile over smaller words.)
+- **The keyboard's text field no longer runs past its panel** with a long hidden value (a webhook URL as dots): it clips, and the text slides so the caret stays in view. Every field uses the same one (OpenXBL key, Twitch Client ID, Steam key).
+- **Xbox, a game's Social:** friends whose presence last had them in the game are listed (the friends list carries it: no request). The friends list doesn't say what each friend has played (a device's log: titleHistory 0 of 19), so **Find friends who play** is a row you choose: it says how many requests it will use and how many are left, A again goes ahead, B cancels. One title-history request a friend, a second apart, at most 20 a go (those not asked in the last week first), kept a week. `[xbox] a friend's title history -> <status>, N titles` is logged for the first.
+- **From a device's log:**
+  - `RAGameWelcome … "recent"` binding loop (62 in a session): the recent unlocks are worked out a moment after the list changes, not inside a binding that reads its rows.
+  - `SettingsScreen … "body"` binding loop (per row looked at): the description asked every row's model for a `note`, which only a search result has; that alone looped. It asks only on search results now. (Not the scrolling panel.)
+  - `GameView … "steamAppId"`: Steam's title index was written as a property inside the lookup that reads it; kept out of a property.
+  - `ItemHighlight … Video "ready"`: play() was called from inside the handler of the property it changes; it's called a moment later.
+  - A Steam game with no header picture ("Not Found"): the Gaming card falls back to the game's icon, once.
+- Discord's logo (`assets/images/sources/discord.png`, supplied by the author) is in; THIRD_PARTY_NOTICES covers it and the Twitch one.
+
+## build 215
 
 Step 4 of docs/HUB_PLAN.md, second part: the Discord webhook. Tested against the harness's fake webhook only.
 

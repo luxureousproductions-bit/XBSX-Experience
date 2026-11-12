@@ -22,6 +22,7 @@
 // (AchievementsView asks `rows`). A on an RA player opens their card.
 
 import QtQuick 2.15
+import QtGraphicalEffects 1.15
 import "../Global"
 
 FocusScope {
@@ -46,7 +47,7 @@ id: page
         var k = pageKey, kd = kindOf(k), id = k.slice(k.indexOf(":") + 1), c = _cache[k];
         topPlayers = []; loading = false; index = 0;
         if (kd === "steam") { steamData.loadFriends(false); steamData.loadFriendGames(); return; }
-        if (kd === "xbox") { xboxData.loadFriends(false); xboxData.loadActivity(false); return; }
+        if (kd === "xbox") { xboxData.loadFriendTitlesCache(); xboxData.loadFriends(false); xboxData.loadActivity(false); return; }
         if (kd !== "ra" || me === "") return;
         if (!force && c && Date.now() - c.at < 24 * 3600 * 1000) { topPlayers = c.top; return; }
         loading = true;
@@ -117,8 +118,36 @@ id: page
                            sub: (xa[i].kind === "achievement" ? "Unlocked " + xa[i].title : xa[i].kind === "screenshot" ? "Took a screenshot" : xa[i].kind === "clip" ? "Recorded a clip" : "Posted")
                                 + (xa[i].ms > 0 ? " " + cheevosData.timeAgo(xa[i].ms) + " ago" : "") });
             }
+            // Friends whose title history has it (Find friends who play), then
+            // friends whose presence last had them in it (free, with the list).
+            var ft = xboxData.friendsWithTitle(gameId);
+            for (i = 0; i < ft.length; i++) {
+                var fn = ft[i].name.toLowerCase();
+                if (seenX[fn]) continue;
+                seenX[fn] = true;
+                act.push({ source: "xbox", user: ft[i].name, avatar: ft[i].avatar, value: ft[i].total > 0 ? ft[i].gs + " / " + ft[i].total + " G" : "",
+                           sub: ft[i].last > 0 ? "Last played " + cheevosData.timeAgo(ft[i].last) + " ago" : "Has played it" });
+            }
+            for (i = 0; i < xf.length; i++) {
+                var sn = xf[i].name.toLowerCase(), sl = xf[i].seen || [];
+                if (seenX[sn]) continue;
+                for (var z = 0; z < sl.length; z++) if (sl[z].titleId === gameId) {
+                    seenX[sn] = true;
+                    act.push({ source: "xbox", user: xf[i].name, avatar: xf[i].avatar, sub: xf[i].text || sl[z].text });
+                    break;
+                }
+            }
             if (inNow.length > 0) out = out.concat([{ head: "Playing now" }], inNow);
             if (act.length > 0) out = out.concat([{ head: "Friends who play" }], act);
+            // Ask each friend's title history (a request a friend): on request only.
+            if (xboxData.socialOn && xf.length > 0) {
+                var todo = xboxData.findList().length;
+                out.push({ head: act.length > 0 || inNow.length > 0 ? "" : "Friends who play" });
+                out.push({ action: "find", source: "xbox", user: "Find friends who play",
+                           sub: xboxData.findBusy ? "Asking Xbox\u2026 " + xboxData.findDone + " of " + xboxData.findTotal
+                              : confirmFind ? "Uses " + todo + (todo === 1 ? " request" : " requests") + " of this hour's 150" + (xboxData.rateLeft >= 0 ? " (" + xboxData.rateLeft + " left)" : "") + ".  A: go ahead   B: cancel"
+                              : todo === 0 ? "Every friend was asked in the last week" : "Looks through " + todo + (todo === 1 ? " friend's" : " friends'") + " games for this one (" + todo + " requests)" });
+            }
         }
         return out;
     }
@@ -130,9 +159,23 @@ id: page
     }
     property int index: 0
     readonly property var current: index < rows.length ? rows[index] : null
-    readonly property bool canOpen: current !== null && current.source === "ra"
+    readonly property bool canOpen: current !== null && (current.source === "ra" || current.action !== undefined)
+    // Find friends who play: A asks first (how many requests), A again goes.
+    property bool confirmFind: false
+    onIndexChanged: confirmFind = false
+    function cancelConfirm() { if (!confirmFind) return false; confirmFind = false; playBack(); return true; }
     readonly property bool cardOpen: playerCard.visible
-    function openItem() { if (canOpen) playerCard.open(current.user); }
+    function openItem() {
+        if (!canOpen) return;
+        if (current.action === "find") {
+            if (xboxData.findBusy || xboxData.findList().length === 0) return;
+            playAccept();
+            if (!confirmFind) confirmFind = true;
+            else { confirmFind = false; xboxData.findFriendsWhoPlay(); }
+            return;
+        }
+        playerCard.open(current.user);
+    }
     onActiveFocusChanged: if (activeFocus && !playerCard.visible && rows.length > 0 && rows[index].head !== undefined) index = firstRow()
 
     readonly property color cardColor: whiteBackground ? "#ffffff" : "#2e2e2e"
@@ -158,7 +201,7 @@ id: page
             readonly property bool mine: !isHead && modelData.source === "ra" && page.isMe(modelData.user)
             readonly property bool hot: index === page.index && page.activeFocus && !playerCard.visible
             width: list.width - list.leftMargin - list.rightMargin
-            height: isHead ? vpx(44) : vpx(64)
+            height: isHead ? vpx(48) : vpx(86)
             Text {
                 visible: cell.isHead
                 anchors { left: parent.left; bottom: parent.bottom; bottomMargin: vpx(4) }
@@ -181,33 +224,46 @@ id: page
                     color: visible && modelData.rank <= 3 ? Qt.lighter(page.cAccent, whiteBackground ? 1.0 : 1.5) : theme.text
                     font.family: titleFont.name; font.pixelSize: fpx(26)
                 }
-                XImg {
+                // Round, as the console's people; a dot for in the game now.
+                Item {
                 id: av
-                    placeholder: !cell.isHead && modelData.source !== "ra"
-                    anchors { left: rankText.right; leftMargin: rankText.visible ? vpx(8) : vpx(20); verticalCenter: parent.verticalCenter }
-                    width: vpx(42); height: width
-                    want: cell.isHead ? "" : modelData.source !== "ra" ? (modelData.avatar || "") : "https://media.retroachievements.org/UserPic/" + modelData.user + ".png"
-                    sourceSize: Qt.size(hrpx(84), hrpx(84))
-                    fillMode: Image.PreserveAspectCrop; asynchronous: true; smooth: true
+                    anchors { left: rankText.right; leftMargin: rankText.visible ? vpx(8) : vpx(22); verticalCenter: parent.verticalCenter }
+                    width: modelData.action !== undefined ? 0 : vpx(60); height: vpx(60)
+                    visible: modelData.action === undefined
+                    XImg {
+                    id: avImg
+                        anchors.fill: parent
+                        placeholder: !cell.isHead && modelData.source !== "ra"
+                        want: cell.isHead || modelData.action !== undefined ? "" : modelData.source !== "ra" ? (modelData.avatar || "") : "https://media.retroachievements.org/UserPic/" + modelData.user + ".png"
+                        sourceSize: Qt.size(hrpx(120), hrpx(120))
+                        fillMode: Image.PreserveAspectCrop; smooth: true
+                        visible: false
+                    }
+                    OpacityMask {
+                        anchors.fill: parent
+                        source: avImg
+                        maskSource: Rectangle { width: av.width; height: av.height; radius: width / 2 }
+                    }
                     Rectangle {
                         visible: modelData.playing === true
-                        anchors { right: parent.right; bottom: parent.bottom; rightMargin: -vpx(3); bottomMargin: -vpx(3) }
-                        width: vpx(13); height: width; radius: width / 2
+                        anchors { right: parent.right; bottom: parent.bottom; rightMargin: vpx(1); bottomMargin: vpx(1) }
+                        width: vpx(16); height: width; radius: width / 2
                         color: Qt.lighter(theme.accent, 1.4); border.width: vpx(2); border.color: row.color
                     }
                 }
                 Column {
-                    anchors { left: av.right; leftMargin: vpx(14); right: valueRow.left; rightMargin: vpx(12); verticalCenter: parent.verticalCenter }
+                    anchors { left: av.right; leftMargin: vpx(18); right: valueRow.left; rightMargin: vpx(12); verticalCenter: parent.verticalCenter }
+                    spacing: vpx(3)
                     Text {
                         width: parent.width; elide: Text.ElideRight
                         text: cell.isHead ? "" : modelData.user + (cell.mine ? " (you)" : "")
-                        color: theme.text; font.family: bodyFont.name; font.pixelSize: fpx(18)
+                        color: theme.text; font.family: bodyFont.name; font.pixelSize: fpx(23)
                     }
                     Text {
                         visible: text !== ""
                         width: parent.width; elide: Text.ElideRight
                         text: modelData.sub || ""
-                        color: theme.text; opacity: 0.6; font.family: bodyFont.name; font.pixelSize: fpx(13)
+                        color: theme.text; opacity: 0.65; font.family: bodyFont.name; font.pixelSize: fpx(16)
                     }
                 }
                 Row {

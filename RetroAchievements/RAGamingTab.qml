@@ -648,6 +648,7 @@ id: tab
                     radius: vpx(4)
                     cropY: card.fanart === "" && card.boxArt !== "" ? 0 : 0.5
                     mastered: card.mastered
+                    fallback: card.steamGame || card.xboxGame ? (g.Icon || "") : ""
                     source: card.fanart !== "" ? card.fanart
                           : card.boxArt !== "" ? card.boxArt
                           : card.steamGame || card.xboxGame ? (g.Art || g.Icon || "")

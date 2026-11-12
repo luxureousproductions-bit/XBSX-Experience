@@ -517,16 +517,17 @@ id: steam
     }
     // Your Steam game with achievements with this title (Game details'
     // Steam button), else 0. Titles compared as RA's matching does.
-    property var _titleIndex: ({})
-    property int _titleRev: -1
+    // (a holder, not properties: it's built inside bindings, and writing a
+    // property a binding has just read is a binding loop)
+    property var _ti: ({ rev: -1, map: {} })
     function appIdForTitle(t) {
         if (!configured || !t || games.length === 0) return 0;
-        if (_titleRev !== gamesRev) {
+        if (_ti.rev !== gamesRev) {
             var m = {};
             for (var i = 0; i < games.length; i++) if (games[i].total > 0) m[cheevosData.titleKey(games[i].name)] = games[i].appid;
-            _titleIndex = m; _titleRev = gamesRev;
+            _ti.map = m; _ti.rev = gamesRev;
         }
-        return _titleIndex[cheevosData.titleKey(t)] || 0;
+        return _ti.map[cheevosData.titleKey(t)] || 0;
     }
     function gameOf(appid) {
         for (var i = 0; i < games.length; i++) if (games[i].appid === appid) return games[i];

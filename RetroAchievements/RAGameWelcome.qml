@@ -58,13 +58,21 @@ id: page
         return s;
     }
     // Your last unlocks here, newest first, up to four.
-    readonly property var recent: {
-        var m = cheevosData.raGameCheevos, n = m.count, out = [];      // n: re-read when the list fills
-        var d = det.Loaded;
-        for (var i = 0; i < n; i++) { var a = m.get(i); if (a.DateEarned > 0) out.push(a); }
+    // Worked out a moment after the list or the game changes, not as a
+    // binding: reading the list's rows inside one was a binding loop (62 in
+    // one session's log).
+    property var recent: []
+    function refreshRecent() {
+        var m = cheevosData.raGameCheevos, n = m.count, out = [];
+        for (var i = 0; i < n; i++) { var a = m.get(i); if (a.DateEarned > 0) out.push({ Title: a.Title, Description: a.Description, DateEarned: a.DateEarned, Source: a.Source, Icon: a.Icon, BadgeName: a.BadgeName, Points: a.Points }); }
         out.sort(function(p, q) { return q.DateEarned - p.DateEarned; });
-        return out.slice(0, 4);
+        recent = out.slice(0, 4);
     }
+    function recentSoon() { Qt.callLater(refreshRecent); }
+    Connections { target: cheevosData.raGameCheevos; onCountChanged: page.recentSoon() }
+    Connections { target: cheevosData; onCurrentGameDetailsChanged: page.recentSoon() }
+    onVisibleChanged: if (visible) recentSoon()
+    Component.onCompleted: recentSoon()
     function badgeOf(a) {
         if (a.Source === "steam" || a.Source === "xbox") return a.Icon || "";
         return a.BadgeName ? "https://media.retroachievements.org/Badge/" + a.BadgeName + ".png" : "";
