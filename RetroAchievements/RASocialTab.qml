@@ -63,9 +63,16 @@ id: tab
     }
     function cardLine(it) {
         var k = it.kind || "achievement";
-        return k === "screenshot" ? (it.game ? "From " + it.game : "") : k === "clip" ? "Clip" + (it.game ? " from " + it.game : "")
-             : k === "post" ? "Post" : "Unlocked in " + it.game;
+        var line = k === "screenshot" ? (it.game ? "From " + it.game : "") : k === "clip" ? "Clip" + (it.game ? " from " + it.game : "")
+                 : k === "post" ? "Post" : "Unlocked in " + it.game;
+        // Xbox: the caption its author gave it, and its likes.
+        if (it.caption) line = "\u201C" + it.caption + "\u201D" + (line !== "" ? "  \u00B7  " + line : "");
+        if (it.likes > 0) line += "  \u00B7  " + it.likes + (it.likes === 1 ? " like" : " likes");
+        return line;
     }
+    // A on an Xbox screenshot: the picture, full screen (B or A closes).
+    property var viewItem: null
+    function closeView() { viewItem = null; playBack(); tab.forceActiveFocus(); }
     function ext(it) { return !!it && (it.source === "steam" || it.source === "xbox" || it.source === "twitch"); }
     property bool showFocus: false             // on the rail's Show row
 
@@ -211,16 +218,18 @@ id: tab
 
     // For the page's prompts (AchievementsView): "player" while a card is
     // open, "people" in the content (A opens a card).
-    readonly property string helpState: playerCard.visible ? "player" : (!railFocus ? "people" : "")
+    readonly property string helpState: playerCard.visible || viewItem !== null ? "player" : (!railFocus ? "people" : "")
     function openPlayer() {
         // (the card is RetroAchievements': a Steam friend has none)
         var it = viewFocus ? featured
                : isFeed ? (feedGrid.currentIndex >= 0 && feedGrid.currentIndex < feedAll.length ? feedAll[feedGrid.currentIndex] : null)
                : (list.currentIndex >= 0 && list.currentIndex < rows.length ? rows[list.currentIndex] : null);
         if (it && it.url) { playAccept(); Qt.openUrlExternally(it.url); }
+        else if (it && it.source === "xbox" && (it.kind === "screenshot" || it.kind === "clip") && (it.full || it.pic)) { playAccept(); viewItem = it; shotView.forceActiveFocus(); }
         else if (it && !ext(it)) playerCard.open(it.user);
     }
     function helpAction(b) {
+        if (viewItem !== null) { if (b === "cancel" || b === "accept") closeView(); return true; }
         if (playerCard.visible) { if (b === "cancel" || b === "accept") playerCard.close(); return true; }
         if (b === "accept" && !railFocus) { openPlayer(); return true; }
         return false;
@@ -234,11 +243,11 @@ id: tab
         height: tab.bandHeight
         // The achievement's badge, big and faint, fading out to the left so
         // it has no hard edge on the band.
-        Image {
+        XImg {
         id: featBadge
             anchors { right: parent.right; rightMargin: parent.width * 0.06; verticalCenter: parent.verticalCenter; verticalCenterOffset: vpx(12) }
             width: vpx(180); height: width
-            source: !tab.featured ? "" : tab.ext(tab.featured) ? tab.featured.pic : tab.badgeUrl(tab.featured.badge)
+            want: !tab.featured ? "" : tab.ext(tab.featured) ? tab.featured.pic : tab.badgeUrl(tab.featured.badge)
             sourceSize: Qt.size(64, 64)
             smooth: false; asynchronous: true
             visible: false
@@ -404,10 +413,10 @@ id: tab
                     anchors { left: parent.left; right: parent.right; top: parent.top }
                     height: vpx(124)
                     clip: true
-                    Image {
+                    XImg {
                     id: badgeSrc
                         // (a Steam unlock: the game's picture; the Web API gives a friend's unlock no icon)
-                        source: isSteam ? modelData.pic : tab.badgeUrl(modelData.badge)
+                        want: isSteam ? modelData.pic : tab.badgeUrl(modelData.badge)
                         sourceSize: isSteam ? Qt.size(460, 215) : Qt.size(64, 64)
                         smooth: isSteam; asynchronous: true
                         visible: false
@@ -428,11 +437,12 @@ id: tab
                         }
                     }
                 }
-                Image {
+                XImg {
                 id: av
+                    placeholder: isSteam
                     x: vpx(12); y: vpx(10)
                     width: vpx(26); height: width
-                    source: isSteam ? modelData.avatar : "https://media.retroachievements.org/UserPic/" + modelData.user + ".png"
+                    want: isSteam ? modelData.avatar : "https://media.retroachievements.org/UserPic/" + modelData.user + ".png"
                     sourceSize: Qt.size(hrpx(48), hrpx(48))
                     fillMode: Image.PreserveAspectCrop
                     asynchronous: true
@@ -575,11 +585,12 @@ id: tab
                 color: index < 3 ? Qt.lighter(tab.cAccent, whiteBackground ? 1.0 : 1.5) : theme.text
                 font.family: titleFont.name; font.pixelSize: fpx(26)
             }
-            Image {
+            XImg {
             id: av2
+                placeholder: row.isSteam
                 anchors { left: rankText.right; leftMargin: tab.ranked ? vpx(8) : vpx(20); verticalCenter: parent.verticalCenter }
                 width: vpx(42); height: width
-                source: row.isSteam ? (modelData.avatar || "") : modelData.user ? "https://media.retroachievements.org/UserPic/" + modelData.user + ".png" : ""
+                want: row.isSteam ? (modelData.avatar || "") : modelData.user ? "https://media.retroachievements.org/UserPic/" + modelData.user + ".png" : ""
                 sourceSize: Qt.size(hrpx(84), hrpx(84))
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true; smooth: true
@@ -700,6 +711,38 @@ id: tab
             if (railFocus && showFocus) cycleShow();
             else if (railFocus) { railFocus = false; playNav(); }
             else openPlayer();
+        }
+    }
+
+    // An Xbox screenshot, full screen (its full-size picture when the item
+    // has one, else the card's).
+    FocusScope {
+    id: shotView
+        visible: tab.viewItem !== null
+        parent: tab.parent
+        anchors.fill: parent
+        z: 120
+        Rectangle { anchors.fill: parent; color: "black" }
+        XImg {
+            anchors.fill: parent
+            want: tab.viewItem ? (tab.viewItem.kind === "screenshot" && tab.viewItem.full ? tab.viewItem.full : tab.viewItem.pic) : ""
+            fillMode: Image.PreserveAspectFit; smooth: true
+        }
+        Rectangle {
+            anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: vpx(22) }
+            width: shotLabel.implicitWidth + vpx(32); height: vpx(36); radius: height / 2
+            color: Qt.rgba(0, 0, 0, 0.55)
+            Text {
+            id: shotLabel
+                anchors.centerIn: parent
+                text: tab.viewItem ? (tab.viewItem.user !== "" ? tab.viewItem.user + "  \u00B7  " : "") + (tab.viewItem.game || "") : ""
+                color: "white"; font.family: bodyFont.name; font.pixelSize: fpx(15)
+            }
+        }
+        MouseArea { anchors.fill: parent; onClicked: tab.closeView() }
+        Keys.onPressed: {
+            event.accepted = true;
+            if (!event.isAutoRepeat && (api.keys.isCancel(event) || api.keys.isAccept(event))) tab.closeView();
         }
     }
 

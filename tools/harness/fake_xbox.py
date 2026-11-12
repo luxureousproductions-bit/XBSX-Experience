@@ -61,8 +61,8 @@ PROFILE = {"profileUsers": [{"id": XUID, "hostId": XUID, "settings": [
 
 # Friends (peoplehub people) and the activity feed, for Social.
 def person(xuid, tag, gs, online, title=None, tid=None, last="Home", fav=False):
-    return {"xuid": xuid, "isFavorite": fav, "isFollowingCaller": True, "isFollowedByCaller": True, "isIdentityShared": False,
-            "addedDateTimeUtc": iso(NOW - 400 * 86400), "displayName": tag, "realName": "", "displayPicRaw": f"{BASE}/img/s_pic_{xuid}.png",
+    return {"xuid": xuid, "isFavorite": fav, "isFollowingCaller": xuid[-1] != "5", "isFollowedByCaller": True, "isIdentityShared": False,
+            "addedDateTimeUtc": iso(NOW - 400 * 86400), "displayName": tag, "realName": "", "displayPicRaw": f"{BASE}/image?url=pic{xuid}&background=0xababab&mode=Padding&format=png",
             "showUserAsAvatar": "1", "gamertag": tag, "gamerScore": str(gs), "modernGamertag": tag, "modernGamertagSuffix": "", "uniqueModernGamertag": tag,
             "xboxOneRep": "GoodPlayer", "presenceState": "Online" if online else "Offline",
             "presenceText": title if (online and title) else ("Online" if online else f"Last seen 2d ago: {last}"),
@@ -72,7 +72,7 @@ def person(xuid, tag, gs, online, title=None, tid=None, last="Home", fav=False):
             "presenceDetails": ([{"IsBroadcasting": False, "Device": "Scarlett", "DeviceSubType": None, "GameplayType": None, "PresenceText": "Home", "State": "Active", "TitleId": "750323071", "TitleType": None, "IsPrimary": False, "IsGame": False, "RichPresenceText": None},
                                  {"IsBroadcasting": False, "Device": "Scarlett", "DeviceSubType": None, "GameplayType": None, "PresenceText": title, "State": "Active", "TitleId": tid, "TitleType": None, "IsPrimary": True, "IsGame": True, "RichPresenceText": "In a race"}] if (online and title) else
                                 [{"IsBroadcasting": False, "Device": "XboxOne", "PresenceText": f"Last seen 2d ago: {last}", "State": "LastSeen", "TitleId": "750323071", "IsPrimary": True, "IsGame": False, "RichPresenceText": None}]),
-            "titlePresence": None, "titleSummaries": None, "presenceTitleIds": None, "detail": None, "communityManagerTitles": None,
+            "titlePresence": None, "titleSummaries": None, "presenceTitleIds": [tid] if (online and title) else None, "detail": None, "communityManagerTitles": None,
             "socialManager": None, "broadcast": None, "avatar": None, "linkedAccounts": None, "colorTheme": "gamerpicblur", "preferredFlag": "", "preferredPlatforms": []}
 
 def _lazy_social():
@@ -82,22 +82,28 @@ def _lazy_social():
               person("2533274800000113", "DanaK", 4120, True),
               person("2533274800000114", "OldBean", 51200, False, last="Night Signal X"),
               person("2533274800000115", "Lindqvist", 760, False)]
-    def item(kind, tag, xuid, hours, title, tid, **kw):
-        base = {"userXuid": xuid, "gamertag": tag, "displayName": tag, "realName": "", "userImageUri": f"{BASE}/img/s_pic_{xuid}.png",
-                "userImageUriMd": f"{BASE}/img/s_pic_{xuid}.png", "date": iso(NOW - hours * 3600), "contentTitle": title, "titleId": tid,
-                "platform": "XboxOne", "contentImageUri": f"{BASE}/img/hero_feed_{tid}.png", "feedItemId": f"{kind}-{xuid}-{hours}",
-                "activityItemType": kind, "contentType": "Game", "hasLiked": False, "numLikes": 0, "numComments": 0, "numShares": 0}
+    # Activity items as a device showed them (build 212's log): no name at
+    # the top level, only authorInfo (an object) and userXuid; pictures as
+    # /image?url=... addresses.
+    def item(kind, tag, xuid, hours, title, tid, author=True, **kw):
+        base = {"contentTitle": title, "platform": "XboxOne", "titleId": tid, "uploadTitleId": tid, "description": "", "date": iso(NOW - hours * 3600),
+                "hasUgc": False, "activityItemType": kind, "contentType": "Game", "shortDescription": "", "ugcCaption": "", "itemText": "",
+                "itemImage": f"{BASE}/image?url=item{kind}{hours}", "shareRoot": "", "feedItemId": f"{kind}-{xuid}-{hours}", "itemRoot": "",
+                "numLikes": 0, "numViews": 0, "hasLiked": False, "timeline": {"timelineType": "User", "timelineOwner": xuid}, "userXuid": xuid}
+        if author: base["authorInfo"] = {"name": tag, "secondName": "", "imageUrl": f"{BASE}/image?url=pic{xuid}&background=0xababab&mode=Padding&format=png",
+                                         "authorType": "User", "id": xuid, "modernGamertag": tag, "modernGamertagSuffix": "", "color": {"primaryColor": "107c10"}}
         base.update(kw); return base
     ACTIVITY = [
-        item("Screenshot", "Marrowind", "2533274800000111", 2, "Sky Rally 87", "1730000002", screenshotId="a668b310-0000-4000-8000-000000000001",
-             screenshotThumbnail=f"{BASE}/img/hero_shotA.png", screenshotUri=f"{BASE}/img/hero_shotA.png", shortDescription="Marrowind took a screenshot", itemText=""),
+        item("Screenshot", "Marrowind", "2533274800000111", 2, "Sky Rally 87", "1730000002", screenshotId="a668b310-0000-4000-8000-000000000001", screenshotScid="s1", screenshotName="",
+             screenshotThumbnail=f"{BASE}/image?url=thumbA", screenshotUri=f"{BASE}/image?url=fullA", ugcCaption="Photo finish at the harbor", numLikes=3, viewCount=12),
         item("Achievement", "Tall Ghost 77", "2533274800000112", 5, "Sky Rally 87", "1730000002", achievementName="Photo Finish", achievementDescription="Win a race by under a tenth of a second.",
-             achievementIcon=f"{BASE}/img/hero_achB.png", gamerscore=30, rarityCategory="Rare", rarityPercentage=4.2, shortDescription="Tall Ghost 77 unlocked an achievement", itemImage=f"{BASE}/img/hero_achB.png"),
-        item("GameDVR", "DanaK", "2533274800000113", 9, "Night Signal X", "1730000001", clipId="c1", clipName="Storm landing", clipThumbnail=f"{BASE}/img/hero_clipC.png", shortDescription="DanaK recorded a clip"),
-        item("TextPost", "OldBean", "2533274800000114", 20, "", "", itemText="Anyone up for co-op tonight?", shortDescription="OldBean shared a post"),
-        item("Played", "Lindqvist", "2533274800000115", 30, "Forza Horizon 9", "1999999999", shortDescription="Lindqvist played Forza Horizon 9"),
+             achievementIcon=f"{BASE}/image?url=achB", gamerscore=30, rarityCategory="Rare", rarityPercentage=4.2, shortDescription="unlocked an achievement"),
+        # No authorInfo: the name and picture come from the friends list, by userXuid.
+        item("GameDVR", "DanaK", "2533274800000113", 9, "Night Signal X", "1730000001", author=False, clipId="c1", clipName="Storm landing", clipThumbnail=f"{BASE}/image?url=clipC", contentImageUri=f"{BASE}/image?url=clipC"),
+        item("TextPost", "OldBean", "2533274800000114", 20, "", "", itemText="Anyone up for co-op tonight?", shortDescription="shared a post", numLikes=1),
+        item("Played", "Lindqvist", "2533274800000115", 30, "Forza Horizon 9", "1999999999", shortDescription="played Forza Horizon 9"),
         item("Achievement", "Marrowind", "2533274800000111", 50, "Night Signal X", "1730000001", achievementName="Signal 9", achievementDescription="Tune in to signal 9.",
-             achievementIcon=f"{BASE}/img/hero_achD.png", gamerscore=15, shortDescription="Marrowind unlocked an achievement")]
+             achievementIcon=f"{BASE}/image?url=achD", gamerscore=15)]
 PEOPLE, ACTIVITY = None, None
 
 def titles():
@@ -227,6 +233,13 @@ class H(BaseHTTPRequestHandler):
         if PEOPLE is None: _lazy_social()
         u = urllib.parse.urlparse(self.path); p = u.path; q = dict(urllib.parse.parse_qsl(u.query))
         if p.startswith("/img/"): return self.img(p)
+        # Xbox's picture service, as strict as the real one: mode=Padding
+        # without a size is refused (a device's log: "Bad Request").
+        if p == "/image":
+            if q.get("mode") == "Padding" and not (q.get("w") and q.get("h")):
+                sys.stderr.write(f"IMAGE 400 {q.get('url')}\n"); sys.stderr.flush()
+                return self.send(400, b"Bad Request", "text/plain")
+            return self.img("/img/" + ("s_" if q.get("url", "").startswith("pic") else "hero_") + q.get("url", "x") + ".png")
         if p.startswith("/xbl/api/v2/"):
             key = self.headers.get("X-Authorization", "")
             rest = p[len("/xbl/api/v2/"):].strip("/")

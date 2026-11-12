@@ -38,6 +38,7 @@
 // tokens never appear in the log.
 
 import QtQuick 2.15
+import "xboxImg.js" as XI
 import "../buildinfo.js" as BuildInfo
 
 Item {
@@ -132,7 +133,34 @@ id: xbox
     property bool _loggedActivity: false
     readonly property int socialMs: 5 * 60 * 1000
     function inner(j) { var c = j ? (j.content !== undefined ? j.content : j.Content) : null; return c && typeof c === "object" ? c : (j || {}); }
-    function pick(o) { for (var i = 1; i < arguments.length; i++) { var v = o[arguments[i]]; if (v !== undefined && v !== null && v !== "") return v; } return ""; }
+    // The first of these fields that holds text or a number (never an object:
+    // a device's activity items have authorInfo, an object, where a name was expected).
+    function pick(o) {
+        if (!o) return "";
+        for (var i = 1; i < arguments.length; i++) { var v = o[arguments[i]]; if ((typeof v === "string" && v !== "") || typeof v === "number") return v; }
+        return "";
+    }
+    property bool _loggedAuthor: false
+    property bool _loggedHistory: false
+    // Counts for Welcome (peoplehub's isFollowedByCaller: you follow them;
+    // isFollowingCaller: they follow you).
+    readonly property int friendsMutual: { var n = 0; for (var i = 0; i < friends.length; i++) if (friends[i].mutual) n++; return n; }
+    readonly property int friendsFollowing: { var n = 0; for (var i = 0; i < friends.length; i++) if (friends[i].iFollow) n++; return n; }
+    readonly property int friendsFollowers: { var n = 0; for (var i = 0; i < friends.length; i++) if (friends[i].followsMe) n++; return n; }
+    function friendById(xuid) { for (var i = 0; i < friends.length; i++) if (friends[i].id === String(xuid)) return friends[i]; return null; }
+    // Activity items whose author wasn't in the item: by userXuid from the
+    // friends list (or you), once that's here.
+    function fillAuthors() {
+        var a = activity, changed = false;
+        for (var i = 0; i < a.length; i++) {
+            if (a[i].user !== "" && a[i].avatar !== "") continue;
+            var f = a[i].xuid === String(auth.xuid) ? { name: gamertag, avatar: gamerpic } : friendById(a[i].xuid);
+            if (!f) continue;
+            if (a[i].user === "" && f.name) { a[i].user = f.name; changed = true; }
+            if (a[i].avatar === "" && f.avatar) { a[i].avatar = f.avatar; changed = true; }
+        }
+        if (changed) activity = a.slice(0);
+    }
     function loadFriends(force) {
         reload();
         if (!socialOn || friendsState === 1) return;
@@ -146,15 +174,23 @@ id: xbox
             for (var i = 0; i < l.length; i++) {
                 var p = lowerKeys(l[i]);
                 if (!_loggedPeople) { _loggedPeople = true; console.log("[xbox] people[0] keys: " + Object.keys(l[i]).join(",")); }
-                var det = p.presenceDetails || [], game = "", tid = "";
+                var det = p.presenceDetails || [], game = "", tid = "", tids = [];
                 for (var k = 0; k < det.length; k++) {
                     var d = lowerKeys(det[k]);
-                    if (String(d.state) === "Active" && d.isGame && (game === "" || d.isPrimary)) { game = String(d.presenceText || ""); tid = String(d.titleId || ""); }
+                    if (String(d.state) !== "Active") continue;
+                    if (d.titleId) tids.push(String(d.titleId));
+                    if (d.isGame && (game === "" || d.isPrimary)) { game = String(d.presenceText || ""); tid = String(d.titleId || ""); }
                 }
                 var online = String(p.presenceState || "").toLowerCase() === "online";
-                out.push({ id: String(p.xuid || ""), name: String(pick(p, "modernGamertag", "gamertag", "displayName")), avatar: webImg(p.displayPicRaw, 0),
-                           gs: parseInt(p.gamerScore) || 0, online: online, playing: online && game !== "", game: game, titleId: tid,
-                           text: String(p.presenceText || ""), fav: p.isFavorite === true });
+                // presenceTitleIds: every title they're in now (a list of ids, or of { titleId }).
+                var pt = p.presenceTitleIds || [];
+                if (online) for (var q = 0; q < pt.length; q++) { var one = typeof pt[q] === "object" && pt[q] ? String(pt[q].titleId || pt[q].TitleId || "") : String(pt[q]); if (one !== "" && tids.indexOf(one) < 0) tids.push(one); }
+                var both = p.isFollowedByCaller === undefined && p.isFollowingCaller === undefined;
+                out.push({ id: String(p.xuid || ""), name: String(pick(p, "modernGamertag", "gamertag", "displayName")), avatar: String(p.displayPicRaw || ""),
+                           gs: parseInt(p.gamerScore) || 0, online: online, playing: online && game !== "", game: game, titleId: tid, titleIds: online ? tids : [],
+                           text: String(p.presenceText || ""), fav: p.isFavorite === true,
+                           iFollow: both || p.isFollowedByCaller === true, followsMe: p.isFollowingCaller === true,
+                           mutual: both || (p.isFollowedByCaller === true && p.isFollowingCaller === true) });
             }
             out.sort(function(a, b) {
                 var ra = a.playing ? 0 : a.online ? 1 : 2, rb = b.playing ? 0 : b.online ? 1 : 2;
@@ -162,6 +198,13 @@ id: xbox
             });
             friends = out; friendsState = 2; friendsNote = ""; friendsAt = Date.now();
             console.log("[xbox] friends: " + out.length + ", " + out.filter(function(f) { return f.playing; }).length + " in a game");
+            // Do friends come with what they've played? (That would give a game's "Friends who play" for nothing.)
+            if (!_loggedHistory && l.length > 0) {
+                _loggedHistory = true;
+                var filled = function(k) { var n = 0, sample = ""; for (var z = 0; z < l.length; z++) { var v = l[z][k]; if (v !== null && v !== undefined && !(v.length === 0)) { n++; if (sample === "") sample = typeof v === "object" ? (v.length !== undefined ? "[" + v.length + "] " + (v.length > 0 && typeof v[0] === "object" && v[0] ? Object.keys(v[0]).join(",") : "") : Object.keys(v).join(",")) : String(v).slice(0, 40); } } return k + " " + n + "/" + l.length + (sample !== "" ? " (" + sample + ")" : ""); };
+                console.log("[xbox] people filled: " + ["titleHistory", "titleSummaries", "titlePresence", "presenceTitleIds", "recentPlayer", "presenceDetails"].map(filled).join("; "));
+            }
+            fillAuthors();
         });
     }
     function loadActivity(force) {
@@ -188,17 +231,25 @@ id: xbox
                           : kind === "clip" ? String(pick(a, "clipName", "clipCaption") || "Game clip")
                           : String(pick(a, "itemText", "ugcCaption", "description"));
                 if (title === "") continue;
-                out.push({ source: "xbox", kind: kind, user: String(pick(a, "modernGamertag", "gamertag", "displayName", "authorInfo")),
-                           avatar: webImg(pick(a, "userImageUriMd", "userImageUri", "displayPicRaw"), 0),
+                // Who: the item's authorInfo (an object), else top-level names; else by userXuid (fillAuthors).
+                var ai = a.authorInfo && typeof a.authorInfo === "object" ? lowerKeys(a.authorInfo) : {};
+                if (!_loggedAuthor && a.authorInfo) { _loggedAuthor = true; console.log("[xbox] authorInfo keys: " + Object.keys(a.authorInfo).join(",")); }
+                var caption = String(pick(a, "ugcCaption", "itemText"));
+                out.push({ source: "xbox", kind: kind, xuid: String(pick(a, "userXuid") || pick(ai, "xuid", "id")),
+                           user: String(pick(ai, "modernGamertag", "gamertag", "name", "displayName", "secondName") || pick(a, "modernGamertag", "gamertag", "displayName")),
+                           avatar: String(pick(ai, "imageUrl", "imageUri", "displayPicRaw", "image") || pick(a, "userImageUriMd", "userImageUri", "displayPicRaw")),
+                           caption: caption !== title ? caption : "", likes: parseInt(a.numLikes) || 0,
+                           full: String(pick(a, "screenshotUri", "clipUri", "downloadUri")),
                            ms: Date.parse(pick(a, "date", "startTime", "timestamp")) || 0, title: title,
                            text: kind === "achievement" ? String(pick(a, "achievementDescription", "shortDescription")) : String(pick(a, "shortDescription", "description")),
                            gs: parseInt(a.gamerscore) || 0,
                            game: String(pick(a, "contentTitle", "titleName", "vuiDisplayName")), titleId: String(pick(a, "titleId", "contentTitleId")),
-                           pic: webImg(pick(a, "screenshotThumbnail", "clipThumbnail", "itemImage", "achievementIcon", "contentImageUri"), 0) });
+                           pic: String(kind === "achievement" ? pick(a, "achievementIcon", "itemImage", "contentImageUri") : pick(a, "contentImageUri", "itemImage", "screenshotThumbnail", "clipThumbnail")) });
             }
             _loggedActivity = true;
             out.sort(function(x, y) { return y.ms - x.ms; });
             activity = out; activityState = 2; activityAt = Date.now();
+            fillAuthors();
             console.log("[xbox] activity: " + out.length + " of " + l.length + " items shown");
         });
     }
@@ -779,9 +830,8 @@ id: xbox
     // and store-images.s-microsoft.com asked for the width it's drawn at
     // (w>0; without one it sends the original, up to 3840x2160).
     function webImg(u, w) {
-        u = String(u || "");
-        if (u.indexOf("//") === 0) u = "https:" + u;
-        if (/^http:\/\/[^\/]*(microsoft\.com|xboxlive\.com)\//.test(u)) u = "https://" + u.slice(7);
+        // (http -> https only where that works: xboxImg.js)
+        u = XI.secure(u);
         if (w > 0 && /^https:\/\/store-images\.(s-)?microsoft\.com\//.test(u) && !/[?&]w=/.test(u))
             u += (u.indexOf("?") < 0 ? "?" : "&") + "q=90&w=" + w;
         return u;

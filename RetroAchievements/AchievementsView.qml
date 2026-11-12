@@ -202,7 +202,10 @@ id: root
         anchors { top: parent.top; left: parent.left; right: parent.right }
         visible: root.anyOn && !root.onProgress
         // Gaming's source picks the totals (RA, Steam or both).
-        source: tabName !== "Gaming" ? "ra"
+        // Social: whose page it is follows its Show row (one service: that
+        // service's you; All: as everywhere, Settings' "Profile shown on Home").
+        source: tabName === "Social" && !raGameOpen ? (socialTab.show === "xbox" ? "xbox" : socialTab.show === "steam" ? "steam" : "ra")
+              : tabName !== "Gaming" ? "ra"
               : (gamingTab.source === "steam" && !steamData.configured) || (gamingTab.source === "xbox" && !xboxData.configured) ? "ra" : gamingTab.source
         tabs: raTabs.slice(0, tabCount)
         current: raTab >= tabCount ? 0 : raTab           // Awards sits under Welcome

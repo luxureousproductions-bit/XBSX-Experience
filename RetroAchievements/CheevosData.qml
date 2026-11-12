@@ -397,6 +397,7 @@ id: root
     // RA card) is populated immediately — without having to open an RA page first.
     // If signed in, fetch the live profile once (avatar/points/member).
     Component.onCompleted: {
+        _loadPairs();           // (now, not from inside the first binding that looks a game up)
         reload();
         if (raUserName !== "" && raApiKey !== "" && !profileLoaded)
             loadUserProfile();
@@ -1220,7 +1221,7 @@ id: root
     // index and cached lookups start over, and Game details re-asks for its
     // RA button.
     function invalidateMatches() {
-        _localIndex = null;
+        _li.v = null; localRev++;
         _hits = ({});
         listsEpoch++;
     }
@@ -1229,9 +1230,14 @@ id: root
     // lookup): normalized title -> indexes, RA ID -> indexes for games you
     // paired, and index -> RA ID so a paired game isn't title-matched to a
     // different RA game.
-    property var _localIndex: null
+    // (kept in a holder, not a property of its own: it's built inside
+    // bindings, and writing a property a binding has just read is a
+    // binding loop. localRev says when it was thrown away.)
+    property var _li: ({ v: null })
+    property int localRev: 0
     function localIndex() {
-        if (_localIndex && _localIndex.count === api.allGames.count) return _localIndex;
+        var rev = localRev;
+        if (_li.v && _li.v.count === api.allGames.count) return _li.v;
         _loadPairs();
         var map = {}, ids = {}, paired = {};
         var anyPairs = Object.keys(raPairs).length > 0;
@@ -1244,8 +1250,8 @@ id: root
             if (pid > 0) (ids[pid] = ids[pid] || []).push(i);
             if (pid !== 0) paired[i] = pid;         // -1: not on RA, never title-matched
         }
-        _localIndex = { count: api.allGames.count, map: map, ids: ids, paired: paired };
-        return _localIndex;
+        _li.v = { count: api.allGames.count, map: map, ids: ids, paired: paired };
+        return _li.v;
     }
 
     function findLocalGame(raTitle, consoleName, raId) {

@@ -80,7 +80,7 @@ id: tab
     readonly property var sourceNames: ["All", "RetroAchievements", "Steam", "Xbox"]
     property string source: raOn ? "all" : steamOn ? "steam" : xboxOn ? "xbox" : "steam"
     onSourceChanged: {
-        rebuild();
+        rebuildSoon();          // (source is first worked out inside a binding that reads `games`)
         if (source === "all" || source === "steam") steamData.loadOverview();
         if (source === "all" || source === "xbox") xboxData.loadOverview();
     }
@@ -248,12 +248,15 @@ id: tab
     // Xbox's list, as a binding (a Connections on xboxData didn't hear
     // gamesRev change on Pegasus: the list stayed empty on first load).
     readonly property int xboxRev: xboxData.gamesRev
-    onXboxRevChanged: if (source === "all" || source === "xbox") rebuild()
-    onXboxOnChanged: rebuild()
+    // (deferred: these can fire while a binding that reads `games` is being
+    // worked out, and rebuilding there and then was a binding loop)
+    function rebuildSoon() { Qt.callLater(rebuild); }
+    onXboxRevChanged: if (source === "all" || source === "xbox") rebuildSoon()
+    onXboxOnChanged: rebuildSoon()
     Connections {
         target: steamData
-        onGamesRevChanged: if (tab.source !== "ra") tab.rebuild()
-        onConfiguredChanged: tab.rebuild()
+        onGamesRevChanged: if (tab.source !== "ra") tab.rebuildSoon()
+        onConfiguredChanged: tab.rebuildSoon()
     }
     Connections {
         target: cheevosData

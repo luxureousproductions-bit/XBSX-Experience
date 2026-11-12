@@ -6,7 +6,24 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 213) · version 1.0
+## Unreleased — main (build 214) · version 1.0
+
+Fixes to Xbox social (build 212) from a device's screenshot and log.
+
+- **"[object Object]" as the author of every Xbox item.** Root cause: a real activity item has no name at its top level, only `authorInfo` (an object) and `userXuid`; the name reader took the object and turned it into text. The name and picture now come from inside `authorInfo` (modernGamertag / gamertag / name; imageUrl), else from your friends list by `userXuid`, and the reader takes only text or numbers, never an object. `[xbox] authorInfo keys: …` is logged once.
+- **No pictures.** Two causes, both in the log:
+  - "SSL handshake failed": `http://images-eds.xboxlive.com/…` was turned into `https://` on the same host, which has no valid certificate. Its https twin is used instead (`images-eds-ssl.xboxlive.com`; `image-ssl.xboxlive.com` for `image.xboxlive.com`), and only hosts known to serve https are changed.
+  - "Bad Request" for gamerpics: `…&mode=Padding&format=png` needs a size. `&w=208&h=208` is added.
+  - Every Xbox picture now tries, in turn: that address, the same without the padding options, the address as it came; then a plain person tile for a picture of someone (XImg.qml). The rules are in `RetroAchievements/xboxImg.js`, tested by `node tools/harness/test_xboximg.js` with the device's address forms.
+  - Cards take `contentImageUri` / `itemImage` / `screenshotThumbnail`; A on a screenshot opens `screenshotUri` full screen (B or A closes).
+- **Feed cards:** the caption its author gave it (`ugcCaption` / `itemText`) and its likes, where there are any.
+- **Welcome's Friends, Following and Followers count every connected service**: RA's, Steam's friends list, and Xbox's people (you follow each other / you follow them / they follow you), with "on N services" under them. Steam's and Xbox's lists are read when Welcome is shown.
+- **Whose page Social is:** with Show on one service, the header's name, picture and score are that service's you (Xbox: gamertag, gamerpic, G); on All it follows Settings' "Profile shown on Home", as Gaming's does. Welcome's big name, picture and score follow that setting too (they were always RetroAchievements').
+- **Who's in a game, per title:** from each friend's `presenceDetails` and `presenceTitleIds`, so a game's Social finds a friend in it even when it isn't their main title. `[xbox] people filled: titleHistory n/N; titleSummaries n/N; …` is logged once, to see whether friends come with what they've played.
+- **Binding loops in the log** (`RAGamingTab.qml` "visible" and "local"): the Gaming list was rebuilt from inside the binding that reads it (its source is first worked out there), and the library index was written as a property from inside the lookups that read it. The rebuild is deferred and the index kept out of a property.
+- Harness: the fake OpenXBL server's people and activity items are in the device's shapes (authorInfo, `/image?url=…&mode=Padding…` addresses), and its picture route refuses Padding without a size, as the real one.
+
+## build 213
 
 Step 4 of docs/HUB_PLAN.md, first part: Twitch. Tested against the harness's fake Twitch only.
 

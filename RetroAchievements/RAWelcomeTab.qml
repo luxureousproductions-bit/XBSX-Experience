@@ -54,6 +54,17 @@ id: tab
     }
     // Friends: RA has none as such, only follows; a mutual follow is the
     // nearest thing.
+    // Friends, Following, Followers: across what's connected. RA's own
+    // (friends = people you follow who follow you back), Steam's friends
+    // list, and Xbox's people (peoplehub: you follow them / they follow you /
+    // both). Steam's and Xbox's lists are read when this page is shown.
+    readonly property int services: 1 + (steamData.configured && steamData.friendsState === 2 ? 1 : 0) + (xboxData.socialOn && xboxData.friendsState === 2 ? 1 : 0)
+    readonly property int allFriends: friendsCount + (steamData.friendsState === 2 ? steamData.friends.length : 0) + xboxData.friendsMutual
+    readonly property int allFollowing: Math.max(0, cheevosData.followingTotal) + xboxData.friendsFollowing
+    readonly property int allFollowers: Math.max(0, cheevosData.followersTotal) + xboxData.friendsFollowers
+    function loadPeople() { if (!visible) return; if (steamData.configured) steamData.loadFriends(false); if (xboxData.socialOn) xboxData.loadFriends(false); }
+    onVisibleChanged: loadPeople()
+    Component.onCompleted: loadPeople()
     readonly property int friendsCount: {
         var l = cheevosData.followingList || [], c = 0;
         for (var i = 0; i < l.length; i++) if (l[i].mutual) c++;
@@ -149,14 +160,14 @@ id: tab
             // Clear of the avatar, which starts just past this column. A
             // long username steps down to fit (as far as 60 %), then elides.
             width: Math.min(parent.width, avatar.x - you.x - vpx(24)); elide: Text.ElideRight
-            text: cheevosData.raUserName
+            text: profileXbox ? xboxData.gamertag : cheevosData.raUserName      // (Settings › Profile shown on Home)
             fontSizeMode: Text.HorizontalFit; minimumPixelSize: Math.round(fpx(70) * 0.6)
             color: "white"; font.family: titleFont.name; font.pixelSize: fpx(70)
         }
         Row {
             spacing: vpx(6)
-            PointsGlyph { size: vpx(22); fill: "white"; textColor: tab.cMid; anchors.verticalCenter: parent.verticalCenter }
-            Text { text: cheevosData.raFmt(cheevosData.hardcorePoints); color: "white"; font.family: bodyFont.name; font.pixelSize: fpx(21) }
+            PointsGlyph { size: vpx(22); fill: "white"; textColor: tab.cMid; letter: profileXbox ? "G" : "P"; anchors.verticalCenter: parent.verticalCenter }
+            Text { text: profileXbox ? cheevosData.raFmt(Math.max(0, xboxData.gamerscore)) : cheevosData.raFmt(cheevosData.hardcorePoints); color: "white"; font.family: bodyFont.name; font.pixelSize: fpx(21) }
         }
         Text {
             width: parent.width; elide: Text.ElideRight
@@ -175,15 +186,20 @@ id: tab
             spacing: vpx(40)
             Repeater {
                 model: [
-                    [cheevosData.followingTotal >= 0 ? cheevosData.raFmt(tab.friendsCount) : "—", "Friends"],
-                    [cheevosData.followingTotal >= 0 ? cheevosData.raFmt(cheevosData.followingTotal) : "—", "Following"],
-                    [cheevosData.followersTotal >= 0 ? cheevosData.raFmt(cheevosData.followersTotal) : "—", "Followers"]
+                    [cheevosData.followingTotal >= 0 ? cheevosData.raFmt(tab.allFriends) : "—", "Friends"],
+                    [cheevosData.followingTotal >= 0 ? cheevosData.raFmt(tab.allFollowing) : "—", "Following"],
+                    [cheevosData.followersTotal >= 0 ? cheevosData.raFmt(tab.allFollowers) : "—", "Followers"]
                 ]
                 delegate: Column {
                     Text { text: modelData[0]; color: "white"; font.family: bodyFont.name; font.pixelSize: fpx(28) }
                     Text { text: modelData[1]; color: "#e2e2e2"; font.family: bodyFont.name; font.pixelSize: fpx(16) }
                 }
             }
+        }
+        Text {
+            visible: tab.services > 1
+            text: "on " + tab.services + " services"
+            color: "#e2e2e2"; opacity: 0.8; font.family: bodyFont.name; font.pixelSize: fpx(13)
         }
         // Connected accounts, where the console shows its linked-account
         // icons: a chip per service, bright when it's set up, dim when not
@@ -292,7 +308,7 @@ id: tab
         Image {
         id: avatarImg
             anchors.fill: parent
-            source: cheevosData.avatarUrl
+            source: profileXbox && xboxData.gamerpic !== "" ? xboxData.gamerpic : cheevosData.avatarUrl
             sourceSize: Qt.size(hrpx(256), hrpx(256))
             fillMode: Image.PreserveAspectCrop
             asynchronous: true; smooth: true

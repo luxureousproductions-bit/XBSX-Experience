@@ -105,7 +105,7 @@ id: page
             // In this title now (the friends list's presence); then friends
             // with something from this title in your activity feed.
             var xf = xboxData.friends, xa = xboxData.activity, inNow = [], seenX = {}, act = [];
-            for (i = 0; i < xf.length; i++) if (xf[i].playing && xf[i].titleId === gameId) {
+            for (i = 0; i < xf.length; i++) if (xf[i].online && (xf[i].titleId === gameId || (xf[i].titleIds || []).indexOf(gameId) >= 0)) {
                 seenX[xf[i].name.toLowerCase()] = true;
                 inNow.push({ source: "xbox", user: xf[i].name, avatar: xf[i].avatar, sub: "In the game now", playing: true });
             }
@@ -181,11 +181,12 @@ id: page
                     color: visible && modelData.rank <= 3 ? Qt.lighter(page.cAccent, whiteBackground ? 1.0 : 1.5) : theme.text
                     font.family: titleFont.name; font.pixelSize: fpx(26)
                 }
-                Image {
+                XImg {
                 id: av
+                    placeholder: !cell.isHead && modelData.source !== "ra"
                     anchors { left: rankText.right; leftMargin: rankText.visible ? vpx(8) : vpx(20); verticalCenter: parent.verticalCenter }
                     width: vpx(42); height: width
-                    source: cell.isHead ? "" : modelData.source !== "ra" ? (modelData.avatar || "") : "https://media.retroachievements.org/UserPic/" + modelData.user + ".png"
+                    want: cell.isHead ? "" : modelData.source !== "ra" ? (modelData.avatar || "") : "https://media.retroachievements.org/UserPic/" + modelData.user + ".png"
                     sourceSize: Qt.size(hrpx(84), hrpx(84))
                     fillMode: Image.PreserveAspectCrop; asynchronous: true; smooth: true
                     Rectangle {

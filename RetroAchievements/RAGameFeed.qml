@@ -119,7 +119,8 @@ id: page
         for (var q = 0; q < xa.length && out.length < 18; q++) {
             if (xa[q].titleId !== gameId) continue;
             out.push({ source: "xbox", label: xa[q].kind === "achievement" ? "Unlocked" : xa[q].kind === "screenshot" ? "Screenshot" : xa[q].kind === "clip" ? "Clip" : "Post",
-                       who: xa[q].user, avatar: xa[q].avatar, title: xa[q].kind === "screenshot" ? "" : xa[q].title, text: xa[q].text, ms: xa[q].ms, pic: xa[q].pic, url: "" });
+                       who: xa[q].user, avatar: xa[q].avatar, title: xa[q].kind === "screenshot" ? "" : xa[q].title,
+                       text: (xa[q].caption ? "\u201C" + xa[q].caption + "\u201D  " : "") + (xa[q].kind === "achievement" ? xa[q].text : "") + (xa[q].likes > 0 ? "  \u00B7  " + xa[q].likes + (xa[q].likes === 1 ? " like" : " likes") : ""), ms: xa[q].ms, pic: xa[q].pic, url: "" });
         }
         var fromFeed = out.length, wire = [];
         var name = plain(det.Title), brief = plain(String(det.Title || "").split(/:| - /)[0]);
@@ -184,10 +185,10 @@ id: page
                 radius: vpx(4); color: page.cardColor
                 clip: true
                 // The picture fills the card; text sits on a shade at the bottom.
-                Image {
+                XImg {
                     anchors.fill: parent
                     visible: cell.hasPic
-                    source: modelData.pic
+                    want: modelData.pic
                     fillMode: Image.PreserveAspectCrop
                     asynchronous: true
                     smooth: modelData.badge !== true
@@ -206,12 +207,12 @@ id: page
                 }
                 readonly property color ink: cell.hasPic ? "white" : theme.text
                 // Who or where from, and how long ago.
-                Image {
+                XImg {
                 id: av
                     visible: modelData.avatar !== ""
                     x: vpx(12); y: vpx(10)
                     width: visible ? vpx(26) : 0; height: vpx(26)
-                    source: modelData.avatar
+                    want: modelData.avatar
                     sourceSize: Qt.size(hrpx(48), hrpx(48))
                     fillMode: Image.PreserveAspectCrop; asynchronous: true
                 }
