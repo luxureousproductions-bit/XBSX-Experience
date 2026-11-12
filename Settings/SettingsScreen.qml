@@ -379,6 +379,7 @@ id: root
         ListElement { settingName: "Xbox: sign in"; label: "Microsoft: Sign in"; setting: ""; action: true }
         ListElement { settingName: "Xbox: test connection"; label: "Test connection"; setting: ""; action: true }
         ListElement { settingName: "Xbox: test social"; label: "Test social features"; setting: ""; action: true }
+        ListElement { settingName: "Xbox: copy probe"; label: "Copy results"; setting: ""; action: true }
         ListElement { settingName: "Xbox: sign out"; label: "Sign out / clear"; setting: ""; action: true }
     }
 
@@ -1427,7 +1428,8 @@ id: root
         if (name === "Steam: test connection") steamData.testConnection();
         else if (name === "Xbox: sign in") openXboxSignIn();
         else if (name === "Xbox: test connection") xboxData.testConnection();
-        else if (name === "Xbox: test social") xboxData.probeSocial();
+        else if (name === "Xbox: test social") { probeCopied = false; xboxData.probeSocial(); }
+        else if (name === "Xbox: copy probe") copyProbe();
         else if (name === "Xbox: sign out") { xboxData.signOut(); memRevision++; }
     }
     function actionText(name) {
@@ -1447,6 +1449,8 @@ id: root
             if (xboxData.probeState === "") return !xboxData.useOpenxbl ? "OpenXBL only" : xboxData.configured ? "Tries 8 OpenXBL routes once each" : "Paste the OpenXBL key first";
             return xboxData.probeText;
         }
+        if (name === "Xbox: copy probe")
+            return xboxData.probeLog === "" ? "Run Test social features first" : probeCopied ? "Copied to the clipboard" : "Copy the last social test's full lines to the clipboard";
         if (name === "Xbox: sign out") return xboxData.configured || xboxData.signedIn ? "Forget the key or sign-in, and everything saved from Xbox" : "Nothing saved";
         return "";
     }
@@ -2084,9 +2088,29 @@ id: root
         }
     }
 
+    // Copy results: the last social test's lines, on the system clipboard
+    // (a zero-size TextInput is the way to it from QML, as the keyboard's COPY).
+    property bool probeCopied: false
+    TextInput { id: probeClip; visible: false; width: 0; height: 0 }
+    function copyProbe() {
+        if (xboxData.probeLog === "") return;
+        probeClip.text = xboxData.probeLog;
+        probeClip.selectAll(); probeClip.copy(); probeClip.deselect();
+        probeClip.text = "";
+        probeCopied = true;
+        console.log("[xbox] probe results copied to the clipboard (" + xboxData.probeLog.length + " characters)");
+    }
+
     // The description of the focused control, on the right.
     Item {
     id: describe
+        // Longer than the panel (a test's results): LB / RB scroll it.
+        clip: true
+        property real scrollY: 0
+        readonly property real maxScroll: Math.max(0, describeCol.height - height + vpx(80))
+        function scrollBy(d) { scrollY = Math.max(0, Math.min(maxScroll, scrollY + d * height * 0.6)); }
+        onEntryChanged: scrollY = 0
+        onMaxScrollChanged: if (scrollY > maxScroll) scrollY = maxScroll
         visible: subOpen && gridPage === "" && !hubOpen
         anchors { top: content.top; topMargin: vpx(6); left: content.left; leftMargin: listW + vpx(60); right: content.right; bottom: content.bottom }
         readonly property var entry: {
@@ -2098,7 +2122,7 @@ id: root
             var e = entry; if (!e) return currentPage ? currentPage.lead : "";
             // Test connection: the whole result first (the row's line is cut short).
             // Test social features: every route's answer.
-            if (e.settingName === "Xbox: test social" && xboxData.probeState === "done")
+            if ((e.settingName === "Xbox: test social" || e.settingName === "Xbox: copy probe") && xboxData.probeState === "done")
                 return xboxData.probeDetail;
             if (e.settingName === "Xbox: test connection" && xboxData.testState !== "" && xboxData.testState !== "testing")
                 return xboxData.testDetail + "\n\n" + (currentPage ? currentPage.lead : "");
@@ -2109,7 +2133,10 @@ id: root
             return t !== "" ? t : (currentPage ? currentPage.lead : "");
         }
         Column {
-            anchors { left: parent.left; right: parent.right; top: parent.top }
+        id: describeCol
+            anchors { left: parent.left; right: parent.right }
+            y: -describe.scrollY
+            Behavior on y { NumberAnimation { duration: 120 } }
             spacing: vpx(10)
             Text {
                 width: parent.width
@@ -2199,7 +2226,9 @@ id: root
 
                 property bool selected: ListView.isCurrentItem && settingsList.focus
                 readonly property bool isPages: (typeof pages !== 'undefined') && pages === true
-                readonly property string pagesItem: (typeof item !== 'undefined') ? item : ""
+                // (a model with no `item` role finds some other `item` up the
+                // scope, an object: only a string is the row's own)
+                readonly property string pagesItem: (typeof item === 'string') ? item : ""
                 property variant settingList: root.rowOptions(settingName, setting)
                 // A two-way Yes/No setting is a checkbox; anything else a dropdown.
                 readonly property bool isAction: (typeof action !== 'undefined') && action === true
@@ -2487,6 +2516,10 @@ id: root
                     }
                     else if (api.keys.isCancel(event)) { event.accepted = true; playBack(); closePanel(); }
                     else if (api.keys.isFilters(event)) { event.accepted = true; openSearch(); }
+                    // LB / RB: scroll a description longer than its panel.
+                    else if (describe.maxScroll > 0 && (api.keys.isPrevPage(event) || api.keys.isNextPage(event))) {
+                        event.accepted = true; describe.scrollBy(api.keys.isNextPage(event) ? 1 : -1); playNav();
+                    }
                 }
 
                 MouseArea {

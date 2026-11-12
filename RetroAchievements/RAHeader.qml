@@ -180,15 +180,14 @@ id: header
             width: vpx(124); height: width
             sourceSize: Qt.size(Math.max(hrpx(124), Math.ceil(width)), Math.max(hrpx(124), Math.ceil(height)))
             smooth: true
-            // RA: the points medal (P). Xbox: the same medal with a G
-            // (Gamerscore). Steam has no points: the achievements gem.
-            // Xbox: the Gamerscore milestone medal for your score, from its
-            // file (XboxEmblems; dimmed below the first milestone); without
-            // the file, the theme's own medal with a G. RA and Steam: the
-            // theme's own medal, with a P or an S.
-            // RA and Steam: your own medal file when there is one
-            // (assets/images/emblems/ra, steam), drawn the same way.
-            readonly property string ownFolder: header.steamOnly ? "steam" : header.src === "ra" ? "ra" : ""
+            // Every source's medal is a picture file (XboxEmblems): Xbox the
+            // Gamerscore milestone medal for your score (G; dimmed below the
+            // first milestone), RA assets/images/emblems/ra (P), Steam
+            // assets/images/emblems/steam (S). The theme's own drawn medal
+            // only when a file is missing.
+            // All: its first figure is your RetroAchievements points (Total
+            // points, the next 5,000 and your RA rank), so it's RA's medal.
+            readonly property string ownFolder: header.steamOnly ? "steam" : header.xboxOnly ? "" : "ra"
             readonly property string xboxMedal: header.xboxOnly ? xboxEmblems.medal(xboxData.gamerscore) : ownFolder !== "" ? xboxEmblems.ownMedal(ownFolder) : ""
             fillMode: Image.PreserveAspectFit
             scale: xboxMedal !== "" ? 0.86 : 1          // the files fill their square; ours have room for a glow
@@ -343,13 +342,13 @@ id: header
             width: vpx(150); height: width
             sourceSize: Qt.size(Math.max(hrpx(150), Math.ceil(width)), Math.max(hrpx(150), Math.ceil(height)))
             smooth: true
-            // Xbox: the Mythic emblem's file when there is one.
-            // None yet: the bare star (the theme's own), as the console shows
-            // at 0; the ringed emblem's file once you have one.
+            // The Mythic emblem's file, on every source and whatever the
+            // count (build 211: the theme's own star only when the file is
+            // missing).
             readonly property int mythicCount: header.src === "steam" ? steamData.perfectGames
                 : header.src === "xbox" ? xboxData.completedGames
                 : cheevosData.masteredCount + cheevosData.completedCount + (header.steamIn ? steamData.perfectGames : 0) + (header.xboxIn ? xboxData.completedGames : 0)
-            readonly property string xboxFile: mythicCount > 0 ? xboxEmblems.mythic(true) : ""      // every source (build 204)
+            readonly property string xboxFile: xboxEmblems.mythic(true)
             fillMode: Image.PreserveAspectFit
             scale: xboxFile !== "" ? 0.7 : 1
             layer.enabled: xboxFile !== "" && xboxEmblems.tintOn

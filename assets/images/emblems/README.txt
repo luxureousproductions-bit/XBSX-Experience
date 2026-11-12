@@ -1,4 +1,6 @@
-Emblem pictures for the Achievements page's header. Each is optional:
+Emblem pictures for the Achievements page's header. While a file is here it
+is what every Gaming header shows (All, RetroAchievements, Steam, Xbox); the
+theme's own drawn emblem is only the fallback for a missing file. Each is optional:
 when a file is missing the theme draws its own emblem instead, and any file
 can be replaced by another with the same name (restart Pegasus afterwards).
 

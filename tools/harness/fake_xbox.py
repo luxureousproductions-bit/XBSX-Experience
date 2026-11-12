@@ -69,7 +69,10 @@ def titles():
             if im["type"] in ("TitledHeroArt", "SuperHeroArt", "Screenshot", "BrandedKeyArt"): im["url"] = f"{BASE}/img/hero_{x['titleId']}_{im['type']}.png"
     t["titles"].insert(0, {"titleId": "1730000001", "name": "Night Signal X", "type": "Game", "devices": ["XboxSeries"],
         "displayImage": f"{BASE}/img/nightsignal.png", "modernTitleId": "1730000001", "isBundle": False,
-        "achievement": {"currentAchievements": 4, "totalAchievements": 10, "currentGamerscore": 150, "totalGamerscore": 1000,
+        # FAKE_MYTHIC=1: all its Gamerscore (the header's Mythic count above 0).
+        "achievement": {"currentAchievements": 10, "totalAchievements": 10, "currentGamerscore": 1000, "totalGamerscore": 1000,
+                        "progressPercentage": 100.0, "sourceVersion": 2} if os.environ.get("FAKE_MYTHIC") == "1" else
+                       {"currentAchievements": 4, "totalAchievements": 10, "currentGamerscore": 150, "totalGamerscore": 1000,
                         "progressPercentage": 15.0, "sourceVersion": 2},
         "images": [{"url": f"{BASE}/img/nightsignal_hero.png", "type": "TitledHeroArt"}, {"url": f"{BASE}/img/nightsignal_box.png", "type": "BoxArt"}],
         "titleHistory": {"lastTimePlayed": iso(NOW - 3600), "visible": True, "canHide": True}})

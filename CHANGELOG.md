@@ -6,7 +6,21 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 210) · version 1.0
+## Unreleased — main (build 211) · version 1.0
+
+- **Gaming headers show only the emblem files** (All, RetroAchievements, Steam, Xbox); the theme's own drawn emblems are the fallback for a missing file, nothing else.
+  - Mythic: `emblems/xbox/mythic.png` on all four, whatever the count. Build 204's rule (our bare star at 0) is gone: that was the drawn star seen on Xbox and Steam.
+  - Trophy: `emblems/xbox/trophy.png` on all four (it already was).
+  - Points medal: Xbox the `gamerscore_<n>` files (G), RA `emblems/ra/medal` (P), Steam `emblems/steam/medal` (S). **All** now uses RA's P medal: its first figure is your RetroAchievements points ("Total points", the next 5,000 and your RA rank), not a combined number. With RA not signed in, All is Steam's or Xbox's header and takes that medal.
+  - The small points glyphs elsewhere (Home's profile badge, list cards, Social rows) are their own icons and are unchanged.
+- **Fix: opening Settings logged "Unable to assign … to QString" once per row** (SettingsScreen.qml, the row's `pagesItem`). A page whose rows have no `item` field found some other `item` up the scope, an object, and tried to store it as text. Only the "show on these pages" rows use that value, and theirs is a string, so no row's text was wrong; the warning is gone. The "Connections … deprecated" lines beside it are the old-style handlers the theme uses on purpose (stock Pegasus's Qt), not errors.
+- **Test social features is harder to lose:**
+  - The last result is kept (api.memory) and is still on the row after a restart, with when it ran.
+  - **Copy results** (the row under it) puts the full lines on the clipboard, as the keyboard's COPY does.
+  - The panel on the right scrolls with LB / RB when what it shows is longer than it (any description, not just this one).
+- Harness: `FAKE_MYTHIC=0|1` on the fake servers sets every source's Mythic count to none or some.
+
+## build 210
 
 Step 3 of docs/HUB_PLAN.md: finding out what OpenXBL's social routes answer, before anything is built on them.
 

@@ -63,7 +63,7 @@ def ach_set(appid, n, got, hidden=(), pct_as_str=True, days_ago=1):
 
 GAMES = [
     # appid, name, playtime (min), last played (days ago), achievements
-    (620,    "Portal Two-ish",          1520, 1,  ach_set(620, 12, 12)),                         # 100 %
+    (620,    "Portal Two-ish",          1520, 1,  ach_set(620, 12, 11 if os.environ.get("FAKE_MYTHIC") == "0" else 12)),   # FAKE_MYTHIC=0: no perfect game                         # 100 %
     (2050650,"Night Signal",             610, 3,  ach_set(2050650, 20, 7, hidden=(15, 16, 17, 18, 19), days_ago=3)),
     (1145360,"Underworld Run",          3120, 6,  ach_set(1145360, 40, 23, pct_as_str=False, days_ago=6)),
     (413150, "Valley Farm",              980, 20, ach_set(413150, 30, 4, days_ago=20)),

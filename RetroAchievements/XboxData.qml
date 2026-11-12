@@ -113,6 +113,14 @@ id: xbox
     property string probeState: ""        // "" not run, "testing", "done"
     property string probeText: ""
     property string probeDetail: ""
+    // The last test's full lines (as logged), kept in api.memory with the
+    // result so it's still there after a restart: Settings' Copy results.
+    property string probeLog: ""
+    function restoreProbe() {
+        var p = memGet("Xbox: probe", null);
+        if (!p || !p.detail) return;
+        probeState = "done"; probeText = String(p.text || ""); probeDetail = String(p.detail); probeLog = String(p.log || "");
+    }
     function probeKeys(j) {
         if (!j || typeof j !== "object") return "";
         function keys(o) { return o && typeof o === "object" ? (o.length !== undefined ? "[" + o.length + "]" : Object.keys(o).slice(0, 8).join(",")) : ""; }
@@ -125,7 +133,7 @@ id: xbox
         if (!useOpenxbl || !configured) { probeState = "done"; probeText = "OpenXBL only: paste the key first."; probeDetail = probeText; return; }
         if (probeState === "testing") return;
         probeState = "testing"; probeText = "Asking…"; probeDetail = "";
-        var lines = [], ok = 0, asked = 0;
+        var lines = [], full = [], ok = 0, asked = 0;
         function run() {
             var x = auth.xuid, g = games.length > 0 ? String(games[0].titleId) : "";
             var routes = [
@@ -144,6 +152,11 @@ id: xbox
                 probeText = ok + " of " + asked + " routes answered 200" + (note ? "  ·  " + note : "");
                 // (the panel has room for about twenty lines: no gaps, and the sizes and keys only in the log)
                 probeDetail = probeText + (rateLeft >= 0 ? " (" + rateLeft + " requests left this hour)" : "") + ". Fuller lines in lastrun.log: [xbox] probe.\n" + lines.join("\n");
+                var when = Qt.formatDateTime(new Date(), "yyyy-MM-dd hh:mm");
+                probeText += "  ·  " + when;
+                probeDetail = probeDetail.replace(". Fuller lines", ", " + when + ". LB / RB scroll; Copy results copies the full lines. Also");
+                probeLog = "XBSX-Experience, OpenXBL social test, " + when + "\n" + full.join("\n") + "\n" + ok + " of " + asked + " routes answered 200";
+                memSet("Xbox: probe", { text: probeText, detail: probeDetail, log: probeLog });
                 console.log("[xbox] probe done: " + probeText);
             }
             function next(i) {
@@ -155,6 +168,7 @@ id: xbox
                     var shown = r[1].split(x).join("<xuid>");
                     var line = shown + "  →  HTTP " + s + " (" + String(t || "").length + " bytes)" + (probeKeys(j) !== "" ? "  keys: " + probeKeys(j) : "") + "  →  " + (snippetN(t, 160) || "(empty)");
                     console.log("[xbox] probe " + line);
+                    full.push(line);
                     lines.push(shown + "  →  " + s + "  →  " + (snippetN(t, 160) || "(empty)"));
                     probeText = "Asking… " + (i + 1) + " of " + routes.length;
                     next(i + 1);
@@ -202,6 +216,7 @@ id: xbox
     // On launch: OpenXBL reads your profile only if the saved one is over 10
     // minutes old; Microsoft refreshes its token silently first.
     Component.onCompleted: {
+        restoreProbe();
         reload();
         profileAt = Number(memGet("Xbox: profile at", 0)) || 0;
         if (useOpenxbl) { if (configured) Qt.callLater(function() { xbox.loadProfile(); }); }
@@ -243,6 +258,8 @@ id: xbox
         auth = {}; gamertag = ""; gamerpic = ""; gamerscore = -1; realName = "";
         games = []; gamesRev++; overviewState = 0; overviewAt = 0;
         testState = ""; testText = ""; testDetail = ""; signState = ""; signText = "";
+        probeState = ""; probeText = ""; probeDetail = ""; probeLog = "";
+        if (api.memory.has("Xbox: probe")) api.memory.unset("Xbox: probe");
         ["Xbox: auth", "Xbox: profile", "Xbox: profile at", "Xbox: titles", "Xbox: titles at"].concat(achKeys).forEach(function(k) { if (api.memory.has(k)) api.memory.unset(k); });
         profileAt = 0; _ach = {};
         console.log("[xbox] signed out: tokens and cached data cleared");

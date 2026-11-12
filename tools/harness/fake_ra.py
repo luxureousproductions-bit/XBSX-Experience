@@ -110,7 +110,8 @@ def awards():
     vis.insert(0, {"AwardedAt": "2024-01-15T12:00:00+00:00", "AwardType": "Patreon Supporter", "AwardData": 0,
                    "AwardDataExtra": 0, "DisplayOrder": 0, "Title": None, "ConsoleID": None, "ConsoleName": None, "Flags": None,
                    "ImageIcon": "/Images/patreon.png"})
-    c = lambda k: sum(1 for g in GAMES if g["HighestAwardKind"] == k)
+    # FAKE_MYTHIC=0: no mastered or completed game (the header's Mythic count at 0).
+    c = lambda k: 0 if os.environ.get("FAKE_MYTHIC") == "0" and k in ("mastered", "completed") else sum(1 for g in GAMES if g["HighestAwardKind"] == k)
     return {"TotalAwardsCount": len(vis) + 3, "HiddenAwardsCount": 0, "MasteryAwardsCount": c("mastered"),
             "CompletionAwardsCount": c("completed"), "BeatenHardcoreAwardsCount": c("beaten-hardcore"),
             "BeatenSoftcoreAwardsCount": c("beaten-softcore"), "EventAwardsCount": 2, "SiteAwardsCount": 1,
