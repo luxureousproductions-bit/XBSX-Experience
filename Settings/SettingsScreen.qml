@@ -339,6 +339,11 @@ id: root
             label:       "Game art on the Gaming page"
             setting:     "Box art,Fanart + logo"
         }
+        ListElement {
+            settingName: "Progress header"
+            label:       "A game's page header"
+            setting:     "Game art,Plain"
+        }
     }
 
     // ── Account › Steam (RetroAchievements/SteamData.qml) ──

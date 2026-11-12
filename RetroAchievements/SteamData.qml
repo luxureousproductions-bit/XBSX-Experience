@@ -421,6 +421,30 @@ id: steam
         };
         xhr.send();
     }
+    // ── A game's own stats (its Stats tab) ───────────────────────────────
+    // ISteamUserStats/GetUserStatsForGame: the numbers the game itself keeps
+    // (kills, distance…), named by the game's schema. One request, the first
+    // time the Stats tab is opened for a game; only stats the schema gives a
+    // display name are shown (the rest are the game's internals), up to 8.
+    property var _statNames: ({})         // appid -> schema stats (this session)
+    property var gameStats: []            // [{ label, value }]
+    property int gameStatsFor: 0
+    function loadStats(appid) {
+        if (gameStatsFor === appid) return;
+        gameStatsFor = appid; gameStats = [];
+        resolveId(function(id, why) {
+            if (id === "") return;
+            request("ISteamUserStats/GetUserStatsForGame/v2/", "steamid=" + id + "&appid=" + appid, function(status, json, text) {
+                if (gameStatsFor !== appid) return;
+                var mine = (json && json.playerstats && json.playerstats.stats) || [], names = _statNames[appid] || [], byName = {}, out = [];
+                for (var i = 0; i < names.length; i++) if (names[i].displayName) byName[names[i].name] = names[i].displayName;
+                for (i = 0; i < mine.length && out.length < 8; i++)
+                    if (byName[mine[i].name]) out.push({ label: byName[mine[i].name], value: Math.round(Number(mine[i].value) * 100) / 100 });
+                gameStats = out;
+                console.log("[steam] stats for " + appid + ": " + mine.length + " kept by the game, " + out.length + " with a name");
+            });
+        });
+    }
     function loadGame(appid) {
         reload();
         gameAppId = appid; gameState = 1;
@@ -502,6 +526,8 @@ id: steam
                 if (det.Title === "" && gs.gameName) det.Title = gs.gameName;
                 schema = (gs.availableGameStats && gs.availableGameStats.achievements) || [];
                 var s = _schema; s[appid] = schema; _schema = s;
+                // The game's own stats' names, for the Stats tab (loadStats).
+                var sn = _statNames; sn[appid] = (gs.availableGameStats && gs.availableGameStats.stats) || []; _statNames = sn;
                 finish();
             }, true);
             request("ISteamUserStats/GetPlayerAchievements/v1/", "steamid=" + id + "&appid=" + appid + "&l=english", function(status, json, text) {

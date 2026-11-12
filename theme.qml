@@ -561,6 +561,7 @@ id: root
         "Allow video thumbnails":                    previewDefault,
         "Bottom fade":                               "Strong",
         "RA game art":                               "Fanart + logo",
+        "Progress header":                           "Game art",
         "Box Art":                                   "3D",
         "Collection 1":                              "Recommended",
         "Collection 1 - Ratio":                      "0.66",
@@ -2426,6 +2427,11 @@ id: root
     // Progress, 3 Awards).
     property int raOverviewTab: 0
     property bool raGameOpen: false
+    // Inside a game the tabs are its own (Welcome, Progress, Stats, Social,
+    // Watch, as far as each has something to show): the one shown, by name.
+    // A game always opens on Progress.
+    property string raGameTab: "Progress"
+    onRaGameOpenChanged: raGameTab = "Progress"
     // The game a details page opened RA for: Progress finds it on RA first.
     property var raDetailsGame: null
     // From Home, the nav bar or the App Drawer: Welcome.
@@ -2443,7 +2449,7 @@ id: root
         steamFromDetails = false;
         cheevosData.loadGameAchievements(gameID);
         raDetailsGame = null;
-        raGameOpen = true;
+        raGameOpen = true; raGameTab = "Progress";
         raOverviewTab = 2;
         navigator.go("achievementsscreen");
     }
@@ -2451,7 +2457,7 @@ id: root
     function raEntryScreen() {
         steamFromDetails = false;
         raDetailsGame = currentGame;
-        raGameOpen = true;
+        raGameOpen = true; raGameTab = "Progress";
         raOverviewTab = 2;
         navigator.go("achievementsscreen");
     }
@@ -2462,7 +2468,7 @@ id: root
         steamData.loadGame(appid);
         raDetailsGame = null;
         steamFromDetails = true;
-        raGameOpen = true;
+        raGameOpen = true; raGameTab = "Progress";
         raOverviewTab = 2;
         navigator.go("achievementsscreen");
     }
@@ -2471,7 +2477,7 @@ id: root
     function raOpenProgress() {
         steamFromDetails = false;
         raDetailsGame = null;
-        raGameOpen = true;
+        raGameOpen = true; raGameTab = "Progress";
         raOverviewTab = 2;
     }
     // B on Progress (opened on the RA page): the game closes and Gaming is

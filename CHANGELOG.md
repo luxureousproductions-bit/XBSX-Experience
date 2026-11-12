@@ -6,7 +6,18 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 205) · version 1.0
+## Unreleased — main (build 206) · version 1.0
+
+Step 1 of docs/HUB_PLAN.md, first part (nothing here needs a sign-in).
+
+- **A game's tabs are Welcome · Progress · Stats · Social.** Stats is its own tab (it was a row in Progress's rail): the console's two columns of tiles across the page, under the same header. Social is offered for RetroAchievements games only for now; a Steam or Xbox game has nothing of its own to show there until step 2.
+- **Stats shows what each source really has.** RetroAchievements: points with the hardcore and softcore split, RetroPoints, hardcore unlocks, rarest, first and latest unlock. Xbox: Gamerscore, achievements, last played, rarest, first and latest unlock. Steam: time played, and now the game's own named stats (`GetUserStatsForGame`, up to eight that the game gives a display name; logged as `[steam] stats for …`).
+- **The small game icon and title sit at the top left on every tab of a game** (Social too), in place of your avatar.
+- **Settings › "A game's page header": Game art / Plain** (default Game art). Plain is the console's dark band.
+- **B on any tab of a game goes back to where the game was opened from** (from a game's Social it left the whole screen).
+- Harness: the fake Steam server answers `GetUserStatsForGame` and lists stats in its schema.
+
+## build 205
 
 - **docs/CONSOLE_AUDIT.md:** every difference found between Esteban's ten console photos (now in `docs/reference/console/`, named by screen) and the theme's matching screens, each marked done, fix next, plan, can't or ours. It includes what the console's Mythic card shows: the base game's achievements only (0/52 of 133), and what each source gives us to tell those apart.
 - **docs/HUB_PLAN.md:** research and options for a merged Social page, "Friends who play", Feed, Watch and Stats tabs, Twitch (the Device Code Grant) and Discord (a webhook and the server widget; no sign-in is possible), with what was verified against each service's documentation and what wasn't. Mockups in `docs/mockups/`.

@@ -36,6 +36,11 @@ id: header
     readonly property bool xboxIn: src === "all" && xboxData.configured
     readonly property bool steamIn: src === "all" && steamData.configured
     signal tabClicked(int index)
+    // Inside a game: its icon, title and system line in the profile's place.
+    property string gameTitle: ""
+    property string gameIcon: ""
+    property string gameLine: ""
+    readonly property bool gameShown: gameTitle !== ""
     // Gaming folds the band up to the slim strip while you search or scroll
     // its list, as on the console, and unfolds it back at the top. fold
     // animates 0 (full) to 1 (slim); the stats fade out as it goes.
@@ -73,7 +78,7 @@ id: header
     // ── Profile, top left ────────────────────────────────────────────────
     Item {
     id: avatar
-        visible: header.mode !== "compact"   // Welcome shows you big instead
+        visible: header.mode !== "compact" && !header.gameShown   // Welcome shows you big instead
         x: vpx(69); y: vpx(23)
         width: vpx(48); height: width
         Rectangle { anchors.fill: parent; radius: width / 2; color: header.cDark }
@@ -120,6 +125,31 @@ id: header
                 font.pixelSize: fpx(15)
             }
         }
+    }
+
+    Item {
+    id: gameMark
+        visible: header.mode !== "compact" && header.gameShown
+        x: vpx(67); y: vpx(16)
+        height: vpx(62)
+        width: gameMarkImg.status === Image.Ready && gameMarkImg.implicitHeight > 0
+               ? Math.min(vpx(110), Math.round(height * gameMarkImg.implicitWidth / gameMarkImg.implicitHeight)) : vpx(46)
+        Image {
+        id: gameMarkImg
+            anchors.fill: parent
+            source: header.gameIcon
+            fillMode: Image.PreserveAspectFit
+            asynchronous: true; smooth: true; mipmap: true
+            sourceSize: Qt.size(hrpx(128), hrpx(128))
+        }
+    }
+    Column {
+        visible: gameMark.visible
+        anchors { left: gameMark.right; leftMargin: vpx(12); verticalCenter: gameMark.verticalCenter }
+        width: Math.max(vpx(80), tabRow.x - x - vpx(24))
+        spacing: vpx(1)
+        Text { width: parent.width; elide: Text.ElideRight; text: header.gameTitle; color: "#f2f2f2"; font.family: titleFont.name; font.pixelSize: fpx(19) }
+        Text { text: header.gameLine; color: "#c8c8c8"; font.family: bodyFont.name; font.pixelSize: fpx(13) }
     }
 
     // ── Tabs, centred (RATabBar: the accent line under the selected one) ──

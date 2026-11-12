@@ -134,11 +134,23 @@ class H(BaseHTTPRequestHandler):
                 if lang: e.update({"name": a["displayName"], "description": a.get("description", "")})
                 achs.append(e)
             return self.send(200, {"playerstats": {"steamID": sid, "gameName": g[1], "achievements": achs, "success": True}})
+        # The game's own stats: named ones for Night Signal and Underworld Run.
+        if p == "/ISteamUserStats/GetUserStatsForGame/v2/":
+            a = int(q.get("appid", "0") or 0)
+            if a not in (2050650, 1145360): return self.send(400, {"playerstats": {"error": "Requested app has no stats", "success": False}})
+            return self.send(200, {"playerstats": {"steamID": sid, "gameName": BYAPP[a][1], "stats": [
+                {"name": "stat_signals", "value": 714}, {"name": "stat_distance", "value": 446739}, {"name": "stat_nights", "value": 36},
+                {"name": "internal_flag_7", "value": 1}]}})
         if p == "/ISteamUserStats/GetSchemaForGame/v2/":
             g = BYAPP.get(int(q.get("appid", "0") or 0))
             if not g: return self.send(200, {"game": {}})
             st = {}
             if g[4]: st["achievements"] = [{k: v for k, v in a.items() if not k.startswith("_")} for a in g[4]]
+            if g[0] in (2050650, 1145360):
+                st["stats"] = [{"name": "stat_signals", "defaultvalue": 0, "displayName": "Signals found"},
+                               {"name": "stat_distance", "defaultvalue": 0, "displayName": "Distance travelled"},
+                               {"name": "stat_nights", "defaultvalue": 0, "displayName": "Nights survived"},
+                               {"name": "internal_flag_7", "defaultvalue": 0, "displayName": ""}]
             return self.send(200, {"game": {"gameName": g[1], "gameVersion": "12", "availableGameStats": st}})
         if p == "/ISteamUserStats/GetGlobalAchievementPercentagesForApp/v2/":
             g = BYAPP.get(int(q.get("gameid", "0") or 0))

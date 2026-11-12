@@ -216,7 +216,18 @@ id: root
     property int toolIndex: 0
     property bool railFocus: false
     property int railIndex: 0                    // 0 Achievements, 1 Stats
-    readonly property var railNames: ["Achievements", "Stats"]
+    // Stats is its own tab since build 206 (AchievementsView sets statsTab):
+    // the same page and header, the Stats tiles in the list's place, no rail.
+    property bool statsTab: false
+    onStatsTabChanged: {
+        railFocus = false; sortMenuOpen = false;
+        railIndex = statsTab ? 1 : 0;                  // onRailIndexChanged moves the focus in
+        if (!statsTab) zone = 2;
+    }
+    readonly property var railNames: ["Achievements"]
+    // Settings › Retro Achievements › A game's page header: Game art (the
+    // hero picture) or Plain (a dark band, as the console's).
+    readonly property bool heroArtOn: { var e = settingsEpoch; return settingsStore.get("Progress header", "Game art") !== "Plain"; }
     readonly property bool isList:   railIndex === 0
     readonly property bool onStats:  railIndex === 1
     // Zone 3: the Stats tiles (viewIndex is the focused one; two columns).
@@ -278,6 +289,7 @@ id: root
     onRailIndexChanged: {
         viewIndex = 0;
         if (railIndex === 1 && !isExt) cheevosData.loadGameRank(cheevosData.currentGameID);
+        if (railIndex === 1 && isSteam) steamData.loadStats(det.AppID);
         Qt.callLater(function() { if (!root.railFocus) root.enterView(); root.updateHelp(); });
     }
     function playTimeText(sec) {
@@ -291,9 +303,9 @@ id: root
         if (activeFocus) {
             currentHelpbarModel = localHelpModel;      // the theme's pill shows this page's prompts
             currentIndex = 0;
-            zone = 2;
             railFocus = false;
-            railIndex = 0;
+            railIndex = statsTab ? 1 : 0;
+            if (statsTab) enterView(); else zone = 2;
         }
     }
 
@@ -341,7 +353,8 @@ id: root
             onStatusChanged: if (status === Image.Ready && root.isXbox && root.localArt === "")
                 console.log("[xbox] hero " + (det.Title || det.TitleID) + ": " + (det.HeroPurpose || "?") + " "
                             + (det.HeroW > 0 ? det.HeroW + "x" + det.HeroH : implicitWidth + "x" + implicitHeight + " as loaded"))
-            source: root.localArt !== "" ? root.localArt
+            source: !root.heroArtOn ? ""
+                  : root.localArt !== "" ? root.localArt
                   : root.isExt ? (det.Hero || det.Header || "")
                   : (det.ImageIngame ? "https://media.retroachievements.org" + det.ImageIngame : "")
             fillMode: Image.PreserveAspectCrop
@@ -565,6 +578,7 @@ id: root
     // ── Rail ─────────────────────────────────────────────────────────────
     Item {
     id: rail
+        visible: !root.statsTab
         anchors { left: parent.left; top: hero.bottom; bottom: parent.bottom }
         width: vpx(322)
         Column {
@@ -596,6 +610,7 @@ id: root
         }
     }
     Rectangle {
+        visible: rail.visible
         anchors { left: rail.right; top: hero.bottom; bottom: parent.bottom }
         width: vpx(1); color: theme.text; opacity: 0.12
     }
@@ -951,6 +966,9 @@ id: root
             out.push(["Rarest unlock", d.RarestPct > 0 ? d.RarestPct + "%" : "\u2014", d.RarestTitle || ""]);
             out.push(["First unlock",  d.FirstUnlock > 0 ? fmtDate(d.FirstUnlock) : "\u2014", ""]);
             out.push(["Latest unlock", d.LatestUnlock > 0 ? fmtDate(d.LatestUnlock) : "\u2014", ""]);
+            // The game's own stats (Steam's GetUserStatsForGame), when it has named ones.
+            var gs = steamData.gameStatsFor === d.AppID ? steamData.gameStats : [];
+            for (var si = 0; si < gs.length; si++) out.push([gs[si].label, cheevosData.raFmt(gs[si].value), "from the game"]);
             out.push(["In your library", lg ? "Yes" : "No", lg ? (lg.collections.count > 0 ? lg.collections.get(0).name : "") : "no game of yours has this title"]);
             return out;
         }
@@ -975,7 +993,7 @@ id: root
     GridView {
     id: statsView
         visible: root.onStats
-        anchors { left: rail.right; leftMargin: vpx(17); right: parent.right; rightMargin: vpx(53); top: hero.bottom; topMargin: vpx(9); bottom: parent.bottom }
+        anchors { left: root.statsTab ? parent.left : rail.right; leftMargin: root.statsTab ? vpx(53) : vpx(17); right: parent.right; rightMargin: vpx(53); top: hero.bottom; topMargin: vpx(9); bottom: parent.bottom }
         leftMargin: vpx(14); rightMargin: vpx(14); topMargin: vpx(14); bottomMargin: vpx(14) + helpPad      // helpPad: the last row comes up clear of the prompt pill
         clip: true
         interactive: true
@@ -1153,7 +1171,7 @@ id: root
         if (railFocus || sortMenuOpen || lookup !== "") return;
         if (zone === 3 && viewCols > 1 && viewIndex % viewCols > 0) { viewIndex--; playNav(); }
         else if (zone === 1 && toolIndex > 0) { toolIndex--; playNav(); }
-        else { railFocus = true; playNav(); }
+        else if (!statsTab) { railFocus = true; playNav(); }     // the Stats tab has no rail
     }
     Keys.onRightPressed: {
         event.accepted = true;

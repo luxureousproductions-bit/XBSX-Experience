@@ -77,18 +77,35 @@ id: root
     // ── Header (Xbox "Gaming" tab style) ─────────────────────────────────
     // The first three are the tabs; Awards (index 3) is a page under Welcome.
     // The third is Progress while a game is open (theme raGameOpen).
-    readonly property var raTabs: ["Welcome", "Social", raGameOpen ? "Progress" : "Gaming", "Awards"]
-    readonly property int tabCount: 3
-    readonly property int raTab: raOverviewTab   // theme.qml owns it, so a game opening elsewhere can switch it
+    // Inside a game (theme raGameOpen) the tabs are the game's own, in the
+    // console's order: Welcome · Progress · Stats · Social; each only when
+    // it has something to show (Social is RetroAchievements').
+    readonly property var baseTabs: ["Welcome", "Social", "Gaming", "Awards"]
+    readonly property var gameTabs: {
+        var t = ["Welcome", "Progress", "Stats"];
+        // Social is RetroAchievements' for now: a Steam or Xbox game has
+        // nothing of its own to show there yet, so the tab isn't offered.
+        var src = cheevosData.currentGameDetails.Source;
+        if (raOn && src !== "steam" && src !== "xbox") t.push("Social");
+        return t;
+    }
+    readonly property var raTabs: raGameOpen ? gameTabs : baseTabs
+    readonly property int tabCount: raGameOpen ? gameTabs.length : 3
+    // theme.qml owns both (raOverviewTab, and raGameTab by name inside a
+    // game), so a game opening elsewhere can switch them.
+    readonly property int raTab: raGameOpen ? Math.max(0, gameTabs.indexOf(raGameTab)) : raOverviewTab
     readonly property string tabName: raTabs[raTab]
-    readonly property bool onProgress: tabName === "Progress"
+    // Progress and Stats are both the game's page (RAProgressTab): its
+    // achievements, or its Stats tiles under the same header.
+    readonly property bool onStatsTab: tabName === "Stats"
+    readonly property bool onProgress: tabName === "Progress" || onStatsTab
     // Inside a game, Welcome is the game's overview (RAGameWelcome).
     readonly property bool onGameWelcome: raGameOpen && tabName === "Welcome"
     onTabNameChanged: { updateHelp(); loadLibraryIfNeeded(); }
     function tabIndex(name) { return raTabs.indexOf(name); }
     function selectTab(i) {
         if (i < 0 || i >= raTabs.length) return;
-        if (i !== raTab) { raOverviewTab = i; playNav(); }
+        if (i !== raTab) { if (raGameOpen) raGameTab = raTabs[i]; else raOverviewTab = i; playNav(); }
     }
     function stepTab(d) {
         var i = (raTab >= tabCount ? 0 : raTab) + d;     // from Awards: as from Welcome
@@ -157,6 +174,11 @@ id: root
         tabs: raTabs.slice(0, tabCount)
         current: raTab >= tabCount ? 0 : raTab           // Awards sits under Welcome
         mode: tabName === "Welcome" ? "compact" : (tabName === "Social" ? "band" : "stats")
+        // Inside a game: its small icon and title at the top left, as on
+        // the console's hub tabs.
+        gameTitle: raGameOpen ? (cheevosData.currentGameDetails.Title || "") : ""
+        gameIcon: raGameOpen && progressLoader.item ? progressLoader.item.boxArt : ""
+        gameLine: raGameOpen ? (cheevosData.currentGameDetails.ConsoleName || "") : ""
         collapsed: tabName === "Gaming" && gamingTab.compactHeader
         tabsFocused: root.tabsFocused
         onTabClicked: selectTab(index)
@@ -254,6 +276,7 @@ id: root
                 focus: true
                 pageTabs: root.raTabs.slice(0, root.tabCount)
                 pageTab: root.raTab
+                statsTab: root.onStatsTab
                 tabsFocused: root.tabsFocused
                 onTabClicked: root.selectTab(index)
                 onExitUp: root.focusTabs()
@@ -343,7 +366,8 @@ id: root
     function back() {
         // From a game's Progress or its Welcome: back to the list (or the
         // details page it was opened from).
-        if ((onProgress || onGameWelcome) && progressLoader.item) { progressLoader.item.goBack(); return; }
+        // (every tab of a game, its Social too)
+        if (raGameOpen && progressLoader.item) { progressLoader.item.goBack(); return; }
         if (tabName === "Awards") { selectTab(tabIndex("Welcome")); playBack(); }
         else previousScreen();
     }

@@ -30,7 +30,7 @@ Status: **done** (in the build named), **fix next** (cheap and certain), **plan*
 |---|---|---|---|
 | 16 | Tabs: Welcome · Feed · Multiplayer · Progress · Social · Watch | Welcome · Social · Progress | plan (HUB_PLAN 3-6): Feed, Stats and Watch can be built honestly; Multiplayer can't |
 | 17 | The focused tab is a pill filled with the bright accent; the selected, unfocused one is underlined | Same since 204 (the pill was pale) | done 204 |
-| 18 | Small game icon and title at the top left on every hub tab | On Progress only; the game's Welcome shows them big instead | fix next: show the small icon and title on Social while a game is open |
+| 18 | Small game icon and title at the top left on every hub tab | On Progress only; the game's Welcome shows them big instead | done in 206: the small icon and title are in the header on every tab of a game |
 | 19 | When the content scrolls, the header folds to a compact bar (icon, title, tabs) and content scrolls under it | Progress folds the same way (since 196); Gaming folds too | same |
 | 20 | Social and Watch inside a game are about that game | Social inside a game is still your overall Social | plan (HUB_PLAN 2) |
 
@@ -63,7 +63,7 @@ Status: **done** (in the build named), **fix next** (cheap and certain), **plan*
 
 | # | Console | Theme | Status |
 |---|---|---|---|
-| 31 | The area under the tabs is a plain dark band (no hero art) | The game's hero art at half strength | ours; a "Hero art on game pages" setting would give the console's look: fix next |
+| 31 | The area under the tabs is a plain dark band (no hero art) | The game's hero art at half strength | done in 206: Settings › "A game's page header": Game art / Plain |
 | 32 | **Mythic card "0/52" while Achievements is "0/133"**: Mythic counts the base game only | The Mythic card counts every achievement; a title is Mythic when all its Gamerscore is earned | plan: see "Mythic and the base game" below |
 | 33 | Three figures: Gamerscore 0/2980, Achievements 0/133, Overall progress 0% | Same three | same |
 | 34 | Toolbar: "Compare with friends", then the sort dropdown; Filter and Search at the right. No direction button, no count | Sort dropdown, direction, "N achievements", Filter, Search | plan for Compare (needs friends); the direction button and count are ours |
@@ -127,6 +127,6 @@ Recommendation: 1 now, 2 if the log supports it. Don't ship 3: a Mythic emblem s
 
 ## Fix next (cheap and certain)
 
-- 18: the small game icon and title on Social while a game is open.
-- 31: a setting for the hero art on game pages (Off = the console's plain dark band).
+- 18: done in 206.
+- 31: done in 206 (Settings › "A game's page header": Game art / Plain).
 - 49: leave Refresh out of the pill where X does nothing.
