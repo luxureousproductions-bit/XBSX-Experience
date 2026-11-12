@@ -101,6 +101,71 @@ id: xbox
     property string testText: ""
     property string testDetail: ""
 
+    // ── Test social features (Settings › Account › Xbox) ─────────────────
+    // Nothing in the theme uses OpenXBL's friends, presence, activity,
+    // captures or stats routes yet: which exist, and what they answer, isn't
+    // known. This asks each candidate once (eight requests at most, one
+    // after another, stopping at the hourly limit) and shows, and logs as
+    // "[xbox] probe …", the route, the status, the size, the reply's top
+    // keys and its first 160 characters. Nothing is kept or shown elsewhere.
+    // The paths are guesses from OpenXBL's public route list: a 404 is an
+    // answer too.
+    property string probeState: ""        // "" not run, "testing", "done"
+    property string probeText: ""
+    property string probeDetail: ""
+    function probeKeys(j) {
+        if (!j || typeof j !== "object") return "";
+        function keys(o) { return o && typeof o === "object" ? (o.length !== undefined ? "[" + o.length + "]" : Object.keys(o).slice(0, 8).join(",")) : ""; }
+        var k = keys(j), c = j.content !== undefined ? j.content : j.Content;
+        if (c && typeof c === "object") k += "  content: " + keys(c);
+        return k;
+    }
+    function probeSocial() {
+        reload();
+        if (!useOpenxbl || !configured) { probeState = "done"; probeText = "OpenXBL only: paste the key first."; probeDetail = probeText; return; }
+        if (probeState === "testing") return;
+        probeState = "testing"; probeText = "Asking…"; probeDetail = "";
+        var lines = [], ok = 0, asked = 0;
+        function run() {
+            var x = auth.xuid, g = games.length > 0 ? String(games[0].titleId) : "";
+            var routes = [
+                ["Friends", "friends"],
+                ["Friends' presence", "presence"],
+                ["Your presence", x + "/presence"],
+                ["Activity feed", "activity/feed"],
+                ["Game clips", "dvr/gameclips"],
+                ["Screenshots", "dvr/screenshots"],
+                ["Player summary", "player/summary"]
+            ];
+            if (g !== "") routes.push(["Stats for a title", "achievements/stats/" + g]);
+            else { lines.push("achievements/stats/<titleId>  →  not asked: no title known yet (open Achievements › Xbox once, then test again)"); console.log("[xbox] probe achievements/stats/<titleId> not asked: no title known yet"); }
+            function finish(note) {
+                probeState = "done";
+                probeText = ok + " of " + asked + " routes answered 200" + (note ? "  ·  " + note : "");
+                // (the panel has room for about twenty lines: no gaps, and the sizes and keys only in the log)
+                probeDetail = probeText + (rateLeft >= 0 ? " (" + rateLeft + " requests left this hour)" : "") + ". Fuller lines in lastrun.log: [xbox] probe.\n" + lines.join("\n");
+                console.log("[xbox] probe done: " + probeText);
+            }
+            function next(i) {
+                if (i >= routes.length) { finish(""); return; }
+                var r = routes[i];
+                oget(r[1], "probe " + r[1], function(s, j, t) {
+                    if (s === 429) { lines.push(r[1].split(x).join("<xuid>") + "  →  not asked: the hourly limit"); finish("stopped at the hourly limit"); return; }
+                    asked++; if (s === 200) ok++;
+                    var shown = r[1].split(x).join("<xuid>");
+                    var line = shown + "  →  HTTP " + s + " (" + String(t || "").length + " bytes)" + (probeKeys(j) !== "" ? "  keys: " + probeKeys(j) : "") + "  →  " + (snippetN(t, 160) || "(empty)");
+                    console.log("[xbox] probe " + line);
+                    lines.push(shown + "  →  " + s + "  →  " + (snippetN(t, 160) || "(empty)"));
+                    probeText = "Asking… " + (i + 1) + " of " + routes.length;
+                    next(i + 1);
+                });
+            }
+            next(0);
+        }
+        if (auth.xuid) run();
+        else loadProfile(function(okp, why) { if (okp && auth.xuid) run(); else { probeState = "done"; probeText = "Account: " + (why || "no XUID"); probeDetail = probeText; } });
+    }
+
     // ── Titles ───────────────────────────────────────────────────────────
     // games: [{ titleId, name, image, devices, unlocked, total, gs, gsTotal,
     //           pct, lastPlayed (ms), v (1: Xbox 360) }] — games with gamerscore.

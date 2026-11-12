@@ -190,6 +190,19 @@ class H(BaseHTTPRequestHandler):
             if key == LIMIT and rest != "account":
                 return self.send(429, {"error": "Too Many Requests", "message": "Rate limit exceeded"}, headers={"X-RateLimit-Remaining": "0", "X-RateLimit-Reset": "1260"})
             if rest == "account": return self.send(200, PROFILE, headers=hdr)
+            # The social routes the probe asks (made-up shapes: the real ones
+            # aren't known, which is what the probe is for). Some answer, one
+            # is empty, the rest aren't found.
+            if rest == "friends":
+                return self.send(200, {"content": {"people": [{"xuid": "2533274800000111", "displayName": "Marrowind", "gamertag": "Marrowind", "gamerScore": "18450",
+                    "presenceState": "Online", "presenceText": "Sky Rally 87", "isFavorite": False}]}, "code": 200}, headers=hdr)
+            if rest == "presence":
+                return self.send(200, [{"xuid": "2533274800000111", "state": "Online", "devices": [{"type": "XboxSeriesX", "titles": [{"id": "1730000002", "name": "Sky Rally 87"}]}]}], headers=hdr)
+            if rest.endswith("/presence"): return self.send(200, {"xuid": rest.split("/")[0], "state": "Offline", "lastSeen": {"deviceType": "XboxSeriesX", "titleName": "Home"}}, headers=hdr)
+            if rest == "activity/feed": return self.send(200, b"", "application/json", headers=hdr)
+            if rest == "dvr/screenshots": return self.send(200, {"content": {"values": [], "continuationToken": None}, "code": 200}, headers=hdr)
+            if rest in ("dvr/gameclips", "player/summary") or rest.startswith("achievements/stats/"):
+                return self.send(404, {"error": "Not Found", "message": "Route not found"}, headers=hdr)
             m = re.fullmatch(r"achievements/player/(\d+)", rest)
             if m: return self.send(200, {"content": titles(), "code": 200}, headers=hdr)
             tidm = re.search(r"/(\d{9,10})$", rest)

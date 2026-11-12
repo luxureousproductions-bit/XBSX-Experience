@@ -187,7 +187,7 @@ They are static pages in the theme's look (`docs/mockups/gen.py`, rendered at 19
 
 ## What's unverified
 
-- Every OpenXBL route beyond account, titles and achievements: friends, presence, activity feed, DVR, stats. Paths, shapes and whether they answer on the free plan.
+- Every OpenXBL route beyond account, titles and achievements: friends, presence, activity feed, DVR, stats. Paths, shapes and whether they answer on the free plan. Build 210's Settings › Account › Xbox › Test social features asks eight candidate routes once each and logs the answers (`[xbox] probe …`): no Xbox social UI is built until a device log shows what they return.
 - Whether the Xbox achievements payload marks base-game achievements (`docs/CONSOLE_AUDIT.md`, "Mythic and the base game"). Build 205 logs the fields to find out.
 - Twitch's Helix endpoint details (from memory this round); the device flow itself is verified.
 - Discord: no device flow (not listed, not explicitly ruled out); the widget JSON's behavior without auth and when disabled.

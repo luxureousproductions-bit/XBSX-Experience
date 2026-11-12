@@ -6,7 +6,16 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 209) · version 1.0
+## Unreleased — main (build 210) · version 1.0
+
+Step 3 of docs/HUB_PLAN.md: finding out what OpenXBL's social routes answer, before anything is built on them.
+
+- **Settings › Account › Xbox › Test social features.** Asks eight candidate OpenXBL routes once each, one after another (eight requests of the hour's 150; it stops if the limit is reached): `friends`, `presence`, `<xuid>/presence`, `activity/feed`, `dvr/gameclips`, `dvr/screenshots`, `player/summary` and `achievements/stats/<titleId>` (your most recent title; not asked until Achievements › Xbox has been opened once). The paths are guesses from OpenXBL's route list: a 404 is an answer too.
+- For each it shows the route, the status and the first 160 characters of the reply. The log has the same with the reply's size and top-level keys: `[xbox] probe <route> → HTTP <status> (<bytes>) keys: … → <first 160 characters>`, then `[xbox] probe done: N of M routes answered 200`. The key never appears. Nothing from these replies is kept or shown anywhere else. The first 160 characters of a friends reply will have a friend's gamertag in it.
+- OpenXBL sign-in only (the Microsoft sign-in has no such routes here).
+- Harness: the fake OpenXBL server answers the probe's routes with made-up shapes (some 200, one empty, some 404).
+
+## build 209
 
 Step 2 of docs/HUB_PLAN.md, second part: a game's Feed and Social, and step 1's two leftovers. The Steam parts were tested against the harness's fake server only.
 

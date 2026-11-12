@@ -378,6 +378,7 @@ id: root
         ListElement { settingName: "Xbox client ID"; label: "Microsoft: Application (client) ID"; setting: ""; inputType: "text" }
         ListElement { settingName: "Xbox: sign in"; label: "Microsoft: Sign in"; setting: ""; action: true }
         ListElement { settingName: "Xbox: test connection"; label: "Test connection"; setting: ""; action: true }
+        ListElement { settingName: "Xbox: test social"; label: "Test social features"; setting: ""; action: true }
         ListElement { settingName: "Xbox: sign out"; label: "Sign out / clear"; setting: ""; action: true }
     }
 
@@ -1426,6 +1427,7 @@ id: root
         if (name === "Steam: test connection") steamData.testConnection();
         else if (name === "Xbox: sign in") openXboxSignIn();
         else if (name === "Xbox: test connection") xboxData.testConnection();
+        else if (name === "Xbox: test social") xboxData.probeSocial();
         else if (name === "Xbox: sign out") { xboxData.signOut(); memRevision++; }
     }
     function actionText(name) {
@@ -1440,6 +1442,10 @@ id: root
             if (xboxData.testState === "") return xboxData.useOpenxbl ? (xboxData.configured ? "Check the key with OpenXBL (3 requests)" : "Paste the OpenXBL key first")
                                                  : xboxData.signedIn ? "Check each sign-in step with Xbox Live" : "Sign in first";
             return xboxData.testText;
+        }
+        if (name === "Xbox: test social") {
+            if (xboxData.probeState === "") return !xboxData.useOpenxbl ? "OpenXBL only" : xboxData.configured ? "Tries 8 OpenXBL routes once each" : "Paste the OpenXBL key first";
+            return xboxData.probeText;
         }
         if (name === "Xbox: sign out") return xboxData.configured || xboxData.signedIn ? "Forget the key or sign-in, and everything saved from Xbox" : "Nothing saved";
         return "";
@@ -2091,6 +2097,9 @@ id: root
         readonly property string body: {
             var e = entry; if (!e) return currentPage ? currentPage.lead : "";
             // Test connection: the whole result first (the row's line is cut short).
+            // Test social features: every route's answer.
+            if (e.settingName === "Xbox: test social" && xboxData.probeState === "done")
+                return xboxData.probeDetail;
             if (e.settingName === "Xbox: test connection" && xboxData.testState !== "" && xboxData.testState !== "testing")
                 return xboxData.testDetail + "\n\n" + (currentPage ? currentPage.lead : "");
             if (e.settingName === "Steam: test connection" && steamData.testState !== "" && steamData.testState !== "testing")
@@ -2882,7 +2891,7 @@ id: root
                 settingsEpoch++; settingsList.settingsVersion++;
                 // Steam: the new key or profile is read at once; an old test result goes.
                 if (editSettingName === "Steam Web API key" || editSettingName === "Steam profile") { steamData.reload(); steamData.testState = ""; }
-                if (editSettingName === "Xbox client ID" || editSettingName === "OpenXBL API key") { xboxData.reload(); xboxData.testState = ""; }
+                if (editSettingName === "Xbox client ID" || editSettingName === "OpenXBL API key") { xboxData.reload(); xboxData.testState = ""; xboxData.probeState = ""; }
                 kbOpen = false;
                 focusContent();
             }
