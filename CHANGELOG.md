@@ -6,7 +6,13 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 217) · version 1.0
+## Unreleased — main (build 218) · version 1.0
+
+- **Find friends who play keeps far less.** Build 216 saved every title of every friend asked (a friend's reply can be half a megabyte; that came to something like 6 KB a friend at 160 titles, more for bigger libraries). Now only the titles you have too are kept, three numbers each (Gamerscore, its total, the day last played): about 32 bytes a title. In the harness, 19 friends whose replies each list 413 titles (12 of them yours) save 7,449 bytes in all. The old saved data (`Xbox: friend titles`) is dropped the first time the new one is read; friends are asked again when you next choose Find friends who play. Logged: `[xbox] friends' titles kept: N friends, M titles you have too, B bytes`.
+- Checked, no change needed: the friends list (32 KB on a device) and the activity feed (196 KB) are held in memory only while the theme runs; nothing of either is written to api.memory. Steam's friends list saves the list of IDs only, and friends' libraries only the games you have too (as since build 209).
+- Harness: `FAKE_FRIENDS=<n>` on the fake OpenXBL server gives n friends, each with a 413-title history.
+
+## build 217
 
 - **The points medal on Home.** Home's top-left profile card (Settings › My profile › Top-left profile: RetroAchievements) shows the medal of the profile it's showing, after the name and score, the avatar's height and on its line: the Xbox profile, the Gamerscore milestone medal for your score (the first one, dimmed, below 1,000); the RetroAchievements profile, its P medal. From the emblem files, turned to your accent by the same shader as on Achievements (and only then: with the stock green the picture is drawn as it is). The small G / P glyph by the number is unchanged.
   - A long name is cut short first, so nothing reaches the nav buttons, at any text size.

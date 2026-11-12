@@ -82,6 +82,9 @@ def _lazy_social():
               person("2533274800000113", "DanaK", 4120, True),
               person("2533274800000114", "OldBean", 51200, False, last="Night Signal X"),
               person("2533274800000115", "Lindqvist", 760, False)]
+    # FAKE_FRIENDS=<n>: n friends in all (a device's list had 19).
+    for k in range(len(PEOPLE), int(os.environ.get("FAKE_FRIENDS", "0"))):
+        PEOPLE.append(person(str(2533274800000200 + k), f"Friend{k:02d}", 1000 * k, False))
     # Activity items as a device showed them (build 212's log): no name at
     # the top level, only authorInfo (an object) and userXuid; pictures as
     # /image?url=... addresses.
@@ -268,6 +271,14 @@ class H(BaseHTTPRequestHandler):
                     {"groupproperties": {"Ordinal": "3"}, "xuid": XUID, "scid": "00000000-0000-0000-0000-00006b1e3a18", "name": "BestLap", "type": "Integer", "properties": {}}]}]}],
                     "statlistscollection": []}, "code": 200}, headers=hdr)
             m = re.fullmatch(r"achievements/player/(\d+)", rest)
+            if m and m.group(1) != XUID and os.environ.get("FAKE_FRIENDS"):
+                # A friend's history: yours plus 400 titles you don't have
+                # (a device's biggest reply was 579 KB): only yours are kept.
+                t = titles()
+                t["titles"] = t["titles"] + [{"titleId": str(900000000 + n), "name": f"Other Game {n}", "type": "Game", "devices": ["XboxOne"],
+                    "displayImage": f"{BASE}/img/o{n}.png", "achievement": {"currentAchievements": 3, "totalAchievements": 40, "currentGamerscore": 45, "totalGamerscore": 1000, "progressPercentage": 4.0, "sourceVersion": 2},
+                    "titleHistory": {"lastTimePlayed": iso(NOW - n * 86400), "visible": True, "canHide": True}, "images": []} for n in range(400)]
+                return self.send(200, {"content": t, "code": 200}, headers=hdr)
             if m: return self.send(200, {"content": titles(), "code": 200}, headers=hdr)
             tidm = re.search(r"/(\d{9,10})$", rest)
             # SLOW_TITLE=<titleId>:<seconds>: that title's replies come late
