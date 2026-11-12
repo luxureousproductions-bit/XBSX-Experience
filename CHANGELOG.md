@@ -6,7 +6,20 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 206) · version 1.0
+## Unreleased — main (build 207) · version 1.0
+
+Step 1 of docs/HUB_PLAN.md, second part (nothing here needs a sign-in).
+
+- **A game's Watch tab** (RAGameWatch.qml), after the console's: the media of your copy of the game in Pegasus (its video, screenshots, title screen and fanart). A RetroAchievements game with no picture of yours shows RA's in-game, title and box pictures instead. The tab is only there when there's something to show.
+  - A drop-down filters them: Everything / Videos / Screenshots. A filter with nothing in it shows the console's outlined box.
+  - The focused video plays in place. It follows the existing settings: no video with Video previews off or while the device is hot; sound as "Game details video preview audio" says.
+  - A opens the focused one full screen; Left / Right or LB / RB move through them, B or A closes.
+  - The pill has no Refresh there (X does nothing on Watch); full screen it shows Previous and Next.
+  - The header on Watch is the short one: the game's small icon and title, and the tabs.
+- **Your own medals for RetroAchievements and Steam.** New file slots, read like the Xbox ones and turned to your accent by the same shader: `assets/images/emblems/ra/medal_<n>.png` and `assets/images/emblems/steam/medal_<n>.png` (the same 14 milestones as `xbox/gamerscore_<n>`), or one `medal.png` in either folder for every tier. RA's tier is your points; Steam's is achievements unlocked × 10. No files ship: without them both keep the theme's own P and S medals. Files should be the stock green (hue 120; `raFileHue` / `steamFileHue` in XboxEmblems.qml for anything else). Names and sizes: `assets/images/emblems/README.txt`. A file found is logged (`[emblems] using your medal: …`).
+- Harness: the fake RA server gives a game a title picture.
+
+## build 206
 
 Step 1 of docs/HUB_PLAN.md, first part (nothing here needs a sign-in).
 

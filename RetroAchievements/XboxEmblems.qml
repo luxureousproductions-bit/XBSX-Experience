@@ -15,6 +15,16 @@
 // replaced by another with the same name. Looked for once, when the theme
 // starts (an Image's status: stock Pegasus can't list a folder). See
 // assets/images/emblems/README.txt.
+//
+// Your own medals for RetroAchievements and Steam (none ship with the theme;
+// without them those two keep the theme's own P and S medals):
+//
+//   assets/images/emblems/ra/medal_<n>.png      by your RA points
+//   assets/images/emblems/steam/medal_<n>.png   by Steam achievements x 10
+//   assets/images/emblems/<ra|steam>/medal.png  one picture for every tier
+//
+// Same milestone numbers as the Gamerscore medals. Only the file for the
+// tier you're on and medal.png are looked for (ownMedal).
 import QtQuick 2.15
 
 Item {
@@ -30,6 +40,33 @@ id: emblems
     function nextTier(gs) { for (var i = 0; i < tiers.length; i++) if (gs < tiers[i]) return tiers[i]; return 0; }
     function medal(gs) { return url("gamerscore_" + tierFor(Math.max(0, gs))); }
     function mythic(unlocked) { return url(unlocked ? "mythic" : "mythic_locked"); }
+
+    // ── Your own RA and Steam medals (by folder) ─────────────────────────
+    // What picks the tier: RA, your points (the header's figure); Steam has
+    // no score, so its achievements unlocked times ten (100 achievements =
+    // the 1,000 medal).
+    readonly property int raValue: Math.max(0, cheevosData.hardcorePoints)
+    readonly property int steamValue: Math.max(0, steamData.totalUnlocked * 10)
+    function ownValue(folder) { return folder === "steam" ? steamValue : raValue; }
+    // The files' own main hue, in degrees: they should be the stock green.
+    property real raFileHue: 120
+    property real steamFileHue: 120
+    function ownHue(folder) { return folder === "steam" ? steamFileHue : raFileHue; }
+    // The tier's file, else medal.png, else "" (the theme's own medal).
+    function ownTiered(folder) { var r = rev; return found[folder + "/medal_" + tierFor(ownValue(folder))] || ""; }
+    function ownMedal(folder) { var r = rev; return ownTiered(folder) || found[folder + "/medal"] || ""; }
+    // A tier's medal below the first milestone is shown dimmed, as Xbox's.
+    function ownDim(folder) { return ownTiered(folder) !== "" && ownValue(folder) < tiers[0]; }
+    Repeater {
+        model: ["ra/medal", "ra/medal_" + emblems.tierFor(emblems.raValue), "steam/medal", "steam/medal_" + emblems.tierFor(emblems.steamValue)]
+        Image {
+            visible: false
+            asynchronous: true
+            sourceSize: Qt.size(16, 16)
+            source: "../assets/images/emblems/" + modelData + ".png"
+            onStatusChanged: if (status === Image.Ready) { var f = emblems.found; f[modelData] = String(source); emblems.found = f; emblems.rev++; console.log("[emblems] using your medal: assets/images/emblems/" + modelData + ".png"); }
+        }
+    }
 
     // ── Following the accent (XboxEmblemTint.qml) ────────────────────────
     // The pictures are the console's stock green (their hues, measured:

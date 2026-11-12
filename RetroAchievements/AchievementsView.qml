@@ -87,6 +87,8 @@ id: root
         // nothing of its own to show there yet, so the tab isn't offered.
         var src = cheevosData.currentGameDetails.Source;
         if (raOn && src !== "steam" && src !== "xbox") t.push("Social");
+        // Watch: only with something to watch (the game's own media).
+        if (watchTab.media.length > 0) t.push("Watch");
         return t;
     }
     readonly property var raTabs: raGameOpen ? gameTabs : baseTabs
@@ -164,6 +166,17 @@ id: root
         onExitUp: root.focusTabs()
     }
 
+    // ── Watch inside a game: its own media (RAGameWatch.qml) ─────────────
+    RAGameWatch {
+    id: watchTab
+        anchors { top: achievementsHeader.bottom; left: parent.left; right: parent.right; bottom: parent.bottom }
+        visible: raGameOpen && root.anyOn && tabName === "Watch"
+        focus: visible && !root.tabsFocused
+        progress: progressLoader.item
+        onExitUp: root.focusTabs()
+        onPopupOpenChanged: root.updateHelp()
+    }
+
     RAHeader {
     id: achievementsHeader
         anchors { top: parent.top; left: parent.left; right: parent.right }
@@ -173,7 +186,8 @@ id: root
               : (gamingTab.source === "steam" && !steamData.configured) || (gamingTab.source === "xbox" && !xboxData.configured) ? "ra" : gamingTab.source
         tabs: raTabs.slice(0, tabCount)
         current: raTab >= tabCount ? 0 : raTab           // Awards sits under Welcome
-        mode: tabName === "Welcome" ? "compact" : (tabName === "Social" ? "band" : "stats")
+        mode: tabName === "Welcome" || tabName === "Watch" ? "compact" : (tabName === "Social" ? "band" : "stats")
+        gameMarkAlways: tabName === "Watch"
         // Inside a game: its small icon and title at the top left, as on
         // the console's hub tabs.
         gameTitle: raGameOpen ? (cheevosData.currentGameDetails.Title || "") : ""
@@ -314,6 +328,18 @@ id: root
                : tabName === "Welcome" ? welcomeTab.helpState
                : tabName === "Social" ? socialTab.helpState : "";
         localHelpModel.clear();
+        // Watch: X does nothing there, so no Refresh.
+        if (raGameOpen && tabName === "Watch") {
+            if (watchTab.viewing) {
+                localHelpModel.append({ name: "Next",     button: "nextPage" });      // (the pill fills from the right)
+                localHelpModel.append({ name: "Previous", button: "prevPage" });
+                localHelpModel.append({ name: "Close",    button: "cancel" });
+            } else {
+                localHelpModel.append({ name: "Select", button: "accept" });
+                localHelpModel.append({ name: watchTab.menuOpen ? "Close" : "Back", button: "cancel" });
+            }
+            return;
+        }
         if (st === "keyboard") return;                  // the keyboard shows its own
         if (st === "player") { localHelpModel.append({ name: "Close", button: "cancel" }); return; }
         if (st === "board") {
@@ -346,6 +372,13 @@ id: root
     // Clickable prompts: each does what its button does.
     function helpAction(button) {
         if (onProgress) return progressLoader.item ? progressLoader.item.helpAction(button) : false;
+        if (raGameOpen && tabName === "Watch") {
+            if (button === "cancel") back();
+            else if (button === "prevPage") watchTab.stepViewer(-1);
+            else if (button === "nextPage") watchTab.stepViewer(1);
+            else return false;
+            return true;
+        }
         if (onGameWelcome) {
             if (button === "cancel") back();
             else if (button === "details") { if (progressLoader.item) progressLoader.item.refresh(); }
@@ -367,6 +400,7 @@ id: root
         // From a game's Progress or its Welcome: back to the list (or the
         // details page it was opened from).
         // (every tab of a game, its Social too)
+        if (raGameOpen && tabName === "Watch" && watchTab.closePopup()) return;
         if (raGameOpen && progressLoader.item) { progressLoader.item.goBack(); return; }
         if (tabName === "Awards") { selectTab(tabIndex("Welcome")); playBack(); }
         else previousScreen();
@@ -385,6 +419,7 @@ id: root
             if (progressLoader.item) progressLoader.item.refresh();
             return;
         }
+        if (api.keys.isDetails(event) && !event.isAutoRepeat && tabName === "Watch") { event.accepted = true; return; }
         if (api.keys.isDetails(event) && !event.isAutoRepeat && !onProgress) {
             event.accepted = true;
             playAccept();

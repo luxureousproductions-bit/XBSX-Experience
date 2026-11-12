@@ -212,7 +212,7 @@ class H(BaseHTTPRequestHandler):
             body = [{"User": user, "TotalScore": 315, "LastAward": "2026-10-22 12:00:00", "UserRank": 412}]
         elif name == "GetGameInfoAndUserProgress":
             g = game(q.get("g"))
-            body = {"Title": g["Title"], "ImageIcon": g["ImageIcon"], "ImageIngame": "/Images/000002.png",
+            body = {"Title": g["Title"], "ImageIcon": g["ImageIcon"], "ImageIngame": "/Images/000002.png", "ImageTitle": "/Images/000003.png",
                     "ImageBoxArt": f"/Images/{g['GameID']}_box.png", "ConsoleID": g["ConsoleID"], "ConsoleName": g["ConsoleName"],
                     "NumAchievements": g["MaxPossible"], "NumAwardedToUser": g["NumAwarded"],
                     "NumAwardedToUserHardcore": g["NumAwardedHardcore"], "NumDistinctPlayersCasual": 5000, "NumDistinctPlayersHardcore": 1800,

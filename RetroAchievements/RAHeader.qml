@@ -41,6 +41,7 @@ id: header
     property string gameIcon: ""
     property string gameLine: ""
     readonly property bool gameShown: gameTitle !== ""
+    property bool gameMarkAlways: false         // also over a compact header (a game's Watch)
     // Gaming folds the band up to the slim strip while you search or scroll
     // its list, as on the console, and unfolds it back at the top. fold
     // animates 0 (full) to 1 (slim); the stats fade out as it goes.
@@ -129,7 +130,7 @@ id: header
 
     Item {
     id: gameMark
-        visible: header.mode !== "compact" && header.gameShown
+        visible: header.gameShown && (header.mode !== "compact" || header.gameMarkAlways)
         x: vpx(67); y: vpx(16)
         height: vpx(62)
         width: gameMarkImg.status === Image.Ready && gameMarkImg.implicitHeight > 0
@@ -185,14 +186,17 @@ id: header
             // file (XboxEmblems; dimmed below the first milestone); without
             // the file, the theme's own medal with a G. RA and Steam: the
             // theme's own medal, with a P or an S.
-            readonly property string xboxMedal: header.xboxOnly ? xboxEmblems.medal(xboxData.gamerscore) : ""
+            // RA and Steam: your own medal file when there is one
+            // (assets/images/emblems/ra, steam), drawn the same way.
+            readonly property string ownFolder: header.steamOnly ? "steam" : header.src === "ra" ? "ra" : ""
+            readonly property string xboxMedal: header.xboxOnly ? xboxEmblems.medal(xboxData.gamerscore) : ownFolder !== "" ? xboxEmblems.ownMedal(ownFolder) : ""
             fillMode: Image.PreserveAspectFit
             scale: xboxMedal !== "" ? 0.86 : 1          // the files fill their square; ours have room for a glow
             // The file follows your accent, as our own emblems do.
             layer.enabled: xboxMedal !== "" && xboxEmblems.tintOn
             layer.smooth: true
-            layer.effect: XboxEmblemTint { fileHue: xboxEmblems.medalHue(xboxData.gamerscore) }
-            opacity: xboxMedal !== "" && xboxData.gamerscore < xboxEmblems.tiers[0] ? 0.45 : 1
+            layer.effect: XboxEmblemTint { fileHue: statPoints.ownFolder !== "" ? xboxEmblems.ownHue(statPoints.ownFolder) : xboxEmblems.medalHue(xboxData.gamerscore) }
+            opacity: xboxMedal === "" ? 1 : (ownFolder !== "" ? xboxEmblems.ownDim(ownFolder) : xboxData.gamerscore < xboxEmblems.tiers[0]) ? 0.45 : 1
             source: xboxMedal !== "" ? xboxMedal
                   : header.steamOnly ? Emb.dataUrl(Emb.medallion(theme.accent, "s", "S"))
                   : header.xboxOnly ? Emb.dataUrl(Emb.medallion(theme.accent, "g", "G")) : Emb.dataUrl(Emb.medallion(theme.accent, "m"))

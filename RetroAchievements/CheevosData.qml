@@ -864,6 +864,7 @@ id: root
                     "ScoreAchieved":            parseInt(resp.ScoreAchieved)            || 0,
                     "ImageIngame":              resp.ImageIngame || resp.ImageTitle || "",
                     "ImageBoxArt":              resp.ImageBoxArt || "",
+                    "ImageTitle":               resp.ImageTitle || "",
                     "Players":                  parseInt(resp.NumDistinctPlayersCasual || resp.NumDistinctPlayers) || 0,
                     "PlayersHardcore":          parseInt(resp.NumDistinctPlayersHardcore) || 0,
                     "Award":                    resp.HighestAwardKind || "",

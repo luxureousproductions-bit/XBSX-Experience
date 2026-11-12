@@ -1,4 +1,4 @@
-Emblem pictures for the Achievements page's Xbox header. Each is optional:
+Emblem pictures for the Achievements page's header. Each is optional:
 when a file is missing the theme draws its own emblem instead, and any file
 can be replaced by another with the same name (restart Pegasus afterwards).
 
@@ -14,6 +14,27 @@ can be replaced by another with the same name (restart Pegasus afterwards).
   xbox/trophy.png           Total Achievements: the trophy in its hexagon. This
                             one is blue (it came from a console set to a blue
                             accent); the theme turns it to your accent.
+
+Your own medals for RetroAchievements and Steam (optional; none ship with the
+theme). With no file, those two keep the theme's own medal with a P or an S.
+
+  ra/medal_<n>.png          RetroAchievements: the medal for your points.
+  steam/medal_<n>.png       Steam: the medal for your achievements. Steam has
+                            no score, so the tier is your achievements
+                            unlocked x 10 (100 achievements = medal_1000).
+  ra/medal.png              One picture used whatever the tier (also the
+  steam/medal.png           fallback when a tier's own file is missing).
+
+  <n> is one of the same 14 milestones as xbox/gamerscore_<n>. The highest one
+  at or below your number is shown (the 1000 one, dimmed, below 1,000);
+  medal.png is never dimmed. Only the file for the tier you're on and
+  medal.png are looked for, so you can supply as few as you like.
+
+  Color: make the files the stock Xbox green (hue 120 degrees, #107C10).
+  The theme turns them to your accent with the same shader as the Xbox
+  medals, and draws them untouched under the stock green accent. Files in
+  another color: set raFileHue / steamFileHue (degrees) in
+  RetroAchievements/XboxEmblems.qml.
 
 Format: PNG, square, transparent background, the emblem filling the square
 (a few pixels of margin). 256x256 or larger is plenty: they're drawn at about
