@@ -219,7 +219,8 @@ id: tab
                     height: vpx(30)
                     width: hasFile ? fileLogo.width : nameChip.width
                     opacity: modelData.on ? 1 : 0.35
-                    SourceLogo { id: fileLogo; visible: parent.hasFile; key: modelData.key; size: vpx(26); allowWide: true; anchors.verticalCenter: parent.verticalCenter }
+                    // (allowWide off: a mark with its wordmark, like Xbox's file, shows only its mark here, as on the card badges)
+                    SourceLogo { id: fileLogo; visible: parent.hasFile; key: modelData.key; size: vpx(26); allowWide: false; anchors.verticalCenter: parent.verticalCenter }
                     Rectangle {
                     id: nameChip
                         visible: !parent.hasFile

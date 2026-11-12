@@ -432,6 +432,11 @@ id: root
             setting: "RetroAchievements,Xbox"
         }
         ListElement {
+            settingName: "Show medal on Home"
+            label: "Show medal on Home"
+            setting: "Yes,No"
+        }
+        ListElement {
             settingName: "Logo Color Match"
             label: "Tint logo to my color"
             setting: "No,Yes"

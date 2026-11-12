@@ -539,6 +539,7 @@ id: root
         "Show your name": "Yes",
         "Xbox sign-in": "OpenXBL",
         "Profile shown on Home": "RetroAchievements",
+        "Show medal on Home": "Yes",
         // ── Home (build 155+) ──
         "Top row tiles":                             "9",
         "Show apps in Jump back in":                 "Yes",

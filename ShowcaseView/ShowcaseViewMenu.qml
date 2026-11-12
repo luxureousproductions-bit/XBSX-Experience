@@ -22,6 +22,7 @@ import QtMultimedia 5.15
 import QtQml.Models 2.15
 import "../Global"
 import "../Lists"
+import "../RetroAchievements"
 import "../utils.js" as Utils
 
 FocusScope {
@@ -793,6 +794,19 @@ id: root
             Component.onCompleted: ensureProfile()
             onVisibleChanged:      ensureProfile()
 
+            // The points medal of the profile shown (Settings › My profile ›
+            // Show medal on Home): Xbox, the Gamerscore milestone medal for
+            // your score; RetroAchievements, its P medal. From the emblem
+            // files (XboxEmblems), turned to your accent as on Achievements;
+            // nothing when the file is missing or nobody's signed in.
+            readonly property bool medalOn: { var e = settingsEpoch; return settingsStore.get("Show medal on Home", "Yes") === "Yes"; }
+            readonly property string medalFile: !medalOn ? ""
+                : profileXbox ? (xboxData.gamerscore >= 0 ? xboxEmblems.medal(xboxData.gamerscore) : "")
+                : cheevosData.raUserName !== "" ? xboxEmblems.ownMedal("ra") : ""
+            // The room up to the first nav button: the name gives way first.
+            readonly property real room: Math.max(vpx(120), parent.width / 2 - root.navStep * 2 - vpx(18) - homeMargin - vpx(28))
+            readonly property real nameRoom: room - vpx(37) - vpx(10) - (medalFile !== "" ? vpx(37) + vpx(10) : 0)
+
             Row {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: vpx(10)
@@ -844,6 +858,7 @@ id: root
                         font.family: subtitleFont.name
                         font.pixelSize: fpxCurve(17, "raHeader")
                         elide: Text.ElideRight
+                        width: Math.min(implicitWidth, raHeaderCard.nameRoom)        // a long name is cut short before anything reaches the nav
                     }
                     Row {
                         spacing: vpx(4)
@@ -863,6 +878,22 @@ id: root
                             anchors.verticalCenter: parent.verticalCenter
                         }
                     }
+                }
+
+                // The medal, the avatar's height, on its line.
+                Image {
+                    visible: raHeaderCard.medalFile !== ""
+                    width: visible ? vpx(37) : 0; height: vpx(37)
+                    anchors.verticalCenter: parent.verticalCenter
+                    source: raHeaderCard.medalFile
+                    sourceSize: Qt.size(hrpx(96), hrpx(96))
+                    fillMode: Image.PreserveAspectFit
+                    smooth: true; asynchronous: true
+                    // (below the first milestone the Xbox medal is the first one, dimmed, as on Achievements)
+                    opacity: profileXbox ? (xboxData.gamerscore < xboxEmblems.tiers[0] ? 0.45 : 1) : (xboxEmblems.ownDim("ra") ? 0.45 : 1)
+                    layer.enabled: visible && xboxEmblems.tintOn
+                    layer.smooth: true
+                    layer.effect: XboxEmblemTint { fileHue: profileXbox ? xboxEmblems.medalHue(xboxData.gamerscore) : xboxEmblems.ownHue("ra") }
                 }
             }
 

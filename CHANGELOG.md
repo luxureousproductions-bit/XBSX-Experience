@@ -6,7 +6,15 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 216) · version 1.0
+## Unreleased — main (build 217) · version 1.0
+
+- **The points medal on Home.** Home's top-left profile card (Settings › My profile › Top-left profile: RetroAchievements) shows the medal of the profile it's showing, after the name and score, the avatar's height and on its line: the Xbox profile, the Gamerscore milestone medal for your score (the first one, dimmed, below 1,000); the RetroAchievements profile, its P medal. From the emblem files, turned to your accent by the same shader as on Achievements (and only then: with the stock green the picture is drawn as it is). The small G / P glyph by the number is unchanged.
+  - A long name is cut short first, so nothing reaches the nav buttons, at any text size.
+  - **Settings › Personalization › My profile › Show medal on Home** (on by default). It's also not shown when the file is missing or nobody's signed in.
+  - Home can show the RetroAchievements or the Xbox profile only (Profile shown on Home), so Steam's S medal has nowhere to appear there. The Guide's status row is a line of small icons with no room for a medal: left as it is.
+- **Welcome's connected-accounts row: Xbox's logo is the sphere alone**, without the wordmark (the file is the sphere and "XBOX"; only its mark shows, as on the card badges and Settings' tile). The five logos sit at one height, evenly spaced. The wide logo stays on Gaming's Xbox button.
+
+## build 216
 
 - **Stats is back under Progress's rail** (Achievements / Stats), as before build 206; the Stats tab is gone. Its two columns of tiles and what each source fills them with (RA's splits, Steam's named stats, Xbox's time played) are kept.
 - **Social's people rows are bigger and their pictures round:** taller rows, a larger picture, larger name and line, the in-a-game dot on the picture's edge. Friends, Playing now, Following, Followers, Live on Twitch, and a game's Social.
