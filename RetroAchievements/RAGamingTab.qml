@@ -644,7 +644,8 @@ id: tab
                 readonly property string fanart: tab.fanartArt && local ? (local.assets.background || local.assets.screenshot || "") : ""
                 RAMythicFrame {
                 id: artBox
-                    height: parent.height; width: Math.round(height * 1.12)
+                    height: parent.height; width: Math.round(height * 16 / 9)     // widescreen, as the console's
+                    fitNarrow: true      // box art / RA's square icon: whole, on its own edge colour
                     radius: vpx(4)
                     cropY: card.fanart === "" && card.boxArt !== "" ? 0 : 0.5
                     mastered: card.mastered

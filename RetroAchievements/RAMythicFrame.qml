@@ -34,6 +34,19 @@ id: frame
     // Where the crop keeps the picture vertically (RoundedArt cropY):
     // 0 = the top, for box art, whose title is at the top.
     property real   cropY: 0.5
+    // Opt-in (Gaming's 16:9 cards): a picture that isn't wide (box art, RA's
+    // square icon) is drawn whole at full height, centered, on a fill of its
+    // own edge colour (ArtColors, in AchievementsView; the placeholder's
+    // colour until that is known), with a short soft blend at its sides.
+    // Wide pictures are cropped as always. Off: every picture is cropped.
+    property bool   fitNarrow: false
+    readonly property bool narrow: fitNarrow && art.status === Image.Ready && art.implicitHeight > 0
+                                   && art.implicitWidth / art.implicitHeight < 1.3
+    // (asked only for a narrow picture, once per address: ArtColors keeps it)
+    readonly property string edge: narrow && typeof artColors !== "undefined"
+                                   ? (artColors.version, artColors.colorOf(String(art.source), false)) : ""
+    readonly property color placeholderColor: whiteBackground ? "#d6d6d6" : "#2a2a2a"
+    readonly property color fill: edge !== "" ? edge : placeholderColor
     // A logo over the art, top centre (Fanart + logo); "" for none.
     property string logo: ""
     // Mythic: a tile of its own, rounded at every corner, the picture inset
@@ -44,7 +57,7 @@ id: frame
     // Placeholder while the art loads (shaped like the art).
     Rectangle {
         anchors.fill: parent; radius: frame.mastered ? frame.mythicRadius : frame.radius
-        color: whiteBackground ? "#d6d6d6" : "#2a2a2a"
+        color: frame.placeholderColor
         Rectangle { visible: !frame.mastered; anchors { top: parent.top; bottom: parent.bottom; right: parent.right } width: parent.width / 2; color: parent.color }
     }
     // The art: rounded on the left only (RoundedArt rounds all four, so it
@@ -72,7 +85,36 @@ id: frame
             width: parent.width + (frame.mastered ? 0 : vpx(8)); height: parent.height
             source: art; crop: true; cropY: frame.cropY
             radius: frame.mastered ? vpx(3) : frame.radius
-            visible: art.status === Image.Ready
+            visible: art.status === Image.Ready && !frame.narrow
+        }
+        // fitNarrow, a picture that isn't wide: its edge colour, the picture
+        // whole in the middle, a short blend either side.
+        Rectangle {
+            visible: frame.narrow
+            width: parent.width + (frame.mastered ? 0 : vpx(8)); height: parent.height
+            radius: frame.mastered ? vpx(3) : frame.radius
+            color: frame.fill
+        }
+        Item {
+            visible: frame.narrow
+            anchors.centerIn: parent
+            height: parent.height
+            width: frame.narrow ? Math.min(parent.width, Math.round(height * art.implicitWidth / art.implicitHeight)) : height
+            RoundedArt { anchors.fill: parent; source: art; radius: 0 }
+            Rectangle {
+                anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
+                width: Math.ceil(parent.width / 8) + 1
+                gradient: Gradient { orientation: Gradient.Horizontal
+                    GradientStop { position: 0.0; color: frame.fill }
+                    GradientStop { position: 1.0; color: Qt.rgba(frame.fill.r, frame.fill.g, frame.fill.b, 0) } }
+            }
+            Rectangle {
+                anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
+                width: Math.ceil(parent.width / 8) + 1
+                gradient: Gradient { orientation: Gradient.Horizontal
+                    GradientStop { position: 0.0; color: Qt.rgba(frame.fill.r, frame.fill.g, frame.fill.b, 0) }
+                    GradientStop { position: 1.0; color: frame.fill } }
+            }
         }
     }
     // The game's logo in a corner of the art, over a soft dark wash so it

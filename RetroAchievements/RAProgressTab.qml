@@ -826,17 +826,22 @@ id: root
             Rectangle { anchors.fill: parent; radius: vpx(4); color: root.cardColor }
             RAFocus { on: card.selected }
 
-            // The badge, wide as on the console, "widescreen patch" style: RA
-            // badges are small squares, so it sits whole and crisp at the
-            // card's full height in the middle of a 16:9 panel, its outermost
-            // pixel columns stretched outward to fill the sides (RoundedArt
-            // stretchEdges; nothing warped). Flush left and rounded with the
-            // card. Locked ones are RA's grey version, with a lock.
+            // The badge in a 16:9 panel, as on the console. An RA badge or a
+            // Steam icon is a small square: it sits whole, square and as tall
+            // as the card in the middle of the panel, which is filled with
+            // the badge's own edge colour (ArtColors, in AchievementsView;
+            // the card's colour until that is known), with a short soft
+            // blend at the badge's sides. Nothing stretched. Xbox One/Series
+            // art is wide: cropped to the panel. Flush left and rounded with
+            // the card. Locked ones are RA's grey version, with a lock.
             Item {
             id: wideArt
                 width: Math.round(parent.height * 16 / 9)
                 height: parent.height
                 clip: true                        // cuts away the right-hand corners below
+                readonly property bool square: !card.xboxArt && !card.tile360
+                readonly property string sampled: square && card.badge !== "" ? (artColors.version, artColors.colorOf(card.badge, false)) : ""
+                readonly property color fill: sampled !== "" ? sampled : root.cardColor
                 Image {
                 id: artSrc
                     source: card.badge
@@ -845,15 +850,43 @@ id: root
                     smooth: card.extAch         // crisp pixels, as RA draws them; Steam's icons and Xbox's art are pictures (a 360 tile too: doubled without smoothing, its anti-aliased edges turn to stairs)
                     sourceSize: card.xboxArt ? Qt.size(decodePxFor(wideArt.width), decodePxFor(wideArt.height)) : Qt.size(hrpx(64), hrpx(64))
                 }
-                // Reaches past the clip on the right, so only the left
-                // corners round (the badge sits 4 px right of centre).
+                // Square badge: the panel in its edge colour (reaches past
+                // the clip on the right, so only the left corners round),
+                // the badge whole in the middle, a short blend either side.
+                Rectangle {
+                    visible: wideArt.square
+                    width: parent.width + vpx(8); height: parent.height
+                    radius: vpx(4)
+                    color: wideArt.fill
+                }
+                Item {
+                    visible: wideArt.square && artSrc.status === Image.Ready
+                    anchors.centerIn: parent
+                    width: parent.height; height: parent.height
+                    RoundedArt { anchors.fill: parent; source: artSrc; radius: 0 }
+                    Rectangle {
+                        anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
+                        width: Math.ceil(parent.width / 8) + 1
+                        gradient: Gradient { orientation: Gradient.Horizontal
+                            GradientStop { position: 0.0; color: wideArt.fill }
+                            GradientStop { position: 1.0; color: Qt.rgba(wideArt.fill.r, wideArt.fill.g, wideArt.fill.b, 0) } }
+                    }
+                    Rectangle {
+                        anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
+                        width: Math.ceil(parent.width / 8) + 1
+                        gradient: Gradient { orientation: Gradient.Horizontal
+                            GradientStop { position: 0.0; color: Qt.rgba(wideArt.fill.r, wideArt.fill.g, wideArt.fill.b, 0) }
+                            GradientStop { position: 1.0; color: wideArt.fill } }
+                    }
+                }
+                // Xbox One/Series art: cropped to the panel (reaches past the
+                // clip on the right, so only the left corners round).
                 RoundedArt {
                     width: parent.width + vpx(8); height: parent.height
                     source: artSrc
-                    stretchEdges: !card.xboxArt
-                    crop: card.xboxArt
+                    crop: true
                     radius: vpx(4)
-                    visible: artSrc.status === Image.Ready && !card.tile360
+                    visible: artSrc.status === Image.Ready && card.xboxArt
                 }
                 // Xbox 360: the 64 px tile at twice its size, in the middle of the
                 // panel, straight on the card: the row is one color.

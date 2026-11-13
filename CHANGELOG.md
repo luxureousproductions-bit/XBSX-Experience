@@ -6,7 +6,27 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 223) · version 1.0
+## Unreleased — main (build 224) · version 1.0
+
+- **Progress badges and Gaming's game art: no streaks, no blur.**
+  - **Progress** (`RAProgressTab.qml`): an RA badge or Steam icon no longer
+    has its edge pixels stretched across the 16:9 panel (RoundedArt
+    `stretchEdges`). It is drawn whole and square, as tall as the card, in
+    the middle of the panel, which is filled with the badge's own edge
+    colour (ArtColors; the card's colour until that is known), with a short
+    soft blend at the badge's sides. RA badges stay crisp, Steam icons
+    smooth; the lock and the panel's rounded left corners are as before.
+    Xbox One/Series art and the Xbox 360 tile are unchanged.
+  - **Gaming** (`RAGamingTab.qml`): a game card's art box is 16:9 (was
+    1.12:1), so fanart, screenshots and Xbox/Steam art show widescreen,
+    cropped. The sources, their order and the logo are unchanged.
+  - **RAMythicFrame**: new opt-in `fitNarrow` (off by default; only Gaming
+    sets it). A picture that isn't wide (under 1.3:1: box art, RA's square
+    icon) is drawn whole at full height, centered, on its own edge colour
+    with the same side blend; wide pictures are cropped as always. The
+    Mythic frame overlay follows the tile's shape.
+
+## build 223
 
 - **The selected tab is a line again until the tab row is focused, as
   before build 222.** Build 222 made it a filled pill all the time on
