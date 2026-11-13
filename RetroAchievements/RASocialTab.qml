@@ -192,6 +192,10 @@ id: tab
     readonly property string heroSource: heroStyle !== "behind" || !featured ? ""
                                          : heroWide ? String(featured.pic || "") : badgeUrl(featured.badge)
 
+    // The featured picture's edge colour (ArtColors, in AchievementsView):
+    // the band is filled with it. "" until it is known.
+    readonly property string heroColor: heroSource === "" ? "" : (artColors.version, artColors.colorOf(heroSource, heroWide))
+
     readonly property color cardColor: whiteBackground ? "#ffffff" : "#2e2e2e"
     readonly property color railSel:   whiteBackground ? "#ffffff" : "#2b2b2b"
     readonly property color cAccent:   theme.accent
@@ -405,66 +409,76 @@ id: tab
             Rectangle {
             id: card
                 readonly property bool hot: index === feedGrid.currentIndex && !tab.railFocus && !tab.viewFocus && tab.activeFocus && !playerCard.visible
+                // (a Steam unlock: the game's picture; the Web API gives a friend's unlock no icon)
+                readonly property string picUrl: isSteam ? String(modelData.pic || "") : tab.badgeUrl(modelData.badge)
+                // The picture's edge colour (ArtColors): the card is filled
+                // with it. "" until known, or when the picture can't be read:
+                // the card's normal colour then.
+                readonly property string sampled: picUrl === "" ? "" : (artColors.version, artColors.colorOf(picUrl, isSteam))
+                readonly property bool arted: sampled !== "" || badgeSrc.status === Image.Ready
+                readonly property color ink: arted ? "white" : theme.text
                 anchors { fill: parent; rightMargin: vpx(14); bottomMargin: vpx(14) }
                 radius: vpx(4)
-                color: tab.cardColor
+                color: sampled !== "" ? sampled : tab.cardColor
                 clip: true
-                // The picture strip at the top of the card. A wide picture
-                // (Steam art, an Xbox screenshot) fills the strip, cropped to
-                // it and never squeezed. A RetroAchievements badge stays
-                // square, as tall as the strip and centred, its left and
-                // right quarters faded into the card's own colour (read
-                // live), as Social's header fades into the band. Nothing is
-                // stretched. Who and when sit over it under a light shade.
-                Item {
-                id: pic
+                // As the console's feed cards: the picture is the card. A
+                // wide picture (Steam art, an Xbox screenshot) fills it,
+                // cropped and never squeezed. A RetroAchievements badge stays
+                // square and crisp, as tall as the card and centered, the
+                // card's colour (its own edge colour) either side, with a
+                // short soft blend. Who and when sit over it at the top,
+                // what at the bottom, each over a light shade.
+                XImg {
+                id: badgeSrc
+                    want: card.picUrl
+                    sourceSize: isSteam ? Qt.size(460, 0) : Qt.size(64, 64)
+                    smooth: isSteam; asynchronous: true
+                    visible: false
+                }
+                RoundedArt {      // wide: the whole card, cropped
+                    visible: badgeSrc.status === Image.Ready && isSteam
+                    anchors.fill: parent
+                    source: badgeSrc
+                    crop: true
+                    radius: card.radius
+                }
+                Item {            // badge: square, centered
+                    visible: badgeSrc.status === Image.Ready && !isSteam
+                    anchors.centerIn: parent
+                    width: parent.height; height: parent.height
+                    RoundedArt { anchors.fill: parent; source: badgeSrc; radius: 0 }
+                    Rectangle {
+                        anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
+                        width: Math.ceil(parent.width / 8) + 1
+                        gradient: Gradient { orientation: Gradient.Horizontal
+                            GradientStop { position: 0.0; color: card.color }
+                            GradientStop { position: 1.0; color: Qt.rgba(card.color.r, card.color.g, card.color.b, 0) } }
+                    }
+                    Rectangle {
+                        anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
+                        width: Math.ceil(parent.width / 8) + 1
+                        gradient: Gradient { orientation: Gradient.Horizontal
+                            GradientStop { position: 0.0; color: Qt.rgba(card.color.r, card.color.g, card.color.b, 0) }
+                            GradientStop { position: 1.0; color: card.color } }
+                    }
+                }
+                Rectangle {       // light shade behind the name and time
+                    visible: card.arted
                     anchors { left: parent.left; right: parent.right; top: parent.top }
-                    height: vpx(124)
-                    clip: true
-                    readonly property bool ready: badgeSrc.status === Image.Ready
-                    XImg {
-                    id: badgeSrc
-                        // (a Steam unlock: the game's picture; the Web API gives a friend's unlock no icon)
-                        want: isSteam ? modelData.pic : tab.badgeUrl(modelData.badge)
-                        sourceSize: isSteam ? Qt.size(460, 0) : Qt.size(64, 64)
-                        smooth: isSteam; asynchronous: true
-                        visible: false
+                    height: vpx(56); radius: card.radius
+                    gradient: Gradient {
+                        GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, 0.46) }
+                        GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.0) }
                     }
-                    RoundedArt {      // wide: the whole strip, cropped
-                        visible: pic.ready && isSteam
-                        width: parent.width; height: parent.height + vpx(8)      // only the top corners round
-                        source: badgeSrc
-                        crop: true
-                        radius: vpx(4)
-                    }
-                    Item {            // badge: square, centred
-                    id: badgeBox
-                        visible: pic.ready && !isSteam
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        width: parent.height; height: parent.height
-                        RoundedArt { anchors.fill: parent; source: badgeSrc; radius: 0 }
-                        Rectangle {
-                            anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
-                            width: Math.ceil(parent.width / 4) + 1
-                            gradient: Gradient { orientation: Gradient.Horizontal
-                                GradientStop { position: 0.0; color: card.color }
-                                GradientStop { position: 1.0; color: Qt.rgba(card.color.r, card.color.g, card.color.b, 0) } }
-                        }
-                        Rectangle {
-                            anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
-                            width: Math.ceil(parent.width / 4) + 1
-                            gradient: Gradient { orientation: Gradient.Horizontal
-                                GradientStop { position: 0.0; color: Qt.rgba(card.color.r, card.color.g, card.color.b, 0) }
-                                GradientStop { position: 1.0; color: card.color } }
-                        }
-                    }
-                    Rectangle {       // light shade behind the name and time
-                        anchors { left: parent.left; right: parent.right; top: parent.top }
-                        height: vpx(52)
-                        gradient: Gradient {
-                            GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, 0.42) }
-                            GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.0) }
-                        }
+                }
+                Rectangle {       // and behind the two lines at the bottom
+                    visible: card.arted
+                    anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                    height: vpx(96); radius: card.radius
+                    gradient: Gradient {
+                        GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, 0.0) }
+                        GradientStop { position: 0.55; color: Qt.rgba(0, 0, 0, 0.50) }
+                        GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.62) }
                     }
                 }
                 XImg {
@@ -481,15 +495,15 @@ id: tab
                     anchors { left: av.right; leftMargin: vpx(8); verticalCenter: av.verticalCenter; right: ago.left; rightMargin: vpx(8) }
                     elide: Text.ElideRight
                     text: !isSteam && tab.isMe(modelData.user) ? "You" : modelData.user
-                    color: "white"; font.family: bodyFont.name; font.pixelSize: fpx(15)
-                    style: Text.Raised; styleColor: Qt.rgba(0, 0, 0, 0.6)
+                    color: card.ink; font.family: bodyFont.name; font.pixelSize: fpx(15)
+                    style: card.arted ? Text.Raised : Text.Normal; styleColor: Qt.rgba(0, 0, 0, 0.6)
                 }
                 Text {
                 id: ago
                     anchors { right: srcChip.visible ? srcChip.left : parent.right; rightMargin: srcChip.visible ? vpx(8) : vpx(12); verticalCenter: av.verticalCenter }
                     text: cheevosData.timeAgo(modelData.ms)
-                    color: "white"; opacity: 0.9; font.family: bodyFont.name; font.pixelSize: fpx(14)
-                    style: Text.Raised; styleColor: Qt.rgba(0, 0, 0, 0.6)
+                    color: card.ink; opacity: 0.9; font.family: bodyFont.name; font.pixelSize: fpx(14)
+                    style: card.arted ? Text.Raised : Text.Normal; styleColor: Qt.rgba(0, 0, 0, 0.6)
                 }
                 SourceLogo {
                 id: srcChip
@@ -498,22 +512,24 @@ id: tab
                     key: modelData.source || "ra"; size: vpx(16)
                 }
                 Column {
-                    anchors { left: parent.left; leftMargin: vpx(14); right: parent.right; rightMargin: vpx(14); top: pic.bottom; topMargin: vpx(9) }
+                    anchors { left: parent.left; leftMargin: vpx(14); right: parent.right; rightMargin: vpx(14); bottom: parent.bottom; bottomMargin: vpx(11) }
                     spacing: vpx(2)
                     Row {
                         width: parent.width
                         spacing: vpx(6)
-                        PointsGlyph { visible: !isSteam; size: vpx(15); fill: whiteBackground ? "#303030" : "#e6e6e6"; textColor: card.color; anchors.verticalCenter: parent.verticalCenter }
+                        PointsGlyph { visible: !isSteam; size: vpx(15); fill: card.arted || !whiteBackground ? "#e6e6e6" : "#303030"; textColor: card.arted ? "#202020" : card.color; anchors.verticalCenter: parent.verticalCenter }
                         Text {
                             width: parent.width - (isSteam ? 0 : vpx(21)); elide: Text.ElideRight
                             text: isSteam ? modelData.title : modelData.points + "  ·  " + modelData.title
-                            color: theme.text; font.family: titleFont.name; font.pixelSize: fpx(17)
+                            color: card.ink; font.family: titleFont.name; font.pixelSize: fpx(17)
+                            style: card.arted ? Text.Raised : Text.Normal; styleColor: Qt.rgba(0, 0, 0, 0.6)
                         }
                     }
                     Text {
                         width: parent.width; elide: Text.ElideRight
                         text: tab.cardLine(modelData) + (isSteam || modelData.hardcore ? "" : "  ·  softcore")
-                        color: theme.text; opacity: 0.65; font.family: bodyFont.name; font.pixelSize: fpx(13)
+                        color: card.ink; opacity: card.arted ? 0.86 : 0.65; font.family: bodyFont.name; font.pixelSize: fpx(13)
+                        style: card.arted ? Text.Raised : Text.Normal; styleColor: Qt.rgba(0, 0, 0, 0.6)
                     }
                 }
             }

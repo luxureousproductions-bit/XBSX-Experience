@@ -50,6 +50,12 @@ id: header
     // its address, and whether it is a wide picture (not a square badge).
     property string heroSource: ""
     property bool heroWide: false
+    // The colour sampled from that picture's edges (ArtColors), "" while it
+    // is unknown: on Social the band is filled with it, not your accent.
+    property string heroColor: ""
+    readonly property bool heroOn: mode === "band" && heroColor !== ""
+    readonly property color fill: heroOn ? heroColor : band
+    readonly property bool fillLight: heroOn && (0.2126 * fill.r + 0.7152 * fill.g + 0.0722 * fill.b) > 0.6
     property bool tabsFocused: false            // the tab row has focus: the pill
     property real fold: collapsed ? 1 : 0
     Behavior on fold { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
@@ -78,57 +84,76 @@ id: header
     readonly property int pts: cheevosData.hardcorePoints
     readonly property int nextMilestone: (Math.floor(pts / 5000) + 1) * 5000
 
-    Rectangle { anchors.fill: parent; color: header.mode === "compact" ? Qt.rgba(0, 0, 0, 0.25) : header.band }
+    Rectangle {
+    id: bandRect
+        anchors.fill: parent
+        color: header.mode === "compact" ? Qt.rgba(0, 0, 0, 0.25) : header.fill
+        // Social only: the band eases to the next featured picture's colour.
+        Behavior on color { enabled: header.mode === "band"; ColorAnimation { duration: 200 } }
+    }
 
     // ── Social's featured picture ("band" only) ─────────────────────────
-    // Under the avatar, the tabs and the clock, which stay on top of it. As
-    // tall as the band from its top edge and centered: a badge square, a
-    // wide picture (an Xbox screenshot, Steam art) 16:9 and cropped, never
-    // squeezed. Its left and right quarters fade into the band's own color,
-    // read live, so it follows your accent.
+    // As on the console: the band is the picture's own edge colour (fill,
+    // above) and the picture sits centered in it, as tall as the band from
+    // its top edge, cropped and never squeezed: a badge square and crisp, a
+    // wide picture (an Xbox screenshot, Steam art) up to three times as wide
+    // as the band is tall. A short soft blend at its sides into the band.
+    // The avatar, tabs and clock stay on top.
     Item {
     id: hero
         visible: header.mode === "band" && heroImg.status === Image.Ready
         anchors { top: parent.top; horizontalCenter: parent.horizontalCenter }
         height: parent.height
-        width: header.heroWide ? Math.round(height * 16 / 9) : height
+        width: header.heroWide ? Math.round(Math.min(parent.width * 0.66, height * 3)) : height
         clip: true
         XImg {
         id: heroImg
             anchors.fill: parent
             want: header.mode === "band" ? header.heroSource : ""
             fillMode: Image.PreserveAspectCrop
-            smooth: true
+            smooth: header.heroWide                 // an RA badge is pixel art: scaled up crisp
             sourceSize: header.heroWide ? Qt.size(hrpx(520), 0) : Qt.size(0, 0)
-        }
-        // A light shade toward the bottom, behind the name and View that
-        // Social writes over the picture (it fades out with the sides).
-        Rectangle {
-            anchors.fill: parent
-            gradient: Gradient {
-                GradientStop { position: 0.0;  color: Qt.rgba(0, 0, 0, 0) }
-                GradientStop { position: 0.22; color: Qt.rgba(0, 0, 0, 0) }
-                GradientStop { position: 0.55; color: Qt.rgba(0, 0, 0, 0.30) }
-                GradientStop { position: 1.0;  color: Qt.rgba(0, 0, 0, 0.40) }
-            }
         }
         Rectangle {
             anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
-            width: Math.ceil(parent.width / 4) + 1
+            width: Math.ceil(parent.width / (header.heroWide ? 10 : 8)) + 1
             gradient: Gradient {
                 orientation: Gradient.Horizontal
-                GradientStop { position: 0.0; color: header.band }
-                GradientStop { position: 1.0; color: Qt.rgba(header.band.r, header.band.g, header.band.b, 0) }
+                GradientStop { position: 0.0; color: bandRect.color }
+                GradientStop { position: 1.0; color: Qt.rgba(bandRect.color.r, bandRect.color.g, bandRect.color.b, 0) }
             }
         }
         Rectangle {
             anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
-            width: Math.ceil(parent.width / 4) + 1
+            width: Math.ceil(parent.width / (header.heroWide ? 10 : 8)) + 1
             gradient: Gradient {
                 orientation: Gradient.Horizontal
-                GradientStop { position: 0.0; color: Qt.rgba(header.band.r, header.band.g, header.band.b, 0) }
-                GradientStop { position: 1.0; color: header.band }
+                GradientStop { position: 0.0; color: Qt.rgba(bandRect.color.r, bandRect.color.g, bandRect.color.b, 0) }
+                GradientStop { position: 1.0; color: bandRect.color }
             }
+        }
+    }
+    // Light shades for the white words over it: behind the top row (you,
+    // the tabs, the clock) and behind the name, line and View that Social
+    // writes lower down. Across the whole band, so the picture and the band
+    // beside it stay one colour; stronger when that colour is light.
+    Rectangle {
+        visible: header.mode === "band" && (header.heroOn || hero.visible)
+        anchors { left: parent.left; right: parent.right; top: parent.top }
+        height: vpx(84)
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, header.fillLight ? 0.60 : 0.26) }
+            GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0) }
+        }
+    }
+    Rectangle {
+        visible: header.mode === "band" && (header.heroOn || hero.visible)
+        anchors.fill: parent
+        gradient: Gradient {
+            GradientStop { position: 0.0;  color: Qt.rgba(0, 0, 0, 0) }
+            GradientStop { position: 0.26; color: Qt.rgba(0, 0, 0, 0) }
+            GradientStop { position: 0.55; color: Qt.rgba(0, 0, 0, header.fillLight ? 0.46 : 0.28) }
+            GradientStop { position: 1.0;  color: Qt.rgba(0, 0, 0, header.fillLight ? 0.52 : 0.36) }
         }
     }
 
@@ -162,6 +187,7 @@ id: header
         Text {
             text: header.steamOnly ? steamData.persona : header.xboxOnly || profileXbox ? xboxData.gamertag : cheevosData.raUserName
             color: "#f2f2f2"
+            style: header.heroOn ? Text.Raised : Text.Normal; styleColor: Qt.rgba(0, 0, 0, 0.6)    // Social: over a picture's colour
             font.family: bodyFont.name
             font.pixelSize: fpx(18)
         }
@@ -174,10 +200,11 @@ id: header
         Row {
             visible: !header.steamOnly
             spacing: vpx(6)
-            PointsGlyph { size: vpx(15); fill: "#c8c8c8"; textColor: header.band; letter: header.xboxOnly || profileXbox ? "G" : "P"; anchors.verticalCenter: parent.verticalCenter }
+            PointsGlyph { size: vpx(15); fill: header.fillLight ? "#ffffff" : "#c8c8c8"; textColor: header.fillLight ? "#404040" : header.fill; letter: header.xboxOnly || profileXbox ? "G" : "P"; anchors.verticalCenter: parent.verticalCenter }
             Text {
                 text: header.xboxOnly || profileXbox ? cheevosData.raFmt(Math.max(0, xboxData.gamerscore)) : cheevosData.raFmt(header.pts)
-                color: "#c8c8c8"
+                color: header.fillLight ? "#ffffff" : "#c8c8c8"
+                style: header.heroOn ? Text.Raised : Text.Normal; styleColor: Qt.rgba(0, 0, 0, 0.6)
                 font.family: bodyFont.name
                 font.pixelSize: fpx(15)
             }
@@ -216,6 +243,7 @@ id: header
         tabs: header.tabs
         current: header.current
         focused: header.tabsFocused
+        pillAlways: header.mode === "band"      // Social: the band can be any colour
         onTabClicked: header.tabClicked(index)
     }
 

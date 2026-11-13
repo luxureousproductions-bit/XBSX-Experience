@@ -6,7 +6,36 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 221) · version 1.0
+## Unreleased — main (build 222) · version 1.0
+
+- **Social takes its colours from its pictures, as on the console.** The
+  header band and each feed card are filled with a colour sampled from
+  their own picture's edges, not the accent; the accent stays on controls
+  (the selected tab, the rail's marker, focus outlines). Welcome and Gaming
+  keep the accent band.
+  - **Sampling** (new `RetroAchievements/ArtColors.qml`, one instance in
+    AchievementsView): the picture is loaded through XImg, shrunk to 16x16
+    with grabToImage and read by a Canvas, the way AppColors already does
+    on Android. The colour is the average of the left and right edge
+    columns; when those differ a lot, the whole picture's average. Once per
+    picture address, kept for the session; while unknown or unreadable the
+    band / card keeps its normal colour.
+  - **Header:** the band is the sampled colour and eases to the next one in
+    200 ms. The picture is centered, full band height, cropped: a badge
+    square and crisp (`smooth: false`), a wide picture up to three times as
+    wide as the band is tall, with a short blend at its sides. Light shades
+    across the band behind the top row and the name, stronger when the
+    colour is light.
+  - **Feed cards:** the picture is the card. A wide picture fills it,
+    cropped; a badge is square, full card height, centered on the card's
+    sampled colour. Name, time and service mark at the top and the two
+    lines at the bottom sit over light shades. With no picture the card is
+    as before (normal colour, theme text colour).
+  - **Selected tab on Social:** a pill filled with your accent instead of
+    the line (`RATabBar.pillAlways`); with the tab row focused it gains the
+    glow and lighter border it had. Other tab rows are unchanged.
+
+## build 221
 
 - **Social feed cards: no more smeared artwork.** Root cause: each card's
   picture strip drew its picture through RoundedArt with `stretchEdges`,

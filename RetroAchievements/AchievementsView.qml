@@ -197,6 +197,9 @@ id: root
         onPopupOpenChanged: root.updateHelp()
     }
 
+    // Pictures' edge colours for Social's band and feed cards (ArtColors.qml).
+    ArtColors { id: artColors }
+
     RAHeader {
     id: achievementsHeader
         anchors { top: parent.top; left: parent.left; right: parent.right }
@@ -222,6 +225,7 @@ id: root
         // Social's featured picture sits in the band, under the tabs and clock.
         heroSource: tabName === "Social" && !raGameOpen && socialTab.visible ? socialTab.heroSource : ""
         heroWide: tabName === "Social" && !raGameOpen && socialTab.heroWide
+        heroColor: tabName === "Social" && !raGameOpen && socialTab.visible ? socialTab.heroColor : ""
         tabsFocused: root.tabsFocused
         onTabClicked: selectTab(index)
     }
