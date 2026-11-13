@@ -6,7 +6,19 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 220) · version 1.0
+## Unreleased — main (build 221) · version 1.0
+
+- **Social feed cards: no more smeared artwork.** Root cause: each card's
+  picture strip drew its picture through RoundedArt with `stretchEdges`,
+  which carries the picture's edge colours out to the sides. Now a wide
+  picture (Steam art, an Xbox screenshot) fills the strip, cropped and never
+  squeezed; a RetroAchievements badge stays square, as tall as the strip and
+  centred, its left and right quarters faded into the card's own colour,
+  read live. The shade behind the name and time is lighter (42% at the top,
+  was 62%). Layout, text, actions and the picture fallback chain are
+  unchanged. Only `RetroAchievements/RASocialTab.qml` changed.
+
+## build 220
 
 Social's header picture: the full height of the band, faded into your accent.
 

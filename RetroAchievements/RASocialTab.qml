@@ -409,36 +409,60 @@ id: tab
                 radius: vpx(4)
                 color: tab.cardColor
                 clip: true
-                // The picture is the card's whole header, edge to edge, as
-                // the console's feed cards have it: the achievement's badge
-                // whole and crisp in the middle of the strip, its edge colors
-                // carried out to the sides (RoundedArt's widescreen patch,
-                // as on a game's Progress rows). Who and when sit over it.
+                // The picture strip at the top of the card. A wide picture
+                // (Steam art, an Xbox screenshot) fills the strip, cropped to
+                // it and never squeezed. A RetroAchievements badge stays
+                // square, as tall as the strip and centred, its left and
+                // right quarters faded into the card's own colour (read
+                // live), as Social's header fades into the band. Nothing is
+                // stretched. Who and when sit over it under a light shade.
                 Item {
                 id: pic
                     anchors { left: parent.left; right: parent.right; top: parent.top }
                     height: vpx(124)
                     clip: true
+                    readonly property bool ready: badgeSrc.status === Image.Ready
                     XImg {
                     id: badgeSrc
                         // (a Steam unlock: the game's picture; the Web API gives a friend's unlock no icon)
                         want: isSteam ? modelData.pic : tab.badgeUrl(modelData.badge)
-                        sourceSize: isSteam ? Qt.size(460, 215) : Qt.size(64, 64)
+                        sourceSize: isSteam ? Qt.size(460, 0) : Qt.size(64, 64)
                         smooth: isSteam; asynchronous: true
                         visible: false
                     }
-                    RoundedArt {
+                    RoundedArt {      // wide: the whole strip, cropped
+                        visible: pic.ready && isSteam
                         width: parent.width; height: parent.height + vpx(8)      // only the top corners round
                         source: badgeSrc
-                        stretchEdges: true
+                        crop: true
                         radius: vpx(4)
-                        visible: badgeSrc.status === Image.Ready
                     }
-                    Rectangle {
+                    Item {            // badge: square, centred
+                    id: badgeBox
+                        visible: pic.ready && !isSteam
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: parent.height; height: parent.height
+                        RoundedArt { anchors.fill: parent; source: badgeSrc; radius: 0 }
+                        Rectangle {
+                            anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
+                            width: Math.ceil(parent.width / 4) + 1
+                            gradient: Gradient { orientation: Gradient.Horizontal
+                                GradientStop { position: 0.0; color: card.color }
+                                GradientStop { position: 1.0; color: Qt.rgba(card.color.r, card.color.g, card.color.b, 0) } }
+                        }
+                        Rectangle {
+                            anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
+                            width: Math.ceil(parent.width / 4) + 1
+                            gradient: Gradient { orientation: Gradient.Horizontal
+                                GradientStop { position: 0.0; color: Qt.rgba(card.color.r, card.color.g, card.color.b, 0) }
+                                GradientStop { position: 1.0; color: card.color } }
+                        }
+                    }
+                    Rectangle {       // light shade behind the name and time
                         anchors { left: parent.left; right: parent.right; top: parent.top }
                         height: vpx(52)
                         gradient: Gradient {
-                            GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, 0.62) }
+                            GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, 0.42) }
                             GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.0) }
                         }
                     }
