@@ -243,7 +243,6 @@ id: header
         tabs: header.tabs
         current: header.current
         focused: header.tabsFocused
-        pillAlways: header.mode === "band"      // Social: the band can be any colour
         onTabClicked: header.tabClicked(index)
     }
 

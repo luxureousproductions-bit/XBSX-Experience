@@ -6,7 +6,16 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 222) · version 1.0
+## Unreleased — main (build 223) · version 1.0
+
+- **The selected tab is a line again until the tab row is focused, as
+  before build 222.** Build 222 made it a filled pill all the time on
+  Social (`RATabBar.pillAlways`). That is undone: a line under the selected
+  tab; the filled pill with its glow only while the tab row has focus; an
+  instant change between the two. `RATabBar.qml` is its build 221 version
+  again and RAHeader no longer sets `pillAlways`. Nothing else changed.
+
+## build 222
 
 - **Social takes its colours from its pictures, as on the console.** The
   header band and each feed card are filled with a colour sampled from
