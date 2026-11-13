@@ -6,7 +6,18 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 219) · version 1.0
+## Unreleased — main (build 220) · version 1.0
+
+Social's header picture: the full height of the band, faded into your accent.
+
+- **Root cause of the streaks:** the "behind" picture was drawn in `RASocialTab.qml` with `stretchEdges`, which repeats the picture's edge columns out across the screen, under a black gradient of 12 to 72 %; and it stopped 60 px short of the top so it wouldn't cover the tabs and clock (the header draws under the tab's content).
+- **Now** the picture is drawn in the header itself (`RAHeader.qml`, "band" mode only), right after the band and before your avatar, the tabs and the clock, so those stay on top. It runs the band's full height from its top edge, centered and clipped: a badge square, a wide picture (an Xbox screenshot, Steam art) 16:9 and cropped, never squeezed and never with stretched edges. Loaded with the same `XImg` as before, so the fallback addresses are unchanged.
+- **Edges:** the left and right quarters of the picture fade into the band's own color (`header.band`, read live from your accent). No hardcoded colors.
+- **Shade:** the black gradient is gone. A light shade toward the picture's bottom (none above a fifth of the way down, 30 to 40 % below the middle) keeps the name and View readable; it sits inside the picture and fades out with its sides.
+- `RASocialTab` gives the header `heroSource` and `heroWide` (from the same featured item as before; they don't depend on the header's height) through `AchievementsView`, only while Social is showing. The "above" style is unchanged except that a wide picture is cropped instead of having its edges stretched. `Global/RoundedArt.qml` is not touched.
+- Harness, green and blue accents, a badge and a wide Xbox picture: the tabs and clock show over the picture, the edges blend with no line, nothing is squeezed. Welcome and Gaming compared pixel for pixel with the build before: no difference.
+
+## build 219
 
 Checks only (`.github/workflows/checks.yml`); no theme code changed.
 

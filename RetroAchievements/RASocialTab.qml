@@ -186,6 +186,11 @@ id: tab
 
     // The featured activity: the newest in the feed.
     readonly property var featured: feedAll.length > 0 ? feedAll[0] : null
+    // The featured picture for the header band ("behind": RAHeader draws it,
+    // under the tabs and clock), and whether it is wide (not a square badge).
+    readonly property bool heroWide: featured !== null && ext(featured)
+    readonly property string heroSource: heroStyle !== "behind" || !featured ? ""
+                                         : heroWide ? String(featured.pic || "") : badgeUrl(featured.badge)
 
     readonly property color cardColor: whiteBackground ? "#ffffff" : "#2e2e2e"
     readonly property color railSel:   whiteBackground ? "#ffffff" : "#2b2b2b"
@@ -245,40 +250,24 @@ id: tab
     id: feature
         anchors { left: parent.left; right: parent.right; top: parent.top }
         height: tab.bandHeight
-        // The featured item's picture, centered and large, never stretched
-        // (heroStyle): "behind": it fills the band's height under the tabs,
-        // whole, its edge colors carried out to the sides (RoundedArt, as on
-        // the cards), darkened so the words over it read; "above": a crisp
-        // tile over the words. An RA badge is 64 px: scaled up sharp, as the
-        // Xbox 360 tiles are.
+        // The featured item's picture (heroStyle). "behind": RAHeader draws
+        // it in the band, under the tabs and clock, as tall as the band and
+        // faded into it at the sides (heroSource / heroWide above), with a
+        // light shade toward its bottom so the words here read over it. "above":
+        // a crisp tile over the words; an RA badge is 64 px, scaled up sharp.
         XImg {
         id: featBadge
-            readonly property bool wide: tab.ext(tab.featured)
-            want: !tab.featured ? "" : wide ? tab.featured.pic : tab.badgeUrl(tab.featured.badge)
+            readonly property bool wide: tab.heroWide
+            want: tab.heroStyle !== "above" || !tab.featured ? "" : wide ? tab.featured.pic : tab.badgeUrl(tab.featured.badge)
             sourceSize: wide ? Qt.size(decodePxFor(vpx(520)), 0) : Qt.size(64, 64)
             smooth: wide
             visible: false
-        }
-        Item {
-            visible: tab.heroStyle === "behind" && featBadge.status === Image.Ready
-            anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-            height: parent.height - vpx(60)             // (the tabs stay clear above it)
-            clip: true
-            RoundedArt { anchors.fill: parent; source: featBadge; stretchEdges: true; radius: 0 }
-            Rectangle {
-                anchors.fill: parent
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, 0.12) }
-                    GradientStop { position: 0.45; color: Qt.rgba(0, 0, 0, 0.42) }
-                    GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.72) }
-                }
-            }
         }
         RoundedArt {
             visible: tab.heroStyle === "above" && featBadge.status === Image.Ready
             anchors.horizontalCenter: parent.horizontalCenter
             y: vpx(58); height: vpx(104); width: featBadge.wide ? Math.round(height * 16 / 9) : height
-            source: featBadge; stretchEdges: true; radius: vpx(6)
+            source: featBadge; stretchEdges: !featBadge.wide; crop: featBadge.wide; radius: vpx(6)
         }
         Column {
             readonly property bool low: tab.heroStyle === "above" && featBadge.status === Image.Ready

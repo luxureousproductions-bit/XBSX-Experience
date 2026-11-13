@@ -219,6 +219,9 @@ id: root
         gameIcon: raGameOpen && progressLoader.item ? progressLoader.item.boxArt : ""
         gameLine: raGameOpen ? (cheevosData.currentGameDetails.ConsoleName || "") : ""
         collapsed: tabName === "Gaming" && gamingTab.compactHeader
+        // Social's featured picture sits in the band, under the tabs and clock.
+        heroSource: tabName === "Social" && !raGameOpen && socialTab.visible ? socialTab.heroSource : ""
+        heroWide: tabName === "Social" && !raGameOpen && socialTab.heroWide
         tabsFocused: root.tabsFocused
         onTabClicked: selectTab(index)
     }

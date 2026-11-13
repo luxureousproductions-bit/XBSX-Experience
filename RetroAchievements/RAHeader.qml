@@ -46,6 +46,10 @@ id: header
     // its list, as on the console, and unfolds it back at the top. fold
     // animates 0 (full) to 1 (slim); the stats fade out as it goes.
     property bool collapsed: false
+    // Social's featured picture, drawn in the band under the tabs (below):
+    // its address, and whether it is a wide picture (not a square badge).
+    property string heroSource: ""
+    property bool heroWide: false
     property bool tabsFocused: false            // the tab row has focus: the pill
     property real fold: collapsed ? 1 : 0
     Behavior on fold { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
@@ -75,6 +79,58 @@ id: header
     readonly property int nextMilestone: (Math.floor(pts / 5000) + 1) * 5000
 
     Rectangle { anchors.fill: parent; color: header.mode === "compact" ? Qt.rgba(0, 0, 0, 0.25) : header.band }
+
+    // ── Social's featured picture ("band" only) ─────────────────────────
+    // Under the avatar, the tabs and the clock, which stay on top of it. As
+    // tall as the band from its top edge and centered: a badge square, a
+    // wide picture (an Xbox screenshot, Steam art) 16:9 and cropped, never
+    // squeezed. Its left and right quarters fade into the band's own color,
+    // read live, so it follows your accent.
+    Item {
+    id: hero
+        visible: header.mode === "band" && heroImg.status === Image.Ready
+        anchors { top: parent.top; horizontalCenter: parent.horizontalCenter }
+        height: parent.height
+        width: header.heroWide ? Math.round(height * 16 / 9) : height
+        clip: true
+        XImg {
+        id: heroImg
+            anchors.fill: parent
+            want: header.mode === "band" ? header.heroSource : ""
+            fillMode: Image.PreserveAspectCrop
+            smooth: true
+            sourceSize: header.heroWide ? Qt.size(hrpx(520), 0) : Qt.size(0, 0)
+        }
+        // A light shade toward the bottom, behind the name and View that
+        // Social writes over the picture (it fades out with the sides).
+        Rectangle {
+            anchors.fill: parent
+            gradient: Gradient {
+                GradientStop { position: 0.0;  color: Qt.rgba(0, 0, 0, 0) }
+                GradientStop { position: 0.22; color: Qt.rgba(0, 0, 0, 0) }
+                GradientStop { position: 0.55; color: Qt.rgba(0, 0, 0, 0.30) }
+                GradientStop { position: 1.0;  color: Qt.rgba(0, 0, 0, 0.40) }
+            }
+        }
+        Rectangle {
+            anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
+            width: Math.ceil(parent.width / 4) + 1
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0.0; color: header.band }
+                GradientStop { position: 1.0; color: Qt.rgba(header.band.r, header.band.g, header.band.b, 0) }
+            }
+        }
+        Rectangle {
+            anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
+            width: Math.ceil(parent.width / 4) + 1
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0.0; color: Qt.rgba(header.band.r, header.band.g, header.band.b, 0) }
+                GradientStop { position: 1.0; color: header.band }
+            }
+        }
+    }
 
     // ── Profile, top left ────────────────────────────────────────────────
     Item {
