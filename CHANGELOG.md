@@ -6,7 +6,14 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 218) · version 1.0
+## Unreleased — main (build 219) · version 1.0
+
+Checks only (`.github/workflows/checks.yml`); no theme code changed.
+
+- **Build number bumped** now also runs on pushes to main (against the commit main was at before the push) and fails the job, instead of only warning on pull requests, when a `.qml` or `.js` file changed but the build number in `buildinfo.js` did not go up.
+- **New check:** `node tools/harness/test_xboximg.js` (the rules for Xbox picture addresses) runs on every push and pull request and fails the job if the test fails.
+
+## build 218
 
 - **Find friends who play keeps far less.** Build 216 saved every title of every friend asked (a friend's reply can be half a megabyte; that came to something like 6 KB a friend at 160 titles, more for bigger libraries). Now only the titles you have too are kept, three numbers each (Gamerscore, its total, the day last played): about 32 bytes a title. In the harness, 19 friends whose replies each list 413 titles (12 of them yours) save 7,449 bytes in all. The old saved data (`Xbox: friend titles`) is dropped the first time the new one is read; friends are asked again when you next choose Find friends who play. Logged: `[xbox] friends' titles kept: N friends, M titles you have too, B bytes`.
 - Checked, no change needed: the friends list (32 KB on a device) and the activity feed (196 KB) are held in memory only while the theme runs; nothing of either is written to api.memory. Steam's friends list saves the list of IDs only, and friends' libraries only the games you have too (as since build 209).
