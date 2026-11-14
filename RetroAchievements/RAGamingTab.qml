@@ -124,11 +124,16 @@ id: tab
     // says which.
     // Settings › Retro Achievements › Game art on the Gaming page.
     readonly property bool fanartArt: { var e = settingsEpoch; return settingsStore.get("RA game art") === "Fanart + logo"; }   // default: Fanart + logo (theme.qml)
-    function isMythic(g) { return g.Award === "mastered" || g.Award === "completed" || g.Award === "perfect"; }
+    // Mythic (the frame and star), each service by its own rule. RA: the
+    // "mastered" award RA reports (Hardcore, core set; kept when the set
+    // grows; never a subset). Steam and Xbox rows: "perfect", every
+    // achievement of the game's list as it is now. RA's Casual "completed"
+    // is its own award, shown as a label, never Mythic.
+    function isMythic(g) { return g.Award === "perfect" || cheevosData.isMastered(g); }
     function applyChip(i) { source = sourceKeys[i]; }
     function setSort(i) { sortIndex = i; descending = i !== 1; }          // Name starts A-Z
 
-    function isBeaten(g) { return g.Award === "beaten-hardcore" || g.Award === "beaten-softcore" || isMythic(g); }
+    function isBeaten(g) { return g.Award === "beaten-hardcore" || g.Award === "beaten-softcore" || g.Award === "completed" || g.Award === "mastered" || isMythic(g); }
     function keep(g, q) {
         switch (filters[0]) {
         case "progress": if (isMythic(g) || g.Progress >= 1) return false; break;
@@ -716,7 +721,8 @@ id: tab
                                 leftPadding: (g.Award === "beaten-hardcore" || g.Award === "beaten-softcore") ? 0 : vpx(18)
                                 visible: g.Award !== ""
                                 text: g.Award === "mastered" ? "MASTERED"
-                                    : g.Award === "completed" || g.Award === "perfect" ? "COMPLETED"
+                                    : g.Award === "completed" ? "COMPLETED · CASUAL"
+                                    : g.Award === "perfect" ? "COMPLETED"
                                     : g.Award === "beaten-hardcore" ? "BEATEN" : "BEATEN · SOFTCORE"
                                 color: card.mastered ? tab.mixc(tab.cAccent, Qt.rgba(1, 1, 1, 1), whiteBackground ? 0 : 0.5) : theme.text
                                 opacity: card.mastered ? 1 : 0.7

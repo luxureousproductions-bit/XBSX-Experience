@@ -98,7 +98,12 @@ id: root
     // progress by Gamerscore, and never "every achievement unlocked".
     readonly property int  pct:      det.PctShown >= 0 ? det.PctShown : det.Partial ? (det.PossibleScore > 0 ? Math.floor((det.ScoreAchieved || 0) * 100 / det.PossibleScore) : 0)
                                    : total > 0 ? Math.floor(unlocked * 100 / total) : 0
-    readonly property bool mythic:   !det.Partial && (det.Award === "mastered" || det.Award === "completed" || (total > 0 && unlocked >= total))
+    // Mythic, each service by its own rule. RA: the "mastered" award RA
+    // reports for the game (not a percentage: it stays when the set grows;
+    // Casual "completed" is its own award). Steam and Xbox: every
+    // achievement of the game's list as it is now.
+    readonly property bool mythic:   !det.Partial && (isSteam || isXbox ? (total > 0 && unlocked >= total)
+                                                      : det.Award === "mastered" && !cheevosData.isSubset(det.Title))
     function fmtDate(ts) { return ts > 0 ? Qt.formatDate(new Date(ts), "MMM d, yyyy") : ""; }
 
     // The hero image and box art from your copy, when it's in your library.
@@ -507,7 +512,7 @@ id: root
                 Text {
                     visible: root.mythic
                     width: parent.width; elide: Text.ElideRight
-                    text: (det.Award === "mastered" ? "Mastered in hardcore" : det.Award === "completed" ? "Completed in softcore" : "Every achievement unlocked")
+                    text: (det.Award === "mastered" ? "Mastered in Hardcore" : "Every achievement unlocked")
                           + (det.AwardDate ? "  ·  " + Qt.formatDate(new Date(Date.parse(det.AwardDate)), "MMM d, yyyy") : "")
                     color: "#dddddd"; font.family: bodyFont.name; font.pixelSize: fpx(13)
                 }
@@ -1025,7 +1030,7 @@ id: root
         out.push(["Rarest unlock", d.RarestPct > 0 ? d.RarestPct + "%" : "\u2014", d.RarestTitle || ""]);
         out.push(["First unlock", d.FirstUnlock > 0 ? fmtDate(d.FirstUnlock) : "\u2014", ""]);
         out.push(["Latest unlock", d.LatestUnlock > 0 ? fmtDate(d.LatestUnlock) : "\u2014", ""]);
-        var aw = d.Award === "mastered" ? "Mastered" : d.Award === "completed" ? "Completed" : d.Award === "beaten-hardcore" ? "Beaten"
+        var aw = d.Award === "mastered" ? "Mastered" : d.Award === "completed" ? "Completed \u00B7 Casual" : d.Award === "beaten-hardcore" ? "Beaten"
                : d.Award === "beaten-softcore" ? "Beaten \u00B7 softcore" : "None yet";
         out.push(["Award", aw, d.AwardDate ? dateOf(d.AwardDate) : ""]);
         out.push(["Players", cheevosData.raFmt(d.Players || 0), cheevosData.raFmt(d.PlayersHardcore || 0) + " in hardcore"]);

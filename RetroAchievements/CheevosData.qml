@@ -26,7 +26,17 @@ id: root
     property int    totalPossible:    0      // achievements in those games
     property bool   awardsLoaded:     false
     property int    awardsTotal:      0
-    property int    masteredCount:    0      // 100% in hardcore (Xbox "Mythic")
+    property int    masteredCount:    0      // GetUserAwards' own count (the Awards page's sentence)
+    // Mythic, by RA's rule, from the award each game reports
+    // (GetUserCompletionProgress, HighestAwardKind): "mastered" = every
+    // core-set achievement in Hardcore. Not worked out from a percentage, so
+    // a mastered game stays Mythic when its set grows. Subsets don't count.
+    // Casual "completed" (Casual is RA's name for Softcore now) is its own
+    // award, never Mythic.
+    property int    mythicCount:           0
+    property int    casualCompletedCount:  0
+    function isSubset(title) { return String(title || "").toLowerCase().indexOf("[subset") >= 0; }
+    function isMastered(g) { return !!g && g.Award === "mastered" && !isSubset(g.Title); }
     property int    completedCount:   0      // 100% in softcore
     property int    beatenCount:      0      // beaten, hardcore + softcore
     property int    eventAwardsCount: 0      // event + site awards
@@ -493,6 +503,7 @@ id: root
         libraryLoading = true;
         raLibrary.clear();
         var awarded = 0, possible = 0;
+        var kinds = {}, mythic = 0, casual = 0, subsetAwards = 0;      // the award names, as RA sent them
         function page(offset) {
             raRequest("GetUserCompletionProgress",
                 "u=" + encodeURIComponent(raUserName) + "&c=500&o=" + offset,
@@ -507,6 +518,11 @@ id: root
                         var n   = parseInt(g.NumAwarded)  || 0;
                         var hc  = parseInt(g.NumAwardedHardcore) || 0;
                         awarded += n; possible += max;
+                        var kind = g.HighestAwardKind === null || g.HighestAwardKind === undefined ? "(none)" : String(g.HighestAwardKind);
+                        kinds[kind] = (kinds[kind] || 0) + 1;
+                        if (isSubset(g.Title)) { if (kind !== "(none)") subsetAwards++; }
+                        else if (kind === "mastered") mythic++;
+                        else if (kind === "completed") casual++;
                         batch.push({
                             "GameID":       parseInt(g.GameID) || 0,
                             "Title":        g.Title       || "",
@@ -529,7 +545,17 @@ id: root
                     libraryTotal  = total > 0 ? total : raLibrary.count;
                     totalAwarded  = awarded;
                     totalPossible = possible;
+                    mythicCount = mythic;
+                    casualCompletedCount = casual;
                     libraryLoaded = true;
+                    // The raw award names (HighestAwardKind), to check against
+                    // the four the theme knows: mastered, completed,
+                    // beaten-hardcore, beaten-softcore.
+                    var names = [];
+                    for (var k in kinds) names.push('"' + k + '"=' + kinds[k]);
+                    console.log("[RA] award names (HighestAwardKind, raw): " + names.join(", ")
+                                + "  |  Mythic (mastered, no subsets): " + mythic + ", Casual completed: " + casual
+                                + ", awards on subsets (not counted): " + subsetAwards);
                     libraryLoading = false;
                     console.log("[RA] library: " + raLibrary.count + " games, "
                                 + awarded + "/" + possible + " achievements");

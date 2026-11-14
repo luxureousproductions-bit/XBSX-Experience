@@ -6,7 +6,53 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 225) · version 1.0
+## Unreleased — main (build 226) · version 1.0
+
+- **Achievement milestones for RetroAchievements and Steam, RA Mythic from
+  the Hardcore award, and a Start menu on the header's first tile.** To roll
+  back: revert this build's commit; nothing under `assets/` changed.
+  - **RA Mythic** is the award RA reports for each game
+    (GetUserCompletionProgress, `HighestAwardKind: "mastered"`), not a
+    percentage worked out here, so a mastered game stays Mythic when its set
+    grows. Rows titled "[Subset ...]" never count. Casual "completed"
+    (Casual is RA's name for Softcore now) is its own award, labelled
+    "COMPLETED · CASUAL", never Mythic. The header's count comes from the
+    game list (it was GetUserAwards' Mastery + Completion counts). The raw
+    award names are written to the log: `[RA] award names (HighestAwardKind,
+    raw): ...`. The theme knows mastered, completed, beaten-hardcore and
+    beaten-softcore (RA's published list); not yet checked against a real
+    reply.
+  - **RA milestones**: Hardcore points only, on RA's set-request thresholds
+    (1,250, 2,500, 5,000, 7,500, 10,000, then every 5,000 up to 100,000,
+    then every 10,000), with "N until next milestone" and a bar, as Xbox's
+    Gamerscore one. It was a flat every-5,000. RetroPoints are never used
+    for milestones.
+  - **Steam**: a 100% game (every achievement of its list as it is now) is
+    "Completed" and keeps the Mythic frame and star, as this page's shared
+    look; the header's third tile is named "Completed games". Steam
+    milestones are **theme-defined, not an official Steam feature**: our
+    own ladder of achievements unlocked (100, 250, 500, 1,000, 2,500, 5,000,
+    10,000). Steam Level is read (IPlayerService/GetSteamLevel). Portal 2's
+    (app 620) achievement replies are written whole to the log as
+    `[steam] raw 620 ...`; nothing is built on them.
+  - **All**: points, Gamerscore and counts are never added together. The
+    first tile shows achievements unlocked or completions (Xbox Mythic + RA
+    mastered + Steam completed, each by its own rule); the third tile is
+    Mythic Achievements, shown also at zero.
+  - **No footnotes**: no service breakdowns or extra lines under the points
+    or Mythic figures; "Rank #" is gone; only the milestone countdown stays.
+  - **Start on the first tile**: the tile is a place focus can rest (Up from
+    Gaming's source buttons, Down from the tab row). Start or A opens "Show
+    on this tile" (the theme's options menu): RA Hardcore points (default) /
+    Casual points / RetroPoints; Steam achievements unlocked (default) /
+    Steam Level; Xbox Gamerscore; All achievements unlocked (default) /
+    completions. Kept per service between launches; changes at once, only
+    from that menu.
+  - New: `RetroAchievements/milestones.js` (the ladders) and
+    `tools/harness/test_milestones.js` (node; not yet a CI step). The test
+    servers gained `FAKE_RA_POINTS`, `FAKE_RA_REVISED` and Steam Level.
+
+## build 225
 
 - **Xbox game cards on Gaming fill the 16:9 art box again, with no side
   fade.** Build 224 set `fitNarrow: true` on every game card's art, so an

@@ -28,7 +28,7 @@ id: col
         var m = cheevosData.raLibrary, out = [];
         for (var i = 0; i < m.count; i++) {
             var g = m.get(i);
-            if (g.Award !== "mastered" && g.Award !== "completed") continue;
+            if (!cheevosData.isMastered(g)) continue;      // RA's mastered award only (Casual completed isn't Mythic)
             var local = cheevosData.findLocalGame(g.Title, g.ConsoleName, g.GameID);
             var box = local ? (local.assets.boxFront || local.assets.poster || "") : "";
             out.push({ title: g.Title, date: String(g.AwardDate || ""),

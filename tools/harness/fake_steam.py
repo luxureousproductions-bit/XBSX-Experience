@@ -156,6 +156,8 @@ class H(BaseHTTPRequestHandler):
                 if s != PRIVATE: pl.update({"realname": "", "primaryclanid": "103582791429521408", "timecreated": NOW - 3000 * DAY})
                 players.append(pl)
             return self.send(200, {"response": {"players": players}})
+        if p == "/IPlayerService/GetSteamLevel/v1/":
+            return self.send(200, {"response": {"player_level": 37}} if sid == PUBLIC else {"response": {}})
         if p == "/IPlayerService/GetOwnedGames/v1/":
             # Friends' libraries (public ones): a few of PUBLIC's games each.
             if sid in FRIENDS:

@@ -30,6 +30,7 @@ id: root
     onActiveFocusChanged: {
         if (activeFocus) {
             if (!tabKeys.activeFocus) tabsFocused = false;
+            if (!tileKeys.activeFocus && !tileSheet.open) tileFocused = false;
             syncHelpModel();
             cheevosData.reload();
             if (!initialized && cheevosData.raUserName !== "") {
@@ -131,10 +132,80 @@ id: root
         Keys.onLeftPressed:  { event.accepted = true; root.stepTab(-1); }
         Keys.onRightPressed: { event.accepted = true; root.stepTab(1); }
         Keys.onUpPressed:    event.accepted = true
-        Keys.onDownPressed:  { event.accepted = true; root.leaveTabs(); }
+        // (Gaming: the header's first tile is the next thing down)
+        Keys.onDownPressed:  { event.accepted = true; if (root.tileAvailable) { root.tabsFocused = false; root.focusTile(); } else root.leaveTabs(); }
         Keys.onPressed: {
             if (api.keys.isAccept(event) && !event.isAutoRepeat) { event.accepted = true; root.leaveTabs(); }
         }
+    }
+
+    // ── The header's first tile as a place you can be (Gaming) ───────────
+    // Between the tab row and the tab: Up from the top of Gaming lands on
+    // it, Up again on the tab row; Down goes back into the tab. Start (or
+    // A) opens a small menu of what the tile shows, per service; the choice
+    // is kept between launches (api.memory) and takes effect at once.
+    //   RA: Hardcore points (default), Casual points, RetroPoints
+    //   Steam: achievements unlocked (default), Steam Level
+    //   Xbox: Gamerscore
+    //   All: achievements unlocked (default), completions
+    // Never changed by anything but that menu.
+    property bool tileFocused: false
+    readonly property bool tileAvailable: anyOn && tabName === "Gaming" && !raGameOpen && !gamingTab.compactHeader
+    onTileAvailableChanged: if (!tileAvailable) tileFocused = false
+    onTileFocusedChanged: updateHelp()
+    function focusTile() { tileFocused = true; playNav(); }
+    function tileChoice(key, allowed) {
+        var v = api.memory.has(key) ? String(api.memory.get(key)) : "";
+        return allowed.indexOf(v) >= 0 ? v : allowed[0];
+    }
+    property string tileRa:    tileChoice("Achievements tile: RA",    ["hardcore", "casual", "retro"])
+    property string tileSteam: tileChoice("Achievements tile: Steam", ["unlocked", "level"])
+    property string tileAll:   tileChoice("Achievements tile: All",   ["unlocked", "completions"])
+    readonly property var tileItems: {
+        var src = achievementsHeader.src;
+        if (src === "steam") return [
+            { act: "steam:unlocked", text: "Achievements unlocked", on: tileSteam === "unlocked" },
+            { act: "steam:level",    text: "Steam Level",           on: tileSteam === "level" }];
+        if (src === "xbox") return [{ act: "xbox:gamerscore", text: "Gamerscore", on: true }];
+        if (src === "all") return [
+            { act: "all:unlocked",    text: "Achievements unlocked", on: tileAll === "unlocked" },
+            { act: "all:completions", text: "Completions",           on: tileAll === "completions" }];
+        return [
+            { act: "ra:hardcore", text: "Hardcore points", on: tileRa === "hardcore" },
+            { act: "ra:casual",   text: "Casual points",   on: tileRa === "casual" },
+            { act: "ra:retro",    text: "RetroPoints",     on: tileRa === "retro" }];
+    }
+    function openTileMenu() { playAccept(); tileSheet.show(); for (var i = 0; i < tileItems.length; i++) if (tileItems[i].on) tileSheet.pick = i; updateHelp(); }
+    function closeTileMenu() { tileSheet.open = false; tileKeys.forceActiveFocus(); updateHelp(); }
+    function pickTile(act) {
+        var p = String(act).split(":");
+        if (p[0] === "ra")         { tileRa = p[1];    api.memory.set("Achievements tile: RA", p[1]); }
+        else if (p[0] === "steam") { tileSteam = p[1]; api.memory.set("Achievements tile: Steam", p[1]); }
+        else if (p[0] === "all")   { tileAll = p[1];   api.memory.set("Achievements tile: All", p[1]); }
+        playAccept();
+        closeTileMenu();
+    }
+    Item {
+    id: tileKeys
+        focus: root.tileFocused
+        Keys.onLeftPressed:  event.accepted = true
+        Keys.onRightPressed: event.accepted = true
+        Keys.onUpPressed:    { event.accepted = true; root.tileFocused = false; root.focusTabs(); }
+        // (Down: the row right under the tile, Gaming's source buttons)
+        Keys.onDownPressed:  { event.accepted = true; if (!gamingTab.railFocus) gamingTab.zone = 0; root.tileFocused = false; playNav(); }
+        Keys.onPressed: {
+            if (event.isAutoRepeat) return;
+            if (event.key === 1048587 || event.key === Qt.Key_F1 || api.keys.isAccept(event)) { event.accepted = true; root.openTileMenu(); }
+        }
+    }
+    OptionsSheet {
+    id: tileSheet
+        z: 130
+        title: "Show on this tile"
+        items: root.tileItems
+        onPicked: root.pickTile(item.act)
+        onBack: { playBack(); root.closeTileMenu(); }
+        onClosed: { playBack(); root.closeTileMenu(); }
     }
 
     // Welcome's buttons: a tab, Awards, or Gaming's search.
@@ -227,6 +298,8 @@ id: root
         heroWide: tabName === "Social" && !raGameOpen && socialTab.heroWide
         heroColor: tabName === "Social" && !raGameOpen && socialTab.visible ? socialTab.heroColor : ""
         tabsFocused: root.tabsFocused
+        tileFocused: root.tileFocused && !tileSheet.open
+        tileRa: root.tileRa; tileSteam: root.tileSteam; tileAll: root.tileAll
         onTabClicked: selectTab(index)
     }
 
@@ -295,8 +368,8 @@ id: root
     id: gamingTab
         anchors { top: achievementsHeader.bottom; left: parent.left; right: parent.right; bottom: parent.bottom }
         visible: root.anyOn && tabName === "Gaming"
-        focus: visible && !root.tabsFocused
-        onExitUp: root.focusTabs()
+        focus: visible && !root.tabsFocused && !root.tileFocused
+        onExitUp: { if (root.tileAvailable) root.focusTile(); else root.focusTabs(); }
         onHelpStateChanged: root.updateHelp()
     }
 
@@ -361,6 +434,18 @@ id: root
                : tabName === "Welcome" ? welcomeTab.helpState
                : tabName === "Social" ? socialTab.helpState : "";
         localHelpModel.clear();
+        // The header's first tile: Start (or A) picks what it shows.
+        if (tileSheet.open) {
+            localHelpModel.append({ name: "Select", button: "accept" });
+            localHelpModel.append({ name: "Close", button: "cancel" });
+            return;
+        }
+        if (tileFocused) {
+            localHelpModel.append({ name: "Options", button: "menu" });
+            localHelpModel.append({ name: "Refresh", button: "details" });
+            localHelpModel.append({ name: "Back", button: "cancel" });
+            return;
+        }
         // Feed: A opens a story in the browser; X reads it again (an Xbox
         // game's with the Microsoft sign-in is made of what's already here:
         // nothing to read again; with OpenXBL, X reads your activity feed).

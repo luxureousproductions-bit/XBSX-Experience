@@ -67,6 +67,20 @@ if _lib:
                           HighestAwardDate="2026-10-27T12:00:00+00:00")
         else: g.update(NumAwarded=g["MaxPossible"] // 2, NumAwardedHardcore=0, HighestAwardKind=None, HighestAwardDate=None)
 
+# FAKE_RA_REVISED=1: the newest game is one you mastered whose set has grown
+# since (still "mastered", now 6 short of its list), and the next row is a
+# mastered SUBSET. The first stays Mythic; the subset never counts.
+if os.environ.get("FAKE_RA_REVISED"):
+    GAMES[0].update(Title="Grown Set Quest", NumAwarded=GAMES[0]["MaxPossible"], NumAwardedHardcore=GAMES[0]["MaxPossible"],
+                    HighestAwardKind="mastered", HighestAwardDate="2026-10-27T12:00:00+00:00",
+                    MostRecentAwardedDate="2026-10-31T12:00:00+00:00")      # newest: top of the list
+    GAMES[0]["MaxPossible"] += 6
+    GAMES.insert(1, dict(GAMES[0], GameID=9990, Title="Grown Set Quest [Subset - Bonus]", MaxPossible=6, NumAwarded=6,
+                         NumAwardedHardcore=6, HighestAwardKind="mastered"))
+
+# FAKE_RA_POINTS=<n>: your Hardcore points (0, on a milestone, past 100,000).
+POINTS = int(os.environ.get("FAKE_RA_POINTS", "24615"))
+
 # Subsets: games of their own titled "<base> [Subset - Bonus]" (RA's multiset
 # links them to the base game); three base games get one.
 SUBSETS = {}
@@ -153,7 +167,7 @@ class H(BaseHTTPRequestHandler):
             self.send_response(429); self.send_header("Content-Length", "0"); self.end_headers(); return
         user = q.get("u") or q.get("z") or "Tester"
         if name == "GetUserProfile":
-            body = {"User": user, "UserPic": "/UserPic/Tester.png", "TotalPoints": 24615, "TotalTruePoints": 61203,
+            body = {"User": user, "UserPic": "/UserPic/Tester.png", "TotalPoints": POINTS, "TotalTruePoints": 61203,
                     "MemberSince": "2019-03-02 10:00:00", "Motto": "Mastering every Game Boy RPG, one at a time.",
                     "RichPresenceMsg": "Playing Sky Rally 87 · Stage 4, 3 lives"}
         elif name in ("GetUsersIFollow", "GetUsersFollowingMe"):
@@ -178,7 +192,7 @@ class H(BaseHTTPRequestHandler):
                              "Description": "Do the thing.", "BadgeName": str(rr.randint(100000, 999999)), "Points": rr.choice([1, 5, 10, 25, 50]),
                              "GameTitle": g["Title"], "GameIcon": g["ImageIcon"], "GameID": g["GameID"], "ConsoleName": g["ConsoleName"]})
         elif name == "GetUserSummary":
-            body = {"User": user, "TotalPoints": 24615, "TotalSoftcorePoints": 1320, "TotalTruePoints": 61203,
+            body = {"User": user, "TotalPoints": POINTS, "TotalSoftcorePoints": 1320, "TotalTruePoints": 61203,
                     "Rank": 4812, "MemberSince": "2019-03-02 10:00:00", "UserPic": "/UserPic/Tester.png"}
             # Someone else (Social's player card): numbers of their own.
             who = q.get("u", "")

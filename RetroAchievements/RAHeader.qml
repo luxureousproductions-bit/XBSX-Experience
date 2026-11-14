@@ -14,6 +14,7 @@ import QtQuick 2.15
 import QtGraphicalEffects 1.15
 import "../Global"
 import "raEmblems.js" as Emb
+import "milestones.js" as Milestones
 
 Item {
 id: header
@@ -80,9 +81,45 @@ id: header
         var from = gs >= xboxEmblems.tiers[0] ? xboxEmblems.tierFor(gs) : 0;
         return Math.max(0, Math.min(1, (gs - from) / (xboxNext - from)));
     }
-    // Points milestones: RA has none, so every 5,000 points is one.
     readonly property int pts: cheevosData.hardcorePoints
-    readonly property int nextMilestone: (Math.floor(pts / 5000) + 1) * 5000
+
+    // ── The first tile: what it shows ────────────────────────────────────
+    // You pick it per service (Start on the tile: AchievementsView keeps
+    // the choice and hands it in). Each figure is one service's own; points,
+    // Gamerscore and counts are never added together.
+    //   RA:       "hardcore" (default) | "casual" | "retro"
+    //   Steam:    "unlocked" (default) | "level"
+    //   Xbox:     Gamerscore (its own column below, unchanged)
+    //   All:      "unlocked" (default) | "completions"
+    property string tileRa: "hardcore"
+    property string tileSteam: "unlocked"
+    property string tileAll: "unlocked"
+    property bool tileFocused: false          // the focus frame (AchievementsView moves focus here)
+    // Completions, each service by its own rule: RA's mastered award (never
+    // a subset, never Casual "completed"), Steam games at 100% of their
+    // list as it is now, Xbox Mythic.
+    readonly property int raMythic: cheevosData.mythicCount
+    readonly property int completionsAll: raMythic + (steamIn ? steamData.perfectGames : 0) + (xboxIn ? xboxData.completedGames : 0)
+    readonly property int unlockedAll: cheevosData.totalAwarded + (steamIn ? steamData.totalUnlocked : 0) + (xboxIn ? xboxData.totalUnlocked : 0)
+    readonly property bool steamKnown: steamData.overviewState >= 2 || steamData.games.length > 0
+    readonly property string tileLabel: steamOnly ? (tileSteam === "level" ? "Steam Level" : "Achievements unlocked")
+        : src === "all" ? (tileAll === "completions" ? "Completions" : "Achievements unlocked")
+        : tileRa === "casual" ? "Casual points" : tileRa === "retro" ? "RetroPoints" : "Total points"
+    readonly property string tileValue: steamOnly ? (tileSteam === "level" ? (steamData.steamLevel >= 0 ? cheevosData.raFmt(steamData.steamLevel) : "\u2014")
+                                                                          : (steamKnown ? cheevosData.raFmt(steamData.totalUnlocked) : "\u2014"))
+        : src === "all" ? (!cheevosData.libraryLoaded ? "\u2014" : cheevosData.raFmt(tileAll === "completions" ? completionsAll : unlockedAll))
+        : cheevosData.raFmt(tileRa === "casual" ? cheevosData.softcorePoints : tileRa === "retro" ? cheevosData.totalTruePoints : pts)
+    readonly property bool tileGlyph: !steamOnly && src !== "all"          // RA's points wear the P
+    // The countdown to the next milestone (Milestones: milestones.js), as
+    // Xbox's Gamerscore one. RA: Hardcore points only, on RA's set-request
+    // thresholds. Steam: achievements unlocked, on the theme's own ladder
+    // (theme-defined, not an official Steam feature). Nothing else has one.
+    readonly property int tileKind: steamOnly ? (tileSteam === "unlocked" && steamKnown ? 2 : 0)
+        : src === "all" ? 0 : tileRa === "hardcore" ? 1 : 0                 // 0 none, 1 RA, 2 Steam
+    readonly property int tileAt: tileKind === 1 ? pts : tileKind === 2 ? steamData.totalUnlocked : 0
+    readonly property int tileNext: tileKind === 1 ? Milestones.raNext(tileAt) : tileKind === 2 ? Milestones.steamNext(tileAt) : 0
+    readonly property real tileFill: tileKind === 1 ? Milestones.fill(tileAt, Milestones.raReached(tileAt), tileNext)
+                                   : tileKind === 2 ? Milestones.fill(tileAt, Milestones.steamReached(tileAt), tileNext) : 0
 
     Rectangle {
     id: bandRect
@@ -283,48 +320,40 @@ id: header
                   : header.steamOnly ? Emb.dataUrl(Emb.medallion(theme.accent, "s", "S"))
                   : header.xboxOnly ? Emb.dataUrl(Emb.medallion(theme.accent, "g", "G")) : Emb.dataUrl(Emb.medallion(theme.accent, "m"))
         }
+        // (RA, Steam and All; Xbox has its own column below.) The label,
+        // the figure, and for a figure with milestones the bar and the
+        // countdown. No other lines under it.
         Column {
+        id: tileCol
             anchors { left: statPoints.right; leftMargin: vpx(6); verticalCenter: statPoints.verticalCenter }
             spacing: vpx(2)
-            visible: !header.steamOnly && !header.xboxOnly
-            Text { text: "Total points"; color: "#f5f5f5"; font.family: titleFont.name; font.pixelSize: fpx(17) }
+            visible: !header.xboxOnly
+            Text { text: header.tileLabel; color: "#f5f5f5"; font.family: titleFont.name; font.pixelSize: fpx(17) }
             Row {
                 spacing: vpx(6)
-                PointsGlyph { size: vpx(18); fill: "#ececec"; textColor: header.band; anchors.verticalCenter: parent.verticalCenter }
-                Text { text: cheevosData.raFmt(header.pts); color: "white"; font.family: bodyFont.name; font.pixelSize: fpx(28) }
+                PointsGlyph { visible: header.tileGlyph; size: vpx(18); fill: "#ececec"; textColor: header.band; anchors.verticalCenter: parent.verticalCenter }
+                Text { text: header.tileValue; color: "white"; font.family: bodyFont.name; font.pixelSize: fpx(28) }
             }
             Item {
+                visible: header.tileKind !== 0
                 width: vpx(234); height: vpx(4)
                 Rectangle { anchors.fill: parent; color: header.cDark }
-                Rectangle { width: parent.width * ((header.pts % 5000) / 5000); height: parent.height; color: "#eeeeee" }
+                Rectangle { width: parent.width * header.tileFill; height: parent.height; color: "#eeeeee" }
             }
             Text {
+                visible: header.tileKind !== 0
                 topPadding: vpx(4)
-                text: cheevosData.raFmt(header.nextMilestone - header.pts) + " until " + cheevosData.raFmt(header.nextMilestone)
-                      + (cheevosData.userRank > 0 ? "  ·  Rank #" + cheevosData.raFmt(cheevosData.userRank) : "")
+                text: header.tileNext > 0 ? cheevosData.raFmt(header.tileNext - header.tileAt) + " until next milestone" : "Every milestone reached"
                 color: "#d4ddd4"
                 font.family: bodyFont.name
                 font.pixelSize: fpx(13)
             }
         }
-
-        // 1, Steam: no points, so how complete your Steam games are.
-        Column {
-            visible: header.steamOnly
-            anchors { left: statPoints.right; leftMargin: vpx(6); verticalCenter: statPoints.verticalCenter }
-            spacing: vpx(2)
-            Text { text: "Steam completion"; color: "#f5f5f5"; font.family: titleFont.name; font.pixelSize: fpx(17) }
-            Text { text: steamData.overviewState >= 2 || steamData.games.length > 0 ? steamData.percentComplete + "%" : "\u2014"; color: "white"; font.family: bodyFont.name; font.pixelSize: fpx(28) }
-            Item {
-                width: vpx(234); height: vpx(4)
-                Rectangle { anchors.fill: parent; color: header.cDark }
-                Rectangle { width: parent.width * steamData.percentComplete / 100; height: parent.height; color: "#eeeeee" }
-            }
-            Text {
-                topPadding: vpx(4)
-                text: steamData.games.length + " games" + (steamData.pendingCounts > 0 ? "  \u00B7  reading " + steamData.pendingCounts + " more\u2026" : "")
-                color: "#d4ddd4"; font.family: bodyFont.name; font.pixelSize: fpx(13)
-            }
+        // The focus frame around the first tile (Start there: what it shows).
+        Item {
+            x: statPoints.x; y: statPoints.y + vpx(8)
+            width: statPoints.width + vpx(6) + vpx(250); height: statPoints.height - vpx(16)
+            RAFocus { on: header.tileFocused }
         }
 
         // 1, Xbox: your Gamerscore (G), how much of your games' Gamerscore it is.
@@ -397,7 +426,7 @@ id: header
                 text: header.src === "steam" ? cheevosData.raFmt(steamData.totalUnlocked)
                     : header.src === "xbox" ? cheevosData.raFmt(xboxData.totalUnlocked)
                     : !cheevosData.libraryLoaded ? "—"
-                    : cheevosData.raFmt(cheevosData.totalAwarded + (header.steamIn ? steamData.totalUnlocked : 0) + (header.xboxIn ? xboxData.totalUnlocked : 0))
+                    : cheevosData.raFmt(header.unlockedAll)
                 color: "white"; font.family: bodyFont.name; font.pixelSize: fpx(28)
             }
             Text {
@@ -410,15 +439,16 @@ id: header
                                                ? cheevosData.raFmt(xboxData.unlockedWithTotal) + " of " + cheevosData.raFmt(xboxData.totalPossible) + " in " + xboxData.gamesWithTotal + " games with totals"
                                                : "in " + xboxData.games.length + " Xbox games")
                     : !cheevosData.libraryLoaded ? ""
-                    : header.steamIn || header.xboxIn
-                    ? "RA " + cheevosData.raFmt(cheevosData.totalAwarded) + (header.steamIn ? "   Steam " + cheevosData.raFmt(steamData.totalUnlocked) : "") + (header.xboxIn ? "   Xbox " + cheevosData.raFmt(xboxData.totalUnlocked) : "")
+                    : header.steamIn || header.xboxIn ? ""        // All: no service breakdown
                     : "of " + cheevosData.raFmt(cheevosData.totalPossible) + " in games you've played"
                 color: "#d4ddd4"; font.family: bodyFont.name; font.pixelSize: fpx(13)
             }
         }
 
-        // 3. Mythic games: 100% of a game, as on the Xbox. RA splits it into
-        //    Mastered (hardcore) and Completed (softcore); both count here.
+        // 3. Mythic: each service by its own rule (RA the mastered award,
+        //    Steam 100% of a game's list as it is now, Xbox Mythic); All
+        //    counts the three. Steam's is named "Completed games". The
+        //    figure alone under the label: no breakdowns, no extra lines.
         Image {
         id: statMastery
             x: parent.width * 0.69 - vpx(12); y: vpx(93)
@@ -430,7 +460,7 @@ id: header
             // missing).
             readonly property int mythicCount: header.src === "steam" ? steamData.perfectGames
                 : header.src === "xbox" ? xboxData.completedGames
-                : cheevosData.masteredCount + cheevosData.completedCount + (header.steamIn ? steamData.perfectGames : 0) + (header.xboxIn ? xboxData.completedGames : 0)
+                : header.src === "all" ? header.completionsAll : header.raMythic
             readonly property string xboxFile: xboxEmblems.mythic(true)
             fillMode: Image.PreserveAspectFit
             scale: xboxFile !== "" ? 0.7 : 1
@@ -442,21 +472,10 @@ id: header
         Column {
             anchors { left: statMastery.right; leftMargin: vpx(0); verticalCenter: statMastery.verticalCenter }
             spacing: vpx(2)
-            Text { text: "Mythic Achievements"; color: "#f5f5f5"; font.family: titleFont.name; font.pixelSize: fpx(17) }
+            Text { text: header.steamOnly ? "Completed games" : "Mythic Achievements"; color: "#f5f5f5"; font.family: titleFont.name; font.pixelSize: fpx(17) }
             Text {
-                text: header.src === "steam" ? cheevosData.raFmt(steamData.perfectGames)
-                    : header.src === "xbox" ? cheevosData.raFmt(xboxData.completedGames)
-                    : cheevosData.awardsLoaded ? cheevosData.raFmt(cheevosData.masteredCount + cheevosData.completedCount + (header.steamIn ? steamData.perfectGames : 0) + (header.xboxIn ? xboxData.completedGames : 0)) : "—"
+                text: header.src === "steam" || header.src === "xbox" || cheevosData.libraryLoaded ? cheevosData.raFmt(statMastery.mythicCount) : "\u2014"
                 color: "white"; font.family: bodyFont.name; font.pixelSize: fpx(28)
-            }
-            Text {
-                text: header.src === "steam" ? "Steam games with every achievement"
-                      : header.src === "xbox" ? "Xbox games with all their Gamerscore"
-                      : !cheevosData.awardsLoaded ? ""
-                      : header.steamIn || header.xboxIn
-                      ? "RA " + cheevosData.raFmt(cheevosData.masteredCount + cheevosData.completedCount) + (header.steamIn ? "   Steam " + cheevosData.raFmt(steamData.perfectGames) : "") + (header.xboxIn ? "   Xbox " + cheevosData.raFmt(xboxData.completedGames) : "")
-                      : cheevosData.raFmt(cheevosData.masteredCount) + " in hardcore  ·  " + cheevosData.raFmt(cheevosData.beatenCount) + " beaten"
-                color: "#d4ddd4"; font.family: bodyFont.name; font.pixelSize: fpx(13)
             }
         }
     }

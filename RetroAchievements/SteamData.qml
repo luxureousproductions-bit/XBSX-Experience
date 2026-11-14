@@ -60,6 +60,30 @@ id: steam
     readonly property int totalPossible: { var r = gamesRev, n = 0; for (var i = 0; i < games.length; i++) n += games[i].total; return n; }
     readonly property int perfectGames: { var r = gamesRev, n = 0; for (var i = 0; i < games.length; i++) if (games[i].total > 0 && games[i].unlocked >= games[i].total) n++; return n; }
     readonly property int percentComplete: totalPossible > 0 ? Math.floor(totalUnlocked * 100 / totalPossible) : 0
+    // Your Steam Level (IPlayerService/GetSteamLevel), -1 until known: one
+    // of the things the header's first tile can show.
+    property int steamLevel: -1
+    function loadLevel() {
+        if (!configured || steamLevel >= 0) return;
+        resolveId(function(id) {
+            if (id === "") return;
+            request("IPlayerService/GetSteamLevel/v1/", "steamid=" + id, function(status, json) {
+                var r = json && json.response;
+                if (status === 200 && r && r.player_level !== undefined) steamLevel = parseInt(r.player_level) || 0;
+            });
+        });
+    }
+    // Portal 2 (app 620) only: its achievement replies written whole to the
+    // log, to see whether Steam sends any set or group information. Just
+    // logged; nothing is built on it.
+    function logRaw(appid, what, text) {
+        if (parseInt(appid) !== 620) return;
+        var t = String(text || "");
+        if (apiKey !== "") t = t.split(apiKey).join("<key>");
+        var size = 900, parts = Math.max(1, Math.ceil(t.length / size));
+        for (var i = 0; i < parts; i++)
+            console.log("[steam] raw 620 " + what + " [" + (i + 1) + "/" + parts + "] " + t.substr(i * size, size));
+    }
 
     // ── One game ─────────────────────────────────────────────────────────
     property int gameAppId: 0
@@ -455,6 +479,7 @@ id: steam
     function loadOverview(force) {
         reload();
         if (!configured) return;
+        loadLevel();
         if (overviewState === 1) return;
         if (!force && overviewState === 2 && Date.now() - overviewAt < refreshMs) return;
         overviewState = 1; overviewNote = "";
@@ -497,7 +522,8 @@ id: steam
     }
     property int _saveCountdown: 0
     function readCounts(appid) {
-        request("ISteamUserStats/GetPlayerAchievements/v1/", "steamid=" + steamId + "&appid=" + appid, function(status, json) {
+        request("ISteamUserStats/GetPlayerAchievements/v1/", "steamid=" + steamId + "&appid=" + appid, function(status, json, text) {
+            logRaw(appid, "GetPlayerAchievements", text);
             var n = 0, t = 0, last = 0;
             var ps = json && json.playerstats;
             if (ps && ps.success && ps.achievements) {
@@ -673,6 +699,7 @@ id: steam
             if (id === "") { failed = why; finish(); return; }
             if (_schema[appid]) schema = _schema[appid];
             else request("ISteamUserStats/GetSchemaForGame/v2/", "appid=" + appid + "&l=english", function(status, json, text) {
+                logRaw(appid, "GetSchemaForGame", text);
                 if (status !== 200 || !json) { failed = failText(status, json, text); finish(); return; }
                 var gs = json.game || {};
                 if (det.Title === "" && gs.gameName) det.Title = gs.gameName;
@@ -683,6 +710,7 @@ id: steam
                 finish();
             }, true);
             request("ISteamUserStats/GetPlayerAchievements/v1/", "steamid=" + id + "&appid=" + appid + "&l=english", function(status, json, text) {
+                logRaw(appid, "GetPlayerAchievements (l=english)", text);
                 var ps = json && json.playerstats;
                 if (ps && ps.success) { mine = ps.achievements || []; if (ps.gameName && det.Title === "") det.Title = ps.gameName; }
                 else if (ps && ps.error && /no stats/i.test(ps.error)) mine = [];

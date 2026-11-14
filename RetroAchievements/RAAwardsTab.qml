@@ -172,7 +172,7 @@ id: tab
             width: grid.cellWidth; height: grid.cellHeight
             Rectangle {
             id: tile
-                readonly property bool mythic: t.kind === "mastered" || t.kind === "completed"
+                readonly property bool mythic: t.kind === "mastered"       // Casual completed is its own award, not Mythic
                 anchors { fill: parent; rightMargin: vpx(14); bottomMargin: vpx(14) }
                 color: whiteBackground ? "#2a2a2a" : "#262626"
                 radius: vpx(4)
