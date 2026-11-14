@@ -645,7 +645,7 @@ id: tab
                 RAMythicFrame {
                 id: artBox
                     height: parent.height; width: Math.round(height * 16 / 9)     // widescreen, as the console's
-                    fitNarrow: true      // box art / RA's square icon: whole, on its own edge colour
+                    fitNarrow: !card.xboxGame      // RA / Steam: box art or a square icon whole, on its own edge colour. Xbox: always fills the box, cropped, no fade
                     radius: vpx(4)
                     cropY: card.fanart === "" && card.boxArt !== "" ? 0 : 0.5
                     mastered: card.mastered

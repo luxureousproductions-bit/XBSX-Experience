@@ -6,7 +6,16 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 224) · version 1.0
+## Unreleased — main (build 225) · version 1.0
+
+- **Xbox game cards on Gaming fill the 16:9 art box again, with no side
+  fade.** Build 224 set `fitNarrow: true` on every game card's art, so an
+  Xbox game's square picture was drawn whole in the middle of the box on
+  its edge colour. It is now `fitNarrow: !card.xboxGame`: Xbox art fills
+  the box edge to edge, cropped. RetroAchievements and Steam cards keep
+  build 224's behaviour. Only `RAGamingTab.qml` changed.
+
+## build 224
 
 - **Progress badges and Gaming's game art: no streaks, no blur.**
   - **Progress** (`RAProgressTab.qml`): an RA badge or Steam icon no longer
