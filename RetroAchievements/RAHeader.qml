@@ -84,17 +84,18 @@ id: header
     readonly property int pts: cheevosData.hardcorePoints
 
     // ── The first tile: what it shows ────────────────────────────────────
-    // You pick it per service (Start on the tile: AchievementsView keeps
-    // the choice and hands it in). Each figure is one service's own; points,
-    // Gamerscore and counts are never added together.
-    //   RA:       "hardcore" (default) | "casual" | "retro"
-    //   Steam:    "unlocked" (default) | "level"
-    //   Xbox:     Gamerscore (its own column below, unchanged)
-    //   All:      "unlocked" (default) | "completions"
+    // One service's own figure at a time; points, Gamerscore and counts are
+    // never added together. You pick it per page (Start on the tile:
+    // AchievementsView keeps the choice and hands it in).
+    //   RA:    "hardcore" (default) | "casual" | "retro"
+    //   Steam: "unlocked" (default: milestone progress) | "level"
+    //   Xbox:  Gamerscore
+    //   All:   "rotate" (default: RA, Steam, Xbox in turn) | "ra" | "steam" | "xbox"
     property string tileRa: "hardcore"
     property string tileSteam: "unlocked"
-    property string tileAll: "unlocked"
+    property string tileAll: "rotate"
     property bool tileFocused: false          // the focus frame (AchievementsView moves focus here)
+    property bool tilePaused: false           // focused, or its menu is open: All's rotation waits
     // Completions, each service by its own rule: RA's mastered award (never
     // a subset, never Casual "completed"), Steam games at 100% of their
     // list as it is now, Xbox Mythic.
@@ -102,24 +103,118 @@ id: header
     readonly property int completionsAll: raMythic + (steamIn ? steamData.perfectGames : 0) + (xboxIn ? xboxData.completedGames : 0)
     readonly property int unlockedAll: cheevosData.totalAwarded + (steamIn ? steamData.totalUnlocked : 0) + (xboxIn ? xboxData.totalUnlocked : 0)
     readonly property bool steamKnown: steamData.overviewState >= 2 || steamData.games.length > 0
-    readonly property string tileLabel: steamOnly ? (tileSteam === "level" ? "Steam Level" : "Achievements unlocked")
-        : src === "all" ? (tileAll === "completions" ? "Completions" : "Achievements unlocked")
-        : tileRa === "casual" ? "Casual points" : tileRa === "retro" ? "RetroPoints" : "Total points"
-    readonly property string tileValue: steamOnly ? (tileSteam === "level" ? (steamData.steamLevel >= 0 ? cheevosData.raFmt(steamData.steamLevel) : "\u2014")
-                                                                          : (steamKnown ? cheevosData.raFmt(steamData.totalUnlocked) : "\u2014"))
-        : src === "all" ? (!cheevosData.libraryLoaded ? "\u2014" : cheevosData.raFmt(tileAll === "completions" ? completionsAll : unlockedAll))
-        : cheevosData.raFmt(tileRa === "casual" ? cheevosData.softcorePoints : tileRa === "retro" ? cheevosData.totalTruePoints : pts)
-    readonly property bool tileGlyph: !steamOnly && src !== "all"          // RA's points wear the P
-    // The countdown to the next milestone (Milestones: milestones.js), as
-    // Xbox's Gamerscore one. RA: Hardcore points only, on RA's set-request
-    // thresholds. Steam: achievements unlocked, on the theme's own ladder
-    // (theme-defined, not an official Steam feature). Nothing else has one.
-    readonly property int tileKind: steamOnly ? (tileSteam === "unlocked" && steamKnown ? 2 : 0)
-        : src === "all" ? 0 : tileRa === "hardcore" ? 1 : 0                 // 0 none, 1 RA, 2 Steam
-    readonly property int tileAt: tileKind === 1 ? pts : tileKind === 2 ? steamData.totalUnlocked : 0
-    readonly property int tileNext: tileKind === 1 ? Milestones.raNext(tileAt) : tileKind === 2 ? Milestones.steamNext(tileAt) : 0
-    readonly property real tileFill: tileKind === 1 ? Milestones.fill(tileAt, Milestones.raReached(tileAt), tileNext)
-                                   : tileKind === 2 ? Milestones.fill(tileAt, Milestones.steamReached(tileAt), tileNext) : 0
+
+    // All: the services the tile can show there (signed in, with something
+    // to show), in their order; the one showing now.
+    readonly property var allSvcs: {
+        var l = [];
+        if (src !== "all") return l;
+        if (raOn) l.push("ra");
+        if (steamIn && steamKnown) l.push("steam");
+        if (xboxIn && xboxData.gamerscore >= 0) l.push("xbox");
+        return l;
+    }
+    readonly property bool rotating: src === "all" && tileAll === "rotate" && allSvcs.length > 1
+    property string rotSvc: "ra"              // rotation's current service
+    property real rotFade: 1                  // the words' opacity while one service gives way to the next
+    readonly property string tileSvc: src !== "all" ? src
+        : allSvcs.length === 0 ? "ra"
+        : tileAll !== "rotate" ? (allSvcs.indexOf(tileAll) >= 0 ? tileAll : allSvcs[0])
+        : allSvcs.indexOf(rotSvc) >= 0 ? rotSvc : allSvcs[0]
+
+    // What one service's tile says. On All each service shows its default
+    // figure (RA Hardcore points, Steam milestone progress, Xbox
+    // Gamerscore), exactly as on its own page.
+    //   kind: has a milestone countdown (the bar, the upcoming badge, the line)
+    // The countdown (Milestones: milestones.js; Xbox: XboxEmblems.tiers).
+    // RA: Hardcore points only, on RA's set-request thresholds. Steam:
+    // achievements unlocked on the theme's own ladder (THEME-DEFINED, not an
+    // official Steam feature); its figure is "unlocked / next step", so the
+    // tile doesn't repeat Total achievements beside it.
+    function tileInfo(svc, onAll) {
+        var o = { label: "", value: "", letter: "", kind: false, at: 0, next: 0, fill: 0, line: "" };
+        if (svc === "xbox") {
+            var gs = xboxData.gamerscore;
+            o.label = "Total gamerscore"; o.letter = "G";
+            o.value = gs >= 0 ? cheevosData.raFmt(gs) : "-";
+            o.kind = true; o.at = Math.max(0, gs); o.next = xboxNext; o.fill = xboxMilestoneFill;
+            o.line = gs < 0 ? "" : o.next > 0 ? cheevosData.raFmt(o.next - gs) + " until next milestone" : "Every milestone reached";
+            return o;
+        }
+        if (svc === "steam") {
+            if (!onAll && tileSteam === "level") {
+                o.label = "Steam Level";
+                o.value = steamData.steamLevel >= 0 ? cheevosData.raFmt(steamData.steamLevel) : "\u2014";
+                return o;
+            }
+            o.label = "Milestone progress"; o.letter = "S";
+            if (!steamKnown) { o.value = "\u2014"; return o; }
+            o.kind = true; o.at = steamData.totalUnlocked; o.next = Milestones.steamNext(o.at);
+            o.fill = Milestones.fill(o.at, Milestones.steamReached(o.at), o.next);
+            o.value = cheevosData.raFmt(o.at) + (o.next > 0 ? " / " + cheevosData.raFmt(o.next) : "");
+            o.line = o.next > 0 ? cheevosData.raFmt(o.next - o.at) + " until next milestone" : "Every milestone reached";
+            return o;
+        }
+        var pick = onAll ? "hardcore" : tileRa;
+        o.letter = "P";
+        if (pick === "casual") { o.label = "Casual points"; o.value = cheevosData.raFmt(cheevosData.softcorePoints); return o; }
+        if (pick === "retro")  { o.label = "RetroPoints";   o.value = cheevosData.raFmt(cheevosData.totalTruePoints); return o; }
+        o.label = "Total points"; o.value = cheevosData.raFmt(pts);
+        o.kind = true; o.at = pts; o.next = Milestones.raNext(pts);
+        o.fill = Milestones.fill(pts, Milestones.raReached(pts), o.next);
+        o.line = cheevosData.raFmt(o.next - pts) + " until next milestone";
+        return o;
+    }
+    readonly property var tile: tileInfo(tileSvc, src === "all")
+
+    // The upcoming milestone's badge: the picture Xbox uses for that number
+    // (XboxEmblems, assets/images/emblems/xbox/gamerscore_<n>.png), on every
+    // service. A milestone with no picture of that number (most of RA's and
+    // Steam's: their ladders aren't Xbox's) shows the service's own
+    // medal.png. Nothing is drawn or edited here.
+    function badgeFile(svc, next) {
+        if (!(next > 0)) return "";
+        var f = xboxEmblems.url("gamerscore_" + next);
+        if (f !== "" || svc === "xbox") return f;
+        return xboxEmblems.ownMedal(svc);
+    }
+    function badgeHue(svc, next) {
+        return xboxEmblems.url("gamerscore_" + next) !== "" || svc === "xbox" ? xboxEmblems.medalHue(next) : xboxEmblems.ownHue(svc);
+    }
+    readonly property string tileBadge: tile.kind ? badgeFile(tileSvc, tile.next) : ""
+    readonly property real tileBadgeHue: tile.kind ? badgeHue(tileSvc, tile.next) : 120
+
+    // All, rotating: each service about 5 seconds; the words fade out, the
+    // next service's fade in; the upcoming badge crosses over to the next
+    // one only when it is a different picture. Waits while the tile is
+    // focused or its menu is open. Two short opacity animations: nothing
+    // moves, nothing is redrawn in between.
+    property string prevBadge: ""             // the badge being left, while it crosses over
+    property real prevBadgeHue: 120
+    property real badgeIn: 1                  // the new badge's opacity during that
+    Timer {
+        interval: 5000; repeat: true
+        running: header.rotating && !header.tilePaused && header.mode === "stats" && !header.collapsed && header.visible && !rotAnim.running
+        onTriggered: rotAnim.start()
+    }
+    SequentialAnimation {
+    id: rotAnim
+        NumberAnimation { target: header; property: "rotFade"; to: 0; duration: 180 }
+        ScriptAction { script: {
+            var l = header.allSvcs, i = l.indexOf(header.tileSvc);
+            var was = header.tileBadge, wasHue = header.tileBadgeHue;
+            if (l.length > 0) header.rotSvc = l[(i + 1) % l.length];
+            if (header.tileBadge !== was) { header.prevBadge = was; header.prevBadgeHue = wasHue; header.badgeIn = 0; }
+        } }
+        ParallelAnimation {
+            NumberAnimation { target: header; property: "rotFade"; to: 1; duration: 180 }
+            NumberAnimation { target: header; property: "badgeIn"; to: 1; duration: 260 }
+        }
+        ScriptAction { script: header.prevBadge = "" }
+    }
+    // Not rotating (another page, a service picked, focused mid-way): whole again, at once.
+    onRotatingChanged: if (!rotating) { rotAnim.stop(); rotFade = 1; badgeIn = 1; prevBadge = ""; }
+    onTilePausedChanged: if (tilePaused) { rotAnim.stop(); rotFade = 1; badgeIn = 1; prevBadge = ""; }
 
     Rectangle {
     id: bandRect
@@ -305,48 +400,83 @@ id: header
             // first milestone), RA assets/images/emblems/ra (P), Steam
             // assets/images/emblems/steam (S). The theme's own drawn medal
             // only when a file is missing.
-            // All: its first figure is your RetroAchievements points (Total
-            // points, the next 5,000 and your RA rank), so it's RA's medal.
-            readonly property string ownFolder: header.steamOnly ? "steam" : header.xboxOnly ? "" : "ra"
-            readonly property string xboxMedal: header.xboxOnly ? xboxEmblems.medal(xboxData.gamerscore) : ownFolder !== "" ? xboxEmblems.ownMedal(ownFolder) : ""
+            // All: the medal of the service the tile is showing (it fades
+            // with the words when the tile moves on to the next service).
+            readonly property bool forXbox: header.tileSvc === "xbox"
+            readonly property bool forSteam: header.tileSvc === "steam"
+            readonly property string ownFolder: forSteam ? "steam" : forXbox ? "" : "ra"
+            readonly property string xboxMedal: forXbox ? xboxEmblems.medal(xboxData.gamerscore) : ownFolder !== "" ? xboxEmblems.ownMedal(ownFolder) : ""
             fillMode: Image.PreserveAspectFit
             scale: xboxMedal !== "" ? 0.86 : 1          // the files fill their square; ours have room for a glow
             // The file follows your accent, as our own emblems do.
             layer.enabled: xboxMedal !== "" && xboxEmblems.tintOn
             layer.smooth: true
             layer.effect: XboxEmblemTint { fileHue: statPoints.ownFolder !== "" ? xboxEmblems.ownHue(statPoints.ownFolder) : xboxEmblems.medalHue(xboxData.gamerscore) }
-            opacity: xboxMedal === "" ? 1 : (ownFolder !== "" ? xboxEmblems.ownDim(ownFolder) : xboxData.gamerscore < xboxEmblems.tiers[0]) ? 0.45 : 1
+            opacity: (xboxMedal === "" ? 1 : (ownFolder !== "" ? xboxEmblems.ownDim(ownFolder) : xboxData.gamerscore < xboxEmblems.tiers[0]) ? 0.45 : 1) * header.rotFade
             source: xboxMedal !== "" ? xboxMedal
-                  : header.steamOnly ? Emb.dataUrl(Emb.medallion(theme.accent, "s", "S"))
-                  : header.xboxOnly ? Emb.dataUrl(Emb.medallion(theme.accent, "g", "G")) : Emb.dataUrl(Emb.medallion(theme.accent, "m"))
+                  : forSteam ? Emb.dataUrl(Emb.medallion(theme.accent, "s", "S"))
+                  : forXbox ? Emb.dataUrl(Emb.medallion(theme.accent, "g", "G")) : Emb.dataUrl(Emb.medallion(theme.accent, "m"))
         }
-        // (RA, Steam and All; Xbox has its own column below.) The label,
-        // the figure, and for a figure with milestones the bar and the
-        // countdown. No other lines under it.
+        // The tile's words, the same on every service and laid out as the
+        // console's: the label; the figure behind its letter (G, P, S); the
+        // bar to the next milestone, that milestone's badge sitting above
+        // its right end; and one line under it, a small letter and "N until
+        // next milestone". Nothing else under it.
         Column {
         id: tileCol
             anchors { left: statPoints.right; leftMargin: vpx(6); verticalCenter: statPoints.verticalCenter }
             spacing: vpx(2)
-            visible: !header.xboxOnly
-            Text { text: header.tileLabel; color: "#f5f5f5"; font.family: titleFont.name; font.pixelSize: fpx(17) }
-            Row {
-                spacing: vpx(6)
-                PointsGlyph { visible: header.tileGlyph; size: vpx(18); fill: "#ececec"; textColor: header.band; anchors.verticalCenter: parent.verticalCenter }
-                Text { text: header.tileValue; color: "white"; font.family: bodyFont.name; font.pixelSize: fpx(28) }
+            Text { text: header.tile.label; opacity: header.rotFade; color: "#f5f5f5"; font.family: titleFont.name; font.pixelSize: fpx(17) }
+            Item {
+                width: vpx(234); height: figure.height
+                Row {
+                id: figure
+                    spacing: vpx(6)
+                    opacity: header.rotFade
+                    PointsGlyph { visible: header.tile.letter !== ""; size: vpx(18); fill: "#ececec"; textColor: header.band; letter: header.tile.letter || "P"; anchors.verticalCenter: parent.verticalCenter }
+                    Text { text: header.tile.value; color: "white"; font.family: bodyFont.name; font.pixelSize: fpx(28) }
+                }
+                // The upcoming milestone's badge, above the bar's right end.
+                // (Two pictures only while one crosses over to the next.)
+                Image {
+                    visible: header.prevBadge !== ""
+                    anchors { right: parent.right; bottom: parent.bottom; bottomMargin: vpx(1) }
+                    width: vpx(26); height: width
+                    opacity: 1 - header.badgeIn
+                    source: header.prevBadge
+                    sourceSize: Qt.size(Math.max(hrpx(48), Math.ceil(width * 2)), Math.max(hrpx(48), Math.ceil(height * 2)))
+                    smooth: true
+                    layer.enabled: visible && xboxEmblems.tintOn
+                    layer.smooth: true
+                    layer.effect: XboxEmblemTint { fileHue: header.prevBadgeHue }
+                }
+                Image {
+                id: nextMedal
+                    visible: header.tileBadge !== ""
+                    anchors { right: parent.right; bottom: parent.bottom; bottomMargin: vpx(1) }
+                    width: vpx(26); height: width
+                    opacity: header.badgeIn
+                    source: header.tileBadge
+                    sourceSize: Qt.size(Math.max(hrpx(48), Math.ceil(width * 2)), Math.max(hrpx(48), Math.ceil(height * 2)))
+                    smooth: true; asynchronous: true
+                    layer.enabled: visible && xboxEmblems.tintOn
+                    layer.smooth: true
+                    layer.effect: XboxEmblemTint { fileHue: header.tileBadgeHue }
+                }
             }
             Item {
-                visible: header.tileKind !== 0
+                visible: header.tile.kind
                 width: vpx(234); height: vpx(4)
                 Rectangle { anchors.fill: parent; color: header.cDark }
-                Rectangle { width: parent.width * header.tileFill; height: parent.height; color: "#eeeeee" }
+                Rectangle { width: parent.width * header.tile.fill; height: parent.height; color: "#eeeeee"; opacity: header.rotFade }
             }
-            Text {
-                visible: header.tileKind !== 0
-                topPadding: vpx(4)
-                text: header.tileNext > 0 ? cheevosData.raFmt(header.tileNext - header.tileAt) + " until next milestone" : "Every milestone reached"
-                color: "#d4ddd4"
-                font.family: bodyFont.name
-                font.pixelSize: fpx(13)
+            Row {
+                visible: header.tile.kind
+                topPadding: vpx(6)
+                spacing: vpx(5)
+                opacity: header.rotFade
+                PointsGlyph { visible: header.tile.next > 0 && header.tile.line !== ""; size: vpx(13); fill: "#d4ddd4"; textColor: header.band; letter: header.tile.letter || "P"; anchors.bottom: parent.bottom; anchors.bottomMargin: vpx(1) }
+                Text { text: header.tile.line; color: "#d4ddd4"; font.family: bodyFont.name; font.pixelSize: fpx(13) }
             }
         }
         // The focus frame around the first tile (Start there: what it shows).
@@ -356,52 +486,7 @@ id: header
             RAFocus { on: header.tileFocused }
         }
 
-        // 1, Xbox: your Gamerscore (G), how much of your games' Gamerscore it is.
-        Column {
-            visible: header.xboxOnly
-            anchors { left: statPoints.right; leftMargin: vpx(6); verticalCenter: statPoints.verticalCenter }
-            spacing: vpx(2)
-            Text { text: "Total gamerscore"; color: "#f5f5f5"; font.family: titleFont.name; font.pixelSize: fpx(17) }
-            Row {
-                spacing: vpx(6)
-                PointsGlyph { size: vpx(18); fill: "#ececec"; textColor: header.band; letter: "G"; anchors.verticalCenter: parent.verticalCenter }
-                Text { text: xboxData.gamerscore >= 0 ? cheevosData.raFmt(xboxData.gamerscore) : "-"; color: "white"; font.family: bodyFont.name; font.pixelSize: fpx(28) }
-            }
-            // The bar to the next milestone, that milestone's small medal at
-            // its right end; under it a small G and "N until next milestone",
-            // as on the console.
-            Item {
-                width: vpx(234); height: vpx(4)
-                Rectangle { anchors.fill: parent; anchors.rightMargin: nextMedal.visible ? vpx(30) : 0; color: header.cDark }
-                Rectangle { width: (parent.width - (nextMedal.visible ? vpx(30) : 0)) * header.xboxMilestoneFill; height: parent.height; color: "#eeeeee" }
-                Image {
-                id: nextMedal
-                    readonly property string file: header.xboxNext > 0 ? xboxEmblems.url("gamerscore_" + header.xboxNext) : ""
-                    visible: file !== ""
-                    anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                    width: vpx(26); height: width
-                    source: file
-                    sourceSize: Qt.size(Math.max(hrpx(48), Math.ceil(width * 2)), Math.max(hrpx(48), Math.ceil(height * 2)))
-                    smooth: true; asynchronous: true
-                    layer.enabled: visible && xboxEmblems.tintOn
-                    layer.smooth: true
-                    layer.effect: XboxEmblemTint { fileHue: xboxEmblems.medalHue(header.xboxNext) }
-                }
-            }
-            Row {
-                topPadding: vpx(6)
-                spacing: vpx(5)
-                PointsGlyph { visible: header.xboxNext > 0 && xboxData.gamerscore >= 0; size: vpx(13); fill: "#d4ddd4"; textColor: header.band; letter: "G"; anchors.bottom: parent.bottom; anchors.bottomMargin: vpx(1) }
-                Text {
-                    text: xboxData.gamerscore < 0 ? ""
-                        : header.xboxNext > 0 ? cheevosData.raFmt(header.xboxNext - xboxData.gamerscore) + " until next milestone"
-                        : "Every milestone reached"
-                    color: "#d4ddd4"; font.family: bodyFont.name; font.pixelSize: fpx(13)
-                }
-            }
-        }
-
-        // 2. Achievements unlocked, of everything in the games you've played.
+        // 2. Achievements unlocked: the label and the figure, nothing under them.
         Image {
         id: statAch
             x: parent.width * 0.415 - vpx(18); y: vpx(102)
@@ -429,25 +514,12 @@ id: header
                     : cheevosData.raFmt(header.unlockedAll)
                 color: "white"; font.family: bodyFont.name; font.pixelSize: fpx(28)
             }
-            Text {
-                text: header.src === "steam" ? "of " + cheevosData.raFmt(steamData.totalPossible) + " in " + steamData.games.length + " Steam games"
-                    // Xbox: earned of total where totals are known; the title
-                    // history leaves many at 0 until a game's page is opened.
-                    : header.src === "xbox" ? (xboxData.gamesWithTotal >= xboxData.games.length && xboxData.games.length > 0
-                                               ? "of " + cheevosData.raFmt(xboxData.totalPossible) + " in " + xboxData.games.length + " Xbox games"
-                                               : xboxData.gamesWithTotal > 0
-                                               ? cheevosData.raFmt(xboxData.unlockedWithTotal) + " of " + cheevosData.raFmt(xboxData.totalPossible) + " in " + xboxData.gamesWithTotal + " games with totals"
-                                               : "in " + xboxData.games.length + " Xbox games")
-                    : !cheevosData.libraryLoaded ? ""
-                    : header.steamIn || header.xboxIn ? ""        // All: no service breakdown
-                    : "of " + cheevosData.raFmt(cheevosData.totalPossible) + " in games you've played"
-                color: "#d4ddd4"; font.family: bodyFont.name; font.pixelSize: fpx(13)
-            }
         }
 
         // 3. Mythic: each service by its own rule (RA the mastered award,
         //    Steam 100% of a game's list as it is now, Xbox Mythic); All
-        //    counts the three. Steam's is named "Completed games". The
+        //    counts the three. Steam's is called Mythic too: that is this
+        //    theme's own naming, not an official Steam feature. The
         //    figure alone under the label: no breakdowns, no extra lines.
         Image {
         id: statMastery
@@ -472,7 +544,7 @@ id: header
         Column {
             anchors { left: statMastery.right; leftMargin: vpx(0); verticalCenter: statMastery.verticalCenter }
             spacing: vpx(2)
-            Text { text: header.steamOnly ? "Completed games" : "Mythic Achievements"; color: "#f5f5f5"; font.family: titleFont.name; font.pixelSize: fpx(17) }
+            Text { text: "Mythic Achievements"; color: "#f5f5f5"; font.family: titleFont.name; font.pixelSize: fpx(17) }
             Text {
                 text: header.src === "steam" || header.src === "xbox" || cheevosData.libraryLoaded ? cheevosData.raFmt(statMastery.mythicCount) : "\u2014"
                 color: "white"; font.family: bodyFont.name; font.pixelSize: fpx(28)

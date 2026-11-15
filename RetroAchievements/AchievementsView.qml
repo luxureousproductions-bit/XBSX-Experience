@@ -145,9 +145,9 @@ id: root
     // A) opens a small menu of what the tile shows, per service; the choice
     // is kept between launches (api.memory) and takes effect at once.
     //   RA: Hardcore points (default), Casual points, RetroPoints
-    //   Steam: achievements unlocked (default), Steam Level
+    //   Steam: milestone progress (default), Steam Level
     //   Xbox: Gamerscore
-    //   All: achievements unlocked (default), completions
+    //   All: Rotate (default: RA, Steam, Xbox in turn), RA only, Steam only, Xbox only
     // Never changed by anything but that menu.
     property bool tileFocused: false
     readonly property bool tileAvailable: anyOn && tabName === "Gaming" && !raGameOpen && !gamingTab.compactHeader
@@ -160,16 +160,18 @@ id: root
     }
     property string tileRa:    tileChoice("Achievements tile: RA",    ["hardcore", "casual", "retro"])
     property string tileSteam: tileChoice("Achievements tile: Steam", ["unlocked", "level"])
-    property string tileAll:   tileChoice("Achievements tile: All",   ["unlocked", "completions"])
+    property string tileAll:   tileChoice("Achievements tile: All",   ["rotate", "ra", "steam", "xbox"])
     readonly property var tileItems: {
         var src = achievementsHeader.src;
         if (src === "steam") return [
-            { act: "steam:unlocked", text: "Achievements unlocked", on: tileSteam === "unlocked" },
+            { act: "steam:unlocked", text: "Milestone progress",    on: tileSteam === "unlocked" },
             { act: "steam:level",    text: "Steam Level",           on: tileSteam === "level" }];
         if (src === "xbox") return [{ act: "xbox:gamerscore", text: "Gamerscore", on: true }];
         if (src === "all") return [
-            { act: "all:unlocked",    text: "Achievements unlocked", on: tileAll === "unlocked" },
-            { act: "all:completions", text: "Completions",           on: tileAll === "completions" }];
+            { act: "all:rotate", text: "Rotate",     on: tileAll === "rotate" },
+            { act: "all:ra",     text: "RA only",    on: tileAll === "ra" },
+            { act: "all:steam",  text: "Steam only", on: tileAll === "steam" },
+            { act: "all:xbox",   text: "Xbox only",  on: tileAll === "xbox" }];
         return [
             { act: "ra:hardcore", text: "Hardcore points", on: tileRa === "hardcore" },
             { act: "ra:casual",   text: "Casual points",   on: tileRa === "casual" },
@@ -299,6 +301,7 @@ id: root
         heroColor: tabName === "Social" && !raGameOpen && socialTab.visible ? socialTab.heroColor : ""
         tabsFocused: root.tabsFocused
         tileFocused: root.tileFocused && !tileSheet.open
+        tilePaused: root.tileFocused || tileSheet.open
         tileRa: root.tileRa; tileSteam: root.tileSteam; tileAll: root.tileAll
         onTabClicked: selectTab(index)
     }

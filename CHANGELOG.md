@@ -6,7 +6,46 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 226) · version 1.0
+## Unreleased — main (build 227) · version 1.0
+
+- **Gaming follow-ups to build 226.** To roll back: revert this build's
+  commit; nothing under `assets/` changed.
+  - **Xbox game cards** are back to the nearly square art box
+    (`height * 1.12`), filled edge to edge, cropped, no fade, as before
+    build 224. RA and Steam cards keep the 16:9 box and `fitNarrow`. Each
+    card's text starts right after its own box.
+  - **Steam says Mythic.** A Steam game at 100% of its current list is
+    labelled "MYTHIC" (was "COMPLETED") and the third header tile is
+    "Mythic Achievements" (was "Completed games"). Same rule, same frame
+    and star. This is the theme's own naming, not an official Steam
+    feature.
+  - **Steam's first tile is milestone progress**: "79 / 100" under
+    "Milestone progress", with the bar and countdown, on the theme-defined
+    ladder (100, 250, 500, 1,000, 2,500, 5,000, 10,000). It no longer
+    repeats Total achievements. Steam Level is still in its Start menu.
+  - **The first tile is laid out as the console's on Xbox, RA and Steam**:
+    the upcoming milestone's badge sits above the right end of the bar (the
+    bar runs full width under it; on Xbox it was at the bar's right end),
+    and the line under it is a small letter (G, P, S) and "N until next
+    milestone". The badge is the picture Xbox uses for that number
+    (`emblems/xbox/gamerscore_<n>.png`, through XboxEmblems). A milestone
+    with no picture of that number shows the service's own `medal.png`:
+    RA has pictures only at 5,000, 10,000, 20,000, 35,000, 50,000, 75,000,
+    100,000, 200,000, 500,000, 1,000,000, 3,000,000 and 5,000,000; Steam
+    only at 1,000, 5,000 and 10,000. Every other RA and Steam milestone
+    falls back. No image was created or edited.
+  - **No lines under tiles 2 and 3** on any page ("of N in ... games" is
+    gone); the countdown under tile 1 is the only one.
+  - **All: the first tile rotates** RA Hardcore points, Steam milestone
+    progress, Xbox Gamerscore, each as on its own page, about 5 seconds
+    each; the words and the medal fade out and in (180 ms each way), the
+    small badge crosses over only when it is a different picture. Services
+    without credentials or data are skipped; it waits while the tile is
+    focused or its menu is open. Start menu on All: Rotate (default), RA
+    only, Steam only, Xbox only, kept between launches; picking one takes
+    effect at once, with no fade. Nothing is added across services.
+
+## build 226
 
 - **Achievement milestones for RetroAchievements and Steam, RA Mythic from
   the Hardcore award, and a Start menu on the header's first tile.** To roll

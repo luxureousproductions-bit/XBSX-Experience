@@ -649,8 +649,12 @@ id: tab
                 readonly property string fanart: tab.fanartArt && local ? (local.assets.background || local.assets.screenshot || "") : ""
                 RAMythicFrame {
                 id: artBox
-                    height: parent.height; width: Math.round(height * 16 / 9)     // widescreen, as the console's
-                    fitNarrow: !card.xboxGame      // RA / Steam: box art or a square icon whole, on its own edge colour. Xbox: always fills the box, cropped, no fade
+                    // RA and Steam: a 16:9 box; box art or a square icon whole,
+                    // on its own edge colour (fitNarrow). Xbox: the console's
+                    // nearly square box (as before build 224), filled edge to
+                    // edge, cropped, no fade. The text follows its own box.
+                    height: parent.height; width: Math.round(height * (card.xboxGame ? 1.12 : 16 / 9))
+                    fitNarrow: !card.xboxGame
                     radius: vpx(4)
                     cropY: card.fanart === "" && card.boxArt !== "" ? 0 : 0.5
                     mastered: card.mastered
@@ -722,7 +726,8 @@ id: tab
                                 visible: g.Award !== ""
                                 text: g.Award === "mastered" ? "MASTERED"
                                     : g.Award === "completed" ? "COMPLETED · CASUAL"
-                                    : g.Award === "perfect" ? "COMPLETED"
+                                    // (Steam at 100% of its list is "Mythic" here: this theme's own naming, not an official Steam feature)
+                                    : g.Award === "perfect" ? (card.steamGame ? "MYTHIC" : "COMPLETED")
                                     : g.Award === "beaten-hardcore" ? "BEATEN" : "BEATEN · SOFTCORE"
                                 color: card.mastered ? tab.mixc(tab.cAccent, Qt.rgba(1, 1, 1, 1), whiteBackground ? 0 : 0.5) : theme.text
                                 opacity: card.mastered ? 1 : 0.7
