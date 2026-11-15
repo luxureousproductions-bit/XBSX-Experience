@@ -6,7 +6,24 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 227) · version 1.0
+## Unreleased — main (build 228) · version 1.0
+
+- **The milestone badge is always the next one up, and All's fade is
+  slower.** Only `RAHeader.qml` changed; nothing under `assets/`.
+  - Root cause of the badge: RA's and Steam's milestones have no picture of
+    their own number, so build 227 fell back to the service's `medal.png`,
+    the same medal as the big one beside it. Now RA and Steam borrow Xbox's
+    milestone pictures by size: RA the first Xbox milestone at or above its
+    next one (1,250 and 2,500 -> the 3,000 picture; 5,000 -> 5,000; 7,500
+    and 10,000 -> 10,000; 15,000 and 20,000 -> 20,000; 25,000 to 35,000 ->
+    35,000; and so on); Steam the same with its count times ten (100 ->
+    1,000; 250 -> 3,000; 500 -> 5,000; 1,000 -> 10,000; 2,500 -> 35,000;
+    5,000 -> 50,000; 10,000 -> 100,000). `medal.png` only if that picture
+    file is missing. Xbox is unchanged (its own next milestone's picture).
+  - The fade on All: 420 ms out, a short beat, 480 ms in, eased (was 180 ms
+    each way); the badge crosses over in 600 ms.
+
+## build 227
 
 - **Gaming follow-ups to build 226.** To roll back: revert this build's
   commit; nothing under `assets/` changed.

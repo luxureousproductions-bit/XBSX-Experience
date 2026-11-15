@@ -167,19 +167,31 @@ id: header
     }
     readonly property var tile: tileInfo(tileSvc, src === "all")
 
-    // The upcoming milestone's badge: the picture Xbox uses for that number
-    // (XboxEmblems, assets/images/emblems/xbox/gamerscore_<n>.png), on every
-    // service. A milestone with no picture of that number (most of RA's and
-    // Steam's: their ladders aren't Xbox's) shows the service's own
-    // medal.png. Nothing is drawn or edited here.
+    // The upcoming milestone's badge: always the NEXT one up, never the
+    // medal you hold now. Xbox: the picture for its next Gamerscore
+    // milestone (XboxEmblems, assets/images/emblems/xbox/gamerscore_<n>.png).
+    // RA and Steam have their own ladders and no pictures of their own
+    // numbers, so they borrow Xbox's, by size: RA the first Xbox milestone
+    // at or above its next one (next 1,250 -> the 3,000 picture; 25,000 ->
+    // 35,000); Steam the same with its count times ten, the scale
+    // XboxEmblems already uses for Steam (next 100 -> the 1,000 picture).
+    // Past Xbox's last picture, the last one. The service's own medal.png
+    // only when that picture file is missing. Nothing is drawn or edited.
+    function badgeTier(svc, next) {
+        if (svc === "xbox") return next;
+        var n = svc === "steam" ? next * 10 : next, t = xboxEmblems.tiers;
+        for (var i = 0; i < t.length; i++) if (t[i] >= n) return t[i];
+        return t[t.length - 1];
+    }
     function badgeFile(svc, next) {
         if (!(next > 0)) return "";
-        var f = xboxEmblems.url("gamerscore_" + next);
+        var f = xboxEmblems.url("gamerscore_" + badgeTier(svc, next));
         if (f !== "" || svc === "xbox") return f;
         return xboxEmblems.ownMedal(svc);
     }
     function badgeHue(svc, next) {
-        return xboxEmblems.url("gamerscore_" + next) !== "" || svc === "xbox" ? xboxEmblems.medalHue(next) : xboxEmblems.ownHue(svc);
+        var t = badgeTier(svc, next);
+        return xboxEmblems.url("gamerscore_" + t) !== "" || svc === "xbox" ? xboxEmblems.medalHue(t) : xboxEmblems.ownHue(svc);
     }
     readonly property string tileBadge: tile.kind ? badgeFile(tileSvc, tile.next) : ""
     readonly property real tileBadgeHue: tile.kind ? badgeHue(tileSvc, tile.next) : 120
@@ -187,8 +199,9 @@ id: header
     // All, rotating: each service about 5 seconds; the words fade out, the
     // next service's fade in; the upcoming badge crosses over to the next
     // one only when it is a different picture. Waits while the tile is
-    // focused or its menu is open. Two short opacity animations: nothing
-    // moves, nothing is redrawn in between.
+    // focused or its menu is open. Unhurried (about half a second out, a
+    // beat, half a second in), but only opacity animates: nothing moves,
+    // nothing is redrawn in between.
     property string prevBadge: ""             // the badge being left, while it crosses over
     property real prevBadgeHue: 120
     property real badgeIn: 1                  // the new badge's opacity during that
@@ -199,7 +212,8 @@ id: header
     }
     SequentialAnimation {
     id: rotAnim
-        NumberAnimation { target: header; property: "rotFade"; to: 0; duration: 180 }
+        NumberAnimation { target: header; property: "rotFade"; to: 0; duration: 420; easing.type: Easing.InOutQuad }
+        PauseAnimation { duration: 90 }
         ScriptAction { script: {
             var l = header.allSvcs, i = l.indexOf(header.tileSvc);
             var was = header.tileBadge, wasHue = header.tileBadgeHue;
@@ -207,8 +221,8 @@ id: header
             if (header.tileBadge !== was) { header.prevBadge = was; header.prevBadgeHue = wasHue; header.badgeIn = 0; }
         } }
         ParallelAnimation {
-            NumberAnimation { target: header; property: "rotFade"; to: 1; duration: 180 }
-            NumberAnimation { target: header; property: "badgeIn"; to: 1; duration: 260 }
+            NumberAnimation { target: header; property: "rotFade"; to: 1; duration: 480; easing.type: Easing.InOutQuad }
+            NumberAnimation { target: header; property: "badgeIn"; to: 1; duration: 600; easing.type: Easing.InOutQuad }
         }
         ScriptAction { script: header.prevBadge = "" }
     }
