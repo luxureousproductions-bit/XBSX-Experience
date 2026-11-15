@@ -161,7 +161,7 @@ id: header
         o.letter = "P";
         if (pick === "casual") { o.label = "Casual points"; o.value = cheevosData.raFmt(cheevosData.softcorePoints); return o; }
         if (pick === "retro")  { o.label = "RetroPoints";   o.value = cheevosData.raFmt(cheevosData.totalTruePoints); return o; }
-        o.label = "Total points"; o.value = cheevosData.raFmt(pts);
+        o.label = "Hardcore points"; o.value = cheevosData.raFmt(pts);       // the label names the figure picked
         o.kind = true; o.at = pts; o.next = Milestones.raNext(pts);
         o.fill = Milestones.fill(pts, Milestones.raReached(pts), o.next);
         o.line = cheevosData.raFmt(o.next - pts) + " until next milestone";

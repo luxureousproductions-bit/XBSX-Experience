@@ -113,7 +113,8 @@ Item {
                 opacity: statusCluster.dark ? 0.85 : 1
             }
             Text {
-                text: profileXbox ? cheevosData.raFmt(xboxData.gamerscore) : cheevosData.raFmt(cheevosData.hardcorePoints + cheevosData.softcorePoints)
+                // RA: Hardcore points alone, as on Home (never Hardcore and Casual added)
+                text: profileXbox ? cheevosData.raFmt(xboxData.gamerscore) : cheevosData.raFmt(cheevosData.hardcorePoints)
                 color: statusCluster.fg
                 font.pixelSize: statusCluster.smallPx
                 font.family: subtitleFont.name

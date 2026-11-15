@@ -871,7 +871,8 @@ id: root
                             opacity: showcaseWhiteBackground ? 0.8 : 1
                         }
                         Text {
-                            text: profileXbox ? cheevosData.raFmt(xboxData.gamerscore) : cheevosData.raFmt(cheevosData.hardcorePoints + cheevosData.softcorePoints)
+                            // RA: Hardcore points alone (Casual is a separate figure: Gaming's first tile can show it; the two are never added)
+                            text: profileXbox ? cheevosData.raFmt(xboxData.gamerscore) : cheevosData.raFmt(cheevosData.hardcorePoints)
                             color: showcaseText
                             font.family: subtitleFont.name
                             font.pixelSize: fpxCurve(15, "raHeader")
