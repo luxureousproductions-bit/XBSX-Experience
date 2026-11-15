@@ -63,3 +63,5 @@ jobs:
         with: { node-version: "20" }
       - name: Xbox picture address rules
         run: node tools/harness/test_xboximg.js
+      - name: Milestone ladders
+        run: node tools/harness/test_milestones.js
