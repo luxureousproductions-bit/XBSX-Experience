@@ -8,8 +8,9 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ## Unreleased — main (build 230) · version 1.0
 
-- **Achievements cleanup.** Five changes, one commit each (revert any one
-  on its own); nothing under `assets/` changed.
+- **Achievements cleanup.** Five changes in four commits, each revertible
+  on its own (1 and 2 share `9aa62d5`; 4 is `a4729cf`; 3 is `f542d96`; 5 is
+  `f368861`); nothing under `assets/` changed.
   1. **RA Gaming header label**: with Hardcore picked the first tile reads
      "Hardcore points" (was "Total points"). "Casual points" and
      "RetroPoints" are unchanged; so are the menu, the figures and the
