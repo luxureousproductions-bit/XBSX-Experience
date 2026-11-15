@@ -333,13 +333,28 @@ id: root
             anchors.margins: vpx(2)
             active: root.isImportedApp
             z: 2
-            sourceComponent: Component {
+            // Pegasus X, a logo you picked: that logo on the app's colour
+            // (Global/ImportArt.qml; box art is not used for imports).
+            // Otherwise, and always on stock Pegasus, the app poster.
+            sourceComponent: importCustom(root.gameData, true) ? importTile : appPoster
+            Component {
+            id: appPoster
                 AppArt {
                     icon: root.artArmed && root.gameData && root.gameData.assets
                           ? (root.gameData.assets.boxFront || root.gameData.assets.logo || root.gameData.assets.poster || "") : ""
                     banner: root.artArmed && root.gameData && root.gameData.assets ? (root.gameData.assets.banner || "") : ""
                     title: root.gameData ? root.gameData.title : ""
                     radius: root.artRadius
+                }
+            }
+            Component {
+            id: importTile
+                ImportArt {
+                    game: root.gameData
+                    armed: root.artArmed
+                    boxMode: true
+                    radius: root.artRadius
+                    selected: root.selected
                 }
             }
         }

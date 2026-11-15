@@ -64,6 +64,10 @@ id: root
         var a = gameData.assets;
         return a.boxFront || a.logo || a.poster || "";
     }
+    // Pegasus X: an import you picked a logo or fanart for is built from
+    // those (Global/ImportArt.qml) instead of the app poster. In the box art
+    // setting only a logo of yours counts. Never on stock Pegasus.
+    readonly property bool importOwn: isImportedApp && importCustom(gameData, artMode === "Boxfront")
     // Art type to display. Defaults to the showcase art setting so the showcase
     // (HorizontalCollection) is unchanged; GridViewMenu overrides this with the
     // platform-page "Grid art" setting (Fanart / Screenshot / Boxfront).
@@ -343,12 +347,27 @@ id: root
             readonly property bool showsName: item ? item.showsName : false
             visible: ready
             z: 5
-            sourceComponent: Component {
+            sourceComponent: root.importOwn ? importTile : appPoster
+            Component {
+            id: appPoster
                 AppArt {
                     icon: root.artArmed ? root.appIconArt : ""
                     banner: root.artArmed && root.gameData && root.gameData.assets ? (root.gameData.assets.banner || "") : ""
                     title: root.gameData ? root.gameData.title : ""
                     radius: Math.max(0, root.artRadius - vpx(2))
+                }
+            }
+            // Pegasus X, art of yours: your fanart (not in the box art
+            // setting) or the app's colour, your logo or the icon on top.
+            Component {
+            id: importTile
+                ImportArt {
+                    game: root.gameData
+                    armed: root.artArmed
+                    boxMode: root.artMode === "Boxfront"
+                    radius: Math.max(0, root.artRadius - vpx(2))
+                    selected: root.selected
+                    reduceMotion: root.reduceMotion
                 }
             }
         }   // appTile Loader

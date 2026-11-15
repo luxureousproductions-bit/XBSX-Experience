@@ -122,7 +122,12 @@ id: root
             if (game.assets.poster)     mediaList.push(game.assets.poster);
             if (settings.CarouselBanner === "Yes" && game.assets.banner) mediaList.push(game.assets.banner);
             if (game.assets.tile)       mediaList.push(game.assets.tile);
-            if (settings.CarouselWheel === "Yes" && game.assets.logo)
+            // An Android import on Pegasus X: the logo slot is the logo you
+            // picked, else the app icon (labelled "Icon": MediaItem), once.
+            if (pgx && isPegasusImport(game)) {
+                var il = importLogo(game);
+                if (settings.CarouselWheel === "Yes" && il && mediaList.indexOf(il) < 0) mediaList.push(il);
+            } else if (settings.CarouselWheel === "Yes" && game.assets.logo)
                 mediaList.push(game.assets.logo);
         }
 

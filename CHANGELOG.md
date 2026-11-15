@@ -6,7 +6,40 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 230) · version 1.0
+## Unreleased — main (build 231) · version 1.0
+
+- **Pegasus X: imported Android app tiles are built from the logo and
+  fanart you pick.** Stock Pegasus is unchanged: there every import is the
+  app poster, as before.
+  - `theme.qml`: `importOwnArt(game, "logo" | "background")` returns art
+    you picked for an import, and only that. With
+    `game.extra["pegasusx-user-art"]` (the kinds you picked) the asset
+    counts only when its kind is listed; without the field (older Pegasus
+    X) only when it is a `file:` address. Never a Play Store web address or
+    an `image://androidicons/` icon. `importLogo(game)` is that logo, else
+    the app icon; `importCustom(game, boxMode)` says whether the tile uses
+    your art. The old comment saying imports have no metadata is corrected.
+  - New `Global/ImportArt.qml`, used by BoxArtGridItem, DynamicGridItem and
+    the Showcase row tile in place of the app poster when you picked art:
+    - box art setting (the box art grid, DynamicGridItem in Boxfront, the
+      Showcase row when Hero box art is Box art): your logo centered on
+      the app's color (AppArt's own sampling). Box art is not used for
+      imports. Without a logo of yours it is the app poster, even if you
+      picked fanart.
+    - any other art setting: your fanart fills the tile, cropped, with
+      your logo (else the app icon) centered on it; no fanart of yours:
+      the app's color under your logo.
+    - nothing picked: the app poster, unchanged.
+    Your logo is decoded for the tile's width with its shape kept (not at
+    the icon size), placed as a game's logo is, a tenth of the tile clear
+    on every side.
+  - Game page media carousel: for an import on Pegasus X the logo slot is
+    your logo, else the app icon, labeled "Icon". Other games keep "Logo".
+  - `docs/PEGASUS_X.md`: the field, the `file:` fallback and the tile rules.
+  - Not changed: launching, isAppEntry, the app drawer, hide rules, Home's
+    hero and slideshow, the Showcase background, other games' art.
+
+## build 230
 
 - **Achievements cleanup.** Five changes in four commits, each revertible
   on its own (1 and 2 share `9aa62d5`; 4 is `a4729cf`; 3 is `f542d96`; 5 is

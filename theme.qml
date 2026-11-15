@@ -2539,9 +2539,6 @@ id: root
         var e = settingsEpoch;
         return settingsStore.get("Added App Launch", "Instant");
     }
-    // Apps Pegasus imported on its own have a file path of "android:<package>"
-    // and no metadata at all. Apps the user wrote a metadata entry for point at
-    // a real file. That prefix is the reliable way to tell the two apart.
     // An app, for Home's "Show apps in Jump back in": Pegasus' Android
     // import, an entry in an app collection, or one tagged Application /
     // Emulator.
@@ -2554,9 +2551,53 @@ id: root
         for (var i = 0; i < genres.length; i++) { var gl = genres[i].toLowerCase(); if (gl === "application" || gl === "emulator") return true; }
         return false;
     }
+    // Apps Pegasus imported on its own have a file path of "android:<package>".
+    // Apps the user wrote a metadata entry for point at a real file. That
+    // prefix is the reliable way to tell the two apart. On stock Pegasus an
+    // import carries only its icon. On Pegasus X it can carry more: Play
+    // Store art Pegasus X fetched, and art YOU picked for it in Pegasus X's
+    // Library (see importOwnArt).
     function isPegasusImport(game) {
         if (!game || !game.files || game.files.count < 1) return false;
         return (game.files.get(0).path || "").indexOf("android:") === 0;
+    }
+    // The app icon of an import, as AppArt has always taken it.
+    function importIcon(game) {
+        if (!game || !game.assets) return "";
+        var a = game.assets;
+        return a.boxFront || a.logo || a.poster || "";
+    }
+    // Art you picked yourself for an import (Pegasus X only): kind is "logo"
+    // or "background". "" on stock Pegasus, for anything that isn't an
+    // import, and for art you didn't pick.
+    //   - Pegasus X lists the asset kinds you picked in
+    //     game.extra["pegasusx-user-art"] (box_front, background, logo ...):
+    //     the asset counts only when its kind is in that list.
+    //   - An older Pegasus X has no such field: the asset counts only when
+    //     it is a file on the device ("file:...").
+    // Never a Play Store web address and never an image://androidicons/
+    // icon: Play Store fanart and screenshots are not your fanart.
+    function importOwnArt(game, kind) {
+        if (!pgx || (kind !== "logo" && kind !== "background") || !isPegasusImport(game) || !game.assets) return "";
+        var url = String((kind === "logo" ? game.assets.logo : game.assets.background) || "");
+        if (url === "") return "";
+        var low = url.toLowerCase();
+        if (low.indexOf("http:") === 0 || low.indexOf("https:") === 0 || low.indexOf("image://androidicons/") === 0) return "";
+        var listed = game.extra ? game.extra["pegasusx-user-art"] : undefined;
+        if (listed === undefined || listed === null) return low.indexOf("file:") === 0 ? url : "";
+        // (one string or a list of them; kinds separated by commas or spaces)
+        var kinds = (typeof listed === "string" ? listed : Array.prototype.join.call(listed, ",")).toLowerCase().split(/[\s,;]+/);
+        return kinds.indexOf(kind) >= 0 ? url : "";
+    }
+    // An import's logo: the one you picked, else its app icon.
+    function importLogo(game) { return importOwnArt(game, "logo") || importIcon(game); }
+    // Does this import's tile use your art (Global/ImportArt.qml), not the
+    // app poster (Global/AppArt.qml)? boxMode: the tile is in a box art
+    // setting, where only a logo of yours counts (box art is not used for
+    // imports, and fanart isn't shown there). Always false on stock Pegasus.
+    function importCustom(game, boxMode) {
+        if (importOwnArt(game, "logo") !== "") return true;
+        return !boxMode && importOwnArt(game, "background") !== "";
     }
     // Your own entry, not Pegasus' import: no android: path, or one that sits
     // in a collection of yours (androidapps / androidgames) rather than the

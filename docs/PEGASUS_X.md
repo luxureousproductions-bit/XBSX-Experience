@@ -157,6 +157,33 @@ Pegasus.Audio doesn't exist on stock Pegasus: load any visualizer through a Load
 (source set only when on Pegasus X) so the theme still loads without it.
 
 -----------------------------------------------------------------------------------
+ANDROID IMPORTS: ART YOU PICKED (theme build 231)
+-----------------------------------------------------------------------------------
+An import (first file "android:<package>") can carry art on Pegasus X: Play
+Store art Pegasus X fetched, and art picked by hand in the Library.
+
+  game.extra["pegasusx-user-art"]   the asset kinds picked by hand: box_front,
+                                    background, logo ... (a list, or one
+                                    string separated by commas or spaces)
+
+theme.qml reads it in importOwnArt(game, "logo" | "background"):
+  - field present: the asset counts only when its kind is in the list
+  - field absent (older Pegasus X): the asset counts only when it is a
+    "file:" address
+  - never an http(s) address (Play Store) and never image://androidicons/
+  - "" on stock Pegasus and for anything that isn't an import
+importLogo(game) = that logo, else the app icon.
+
+Import tiles (BoxArtGridItem, DynamicGridItem, the Showcase row), Pegasus X only:
+  - box art setting: the picked logo centered on the app's color (the color
+    AppArt samples from the icon). Box art is not used for imports.
+  - any other art setting: the picked fanart fills the tile, cropped, with
+    importLogo centered on it; no picked fanart: the app's color.
+  - no picked logo and no picked fanart (or, in the box art setting, no picked
+    logo): the app poster (AppArt), as on stock Pegasus.
+The game page's media carousel shows importLogo in the logo slot, labeled "Icon".
+
+-----------------------------------------------------------------------------------
 CONVENTIONS
 -----------------------------------------------------------------------------------
 - Connections use old-style onXxx: {} handlers, never function onXxx().

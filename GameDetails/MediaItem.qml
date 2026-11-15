@@ -165,6 +165,9 @@ id: root
                     if (isVideo) return "Video";
                     // Matched without regard to capitals (Box2dFront, BOXFRONT, ...)
                     var m = String(mediaItem).toLowerCase();
+                    // An Android import on Pegasus X: its logo slot (your
+                    // logo, else the app icon) is "Icon", not "Logo".
+                    if (pgx && currentGame && isPegasusImport(currentGame) && String(mediaItem) === String(importLogo(currentGame))) return "Icon";
                     // The game's banner (Carousel banner setting): by its asset
                     // first, so any file name works, then by folder/file name.
                     if (currentGame && currentGame.assets && currentGame.assets.banner

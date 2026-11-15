@@ -1302,8 +1302,26 @@ id: root
                         // Focused, it sits above the name bar.
                         readonly property bool isApp: !tile.isSys && isPegasusImport(tile.game)
                         readonly property string appIcon: isApp && tile.game.assets ? (tile.game.assets.boxFront || tile.game.assets.logo || tile.game.assets.poster || "") : ""
+                        // Pegasus X: an import you picked a logo or fanart
+                        // for is built from those (Global/ImportArt.qml). The
+                        // row follows the Hero box art setting: in Box art
+                        // only a logo of yours counts, on the app's colour.
+                        // Never on stock Pegasus.
+                        readonly property bool ownArt: isApp && importCustom(tile.game, settings.HeroBoxArt === "Boxfront")
+                        Loader {
+                            active: tile.ownArt
+                            anchors.fill: parent
+                            sourceComponent: Component {
+                                ImportArt {
+                                    game: tile.game
+                                    boxMode: settings.HeroBoxArt === "Boxfront"
+                                    radius: topRow.cornerR
+                                    logoBottomInset: tile.big ? nameBar.height : 0
+                                }
+                            }
+                        }
                         Rectangle {
-                            visible: tile.isApp
+                            visible: tile.isApp && !tile.ownArt
                             anchors.fill: parent
                             radius: topRow.cornerR
                             color: { var v = appColors.version, pl = appColors.plateOf(tile.appIcon); return pl ? (pl.rim || pl.c) : theme.secondary; }
@@ -1311,12 +1329,12 @@ id: root
                         }
                         Image {
                         id: appIconImg
-                            visible: tile.isApp
+                            visible: tile.isApp && !tile.ownArt
                             readonly property real side: tile.big ? Math.min(parent.width, parent.height - nameBar.height) : Math.min(parent.width, parent.height)
                             width: side; height: side
                             x: (parent.width - side) / 2
                             y: tile.big ? (parent.height - nameBar.height - side) / 2 : (parent.height - side) / 2
-                            source: tile.appIcon
+                            source: tile.ownArt ? "" : tile.appIcon
                             sourceSize { width: appIconPx; height: appIconPx }   // the theme-wide request: one cached decode per app
                             fillMode: Image.PreserveAspectFit
                             asynchronous: true; smooth: true; cache: true
