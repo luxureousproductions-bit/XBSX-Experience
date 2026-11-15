@@ -132,16 +132,19 @@ id: root
         Keys.onLeftPressed:  { event.accepted = true; root.stepTab(-1); }
         Keys.onRightPressed: { event.accepted = true; root.stepTab(1); }
         Keys.onUpPressed:    event.accepted = true
-        // (Gaming: the header's first tile is the next thing down)
-        Keys.onDownPressed:  { event.accepted = true; if (root.tileAvailable) { root.tabsFocused = false; root.focusTile(); } else root.leaveTabs(); }
+        // (Gaming: Down enters the games first, as Progress enters its list:
+        // the header's first tile is reached going back UP from the top.)
+        Keys.onDownPressed:  { event.accepted = true; root.enterGames(); root.leaveTabs(); }
         Keys.onPressed: {
             if (api.keys.isAccept(event) && !event.isAutoRepeat) { event.accepted = true; root.leaveTabs(); }
         }
     }
 
     // ── The header's first tile as a place you can be (Gaming) ───────────
-    // Between the tab row and the tab: Up from the top of Gaming lands on
-    // it, Up again on the tab row; Down goes back into the tab. Start (or
+    // Above the tab, as the Mythic card is on a game's Progress page: Down
+    // from the tab row goes straight to the games; Up from the top of the
+    // list climbs the toolbar, the source buttons, then this tile, then the
+    // tab row. Down from the tile is the source buttons again. Start (or
     // A) opens a small menu of what the tile shows, per service; the choice
     // is kept between launches (api.memory) and takes effect at once.
     //   RA: Hardcore points (default), Casual points, RetroPoints
@@ -154,6 +157,14 @@ id: root
     onTileAvailableChanged: if (!tileAvailable) tileFocused = false
     onTileFocusedChanged: updateHelp()
     function focusTile() { tileFocused = true; playNav(); }
+    // Down from the tab row on Gaming: onto the game list (where you were
+    // in it), unless you were on the rail or on Leaderboards, or there is
+    // nothing in the list to stand on.
+    function enterGames() {
+        if (tabName !== "Gaming" || raGameOpen || !anyOn) return;
+        if (gamingTab.railFocus || gamingTab.railIndex !== 0) return;
+        if (gamingTab.games.length > 0 || gamingTab.howTo) gamingTab.zone = 2;
+    }
     function tileChoice(key, allowed) {
         var v = api.memory.has(key) ? String(api.memory.get(key)) : "";
         return allowed.indexOf(v) >= 0 ? v : allowed[0];
