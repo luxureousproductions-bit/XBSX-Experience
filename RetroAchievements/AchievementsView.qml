@@ -599,6 +599,7 @@ id: root
         playAccept();
         initialized = false;
         cheevosData.refreshAll();
+        if (steamData.configured) steamData.loadLevel(true);       // Refresh re-reads your Steam Level (one small request)
         if (tabName === "Social" && steamData.configured) steamData.loadFriends(true);
         if (tabName === "Social" && xboxData.socialOn) { xboxData.loadFriends(true); xboxData.loadActivity(true); }
         if (tabName === "Social") twitchData.loadFollowed(true);

@@ -62,14 +62,27 @@ id: steam
     readonly property int percentComplete: totalPossible > 0 ? Math.floor(totalUnlocked * 100 / totalPossible) : 0
     // Your Steam Level (IPlayerService/GetSteamLevel), -1 until known: one
     // of the things the header's first tile can show.
+    // Read with the overview and kept for the session, like the overview:
+    // again when it has never been read, when the page's Refresh asks
+    // (force), or when the last good reading is older than refreshMs. (It
+    // was read once and never again, so a new level only showed after the
+    // theme was restarted.) One request at a time; a failed one keeps the
+    // level you had and leaves the next call free to try again.
     property int steamLevel: -1
-    function loadLevel() {
-        if (!configured || steamLevel >= 0) return;
+    property real levelAt: 0
+    property bool levelBusy: false
+    function loadLevel(force) {
+        if (!configured || levelBusy) return;
+        if (!force && steamLevel >= 0 && Date.now() - levelAt < refreshMs) return;
+        levelBusy = true;
+        var forKey = apiKey, forProfile = profileInput;
         resolveId(function(id) {
-            if (id === "") return;
+            if (id === "") { levelBusy = false; return; }
             request("IPlayerService/GetSteamLevel/v1/", "steamid=" + id, function(status, json) {
+                levelBusy = false;
+                if (forKey !== apiKey || forProfile !== profileInput) return;       // the account changed meanwhile
                 var r = json && json.response;
-                if (status === 200 && r && r.player_level !== undefined) steamLevel = parseInt(r.player_level) || 0;
+                if (status === 200 && r && r.player_level !== undefined) { steamLevel = parseInt(r.player_level) || 0; levelAt = Date.now(); }
             });
         });
     }
@@ -107,6 +120,7 @@ id: steam
             steamId = (saved && saved.input === p) ? String(saved.id) : directId(p);
             persona = saved && saved.input === p ? (saved.persona || "") : "";
             avatar = saved && saved.input === p ? (saved.avatar || "") : "";
+            steamLevel = -1; levelAt = 0;        // another account (or none): its level isn't this one's
             loadCache();
         }
     }

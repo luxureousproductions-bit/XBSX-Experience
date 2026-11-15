@@ -89,6 +89,9 @@ def owned(include_appinfo):
         out.append(g)
     return {"response": {"game_count": len(out), "games": out}}
 
+LEVEL = [37]
+
+
 class H(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
     def send(self, code, body, ctype="application/json; charset=UTF-8"):
@@ -157,7 +160,11 @@ class H(BaseHTTPRequestHandler):
                 players.append(pl)
             return self.send(200, {"response": {"players": players}})
         if p == "/IPlayerService/GetSteamLevel/v1/":
-            return self.send(200, {"response": {"player_level": 37}} if sid == PUBLIC else {"response": {}})
+            # FAKE_STEAM_LEVEL_DELAY=<s>: the reply comes late. FAKE_STEAM_LEVEL_STEP=1: one level higher each time asked.
+            time.sleep(float(os.environ.get("FAKE_STEAM_LEVEL_DELAY", "0")))
+            if os.environ.get("FAKE_STEAM_LEVEL_STEP"):
+                LEVEL[0] += 1
+            return self.send(200, {"response": {"player_level": LEVEL[0]}} if sid == PUBLIC else {"response": {}})
         if p == "/IPlayerService/GetOwnedGames/v1/":
             # Friends' libraries (public ones): a few of PUBLIC's games each.
             if sid in FRIENDS:
