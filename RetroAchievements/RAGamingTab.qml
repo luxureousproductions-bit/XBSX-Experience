@@ -119,9 +119,6 @@ id: tab
     // The row: the sources. (Its quick buttons moved: "Closest to mastery"
     // is a sort, Mythic a filter under Status.)
     readonly property var chips: sourceNames
-    // Mythic, as on the Xbox, is 100% of a game's achievements: RA's
-    // Mastered (hardcore) or Completed (softcore). The card label still
-    // says which.
     // Settings › Retro Achievements › Game art on the Gaming page.
     readonly property bool fanartArt: { var e = settingsEpoch; return settingsStore.get("RA game art") === "Fanart + logo"; }   // default: Fanart + logo (theme.qml)
     // Mythic (the frame and star), each service by its own rule. RA: the

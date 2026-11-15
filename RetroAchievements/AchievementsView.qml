@@ -302,6 +302,7 @@ id: root
         tabsFocused: root.tabsFocused
         tileFocused: root.tileFocused && !tileSheet.open
         tilePaused: root.tileFocused || tileSheet.open
+        active: appActive                     // (theme.qml) the rotation stops while a game runs or Pegasus is in the background
         tileRa: root.tileRa; tileSteam: root.tileSteam; tileAll: root.tileAll
         onTabClicked: selectTab(index)
     }

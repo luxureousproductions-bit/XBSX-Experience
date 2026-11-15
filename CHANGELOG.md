@@ -6,7 +6,20 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 228) · version 1.0
+## Unreleased — main (build 229) · version 1.0
+
+- **Small follow-ups to build 228.**
+  - Steam's first tile shows only the next milestone as its big number
+    ("100", was "79 / 100"), so it no longer repeats Total achievements.
+    The bar, the countdown line and the badge are unchanged.
+  - All's rotation timer also needs the theme's `appActive` (handed to
+    RAHeader as `active` from AchievementsView): it stops while a game
+    runs or Pegasus is in the background. Nothing else about the rotation
+    changed.
+  - RAGamingTab: removed the stale comment that said Casual "completed"
+    counts as Mythic. No code changed there.
+
+## build 228
 
 - **The milestone badge is always the next one up, and All's fade is
   slower.** Only `RAHeader.qml` changed; nothing under `assets/`.

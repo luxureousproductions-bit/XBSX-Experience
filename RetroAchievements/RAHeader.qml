@@ -96,6 +96,7 @@ id: header
     property string tileAll: "rotate"
     property bool tileFocused: false          // the focus frame (AchievementsView moves focus here)
     property bool tilePaused: false           // focused, or its menu is open: All's rotation waits
+    property bool active: true                // the theme's appActive: false while a game runs or Pegasus is in the background
     // Completions, each service by its own rule: RA's mastered award (never
     // a subset, never Casual "completed"), Steam games at 100% of their
     // list as it is now, Xbox Mythic.
@@ -129,7 +130,7 @@ id: header
     // The countdown (Milestones: milestones.js; Xbox: XboxEmblems.tiers).
     // RA: Hardcore points only, on RA's set-request thresholds. Steam:
     // achievements unlocked on the theme's own ladder (THEME-DEFINED, not an
-    // official Steam feature); its figure is "unlocked / next step", so the
+    // official Steam feature); its figure is the next step alone, so the
     // tile doesn't repeat Total achievements beside it.
     function tileInfo(svc, onAll) {
         var o = { label: "", value: "", letter: "", kind: false, at: 0, next: 0, fill: 0, line: "" };
@@ -151,7 +152,8 @@ id: header
             if (!steamKnown) { o.value = "\u2014"; return o; }
             o.kind = true; o.at = steamData.totalUnlocked; o.next = Milestones.steamNext(o.at);
             o.fill = Milestones.fill(o.at, Milestones.steamReached(o.at), o.next);
-            o.value = cheevosData.raFmt(o.at) + (o.next > 0 ? " / " + cheevosData.raFmt(o.next) : "");
+            // (the next step alone; past the last one, your count)
+            o.value = cheevosData.raFmt(o.next > 0 ? o.next : o.at);
             o.line = o.next > 0 ? cheevosData.raFmt(o.next - o.at) + " until next milestone" : "Every milestone reached";
             return o;
         }
@@ -207,7 +209,7 @@ id: header
     property real badgeIn: 1                  // the new badge's opacity during that
     Timer {
         interval: 5000; repeat: true
-        running: header.rotating && !header.tilePaused && header.mode === "stats" && !header.collapsed && header.visible && !rotAnim.running
+        running: header.rotating && header.active && !header.tilePaused && header.mode === "stats" && !header.collapsed && header.visible && !rotAnim.running
         onTriggered: rotAnim.start()
     }
     SequentialAnimation {
