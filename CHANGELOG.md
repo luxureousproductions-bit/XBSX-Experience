@@ -6,7 +6,39 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 229) · version 1.0
+## Unreleased — main (build 230) · version 1.0
+
+- **Achievements cleanup.** Five changes, one commit each (revert any one
+  on its own); nothing under `assets/` changed.
+  1. **RA Gaming header label**: with Hardcore picked the first tile reads
+     "Hardcore points" (was "Total points"). "Casual points" and
+     "RetroPoints" are unchanged; so are the menu, the figures and the
+     saved choice. (`RAHeader.qml`)
+  2. **Home shows RA Hardcore points alone.** The profile line on Home, and
+     the same figure in the Guide's status line, showed Hardcore + Casual
+     added together. Now Hardcore only; nothing else about them changed
+     (they still appear when either total is above zero, so an account
+     with only Casual points shows 0). (`ShowcaseViewMenu.qml`,
+     `Global/StatusCluster.qml`)
+  3. **Steam Level stays current.** Root cause: `SteamData.loadLevel` read
+     the level once and returned early ever after (`steamLevel >= 0`), so a
+     new level only showed after the theme was restarted; it also kept the
+     old account's level when the Steam profile was changed. Now it is read
+     again when the page's Refresh is pressed, or when the last good
+     reading is older than the overview's 15 minutes; one request at a
+     time; a failed request keeps the level you had; changing the Steam
+     key or profile clears it. No polling. The milestone ladder is
+     untouched. (`SteamData.qml`, one line in `AchievementsView.qml`)
+  4. **Gaming navigation order**, as a game's Progress page does with its
+     Mythic card: Down from the tab row goes straight to the game list
+     (where you were in it); Up from the top of the list climbs the
+     toolbar, the source buttons, the first tile, then the tab row. The
+     tile's Start menu is as before. (`AchievementsView.qml`)
+  5. **GitHub checks** run `node tools/harness/test_milestones.js` ("Milestone
+     ladders"), after the Xbox picture test. No other check changed.
+  - Test servers: `FAKE_STEAM_LEVEL_STEP`, `FAKE_STEAM_LEVEL_DELAY`.
+
+## build 229
 
 - **Small follow-ups to build 228.**
   - Steam's first tile shows only the next milestone as its big number
