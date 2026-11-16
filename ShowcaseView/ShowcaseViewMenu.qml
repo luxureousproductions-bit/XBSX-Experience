@@ -1317,6 +1317,7 @@ id: root
                                     boxMode: settings.HeroBoxArt === "Boxfront"
                                     radius: topRow.cornerR
                                     logoBottomInset: tile.big ? nameBar.height : 0
+                                    decodeSide: decodePxFor(topRow.big)      // one decode, as the row's other art: the tile grows on focus
                                 }
                             }
                         }

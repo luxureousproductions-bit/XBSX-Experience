@@ -2589,8 +2589,37 @@ id: root
         var kinds = (typeof listed === "string" ? listed : Array.prototype.join.call(listed, ",")).toLowerCase().split(/[\s,;]+/);
         return kinds.indexOf(kind) >= 0 ? url : "";
     }
-    // An import's logo: the one you picked, else its app icon.
-    function importLogo(game) { return importOwnArt(game, "logo") || importIcon(game); }
+    // An import's launcher icon, for standing in as its logo. Pegasus X
+    // keeps the app's own icon in assets.tile ("image://androidicons/..."),
+    // whatever box art you picked; importIcon() takes box art first, so
+    // without this an import you gave box art but no logo would wear that
+    // box art, shrunk, as its "icon". Elsewhere (stock Pegasus, or no such
+    // tile): importIcon(), as before. Not used for the plate colour or the
+    // app poster: those stay on importIcon().
+    function importLauncherIcon(game) {
+        if (pgx && game && game.assets) {
+            var t = String(game.assets.tile || "");
+            if (t.indexOf("image://androidicons/") === 0) return t;
+        }
+        return importIcon(game);
+    }
+    // Is this import's box art one YOU picked (Pegasus X)? Otherwise its
+    // boxFront is just the app's icon again. With the "pegasusx-user-art"
+    // field: box_front is listed. Without it (older Pegasus X): boxFront is
+    // a file and the launcher icon is a separate image://androidicons/ one.
+    // For the media carousel's labels only.
+    function importOwnBox(game) {
+        if (!pgx || !isPegasusImport(game) || !game.assets) return false;
+        var url = String(game.assets.boxFront || ""), low = url.toLowerCase();
+        if (url === "" || low.indexOf("http:") === 0 || low.indexOf("https:") === 0 || low.indexOf("image://androidicons/") === 0) return false;
+        var listed = game.extra ? game.extra["pegasusx-user-art"] : undefined;
+        if (listed === undefined || listed === null)
+            return low.indexOf("file:") === 0 && String(importLauncherIcon(game)).indexOf("image://androidicons/") === 0;
+        var kinds = (typeof listed === "string" ? listed : Array.prototype.join.call(listed, ",")).toLowerCase().split(/[\s,;]+/);
+        return kinds.indexOf("box_front") >= 0 || kinds.indexOf("boxfront") >= 0;
+    }
+    // An import's logo: the one you picked, else its launcher icon.
+    function importLogo(game) { return importOwnArt(game, "logo") || importLauncherIcon(game); }
     // Does this import's tile use your art (Global/ImportArt.qml), not the
     // app poster (Global/AppArt.qml)? boxMode: the tile is in a box art
     // setting, where only a logo of yours counts (box art is not used for

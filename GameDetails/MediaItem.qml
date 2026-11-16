@@ -165,9 +165,19 @@ id: root
                     if (isVideo) return "Video";
                     // Matched without regard to capitals (Box2dFront, BOXFRONT, ...)
                     var m = String(mediaItem).toLowerCase();
-                    // An Android import on Pegasus X: its logo slot (your
-                    // logo, else the app icon) is "Icon", not "Logo".
-                    if (pgx && currentGame && isPegasusImport(currentGame) && String(mediaItem) === String(importLogo(currentGame))) return "Icon";
+                    // An Android import on Pegasus X, by what each picture IS
+                    // (its asset), since these addresses carry no telling
+                    // folder name: the logo you picked is "Logo"; the app's
+                    // launcher icon is "Icon"; your box art "Box Art"; your
+                    // fanart "Fanart". Never "Screenshot" by default.
+                    if (pgx && currentGame && isPegasusImport(currentGame)) {
+                        var it = String(mediaItem), ia = currentGame.assets;
+                        if (it === String(importOwnArt(currentGame, "logo"))) return "Logo";
+                        if (it.indexOf("image://androidicons/") === 0 || it === String(importLauncherIcon(currentGame))) return "Icon";
+                        // (box art you didn't pick is the app's icon once more)
+                        if (ia && ia.boxFront && it === String(ia.boxFront)) return importOwnBox(currentGame) ? "Box Art" : "Icon";
+                        if (ia && ia.background && it === String(ia.background)) return "Fanart";
+                    }
                     // The game's banner (Carousel banner setting): by its asset
                     // first, so any file name works, then by folder/file name.
                     if (currentGame && currentGame.assets && currentGame.assets.banner

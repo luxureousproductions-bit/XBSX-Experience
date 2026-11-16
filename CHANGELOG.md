@@ -6,7 +6,43 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 231) · version 1.0
+## Unreleased — main (build 232) · version 1.0
+
+- **Pegasus X import art: four fixes to build 231.** Stock Pegasus is
+  unchanged.
+  1. **Home's row no longer blinks on an import with your art.** Root
+     cause: the row's tiles grow on focus (180 ms), and ImportArt decoded
+     your fanart and logo at the tile's live size, so both were decoded
+     again on every frame of the grow; the tile could fall back to its
+     plate color or lose the logo. ImportArt has `decodeSide` (0 by
+     default); the Showcase row passes `decodePxFor(topRow.big)`, the size
+     its other art decodes at, so they are decoded once. The grids pass
+     nothing and are as they were.
+  2. **Media carousel labels for imports say what each picture is.** Root
+     cause, in the theme (not Pegasus X): `GameView.mediaArray()` pushes
+     `assets.tile` (and `assets.poster`, and every `boxFrontList` entry)
+     with no slot of its own, and `MediaItem`'s label falls through to
+     "Screenshot" for any address it doesn't recognize; an
+     `image://androidicons/` address matches none of its rules. Build 231
+     also labelled the logo slot "Icon" even when it held your logo. Now,
+     for an import on Pegasus X: your logo is "Logo"; the launcher icon is
+     one item, "Icon", in the logo slot when you picked no logo and right
+     after your logo when you did; it is kept out of the tile, poster and
+     box art slots, so it isn't listed twice. Your box art is "Box Art"
+     and your fanart "Fanart" by their asset, whatever the file is called;
+     box art you didn't pick is the icon again (`importOwnBox`). Other
+     games' labels are unchanged.
+  3. **The icon that stands in for a missing logo is the launcher icon**:
+     `importLauncherIcon(game)` is `assets.tile` when it is an
+     `image://androidicons/` address, else `importIcon(game)`. Used by
+     `importLogo`'s fallback and ImportArt's centered icon, so an import
+     with your box art and fanart but no logo no longer shows the box art
+     shrunk down. `importIcon`, the plate color and the app poster are
+     unchanged.
+  4. **Fanart shows without the shader**: ImportArt's fanart image is shown
+     itself when RoundedArt fails on a GPU, as the Showcase row's art is.
+
+## build 231
 
 - **Pegasus X: imported Android app tiles are built from the logo and
   fanart you pick.** Stock Pegasus is unchanged: there every import is the

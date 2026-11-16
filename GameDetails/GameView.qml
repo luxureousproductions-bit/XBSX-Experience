@@ -84,6 +84,20 @@ id: root
     // Combine the video and the screenshot arrays into one
     function mediaArray() {
         let mediaList = [];
+        // An Android import on Pegasus X: its launcher icon is one item,
+        // "Icon", in the logo slot (below). Pegasus X also hands it out as
+        // the import's tile, and as its box art when you picked none; left
+        // in those slots it showed up a second time under the label of
+        // last resort, "Screenshot". So it is kept out of them here (box
+        // art you did not pick is the icon once more: importOwnBox).
+        var imp = pgx && isPegasusImport(game);
+        var launcher = imp ? String(importLauncherIcon(game)) : "";
+        var iconBox = imp && !importOwnBox(game) ? String(game.assets.boxFront || "") : "";
+        function isLauncher(url) {
+            if (!imp) return false;
+            var u = String(url);
+            return u === launcher || u.indexOf("image://androidicons/") === 0 || (iconBox !== "" && u === iconBox);
+        }
         if (game && game.assets.video && settings.CarouselVideo === "Yes" && !videoUnsupported)
             game.assets.videoList.forEach(v => mediaList.push(v));
 
@@ -104,7 +118,7 @@ id: root
             if (settings.Carousel2DBox === "Yes" && game.assets.boxFrontList) {
                 var known3d = Utils.box3dList(game).length > 0;
                 game.assets.boxFrontList.forEach(function(url) {
-                    if (url && url !== art3d && !(known3d && Utils.is3dFor(game, url))) mediaList.push(url);
+                    if (url && url !== art3d && !(known3d && Utils.is3dFor(game, url)) && !isLauncher(url)) mediaList.push(url);
                 });
             }
             if (settings.CarouselBackBox === "Yes" && game.assets.boxBack)
@@ -119,14 +133,18 @@ id: root
                     if (url) mediaList.push(url);
                 });
             }
-            if (game.assets.poster)     mediaList.push(game.assets.poster);
+            if (game.assets.poster && !isLauncher(game.assets.poster)) mediaList.push(game.assets.poster);
             if (settings.CarouselBanner === "Yes" && game.assets.banner) mediaList.push(game.assets.banner);
-            if (game.assets.tile)       mediaList.push(game.assets.tile);
-            // An Android import on Pegasus X: the logo slot is the logo you
-            // picked, else the app icon (labelled "Icon": MediaItem), once.
-            if (pgx && isPegasusImport(game)) {
-                var il = importLogo(game);
-                if (settings.CarouselWheel === "Yes" && il && mediaList.indexOf(il) < 0) mediaList.push(il);
+            if (game.assets.tile && !isLauncher(game.assets.tile)) mediaList.push(game.assets.tile);
+            // The logo slot. An Android import on Pegasus X: the logo you
+            // picked ("Logo"), then its launcher icon ("Icon"); with no logo
+            // of yours the icon alone. Labels: MediaItem.
+            if (imp) {
+                if (settings.CarouselWheel === "Yes") {
+                    var own = importOwnArt(game, "logo");
+                    if (own && mediaList.indexOf(own) < 0) mediaList.push(own);
+                    if (launcher && mediaList.indexOf(launcher) < 0) mediaList.push(launcher);
+                }
             } else if (settings.CarouselWheel === "Yes" && game.assets.logo)
                 mediaList.push(game.assets.logo);
         }
