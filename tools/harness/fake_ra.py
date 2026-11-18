@@ -245,6 +245,9 @@ class H(BaseHTTPRequestHandler):
                     "Took me about forty tries. Learn the second phase pattern first, the rest follows from it."]
             res = [{"User": who[k % 5], "Submitted": time.strftime("%Y-%m-%dT%H:%M:%S.000000Z", time.gmtime(time.time() - (k * 3 + 1) * 86400)),
                     "CommentText": "#%d  %s" % (k + 1, text[k % 5])} for k in range(o, min(n, o + c))]
+            if os.environ.get("FAKE_RA_SERVER"):      # every second one is RA's own log entry (user Server)
+                for j, k in enumerate(range(o, min(n, o + c))):
+                    if k % 2 == 1: res[j]["User"] = "Server"; res[j]["CommentText"] = "Scott edited this achievement's logic."
             body = {"Count": len(res), "Total": n, "Results": res}
         elif name == "GetComments":
             rr = random.Random(int(q.get("i", 0) or 0)); who = ["Krazyhammer", "Moonglow", "Lemonhead", "Retrorick"]

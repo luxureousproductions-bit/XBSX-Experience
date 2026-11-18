@@ -637,18 +637,25 @@ id: root
         if (e && e.busy) return;
         if (more) { if (!e || !e.ok || e.items.length >= e.total) return; }
         else if (!force && e && (e.ok || e.failed) && Date.now() - e.at < tipsKeepMs) return;
-        if (!e) { e = { at: 0, total: 0, items: [], ok: false, failed: false, busy: false }; tipsCache[id] = e; }
-        var offset = more ? e.items.length : 0;
+        if (!e) { e = { at: 0, total: 0, items: [], ok: false, failed: false, busy: false, got: 0, skipped: 0 }; tipsCache[id] = e; }
+        // (where RA's own list is up to: its "Server" entries are skipped, so
+        // that is not the number of tips kept)
+        var offset = more ? (e.got || 0) : 0;
         e.busy = true; tipsRev++;
         raRequest("GetComments", "i=" + id + "&t=2&c=" + tipsPage + "&o=" + offset + "&sort=-submitted", function(resp) {
-            var r = resp && resp.Results ? resp.Results : [], add = [];
+            var r = resp && resp.Results ? resp.Results : [], add = [], skip = 0;
             for (var i = 0; i < r.length; i++) {
                 if (!r[i] || !r[i].CommentText) continue;
+                // RA's own log entries ("Scott edited this achievement's
+                // logic"), posted as the user Server: not a player's tip.
+                if (String(r[i].User || "").toLowerCase() === "server") { skip++; continue; }
                 add.push({ user: String(r[i].User || ""), ms: Date.parse(r[i].Submitted) || 0, text: String(r[i].CommentText) });
             }
             e.items = more ? e.items.concat(add) : add;
             // (a page that brings nothing ends "Load more", whatever Total says)
-            e.total = add.length === 0 ? e.items.length : Math.max(e.items.length, parseInt(resp && resp.Total) || 0);
+            e.got = (more ? (e.got || 0) : 0) + r.length;
+            e.skipped = (more ? (e.skipped || 0) : 0) + skip;
+            e.total = r.length === 0 ? e.items.length : Math.max(e.items.length, (parseInt(resp && resp.Total) || 0) - e.skipped);
             e.ok = true; e.failed = false; e.busy = false; e.at = Date.now();
             console.log("[RA] tips for achievement " + id + ": " + e.items.length + " of " + e.total + " (asked from " + offset + ")");
             tipsRev++;

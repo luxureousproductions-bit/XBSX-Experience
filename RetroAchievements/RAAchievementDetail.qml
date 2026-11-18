@@ -1,31 +1,34 @@
 // XBSX-Experience – RAAchievementDetail.qml
 // A on an achievement: the single achievement view, laid out as the Xbox's
-// (measured from recordings of the console, 1920x1080):
-//   left    the achievement's art in a wide panel, about 5% to 67% of the
-//           width. Xbox One/Series art: whole, in its own shape, crisp. An
-//           RA badge, a Steam icon or an Xbox 360 tile is a small square:
-//           drawn at its real size times a whole number, centered, never
-//           smoothed or stretched, over the game's own fanart, dimmed (a
-//           plain dark panel when there is none); inside the Mythic frame
-//           when the game is Mythic under the existing rules. No blur.
-//   right   the details column, about 67% to 96%, from 18% down: the game's
-//           icon and title; the achievement's name with its points (G / P)
-//           and the diamond for a Very or Ultra Rare one; the description;
-//           Tips from players; "X% of gamers unlocked this"; RA's type
-//           (missable ...); the lock with its bar, or "Unlocked on <date>";
-//           a divider; "Required for Mythic Achievement" when it counts
-//           toward Mythic; then the actions it always had (Launch game /
-//           Find in your library, Change match).
-//   tracker the game's rings, Mythic card and achievement list. Not on the
-//           Xbox's view, so it is put away: Right from the details column
-//           slides it in over the column, Left (or B) puts it back. LB/RB
-//           step to the previous / next achievement either way.
+// (measured from the console at 1920x1080): one card, 80 to 1840 across and
+// 197 to 883 down.
+//   art     the card's left: the achievement's art in a wide 16:9 panel.
+//           Xbox One/Series art fills it, crisp. An RA badge, a Steam icon
+//           or an Xbox 360 tile is a small square: drawn at its real size
+//           times a whole number, centered, never smoothed or stretched,
+//           over the game's own fanart, dimmed (a plain dark panel when
+//           there is none); inside the Mythic frame when the game is Mythic
+//           under the existing rules. No blur.
+//   details the card's right 28%, a panel whose column scrolls with the
+//           focus: the game's icon and title; the achievement's name with
+//           its points (G / P) and the diamond for a Very or Ultra Rare
+//           one; the description; Tips from players; "X% of gamers unlocked
+//           this"; RA's type (missable ...); the lock and 0%, or "Unlocked
+//           on <date>"; a divider; "Required for Mythic Achievement" when
+//           it counts toward Mythic; then the actions it always had (Launch
+//           game / Find in your library, Change match) as plain rows.
+//   tracker the game's rings, Mythic card and achievement list. Put away
+//           until asked for: Right slides the whole card left (its art off
+//           the edge, its details where the card sat before build 236) and
+//           the tracker in at the right, where it always was; Left (or B)
+//           puts it back. LB/RB step through the achievements either way.
 //
 // Tips from players (RetroAchievements achievements, on Pegasus X): the
 // achievement's comments on RA (cheevosData.loadTips: asked for when the
-// achievement is shown here, 20 at a time, kept an hour). A section under
-// the description, newest first, with Load more at its end; Up from the
-// actions goes into it. X asks again, skipping the cache. No tips, no key,
+// achievement is shown here, 20 at a time, kept an hour; RA's own "Server"
+// log entries left out). A section under the description: at rest its
+// title and the newest tip; Up from the actions goes into it, a list with
+// Load more at its end. X asks again, skipping the cache. No tips, no key,
 // no network, an error, an Xbox or Steam achievement, stock Pegasus: no
 // section, and nothing else changes.
 //
@@ -33,14 +36,6 @@
 // list when it is out), Right / Left bring the tracker out and put it
 // away, LB/RB previous / next achievement, A does the action (Load more on
 // that row), X refreshes the tips, B closes (the tracker first).
-// Icons: Fluent UI System Icons (assets/images/fluent, MIT).
-
-// cache. No tips, no key, no network, an error, an Xbox or Steam
-// achievement: no button, and nothing else changes.
-//
-// Keys: Up/Down move in the column you're in, Left/Right switch columns,
-// LB/RB previous / next achievement, A on a button does it, B closes (in
-// the tips: back to the tracker).
 // Icons: Fluent UI System Icons (assets/images/fluent, MIT).
 
 import QtQuick 2.15
@@ -82,6 +77,7 @@ id: pop
     onAchIdChanged: { showTips = false; tipIndex = 0; tipTimer.restart(); }
     onButtonCountChanged: if (button >= buttonCount) button = buttonCount - 1
     onTipsOnChanged: if (!tipsOn) showTips = false
+    onShowTipsChanged: if (!showTips) tipList.positionViewAtBeginning()
     // (a moment after you land on an achievement, so stepping through a
     // list with LB/RB doesn't ask for every one on the way)
     Timer { id: tipTimer; interval: 350; onTriggered: if (pop.visible && pop.tipsAllowed) cheevosData.loadTips(pop.achId, false, false) }
@@ -140,7 +136,12 @@ id: pop
     Rectangle { anchors.fill: parent; color: pop.pageColor }
     MouseArea { anchors.fill: parent; onClicked: pop.close() }
 
-    // ── Left: the achievement's art ──────────────────────────────────────
+    // ── The card: the art and the details, one piece ─────────────────────
+    // Measured from the console at 1920x1080: the card runs from 80 to 1840
+    // across and 197 to 883 down; its details panel is the right 538.
+    // With the tracker out the whole card slides left, off the edge, until
+    // its details panel sits beside the tracker (where the card was before
+    // build 236); the art keeps to the part of its panel still on screen.
     readonly property bool tile360: !!pop.ach && pop.ach.Source === "xbox" && pop.ach.BadgeName === "x360tile"
     readonly property bool xboxArt: !!pop.ach && pop.ach.Source === "xbox" && pop.ach.BadgeName !== "x360tile"
     readonly property string artUrl: !pop.ach ? ""
@@ -152,292 +153,335 @@ id: pop
     readonly property string fanUrl: !host || pop.xboxArt ? ""
         : host.localGame && host.localGame.assets ? (host.localGame.assets.background || host.localArt || "")
         : pop.ext ? (host.det.Hero || "") : ""
-    Rectangle {
-    id: artPanel
-        x: Math.round(parent.width * 0.05); y: Math.round(parent.height * 0.18)
-        width: Math.round(parent.width * 0.62)
-        height: Math.min(Math.round(width * 9 / 16), parent.height - y - Math.max(helpMargin, vpx(44)))
-        color: pop.artColor
-        clip: true
-        MouseArea { anchors.fill: parent }
-
-        // A small badge: the game's fanart behind it, sharp and dimmed.
-        Image {
-        id: fanImg
-            anchors.fill: parent
-            visible: status === Image.Ready
-            source: pop.visible ? pop.fanUrl : ""
-            fillMode: Image.PreserveAspectCrop
-            sourceSize: Qt.size(decodePxFor(artPanel.width), decodePxFor(artPanel.height))
-            smooth: true; asynchronous: true
-        }
-        Rectangle { anchors.fill: parent; visible: fanImg.visible; color: "black"; opacity: 0.62 }
-
-        // Xbox One/Series art: whole, in its own shape, decoded for the panel.
-        Image {
-            visible: pop.xboxArt
-            anchors.fill: parent
-            source: pop.xboxArt && pop.visible ? pop.artUrl : ""
-            fillMode: Image.PreserveAspectFit
-            sourceSize: Qt.size(decodePxFor(artPanel.width), decodePxFor(artPanel.height))
-            smooth: true; asynchronous: true
-        }
-
-        // An RA badge, a Steam icon, an Xbox 360 tile: its real size times
-        // the largest whole number that keeps it within about half the
-        // panel, centered, pixels kept square (no smoothing). In the Mythic
-        // frame (RAMythicFrame's own overlay, raEmblems.js) when the game is
-        // Mythic: the frame is drawn around it, the badge inside its border.
-        Item {
-        id: badgeBox
-            visible: !pop.xboxArt && badge.status === Image.Ready
-            anchors.centerIn: parent
-            readonly property int natural: Math.max(1, Math.max(badge.implicitWidth, badge.implicitHeight))
-            readonly property int times: Math.max(1, Math.floor(Math.min(artPanel.height * 0.56, artPanel.width * 0.4) / natural))
-            readonly property bool framed: !!host && host.mythic && !pop.xbox
-            readonly property int inset: framed ? Math.round(badge.width * 9 / 182) : 0     // the frame's border, as RAMythicFrame's 9/200
-            width: badge.width + inset * 2; height: badge.height + inset * 2
-            Image {
-            id: badge
-                anchors.centerIn: parent
-                width: implicitWidth * badgeBox.times; height: implicitHeight * badgeBox.times
-                source: !pop.xboxArt && pop.visible ? pop.artUrl : ""
-                smooth: false; asynchronous: true
-            }
-            Image {
-                visible: badgeBox.framed
-                anchors.fill: parent
-                source: badgeBox.framed ? Emb.dataUrl(Emb.mythicFrameArt(theme.accent, "mfa",
-                                                                         200 * vpx(6) / Math.max(1, parent.width),
-                                                                         200 * parent.height / Math.max(1, parent.width))) : ""
-                sourceSize: Qt.size(Math.ceil(width * 1.5), Math.ceil(height * 1.5))
-                smooth: true
-            }
-        }
-    }
-
-    // ── Right: the details column ────────────────────────────────────────
     Item {
-    id: col
-        x: Math.round(parent.width * 0.67) + vpx(22); y: artPanel.y
-        width: Math.round(parent.width * 0.96) - x
-        height: parent.height - y - Math.max(helpMargin, vpx(52)) - vpx(8)
-        MouseArea { anchors.fill: parent }
+    id: card
+        readonly property real detW: Math.round(pop.width * 0.28)
+        readonly property real homeX: Math.round(pop.width * 0.042)
+        // (tracker out: the details panel ends where the old card did)
+        readonly property real awayX: Math.round(pop.width * 0.622) - width
+        x: pop.inList ? awayX : homeX
+        Behavior on x { NumberAnimation { duration: animMs(200); easing.type: Easing.OutCubic } }
+        y: Math.round(pop.height * 0.182)
+        width: Math.round(pop.width * 0.916); height: Math.round(pop.height * 0.636)
 
-        Column {
-        id: topCol
-            width: parent.width
-            spacing: vpx(10)
-            Row {
-                spacing: vpx(12)
-                width: parent.width
-                Image {
-                id: gameIcon
-                    width: vpx(46); height: width
-                    source: host ? host.boxArt : ""
-                    sourceSize: Qt.size(hrpx(92), hrpx(92))
-                    fillMode: Image.PreserveAspectCrop
-                    asynchronous: true; smooth: true
-                }
-                Text {
-                    width: parent.width - gameIcon.width - parent.spacing
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: host ? (host.det.Title || "") : ""
-                    elide: Text.ElideRight; maximumLineCount: 2; wrapMode: Text.WordWrap
-                    color: theme.text; font.family: bodyFont.name; font.pixelSize: fpx(16)
-                }
+        // ── Left: the achievement's art ──────────────────────────────────
+        Rectangle {
+        id: artPanel
+            // (what is on screen of it: everything in it stays centered there)
+            x: Math.max(0, -card.x)
+            width: card.width - card.detW - x; height: parent.height
+            color: pop.artColor
+            clip: true
+            MouseArea { anchors.fill: parent }
+
+            // A small badge: the game's fanart behind it, sharp and dimmed.
+            Image {
+            id: fanImg
+                anchors.fill: parent
+                visible: status === Image.Ready
+                source: pop.visible ? pop.fanUrl : ""
+                fillMode: Image.PreserveAspectCrop
+                sourceSize: Qt.size(decodePxFor(card.width - card.detW), decodePxFor(card.height))
+                smooth: true; asynchronous: true
             }
+            Rectangle { anchors.fill: parent; visible: fanImg.visible; color: "black"; opacity: 0.5 }
+
+            // Xbox One/Series art: fills the panel, in its own shape (the
+            // panel is 16:9, as the art is), decoded for the panel.
+            Image {
+                visible: pop.xboxArt
+                anchors.fill: parent
+                source: pop.xboxArt && pop.visible ? pop.artUrl : ""
+                fillMode: Image.PreserveAspectCrop
+                sourceSize: Qt.size(decodePxFor(card.width - card.detW), decodePxFor(card.height))
+                smooth: true; asynchronous: true
+            }
+
+            // An RA badge, a Steam icon, an Xbox 360 tile: its real size times
+            // the largest whole number that keeps it within about half the
+            // panel, centered, pixels kept square (no smoothing). In the Mythic
+            // frame (RAMythicFrame's own overlay, raEmblems.js) when the game is
+            // Mythic: the frame is drawn around it, the badge inside its border.
             Item {
-                width: parent.width; height: achTitle.height
-                Text {
-                id: achTitle
-                    anchors { left: parent.left; right: pts.left; rightMargin: vpx(10) }
-                    text: pop.ach ? pop.ach.Title : ""
-                    wrapMode: Text.WordWrap; maximumLineCount: pop.tipsOn ? 2 : 3; elide: Text.ElideRight
-                    color: theme.text; font.family: titleFont.name; font.pixelSize: fpx(22)
+            id: badgeBox
+                visible: !pop.xboxArt && badge.status === Image.Ready
+                anchors.centerIn: parent
+                readonly property int natural: Math.max(1, Math.max(badge.implicitWidth, badge.implicitHeight))
+                readonly property int times: Math.max(1, Math.floor(card.height * 0.56 / natural))
+                readonly property bool framed: !!host && host.mythic && !pop.xbox
+                readonly property int inset: framed ? Math.round(badge.width * 9 / 182) : 0     // the frame's border, as RAMythicFrame's 9/200
+                width: badge.width + inset * 2; height: badge.height + inset * 2
+                Image {
+                id: badge
+                    anchors.centerIn: parent
+                    width: implicitWidth * badgeBox.times; height: implicitHeight * badgeBox.times
+                    source: !pop.xboxArt && pop.visible ? pop.artUrl : ""
+                    smooth: false; asynchronous: true
                 }
-                Row {
-                id: pts
-                    anchors { right: parent.right; top: parent.top; topMargin: vpx(4) }
-                    spacing: vpx(6)
-                    RAIcon { visible: pop.rare; size: vpx(16); source: "../assets/images/fluent/diamond.svg"; anchors.verticalCenter: parent.verticalCenter }
-                    PointsGlyph { visible: !pop.steam; letter: pop.xbox ? "G" : "P"; size: vpx(16); fill: whiteBackground ? "#303030" : "#e6e6e6"; textColor: pop.pageColor; anchors.verticalCenter: parent.verticalCenter }
-                    Text { visible: !pop.steam; text: pop.ach ? pop.ach.Points : ""; color: theme.text; font.family: bodyFont.name; font.pixelSize: fpx(18) }
+                Image {
+                    visible: badgeBox.framed
+                    anchors.fill: parent
+                    source: badgeBox.framed ? Emb.dataUrl(Emb.mythicFrameArt(theme.accent, "mfa",
+                                                                             200 * vpx(6) / Math.max(1, parent.width),
+                                                                             200 * parent.height / Math.max(1, parent.width))) : ""
+                    sourceSize: Qt.size(Math.ceil(width * 1.5), Math.ceil(height * 1.5))
+                    smooth: true
                 }
-            }
-            Text {
-                width: parent.width
-                text: pop.ach ? pop.ach.Description : ""
-                // (shorter beside tips, so a long description leaves them room)
-                wrapMode: Text.WordWrap; maximumLineCount: pop.tipsOn ? 3 : 6; elide: Text.ElideRight
-                color: theme.text; opacity: 0.85; font.family: bodyFont.name; font.pixelSize: fpx(16)
             }
         }
 
-        // Tips from players: under the description, as tall as its tips up
-        // to the room the rest of the column leaves.
-        Item {
-        id: tipsBox
-            visible: pop.tipsOn
-            anchors { left: parent.left; right: parent.right; top: topCol.bottom; topMargin: visible ? vpx(12) : 0 }
-            readonly property real room: col.height - topCol.height - bottomCol.height - vpx(12) - vpx(12)
-            height: !visible ? 0 : Math.max(vpx(74), Math.min(tipsTitle.height + vpx(6) + tipList.contentHeight, room))
-            Row {
-            id: tipsTitle
-                spacing: vpx(8)
-                RAIcon { size: vpx(18); source: "../assets/images/fluent/lightbulb.svg"; anchors.verticalCenter: parent.verticalCenter }
-                Text { text: "Tips from players"; color: theme.text; font.family: titleFont.name; font.pixelSize: fpx(16); anchors.verticalCenter: parent.verticalCenter }
-                Text { text: pop.tipItems.length + " of " + (pop.tips ? pop.tips.total : 0); color: theme.text; opacity: 0.6; font.family: bodyFont.name; font.pixelSize: fpx(13); anchors.verticalCenter: parent.verticalCenter }
-            }
-            ListView {
-            id: tipList
-                anchors { left: parent.left; right: parent.right; top: tipsTitle.bottom; topMargin: vpx(6); bottom: parent.bottom }
+        // ── Right: the details panel ─────────────────────────────────────
+        // One column that scrolls inside the panel (as the console's does):
+        // it follows the focus, so nothing is squeezed and nothing runs
+        // under the button prompts. The focus frame and its glow have room
+        // inside the panel's edges.
+        Rectangle {
+        id: det
+            x: card.width - card.detW
+            width: card.detW; height: parent.height
+            color: pop.cardColor
+            MouseArea { anchors.fill: parent }
+
+            Flickable {
+            id: flick
+                anchors.fill: parent
                 clip: true
-                spacing: vpx(4)
-                // the tips, then one last row for Load more while there are more
-                model: pop.tipsOn ? pop.tipRows : 0
-                currentIndex: pop.tipIndex
-                keyNavigationEnabled: false
-                highlightMoveDuration: 120
-                highlightRangeMode: ListView.NoHighlightRange
-                // (more tips arriving rebuilds the list: stay on the row you were on)
-                onCountChanged: positionViewAtIndex(Math.max(0, Math.min(pop.tipIndex, count - 1)), ListView.Contain)
-                delegate: Rectangle {
-                    readonly property bool moreRow: index >= pop.tipItems.length
-                    readonly property var tip: moreRow ? null : pop.tipItems[index]
-                    readonly property bool cur: pop.showTips && index === pop.tipIndex
-                    width: tipList.width
-                    height: (moreRow ? moreText.height : tipCol.height) + vpx(14)
-                    radius: vpx(4)
-                    color: cur ? (whiteBackground ? "#dedede" : "#303030") : "transparent"
-                    RAFocus { on: parent.cur && pop.activeFocus }
-                    Column {
-                    id: tipCol
-                        visible: !parent.moreRow
-                        x: vpx(8); y: vpx(7)
-                        width: parent.width - vpx(16)
-                        spacing: vpx(2)
-                        Item {
-                            width: parent.width; height: who.height
-                            Text {
-                            id: who
-                                anchors { left: parent.left; right: when.left; rightMargin: vpx(8) }
-                                elide: Text.ElideRight
-                                textFormat: Text.PlainText
-                                text: tip ? tip.user : ""
-                                color: theme.text; font.family: titleFont.name; font.pixelSize: fpx(14)
-                            }
-                            Text {
-                            id: when
-                                anchors { right: parent.right; baseline: who.baseline }
-                                text: tip ? pop.tipDate(tip.ms) : ""
-                                color: theme.text; opacity: 0.6; font.family: bodyFont.name; font.pixelSize: fpx(12)
-                            }
+                interactive: false
+                contentWidth: width
+                contentHeight: inner.y + inner.height + vpx(12)
+                readonly property real rowH: vpx(42)
+                readonly property real maxY: Math.max(0, contentHeight - height)
+                // In the tips: the section at the top. On an action: far
+                // enough down to show it whole, and no further.
+                readonly property real want: pop.showTips ? inner.y + tipsBox.y - vpx(12)
+                                                          : inner.y + acts.y + (pop.button + 1) * rowH + vpx(10) - height
+                contentY: Math.max(0, Math.min(maxY, want))
+                Behavior on contentY { NumberAnimation { duration: animMs(140); easing.type: Easing.OutCubic } }
+
+                Column {
+                id: inner
+                    x: vpx(22); y: vpx(16)
+                    width: det.width - vpx(44)
+                    spacing: vpx(7)
+
+                    Row {
+                        spacing: vpx(12)
+                        width: parent.width
+                        Image {
+                        id: gameIcon
+                            width: vpx(42); height: width
+                            source: host ? host.boxArt : ""
+                            sourceSize: Qt.size(hrpx(92), hrpx(92))
+                            fillMode: Image.PreserveAspectCrop
+                            asynchronous: true; smooth: true
                         }
                         Text {
-                            width: parent.width
-                            wrapMode: Text.Wrap
-                            textFormat: Text.PlainText        // a comment is shown as written, never as markup
-                            text: tip ? tip.text : ""
-                            color: theme.text; opacity: 0.88; font.family: bodyFont.name; font.pixelSize: fpx(14)
+                            width: parent.width - gameIcon.width - parent.spacing
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: host ? (host.det.Title || "") : ""
+                            elide: Text.ElideRight; maximumLineCount: 2; wrapMode: Text.WordWrap
+                            color: theme.text; font.family: bodyFont.name; font.pixelSize: fpx(16)
+                        }
+                    }
+                    Item {
+                        width: parent.width; height: achTitle.height
+                        Text {
+                        id: achTitle
+                            anchors { left: parent.left; right: pts.left; rightMargin: vpx(10) }
+                            text: pop.ach ? pop.ach.Title : ""
+                            wrapMode: Text.WordWrap; maximumLineCount: 3; elide: Text.ElideRight
+                            color: theme.text; font.family: titleFont.name; font.pixelSize: fpx(17)
+                        }
+                        Row {
+                        id: pts
+                            anchors { right: parent.right; top: parent.top; topMargin: vpx(2) }
+                            spacing: vpx(6)
+                            RAIcon { visible: pop.rare; size: vpx(15); source: "../assets/images/fluent/diamond.svg"; anchors.verticalCenter: parent.verticalCenter }
+                            PointsGlyph { visible: !pop.steam; letter: pop.xbox ? "G" : "P"; size: vpx(15); fill: whiteBackground ? "#303030" : "#e6e6e6"; textColor: pop.cardColor; anchors.verticalCenter: parent.verticalCenter }
+                            Text { visible: !pop.steam; text: pop.ach ? pop.ach.Points : ""; color: theme.text; font.family: bodyFont.name; font.pixelSize: fpx(16) }
                         }
                     }
                     Text {
-                    id: moreText
-                        visible: parent.moreRow
-                        anchors.centerIn: parent
-                        text: pop.tips && pop.tips.busy ? "Loading\u2026" : "Load more"
-                        color: theme.text; font.family: bodyFont.name; font.pixelSize: fpx(15)
+                        width: parent.width
+                        text: pop.ach ? pop.ach.Description : ""
+                        wrapMode: Text.WordWrap; maximumLineCount: 6; elide: Text.ElideRight
+                        color: theme.text; opacity: 0.9; font.family: bodyFont.name; font.pixelSize: fpx(16)
                     }
-                    TapHandler { onTapped: { pop.inList = false; pop.showTips = true; pop.tipIndex = index; if (parent.moreRow) pop.press(); } }
-                }
-            }
-        }
 
-        Column {
-        id: bottomCol
-            anchors { left: parent.left; right: parent.right; top: tipsBox.bottom; topMargin: vpx(12) }
-            spacing: vpx(9)
-            Text {
-                visible: text !== ""
-                text: pop.ach && pop.ach.Rarity > 0 ? pop.ach.Rarity + "% of gamers unlocked this" : ""
-                color: theme.text; opacity: 0.8; font.family: bodyFont.name; font.pixelSize: fpx(15)
-            }
-            // RetroAchievements' type (missable, progression, win condition) and set.
-            Row {
-                visible: pop.typeText(pop.ach) !== ""
-                spacing: vpx(8)
-                RAIcon { size: vpx(16); source: "../assets/images/fluent/flag.svg"; anchors.verticalCenter: parent.verticalCenter }
-                Text { text: pop.typeText(pop.ach); color: theme.text; opacity: 0.8; font.family: bodyFont.name; font.pixelSize: fpx(14) }
-            }
-            // Locked: the lock and its bar (the services give no part-way
-            // figure for one achievement, so it is empty until unlocked).
-            // Unlocked: when.
-            Row {
-                spacing: vpx(8)
-                RAIcon {
-                    size: vpx(18); anchors.verticalCenter: parent.verticalCenter
-                    source: pop.earned ? "../assets/images/fluent/checkmark_circle.svg" : "../assets/images/fluent/lock.svg"
-                }
-                Text {
-                    text: pop.earned ? "Unlocked on " + host.fmtDate(pop.ach.DateEarned) + (pop.ext ? "" : pop.ach.Hardcore ? "  \u00B7  hardcore" : "  \u00B7  softcore")
-                                     : (pop.ach && pop.ach.Secret ? "Locked  \u00B7  secret" : "Locked")
-                    color: theme.text; font.family: bodyFont.name; font.pixelSize: fpx(15)
-                }
-            }
-            Rectangle {
-                visible: !pop.earned
-                width: parent.width; height: vpx(3); color: pop.trackColor
-            }
-            Rectangle { width: parent.width; height: vpx(1); color: theme.text; opacity: 0.18 }
-            Row {
-                visible: pop.forMythic
-                spacing: vpx(8)
-                Image {
-                    width: vpx(22); height: width
-                    anchors.verticalCenter: parent.verticalCenter
-                    readonly property string file: xboxEmblems.mythic(true)
-                    source: file !== "" ? file : Emb.dataUrl(Emb.mythic(theme.accent, "rq"))
-                    sourceSize: Qt.size(hrpx(44), hrpx(44))
-                    fillMode: Image.PreserveAspectFit; smooth: true
-                    layer.enabled: file !== "" && xboxEmblems.tintOn
-                    layer.smooth: true
-                    layer.effect: XboxEmblemTint { fileHue: xboxEmblems.mythicHue }
-                }
-                Text { text: "Required for Mythic Achievement"; color: theme.text; opacity: 0.85; font.family: bodyFont.name; font.pixelSize: fpx(14); anchors.verticalCenter: parent.verticalCenter }
-            }
+                    // Tips from players: under the description. At rest, its
+                    // title and the newest tip, whole; with the focus in it
+                    // (Up from the actions), a list you move through.
+                    Item {
+                    id: tipsBox
+                        visible: pop.tipsOn
+                        width: parent.width
+                        property real firstH: vpx(60)          // the first tip's row, as drawn
+                        height: tipsTitle.height + vpx(6) + (pop.showTips ? Math.min(tipList.contentHeight, vpx(230))
+                                                                          : Math.min(firstH, vpx(120)))
+                        Row {
+                        id: tipsTitle
+                            topPadding: vpx(2)
+                            spacing: vpx(8)
+                            RAIcon { size: vpx(17); source: "../assets/images/fluent/lightbulb.svg"; anchors.verticalCenter: parent.verticalCenter }
+                            Text { text: "Tips from players"; color: theme.text; font.family: titleFont.name; font.pixelSize: fpx(15); anchors.verticalCenter: parent.verticalCenter }
+                            Text { text: pop.tipItems.length + " of " + (pop.tips ? pop.tips.total : 0); color: theme.text; opacity: 0.6; font.family: bodyFont.name; font.pixelSize: fpx(13); anchors.verticalCenter: parent.verticalCenter }
+                        }
+                        ListView {
+                        id: tipList
+                            anchors { left: parent.left; right: parent.right; top: tipsTitle.bottom; topMargin: vpx(6); bottom: parent.bottom }
+                            anchors.leftMargin: -vpx(8); anchors.rightMargin: -vpx(8)
+                            clip: true
+                            interactive: pop.showTips
+                            spacing: vpx(4)
+                            // the tips, then one last row for Load more while there are more
+                            model: pop.tipsOn ? pop.tipRows : 0
+                            currentIndex: pop.tipIndex
+                            keyNavigationEnabled: false
+                            highlightMoveDuration: 120
+                            highlightRangeMode: ListView.NoHighlightRange
+                            // (more tips arriving rebuilds the list: stay on the row you were on)
+                            onCountChanged: positionViewAtIndex(pop.showTips ? Math.max(0, Math.min(pop.tipIndex, count - 1)) : 0, pop.showTips ? ListView.Contain : ListView.Beginning)
+                            delegate: Rectangle {
+                                readonly property bool moreRow: index >= pop.tipItems.length
+                                readonly property var tip: moreRow ? null : pop.tipItems[index]
+                                readonly property bool cur: pop.showTips && index === pop.tipIndex
+                                width: tipList.width
+                                height: (moreRow ? moreText.height : tipCol.height) + vpx(14)
+                                onHeightChanged: if (index === 0) tipsBox.firstH = height
+                                Component.onCompleted: if (index === 0) tipsBox.firstH = height
+                                radius: vpx(4)
+                                color: cur ? (whiteBackground ? "#dedede" : "#343434") : "transparent"
+                                RAFocus { on: parent.cur && pop.activeFocus }
+                                Column {
+                                id: tipCol
+                                    visible: !parent.moreRow
+                                    x: vpx(8); y: vpx(7)
+                                    width: parent.width - vpx(16)
+                                    spacing: vpx(2)
+                                    Item {
+                                        width: parent.width; height: who.height
+                                        Text {
+                                        id: who
+                                            anchors { left: parent.left; right: when.left; rightMargin: vpx(8) }
+                                            elide: Text.ElideRight
+                                            textFormat: Text.PlainText
+                                            text: tip ? tip.user : ""
+                                            color: theme.text; font.family: titleFont.name; font.pixelSize: fpx(14)
+                                        }
+                                        Text {
+                                        id: when
+                                            anchors { right: parent.right; baseline: who.baseline }
+                                            text: tip ? pop.tipDate(tip.ms) : ""
+                                            color: theme.text; opacity: 0.6; font.family: bodyFont.name; font.pixelSize: fpx(12)
+                                        }
+                                    }
+                                    Text {
+                                        width: parent.width
+                                        wrapMode: Text.Wrap
+                                        textFormat: Text.PlainText        // a comment is shown as written, never as markup
+                                        text: tip ? tip.text : ""
+                                        color: theme.text; opacity: 0.88; font.family: bodyFont.name; font.pixelSize: fpx(14)
+                                    }
+                                }
+                                Text {
+                                id: moreText
+                                    visible: parent.moreRow
+                                    anchors.centerIn: parent
+                                    text: pop.tips && pop.tips.busy ? "Loading…" : "Load more"
+                                    color: theme.text; font.family: bodyFont.name; font.pixelSize: fpx(15)
+                                }
+                                TapHandler { onTapped: { pop.inList = false; pop.showTips = true; pop.tipIndex = index; if (parent.moreRow) pop.press(); } }
+                            }
+                        }
+                    }
 
-            // The actions the view always had.
-            Repeater {
-                model: pop.buttonCount
-                delegate: Rectangle {
-                    readonly property bool hot: !pop.inList && !pop.showTips && pop.button === index && pop.activeFocus
-                    width: parent.width; height: vpx(44)
-                    radius: vpx(4)
-                    color: hot ? (whiteBackground ? "#dcdcdc" : "#343434") : (whiteBackground ? "#e2e2e2" : "#1e1e1e")
-                    RAFocus { on: parent.hot }
+                    Text {
+                        visible: text !== ""
+                        text: pop.ach && pop.ach.Rarity > 0 ? pop.ach.Rarity + "% of gamers unlocked this" : ""
+                        color: theme.text; opacity: 0.7; font.family: bodyFont.name; font.pixelSize: fpx(16)
+                    }
+                    // RetroAchievements' type (missable, progression, win condition) and set.
                     Row {
-                        anchors { left: parent.left; leftMargin: vpx(14); verticalCenter: parent.verticalCenter }
-                        spacing: vpx(12)
+                        visible: pop.typeText(pop.ach) !== ""
+                        spacing: vpx(8)
+                        RAIcon { size: vpx(16); source: "../assets/images/fluent/flag.svg"; anchors.verticalCenter: parent.verticalCenter }
+                        Text { text: pop.typeText(pop.ach); color: theme.text; opacity: 0.7; font.family: bodyFont.name; font.pixelSize: fpx(14) }
+                    }
+                    // Locked: the lock and 0% (the services give no part-way
+                    // figure for one achievement). Unlocked: when.
+                    Row {
+                        spacing: vpx(8)
+                        opacity: pop.earned ? 1 : 0.7
                         RAIcon {
-                            size: vpx(22); anchors.verticalCenter: parent.verticalCenter
-                            source: index === 1 ? "../assets/images/fluent/link.svg"
-                                  : (host && host.localGame ? "../assets/images/icon_games.svg" : "../assets/images/fluent/search_list.svg")   // the App Drawer's Games icon
+                            size: vpx(17); anchors.verticalCenter: parent.verticalCenter
+                            source: pop.earned ? "../assets/images/fluent/checkmark_circle.svg" : "../assets/images/fluent/lock.svg"
                         }
                         Text {
-                            text: index === 1 ? "Change match" : (host && host.localGame ? "Launch game" : pop.ext ? "Not in your library" : "Find in your library")
-                            color: theme.text; font.family: bodyFont.name; font.pixelSize: fpx(17)
+                            text: pop.earned ? "Unlocked on " + host.fmtDate(pop.ach.DateEarned) + (pop.ext ? "" : pop.ach.Hardcore ? "  ·  hardcore" : "  ·  softcore")
+                                             : (pop.ach && pop.ach.Secret ? "0%  ·  secret" : "0%")
+                            color: theme.text; font.family: bodyFont.name; font.pixelSize: fpx(16)
                         }
                     }
-                    TapHandler { onTapped: { pop.inList = false; pop.showTips = false; pop.button = index; pop.press(); } }
+                    Rectangle { width: parent.width; height: vpx(2); color: theme.text; opacity: 0.16 }
+                    Row {
+                        visible: pop.forMythic
+                        topPadding: vpx(2); bottomPadding: vpx(2)
+                        spacing: vpx(10)
+                        Image {
+                            width: vpx(20); height: width
+                            anchors.verticalCenter: parent.verticalCenter
+                            readonly property string file: xboxEmblems.mythic(true)
+                            source: file !== "" ? file : Emb.dataUrl(Emb.mythic(theme.accent, "rq"))
+                            sourceSize: Qt.size(hrpx(40), hrpx(40))
+                            fillMode: Image.PreserveAspectFit; smooth: true
+                            layer.enabled: file !== "" && xboxEmblems.tintOn
+                            layer.smooth: true
+                            layer.effect: XboxEmblemTint { fileHue: xboxEmblems.mythicHue }
+                        }
+                        Text { text: "Required for Mythic Achievement"; color: theme.text; opacity: 0.7; font.family: bodyFont.name; font.pixelSize: fpx(16); anchors.verticalCenter: parent.verticalCenter }
+                    }
+
+                    // The actions the view always had: plain rows, as the
+                    // console's, the one you're on boxed.
+                    Column {
+                    id: acts
+                        width: parent.width
+                        Repeater {
+                            model: pop.buttonCount
+                            delegate: Item {
+                                width: acts.width; height: flick.rowH
+                                readonly property bool hot: !pop.inList && !pop.showTips && pop.button === index && pop.activeFocus
+                                Rectangle {
+                                    anchors { fill: parent; leftMargin: -vpx(12); rightMargin: -vpx(12); topMargin: vpx(2); bottomMargin: vpx(2) }
+                                    radius: vpx(4)
+                                    color: parent.hot ? (whiteBackground ? "#dcdcdc" : "#343434") : "transparent"
+                                    RAFocus { on: parent.parent.hot }
+                                }
+                                Row {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    spacing: vpx(10)
+                                    RAIcon {
+                                        size: vpx(20); anchors.verticalCenter: parent.verticalCenter
+                                        source: index === 1 ? "../assets/images/fluent/link.svg"
+                                              : (host && host.localGame ? "../assets/images/icon_games.svg" : "../assets/images/fluent/search_list.svg")   // the App Drawer's Games icon
+                                    }
+                                    Text {
+                                        text: index === 1 ? "Change match" : (host && host.localGame ? "Launch game" : pop.ext ? "Not in your library" : "Find in your library")
+                                        color: theme.text; font.family: bodyFont.name; font.pixelSize: fpx(16)
+                                    }
+                                }
+                                TapHandler { onTapped: { pop.inList = false; pop.showTips = false; pop.button = index; pop.press(); } }
+                            }
+                        }
+                    }
                 }
             }
         }
     }
-    // Where the tracker is: a quiet pointer above the column (tap, or Right).
+    // Where the tracker is: a quiet pointer above the card (tap, or Right).
     Row {
         visible: !pop.inList
-        anchors { right: col.right; bottom: col.top; bottomMargin: vpx(14) }
+        anchors { right: card.right; bottom: card.top; bottomMargin: vpx(12) }
         spacing: vpx(4)
         opacity: 0.6
         Text { text: "All achievements"; color: theme.text; font.family: bodyFont.name; font.pixelSize: fpx(13); anchors.verticalCenter: parent.verticalCenter }
@@ -445,17 +489,18 @@ id: pop
         TapHandler { onTapped: { pop.showTips = false; pop.inList = true; playNav(); } }
     }
 
-    // ── The tracker, put away: Right brings it out over the column ────────
+    // ── The tracker, put away: Right brings it out, the card slides left ──
     Rectangle {
     id: panel
-        // Out: over the details column. Away: just off the right edge.
-        x: pop.inList ? Math.round(parent.width * 0.66) : parent.width + vpx(8)
-        Behavior on x { NumberAnimation { duration: animMs(160); easing.type: Easing.OutCubic } }
+        // Out: where it always was, the card slid left to make room. Away:
+        // just off the right edge.
+        x: pop.inList ? Math.round(parent.width * 0.657) : parent.width + vpx(8)
+        Behavior on x { NumberAnimation { duration: animMs(200); easing.type: Easing.OutCubic } }
         visible: x < parent.width
         y: parent.height * 0.054
         // Stops above the button prompts (the console runs it to the edge,
         // but here the prompts sit at the bottom).
-        width: Math.round(parent.width * 0.32); height: parent.height - y - helpMargin
+        width: Math.round(parent.width * 0.281); height: parent.height - y - helpMargin
         radius: vpx(7)
         color: pop.panelColor
         MouseArea { anchors.fill: parent }

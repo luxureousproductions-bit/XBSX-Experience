@@ -6,7 +6,35 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 236) · version 1.0
+## Unreleased — main (build 237) · version 1.0
+
+- **Single achievement view: fixes to build 236's layout**
+  (RAAchievementDetail.qml), measured against the console at 1920x1080.
+  - Cause of the cut-off rows: the details were a free column squeezed
+    between the art's top and the button prompts, with the tips given
+    "whatever room is left", so a tip was cut mid-row and the Mythic line ran
+    into the first action. Now the art and the details are **one card** (80
+    to 1840 across, 197 to 883 down, the console's own numbers), the details
+    are a panel in its right 28%, and the column **scrolls inside the panel**
+    following the focus, as the console's does. Nothing is squeezed and
+    nothing sits under the prompts. The focus frame and glow have room inside
+    the panel.
+  - Text sizes are the console's: the name is no longer oversized, the
+    actions are plain rows with only the focused one boxed, locked shows the
+    lock and 0%.
+  - Tips from players: at rest the title and the newest tip, whole. Up from
+    the actions opens it into a list.
+  - **RA's own log entries are no longer shown as tips** ("Scott edited this
+    achievement's logic", posted as the user Server). The count and Load
+    more allow for the ones left out (CheevosData.qml).
+  - **Tracker:** Right slides the whole card left (art off the left edge)
+    and the tracker in at the right, at its old place and size, so with the
+    tracker out the view looks as it did before build 236. Left or B slides
+    it back.
+  - Fanart behind a small badge is dimmed a little less.
+- Harness: FAKE_RA_SERVER=1 makes every second fake comment a Server entry.
+
+## build 236
 
 - **The single achievement view is rebuilt to the Xbox layout**
   (RAAchievementDetail.qml). Build 235's tips are kept, moved into it.
