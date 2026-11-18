@@ -6,7 +6,23 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 233) · version 1.0
+## Unreleased — main (build 234) · version 1.0
+
+- **Achievements › Gaming › All: the top-left profile rotates, as Home's
+  does.** Each profile you're signed in to (Xbox, RetroAchievements,
+  Steam) shows in turn, about 7 seconds each, with the same soft fade of
+  the whole profile (opacity only; the other avatars are kept decoded).
+  A service that isn't signed in or has no name yet is skipped; with one
+  profile nothing rotates. It keeps its own beat and does not follow the
+  first tile's rotation. It stops while the app isn't in front. The single
+  service pages, Welcome and Social are unchanged. (`RAHeader.qml`)
+- **Settings › My profile › Top-left profile**: the "RetroAchievements"
+  choice reads "Achievements", in the row, the picker and the description.
+  Only the wording: the stored value is the same, so nothing needs
+  setting again. (`SettingsScreen.qml`)
+- The medal option stays out, as decided.
+
+## build 233
 
 - **Home's top-left profile: no medal, and Steam and All as choices.**
   - The medal at the far right of the profile is gone. The avatar, name

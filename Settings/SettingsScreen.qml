@@ -1005,6 +1005,14 @@ id: root
         previousScreen();
     }
 
+    // What an option is called on screen. The stored value is unchanged.
+    // Top-left profile: its "RetroAchievements" choice reads "Achievements"
+    // (the profile it shows can be Xbox's, RA's or Steam's).
+    function shownOption(name, v) {
+        if (name === "Xbox Logo" && v === "RetroAchievements") return "Achievements";
+        return v === "Yes" ? "On" : v === "No" ? "Off" : v;
+    }
+
     function infoText(name) {
         if (name === "Xbox sign-in")
             return "OpenXBL (default): an API key from xbl.io. The simplest way: sign up there with your Microsoft account and paste the key.\n\n"
@@ -1013,10 +1021,10 @@ id: root
             return "Microsoft sign-in (advanced; Xbox sign-in must be set to Microsoft). It needs your own Azure app: portal.azure.com › App registrations › New registration. Supported account types: Personal Microsoft accounts only; no redirect URI. Then Authentication › Allow public client flows: Yes. Copy the Application (client) ID from the app's Overview page.\n\n"
                  + "Sign in shows a code to enter at microsoft.com/link (or scan the QR code). The theme keeps a refresh token that only allows Xbox Live sign-in; revoke it at account.microsoft.com › Privacy › Apps and services, or with Sign out / clear.";
         if (name === "Profile shown on Home")
-            return "Whose profile the top-left of Home (with Top-left profile set to RetroAchievements), the RetroAchievements page header and the Guide show.\n\n"
+            return "Whose profile the top-left of Home (with Top-left profile set to Achievements), the RetroAchievements page header and the Guide show.\n\n"
                  + "RetroAchievements: your RA username, avatar and Hardcore points.\nXbox: your gamertag, gamerpic and Gamerscore (Settings › Account › Xbox).\n"
                  + "Steam: your Steam name, avatar and achievements unlocked (Home only).\nAll: each profile you're signed in to, in turn, with a soft fade (Home only).\n\n"
-                 + "A service you aren't signed in to is skipped. With Steam or All, the RetroAchievements page header and the Guide show your RetroAchievements profile.";
+                 + "A service you aren't signed in to is skipped. With Steam or All, the Achievements page header and the Guide show your RetroAchievements profile; on Achievements, Gaming's All view always shows each signed-in profile in turn.";
         if (name === "Home tile 4") {
             return "What the fourth promo tile under Jump back in shows\n"
                  + "\n"
@@ -1109,7 +1117,7 @@ id: root
                  + "\n"
                  + " \u2022 Logo 1 - Xbox sphere and text\n"
                  + " \u2022 Logo 2 - Xbox sphere only\n"
-                 + " \u2022 RetroAchievments - Displays RA username, avatar, and stats (Log in required)\n"
+                 + " \u2022 Achievements - Your profile: name, avatar and score (see Profile shown on Home; sign-in required)\n"
                  + " \u2022 None - Shows nothing";
         }
         if (name === "Logo Color Match") {
@@ -2325,7 +2333,7 @@ id: root
                 readonly property string shownValue: {
                     if (isPages) return root.pagesSummary(pagesItem);
                     var v = settingList[savedIndex];
-                    return v === "Yes" ? "On" : v === "No" ? "Off" : v;
+                    return root.shownOption(settingName, v);
                 }
 
                 // Writes another row's value AND its index, so the settings
@@ -2657,7 +2665,7 @@ id: root
             visible = true; forceActiveFocus(); rebuildHelpbar();
         }
         function close() { visible = false; onPick = null; settingsList.forceActiveFocus(); rebuildHelpbar(); }
-        function shown(v) { return v === "Yes" ? "On" : v === "No" ? "Off" : v; }
+        function shown(v) { return root.shownOption(key, v); }
         function pick(i) { cur = i; if (onPick) onPick(i); playToggle(); close(); }
         Rectangle { anchors.fill: parent; color: "#000000"; opacity: 0.35
             MouseArea { anchors.fill: parent; hoverEnabled: true; onWheel: wheel.accepted = true; onClicked: { playBack(); optionPicker.close(); } } }

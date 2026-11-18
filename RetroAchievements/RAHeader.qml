@@ -306,16 +306,63 @@ id: header
     }
 
     // ── Profile, top left ────────────────────────────────────────────────
+    // One service's page: that service's you. Gaming's All: each profile
+    // you're signed in to, in turn (Xbox, RetroAchievements, Steam), about 7
+    // seconds each with a soft fade of the whole profile, as Home's
+    // top-left does with "All" (opacity only; the other avatars are kept
+    // decoded so nothing pops in). Its own beat: it doesn't follow the
+    // first tile's rotation. Stops while the app isn't in front.
+    // Elsewhere: Settings' "Profile shown on Home" (Xbox, else RA).
+    readonly property var whoList: {
+        var l = [];
+        if (src !== "all") return l;
+        if (xboxIn && xboxData.signedIn && xboxData.gamertag !== "") l.push("xbox");
+        if (raOn) l.push("ra");
+        if (steamIn && steamData.persona !== "") l.push("steam");
+        return l;
+    }
+    readonly property bool whoRotating: whoList.length > 1
+    property string whoSvc: "xbox"
+    property real whoFade: 1
+    readonly property string who: steamOnly ? "steam" : xboxOnly ? "xbox"
+        : whoList.length > 0 ? (whoList.indexOf(whoSvc) >= 0 ? whoSvc : whoList[0])
+        : profileXbox ? "xbox" : "ra"
+    Timer {
+        interval: 7000; repeat: true
+        running: header.whoRotating && header.active && avatar.visible && header.visible && !whoAnim.running
+        onTriggered: whoAnim.start()
+    }
+    SequentialAnimation {
+    id: whoAnim
+        NumberAnimation { target: header; property: "whoFade"; to: 0; duration: 450; easing.type: Easing.InOutQuad }
+        ScriptAction { script: {
+            var l = header.whoList, i = l.indexOf(header.who);
+            if (l.length > 0) header.whoSvc = l[(i + 1) % l.length];
+        } }
+        PauseAnimation { duration: 80 }
+        NumberAnimation { target: header; property: "whoFade"; to: 1; duration: 500; easing.type: Easing.InOutQuad }
+    }
+    onWhoRotatingChanged: if (!whoRotating) { whoAnim.stop(); whoFade = 1; }
+    Repeater {
+        model: header.whoRotating ? header.whoList : []
+        Image {
+            visible: false
+            source: modelData === "xbox" ? xboxData.gamerpic : modelData === "steam" ? steamData.avatar : cheevosData.avatarUrl
+            sourceSize { width: hrpx(64); height: hrpx(64) }
+            asynchronous: true
+        }
+    }
     Item {
     id: avatar
         visible: header.mode !== "compact" && !header.gameShown   // Welcome shows you big instead
         x: vpx(69); y: vpx(23)
         width: vpx(48); height: width
+        opacity: header.whoFade
         Rectangle { anchors.fill: parent; radius: width / 2; color: header.cDark }
         Image {
         id: avatarImg
             anchors.fill: parent
-            source: header.steamOnly ? steamData.avatar : header.xboxOnly || profileXbox ? xboxData.gamerpic : cheevosData.avatarUrl
+            source: header.who === "steam" ? steamData.avatar : header.who === "xbox" ? xboxData.gamerpic : cheevosData.avatarUrl
             visible: status === Image.Ready
             fillMode: Image.PreserveAspectCrop
             smooth: true
@@ -332,8 +379,9 @@ id: header
         visible: avatar.visible
         anchors { left: avatar.right; leftMargin: vpx(12); verticalCenter: avatar.verticalCenter }
         spacing: vpx(1)
+        opacity: header.whoFade
         Text {
-            text: header.steamOnly ? steamData.persona : header.xboxOnly || profileXbox ? xboxData.gamertag : cheevosData.raUserName
+            text: header.who === "steam" ? steamData.persona : header.who === "xbox" ? xboxData.gamertag : cheevosData.raUserName
             color: "#f2f2f2"
             style: header.heroOn ? Text.Raised : Text.Normal; styleColor: Qt.rgba(0, 0, 0, 0.6)    // Social: over a picture's colour
             font.family: bodyFont.name
@@ -341,16 +389,16 @@ id: header
         }
         // Steam has no points: your Steam achievements instead.
         Text {
-            visible: header.steamOnly
+            visible: header.who === "steam"
             text: cheevosData.raFmt(steamData.totalUnlocked) + " Steam achievements"
             color: "#c8c8c8"; font.family: bodyFont.name; font.pixelSize: fpx(15)
         }
         Row {
-            visible: !header.steamOnly
+            visible: header.who !== "steam"
             spacing: vpx(6)
-            PointsGlyph { size: vpx(15); fill: header.fillLight ? "#ffffff" : "#c8c8c8"; textColor: header.fillLight ? "#404040" : header.fill; letter: header.xboxOnly || profileXbox ? "G" : "P"; anchors.verticalCenter: parent.verticalCenter }
+            PointsGlyph { size: vpx(15); fill: header.fillLight ? "#ffffff" : "#c8c8c8"; textColor: header.fillLight ? "#404040" : header.fill; letter: header.who === "xbox" ? "G" : "P"; anchors.verticalCenter: parent.verticalCenter }
             Text {
-                text: header.xboxOnly || profileXbox ? cheevosData.raFmt(Math.max(0, xboxData.gamerscore)) : cheevosData.raFmt(header.pts)
+                text: header.who === "xbox" ? cheevosData.raFmt(Math.max(0, xboxData.gamerscore)) : cheevosData.raFmt(header.pts)
                 color: header.fillLight ? "#ffffff" : "#c8c8c8"
                 style: header.heroOn ? Text.Raised : Text.Normal; styleColor: Qt.rgba(0, 0, 0, 0.6)
                 font.family: bodyFont.name
