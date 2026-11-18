@@ -6,7 +6,36 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 238) · version 1.0
+## Unreleased — main (build 239) · version 1.0
+
+- **Single achievement view: the art panel** (RAAchievementDetail.qml only).
+  - Small square art (RetroAchievements badges, Steam icons, Xbox 360
+    tiles) is no longer stretched and cropped to fill the box. The wide
+    panel is filled with one colour sampled from the picture itself
+    (ArtColors, the sampler Social's header uses; the plain panel colour
+    until it is known), and the whole picture sits in the middle at its
+    real size times a whole number, nothing cut off.
+    - RetroAchievements badges: the largest whole number that fits, no
+      smoothing (sharp pixels). The same size with the side panel in or out.
+    - Steam icons and Xbox 360 tiles: at most 4x, smoothed. They are 64 px
+      pictures, not pixel art: unsmoothed their soft edges turn to stairs,
+      and larger only gets softer.
+  - With the tracker or Search for help out, the art panel shrinks from
+    wide to about a square beside the details (what was on screen there
+    before build 238), and grows back when the panel closes, at the slide's
+    own timing.
+  - Xbox One / Series art is unchanged: it fills the wide panel, crisp.
+  - The art panel is rounded at every corner (the side panel's radius,
+    vpx(7)), with a small gap from the details panel. The colour fill is a
+    rounded rectangle and wide art is rounded in its own draw (RoundedArt),
+    so no square corner shows, during the slide either.
+  - The blurred fanart backdrop is gone. The page the view was opened from
+    shows behind it through a dark see-through layer.
+  - The Mythic frame is gone from this view (the "Required for Mythic
+    Achievement" line and its rules are unchanged; the frame is unchanged
+    everywhere else).
+
+## build 238
 
 - **Single achievement view: closer to the console** (RAAchievementDetail.qml).
   - Two new action rows under the ones it had: **Achievement tracker**

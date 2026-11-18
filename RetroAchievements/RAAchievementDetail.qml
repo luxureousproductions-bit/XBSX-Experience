@@ -1,13 +1,12 @@
 // XBSX-Experience – RAAchievementDetail.qml
 // A on an achievement: the single achievement view, laid out as the Xbox's
 // (measured from the console at 1920x1080): one card, 80 to 1840 across and
-// 197 to 883 down, over the game's fanart blurred (the plain page when
-// there is none).
-//   art     the card's left, a 16:9 box the achievement's art fills: Xbox
-//           One/Series art whole and crisp; an RA badge, a Steam icon or an
-//           Xbox 360 tile scaled up to cover it (an RA badge unsmoothed).
-//           The Mythic frame round the box when the game is Mythic under
-//           the existing rules.
+// 197 to 883 down, over the page it was opened from, dimmed.
+//   art     the card's left, a 16:9 panel rounded at every corner. Xbox
+//           One/Series art fills it, crisp. An RA badge, a Steam icon or an
+//           Xbox 360 tile is a small square: shown whole in the middle at a
+//           whole-number size, on one colour sampled from it. With the side
+//           panel out the art panel shrinks to about a square.
 //   details the card's right 28%, a panel whose column scrolls with the
 //           focus: the game's icon and title; the achievement's name with
 //           its points (G / P) and the diamond for a Very or Ultra Rare
@@ -39,6 +38,7 @@
 
 import QtQuick 2.15
 import QtGraphicalEffects 1.15
+import "../Global"
 import "raEmblems.js" as Emb
 
 FocusScope {
@@ -99,7 +99,6 @@ id: pop
 
     signal closed()
 
-    readonly property color pageColor:  whiteBackground ? "#ececec" : "#101010"
     readonly property color artColor:   whiteBackground ? "#d2d2d2" : "#1b1b1b"
     readonly property color cardColor:  whiteBackground ? "#f4f4f4" : "#262626"
     readonly property color panelColor: whiteBackground ? "#ffffff" : "#2b2b2b"
@@ -144,20 +143,9 @@ id: pop
     }
 
     // ── The page: plain and dark, as the console's (no blurred backdrop) ──
-    // ── Backdrop: the game's fanart, blurred by decoding it tiny (as before
-    // build 236); the plain page when there is none ──────────────────────
-    Rectangle { anchors.fill: parent; color: pop.pageColor }
-    Image {
-    id: backdrop
-        anchors.fill: parent
-        source: host && pop.visible ? pop.fanUrl : ""
-        fillMode: Image.PreserveAspectCrop
-        sourceSize: Qt.size(48, 27)
-        smooth: true; mipmap: false
-        asynchronous: true
-        opacity: 0.6
-    }
-    Rectangle { anchors.fill: parent; visible: backdrop.status === Image.Ready; color: "black"; opacity: 0.45 }
+    // ── Over the page it was opened from: that page stays where it is,
+    // behind a dark see-through layer, so this reads as a panel on top ───
+    Rectangle { anchors.fill: parent; color: "black"; opacity: 0.72 }
     MouseArea { anchors.fill: parent; onClicked: pop.close() }
 
     // ── The card: the art and the details, one piece ─────────────────────
@@ -171,14 +159,6 @@ id: pop
     readonly property string artUrl: !pop.ach ? ""
         : pop.ach.Source === "steam" || pop.ach.Source === "xbox" ? (pop.earned ? pop.ach.Icon : pop.ach.IconLocked)
         : pop.ach.BadgeName ? "https://media.retroachievements.org/Badge/" + pop.ach.BadgeName + (pop.earned ? "" : "_lock") + ".png" : ""
-    // The game's own fanart, for the backdrop: your library game's (fanart
-    // first), else the picture Steam / Xbox give for the game, else RA's
-    // in-game picture. "": the plain page.
-    readonly property string fanUrl: !host ? ""
-        : host.localGame && host.localGame.assets && (host.localGame.assets.background || host.localArt) ? (host.localGame.assets.background || host.localArt)
-        : host.localArt !== "" ? host.localArt
-        : pop.ext ? (host.det.Hero || "")
-        : (host.det.ImageIngame ? "https://media.retroachievements.org" + host.det.ImageIngame : "")
     Item {
     id: card
         readonly property real detW: Math.round(pop.width * 0.28)
@@ -191,39 +171,63 @@ id: pop
         width: Math.round(pop.width * 0.916); height: Math.round(pop.height * 0.636)
 
         // ── Left: the achievement's art ──────────────────────────────────
+        // Rounded at every corner (the side panel's radius), a small gap
+        // from the details panel. With the side panel out it shrinks, at
+        // the slide's own pace, to what is left on screen beside the
+        // details: about square. Nothing is clipped by a rectangle, so no
+        // square corner shows at any point of the slide.
         Rectangle {
         id: artPanel
-            // (what is on screen of it: everything in it stays centered there)
+            readonly property real gap: vpx(6)
+            readonly property real corner: vpx(7)
+            // A small square picture (RA badge, Steam icon, Xbox 360 tile):
+            // the panel takes one colour sampled from the picture itself
+            // (ArtColors, in AchievementsView, as Social's header does; the
+            // plain panel colour until that is known or when it can't be read).
+            readonly property bool square: !pop.xboxArt
+            readonly property string sampled: square && pop.visible && pop.artUrl !== "" && typeof artColors !== "undefined"
+                                              ? (artColors.version, artColors.colorOf(pop.artUrl, false)) : ""
             x: Math.max(0, -card.x)
-            width: card.width - card.detW - x; height: parent.height
-            color: pop.artColor
-            clip: true
+            width: card.width - card.detW - gap - x; height: parent.height
+            radius: corner
+            color: sampled !== "" ? sampled : pop.artColor
             MouseArea { anchors.fill: parent }
 
-            // The achievement's art fills the box. Xbox One/Series art is
-            // 16:9, as the box is, decoded for it. An RA badge, a Steam icon
-            // or an Xbox 360 tile is a small square: scaled up to cover the
-            // box (its top and bottom cropped evenly), an RA badge's pixels
-            // kept square (no smoothing).
+            // Xbox One/Series art: 16:9, as the panel is; fills it, decoded
+            // for it, its corners rounded in the same draw (RoundedArt).
             Image {
+            id: wideSrc
+                visible: pop.xboxArt && wideArt.failed           // (the shader didn't compile: plain, square corners)
                 anchors.fill: parent
-                source: pop.visible ? pop.artUrl : ""
+                source: pop.xboxArt && pop.visible ? pop.artUrl : ""
                 fillMode: Image.PreserveAspectCrop
-                sourceSize: pop.xboxArt ? Qt.size(decodePxFor(card.width - card.detW), decodePxFor(card.height)) : Qt.size(0, 0)
-                smooth: pop.ext; asynchronous: true
+                sourceSize: Qt.size(decodePxFor(card.width - card.detW), decodePxFor(card.height))
+                smooth: true; asynchronous: true
             }
-            // The Mythic frame round the box when the game is Mythic
-            // (RAMythicFrame's own overlay, raEmblems.js). Drawn once the
-            // card has stopped sliding, so it is rendered at two sizes only.
-            Image {
-                readonly property bool framed: !!host && host.mythic && !pop.xbox
-                visible: framed && !slide.running
+            RoundedArt {
+            id: wideArt
                 anchors.fill: parent
-                source: visible ? Emb.dataUrl(Emb.mythicFrameArt(theme.accent, "mfa",
-                                                                 200 * vpx(6) / Math.max(1, width),
-                                                                 200 * height / Math.max(1, width))) : ""
-                sourceSize: Qt.size(Math.ceil(width), Math.ceil(height))
-                smooth: true
+                visible: pop.xboxArt && wideSrc.status === Image.Ready && !failed
+                source: wideSrc; crop: true; radius: artPanel.corner
+            }
+
+            // The small square picture, whole, in the middle, at its real
+            // size times a whole number: the largest that fits both the wide
+            // panel and the shrunk one, so it never changes size or is cut.
+            //   RA badge: pixel art, no smoothing: sharp squares.
+            //   Steam icon, Xbox 360 tile: 64 px pictures, not pixel art:
+            //   at most 4x, smoothed (unsmoothed their soft edges turn to
+            //   stairs; larger only gets softer).
+            Image {
+            id: badge
+                visible: artPanel.square && status === Image.Ready
+                anchors.centerIn: parent
+                readonly property int natural: Math.max(1, Math.max(implicitWidth, implicitHeight))
+                readonly property real room: Math.min(card.height, card.awayX + card.width - card.detW - artPanel.gap)
+                readonly property int times: Math.max(1, Math.min(pop.ext ? 4 : 99, Math.floor(room / natural)))
+                width: implicitWidth * times; height: implicitHeight * times
+                source: artPanel.square && pop.visible ? pop.artUrl : ""
+                smooth: pop.ext; asynchronous: true
             }
         }
 
