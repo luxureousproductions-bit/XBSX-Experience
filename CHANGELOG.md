@@ -6,7 +6,20 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 239) · version 1.0
+## Unreleased — main (build 240) · version 1.0
+
+- **Achievements header, the milestone countdown line** (RAHeader.qml; one
+  line shared by Xbox, RetroAchievements and Steam): the small letter icon
+  left of "N until next milestone" was pinned to the bottom of its row with
+  a fixed 1 px lift, so the number sat high beside it, and more so at larger
+  text sizes (the text grows, the icon doesn't). It is now anchored to the
+  vertical centre of that line's text, so it stays centred at every text
+  size. Nothing else in the tile changed.
+- **Welcome page, connected accounts** (RAWelcomeTab.qml): a service that
+  isn't signed in is no longer shown dimmed; it isn't shown at all, and the
+  others close up. How each service's state is detected is unchanged.
+
+## build 239
 
 - **Single achievement view: the art panel** (RAAchievementDetail.qml only).
   - Small square art (RetroAchievements badges, Steam icons, Xbox 360

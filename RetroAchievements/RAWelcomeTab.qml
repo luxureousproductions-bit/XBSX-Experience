@@ -196,8 +196,8 @@ id: tab
             }
         }
         // Connected accounts, where the console shows its linked-account
-        // icons: a chip per service, bright when it's set up, dim when not
-        // (Settings › Account sets them up). The logo is your file from
+        // icons: a chip per service that is set up; one that isn't is not
+        // shown at all (Settings › Account sets them up). The logo is your file from
         // assets/images/sources when there is one, else the theme's
         // placeholder icon; Twitch and Discord have none, so the name alone.
         // Shown, not focusable.
@@ -218,7 +218,7 @@ id: tab
                     readonly property bool hasFile: sourceLogos.url(modelData.key) !== ""
                     height: vpx(30)
                     width: hasFile ? fileLogo.width : nameChip.width
-                    opacity: modelData.on ? 1 : 0.35
+                    visible: modelData.on               // (a Row leaves no gap for a hidden one)
                     // (allowWide off: a mark with its wordmark, like Xbox's file, shows only its mark here, as on the card badges)
                     SourceLogo { id: fileLogo; visible: parent.hasFile; key: modelData.key; size: vpx(26); allowWide: false; anchors.verticalCenter: parent.verticalCenter }
                     Rectangle {

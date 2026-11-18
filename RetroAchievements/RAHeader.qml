@@ -522,8 +522,10 @@ id: header
                 topPadding: vpx(6)
                 spacing: vpx(5)
                 opacity: header.rotFade
-                PointsGlyph { visible: header.tile.next > 0 && header.tile.line !== ""; size: vpx(13); fill: "#d4ddd4"; textColor: header.band; letter: header.tile.letter || "P"; anchors.bottom: parent.bottom; anchors.bottomMargin: vpx(1) }
-                Text { text: header.tile.line; color: "#d4ddd4"; font.family: bodyFont.name; font.pixelSize: fpx(13) }
+                // (centered on the line's text itself, not on the row, whose
+                // height includes the padding above: holds at every text size)
+                PointsGlyph { visible: header.tile.next > 0 && header.tile.line !== ""; size: vpx(13); fill: "#d4ddd4"; textColor: header.band; letter: header.tile.letter || "P"; anchors.verticalCenter: lineText.verticalCenter }
+                Text { id: lineText; text: header.tile.line; color: "#d4ddd4"; font.family: bodyFont.name; font.pixelSize: fpx(13) }
             }
         }
         // The focus frame around the first tile (Start there: what it shows).
