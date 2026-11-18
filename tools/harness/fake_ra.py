@@ -106,6 +106,13 @@ def achievements(g, unofficial=False):
                          "DisplayOrder": i, "NumAwarded": rr.randint(20, 5000), "NumAwardedHardcore": rr.randint(5, 2000),
                          "Type": "" if unofficial else rr.choice(["", "", "progression", "win_condition", "missable"]),
                          **({"DateEarned": when} if earned else {}), **({"DateEarnedHardcore": when} if hc else {})}
+    # FAKE_RA_LONG=1: every achievement has a long name and description.
+    for first in (ach.values() if os.environ.get("FAKE_RA_LONG") else []):
+        first["Title"] = "The Extraordinarily Long-Winded Achievement Of The Seven Hidden Castles And Their Keepers"
+        first["Description"] = ("Finish every stage of the seventh world without taking damage, without using a continue, "
+                                "while carrying the lantern from the first room to the last, and then defeat the keeper "
+                                "before the bell rings for the third time. Losing the lantern at any point resets the whole "
+                                "attempt, as does saving and reloading, entering the shop, or pausing for more than a minute.")
     return ach
 
 def awards():

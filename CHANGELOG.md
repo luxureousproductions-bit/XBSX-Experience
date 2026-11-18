@@ -6,7 +6,46 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 235) · version 1.0
+## Unreleased — main (build 236) · version 1.0
+
+- **The single achievement view is rebuilt to the Xbox layout**
+  (RAAchievementDetail.qml). Build 235's tips are kept, moved into it.
+  - Left: one art panel (about 5% to 67% of the width, 16:9, starting about
+    18% down), thin dark margins around it. No large blurred backdrop any
+    more.
+    - Xbox One / Series achievement art fills the panel whole, at its own
+      shape, decoded at the panel's size: no stretch, no blur.
+    - RetroAchievements and Steam badges are drawn at their real size times
+      the largest whole number that fits (never a fraction), centered,
+      unsmoothed, over the game's own fanart dimmed. A game with no fanart
+      gets a plain dark panel. The Mythic frame goes round the badge when
+      the game is Mythic (mastered on RetroAchievements, 100% on Steam).
+  - Right: the details column (about 67% to 96%), in this order: game icon
+    and title; the achievement's name with its Gamerscore (Xbox), points
+    (RetroAchievements) or the diamond on the right; the description;
+    "Tips from players"; "X% of gamers unlocked this"; the type line
+    (RetroAchievements: Progression, Win condition, Missable); the lock with
+    a progress bar when locked, or "Unlocked on <date>" (softcore / hardcore
+    after it on RetroAchievements); a thin divider; "Required for Mythic
+    Achievement" with its small icon when it applies (RetroAchievements core
+    set, every Steam and Xbox achievement); then the same actions as before.
+    The rarity name is gone (the percentage says it).
+  - Tips from players: the same fetching, caching, Load more and Refresh (X)
+    as build 235, now a section under the description instead of a button
+    that swapped the tracker panel. Up from the actions goes into the tips,
+    Down past the last one comes back. Hidden when there are none, for Xbox
+    and Steam achievements, and on stock Pegasus FE. With tips showing, the
+    name is held to two lines and the description to three so a long
+    description still leaves them room.
+  - The tracker (rings, Mythic progress, the achievement list) is no longer
+    on screen all the time: Right from the details column slides it in over
+    the right side ("All achievements ›"), Left or B puts it away.
+  - Not changed: achievement art anywhere else, lists, Gaming, Social, Home,
+    milestones.js, the Combined rotation, the Mythic and milestone rules.
+- Harness: FAKE_RA_LONG=1 gives every fake achievement a long name and
+  description.
+
+## build 235
 
 - **Tips from players in the single achievement view** (RetroAchievements
   achievements only). The section did not exist before; it is built as a

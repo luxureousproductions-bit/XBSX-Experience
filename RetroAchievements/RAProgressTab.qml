@@ -1151,8 +1151,8 @@ id: root
         }
         if (detail.visible) {
             localHelpModel.append({ name: "Select", button: "accept" });
-            if (detail.achId !== "") localHelpModel.append({ name: "Refresh tips", button: "details" });      // RA achievements: Tips from players
-            localHelpModel.append({ name: detail.showTips ? "Back" : "Close",  button: "cancel" });
+            if (detail.tipsAllowed) localHelpModel.append({ name: "Refresh tips", button: "details" });      // RA achievements on Pegasus X: Tips from players
+            localHelpModel.append({ name: detail.inList ? "Back" : "Close",  button: "cancel" });
             return;
         }
         if (sortMenuOpen) {
