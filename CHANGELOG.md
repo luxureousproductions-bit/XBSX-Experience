@@ -6,7 +6,30 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 232) · version 1.0
+## Unreleased — main (build 233) · version 1.0
+
+- **Home's top-left profile: no medal, and Steam and All as choices.**
+  - The medal at the far right of the profile is gone. The avatar, name
+    and score line are as they were; the name now has the medal's room.
+    Its switch, Settings › Account › Profile › Show medal on Home, is
+    removed with it (it had nothing left to switch).
+  - Settings › Account › Profile › **Profile shown on Home** is now
+    RetroAchievements, Xbox, **Steam**, **All**. Steam shows your Steam
+    name, avatar and achievements unlocked (a trophy; Steam has no
+    points). All shows each profile you're signed in to in turn (Xbox,
+    RetroAchievements, Steam), about 7 seconds each, with a soft fade of
+    the whole profile (opacity only); the other avatars are kept decoded
+    so nothing pops in. A service that isn't signed in or has no name yet
+    is skipped (a single choice falls back to RetroAchievements, as Xbox
+    always did). The rotation stops while Home is hidden or the app isn't
+    in front. A pick takes effect at once, without a fade, and is kept
+    like every setting. Nothing here needs Pegasus X.
+  - Steam and All are Home only: the achievement pages' header and the
+    Guide still follow RetroAchievements / Xbox, as before.
+  - Files: `ShowcaseView/ShowcaseViewMenu.qml`, `Settings/SettingsScreen.qml`,
+    `theme.qml` (the removed default).
+
+## build 232
 
 - **Pegasus X import art: four fixes to build 231.** Stock Pegasus is
   unchanged.

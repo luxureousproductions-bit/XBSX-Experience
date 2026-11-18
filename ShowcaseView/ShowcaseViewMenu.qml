@@ -786,30 +786,91 @@ id: root
             width: vpx(300); height: vpx(64)
             visible: settings.XboxLogo === "RetroAchievements"
 
-            // Pull the profile if RA credentials exist but the avatar hasn't been fetched yet
+            // Whose profile is shown (Settings › Account › Profile › Profile
+            // shown on Home): RetroAchievements, Xbox, Steam, or All, which
+            // shows each in turn. A service that isn't signed in or has no
+            // name yet is never shown: a single choice falls back to
+            // RetroAchievements (as Xbox always did), All skips it. Works
+            // the same on stock Pegasus: nothing here needs Pegasus X.
+            readonly property string choice: { var e = settingsEpoch; return String(settingsStore.get("Profile shown on Home", "RetroAchievements")); }
+            readonly property bool raOk: cheevosData.raUserName !== ""
+            readonly property bool xboxOk: xboxData.signedIn && xboxData.gamertag !== ""
+            readonly property bool steamOk: steamData.configured && steamData.persona !== ""
+            readonly property var avail: {
+                var l = [];
+                if (xboxOk) l.push("xbox");
+                if (raOk) l.push("ra");
+                if (steamOk) l.push("steam");
+                return l;
+            }
+            readonly property bool rotating: choice === "All" && avail.length > 1
+            property string rotSvc: "xbox"            // All: the one showing now
+            property real fade: 1                     // All: the profile's opacity while one gives way to the next
+            readonly property string svc: choice === "All" ? (avail.length === 0 ? "ra" : avail.indexOf(rotSvc) >= 0 ? rotSvc : avail[0])
+                : choice === "Xbox" && xboxOk ? "xbox"
+                : choice === "Steam" && steamOk ? "steam" : "ra"
+            // What that service's profile says. Steam has no points: its
+            // line is achievements unlocked, behind a trophy.
+            readonly property string pAvatar: svc === "xbox" ? xboxData.gamerpic : svc === "steam" ? steamData.avatar : cheevosData.avatarUrl
+            readonly property string pName: svc === "xbox" ? xboxData.gamertag : svc === "steam" ? steamData.persona : cheevosData.raUserName
+            readonly property bool pScoreOn: svc === "xbox" ? xboxData.gamerscore >= 0
+                : svc === "steam" ? steamData.games.length > 0
+                : (cheevosData.hardcorePoints > 0 || cheevosData.softcorePoints > 0)
+            readonly property string pIcon: svc === "xbox" ? "gamerscore" : svc === "steam" ? "trophy" : "points"
+            // (RA: Hardcore points alone; Casual is a separate figure, never added in)
+            readonly property string pScore: cheevosData.raFmt(svc === "xbox" ? xboxData.gamerscore : svc === "steam" ? steamData.totalUnlocked : cheevosData.hardcorePoints)
+
+            // Pull a profile that is wanted but hasn't been fetched yet.
             function ensureProfile() {
-                if (visible && cheevosData.raUserName !== "" && cheevosData.avatarUrl === "")
+                if (!visible) return;
+                if (cheevosData.raUserName !== "" && cheevosData.avatarUrl === "")
                     cheevosData.loadUserProfile();
+                if ((choice === "Steam" || choice === "All") && steamData.configured && steamData.persona === "")
+                    steamData.loadOverview();
             }
             Component.onCompleted: ensureProfile()
             onVisibleChanged:      ensureProfile()
+            onChoiceChanged:       { rotAnim.stop(); fade = 1; ensureProfile(); }      // a pick in Settings shows at once, no fade
 
-            // The points medal of the profile shown (Settings › My profile ›
-            // Show medal on Home): Xbox, the Gamerscore milestone medal for
-            // your score; RetroAchievements, its P medal. From the emblem
-            // files (XboxEmblems), turned to your accent as on Achievements;
-            // nothing when the file is missing or nobody's signed in.
-            readonly property bool medalOn: { var e = settingsEpoch; return settingsStore.get("Show medal on Home", "Yes") === "Yes"; }
-            readonly property string medalFile: !medalOn ? ""
-                : profileXbox ? (xboxData.gamerscore >= 0 ? xboxEmblems.medal(xboxData.gamerscore) : "")
-                : cheevosData.raUserName !== "" ? xboxEmblems.ownMedal("ra") : ""
+            // All: each profile about 7 seconds; the whole profile fades
+            // out, the next fades in (opacity only: nothing moves). Stops
+            // while Home is hidden or the app isn't in front. The other
+            // avatars are kept decoded (below), so the next one is there the
+            // moment it fades in.
+            Timer {
+                interval: 7000; repeat: true
+                running: raHeaderCard.rotating && raHeaderCard.visible && appActive && !rotAnim.running
+                onTriggered: rotAnim.start()
+            }
+            SequentialAnimation {
+            id: rotAnim
+                NumberAnimation { target: raHeaderCard; property: "fade"; to: 0; duration: 450; easing.type: Easing.InOutQuad }
+                ScriptAction { script: {
+                    var l = raHeaderCard.avail, i = l.indexOf(raHeaderCard.svc);
+                    if (l.length > 0) raHeaderCard.rotSvc = l[(i + 1) % l.length];
+                } }
+                PauseAnimation { duration: 80 }
+                NumberAnimation { target: raHeaderCard; property: "fade"; to: 1; duration: 500; easing.type: Easing.InOutQuad }
+            }
+            onRotatingChanged: if (!rotating) { rotAnim.stop(); fade = 1; }
+            Repeater {
+                model: raHeaderCard.rotating ? raHeaderCard.avail : []
+                Image {
+                    visible: false
+                    source: modelData === "xbox" ? xboxData.gamerpic : modelData === "steam" ? steamData.avatar : cheevosData.avatarUrl
+                    sourceSize { width: hrpx(96); height: hrpx(96) }
+                    asynchronous: true
+                }
+            }
+
             // The room up to the first nav button: the name gives way first.
             readonly property real room: Math.max(vpx(120), parent.width / 2 - root.navStep * 2 - vpx(18) - homeMargin - vpx(28))
-            readonly property real nameRoom: room - vpx(37) - vpx(10) - (medalFile !== "" ? vpx(37) + vpx(10) : 0)
+            readonly property real nameRoom: room - vpx(37) - vpx(10)
 
             Row {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: vpx(10)
+                opacity: raHeaderCard.fade
 
                 // Circular avatar, the console's gamerpic: 56 px across at
                 // 1080p (vpx 37), its centre on the nav icons' line. Build
@@ -818,11 +879,11 @@ id: root
                 Item {
                     width: vpx(37); height: vpx(37)
                     anchors.verticalCenter: parent.verticalCenter
-                    visible: (profileXbox ? xboxData.gamerpic : cheevosData.avatarUrl) !== ""
+                    visible: raHeaderCard.pAvatar !== ""
                     Image {
                     id: raHeaderAvatar
                         anchors.fill: parent
-                        source: profileXbox ? xboxData.gamerpic : cheevosData.avatarUrl
+                        source: raHeaderCard.pAvatar
                         fillMode: Image.PreserveAspectCrop
                         smooth: true; asynchronous: true
                         sourceSize { width: hrpx(96); height: hrpx(96) }
@@ -844,16 +905,18 @@ id: root
                     }
                 }
 
-                // Name over "G points", as the console shows gamertag over
-                // Gamerscore. (Rank and member-since stay on the RA page.)
+                // Name over its score line, as the console shows gamertag
+                // over Gamerscore. (Rank and member-since stay on the RA
+                // page.) Nothing after it: the medal that stood at the far
+                // right is gone (build 233).
                 Column {
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: vpx(1)
-                    visible: cheevosData.raUserName !== "" || profileXbox
+                    visible: raHeaderCard.pName !== ""
 
                     // The gamertag: 26 px at 1080p; the score line under it 23.
                     Text {
-                        text: profileXbox ? xboxData.gamertag : cheevosData.raUserName
+                        text: raHeaderCard.pName
                         color: showcaseText
                         font.family: subtitleFont.name
                         font.pixelSize: fpxCurve(17, "raHeader")
@@ -862,17 +925,16 @@ id: root
                     }
                     Row {
                         spacing: vpx(4)
-                        visible: profileXbox ? xboxData.gamerscore >= 0 : (cheevosData.hardcorePoints > 0 || cheevosData.softcorePoints > 0)
+                        visible: raHeaderCard.pScoreOn
                         Image {
-                            source: "../assets/images/fluent/" + (profileXbox ? "gamerscore" : "points") + ".svg"
+                            source: "../assets/images/fluent/" + raHeaderCard.pIcon + ".svg"
                             width: vpx(13); height: width
                             sourceSize: Qt.size(Math.round(hrpx(26)), Math.round(hrpx(26)))
                             anchors.verticalCenter: parent.verticalCenter
                             opacity: showcaseWhiteBackground ? 0.8 : 1
                         }
                         Text {
-                            // RA: Hardcore points alone (Casual is a separate figure: Gaming's first tile can show it; the two are never added)
-                            text: profileXbox ? cheevosData.raFmt(xboxData.gamerscore) : cheevosData.raFmt(cheevosData.hardcorePoints)
+                            text: raHeaderCard.pScore
                             color: showcaseText
                             font.family: subtitleFont.name
                             font.pixelSize: fpxCurve(15, "raHeader")
@@ -880,25 +942,9 @@ id: root
                         }
                     }
                 }
-
-                // The medal, the avatar's height, on its line.
-                Image {
-                    visible: raHeaderCard.medalFile !== ""
-                    width: visible ? vpx(37) : 0; height: vpx(37)
-                    anchors.verticalCenter: parent.verticalCenter
-                    source: raHeaderCard.medalFile
-                    sourceSize: Qt.size(hrpx(96), hrpx(96))
-                    fillMode: Image.PreserveAspectFit
-                    smooth: true; asynchronous: true
-                    // (below the first milestone the Xbox medal is the first one, dimmed, as on Achievements)
-                    opacity: profileXbox ? (xboxData.gamerscore < xboxEmblems.tiers[0] ? 0.45 : 1) : (xboxEmblems.ownDim("ra") ? 0.45 : 1)
-                    layer.enabled: visible && xboxEmblems.tintOn
-                    layer.smooth: true
-                    layer.effect: XboxEmblemTint { fileHue: profileXbox ? xboxEmblems.medalHue(xboxData.gamerscore) : xboxEmblems.ownHue("ra") }
-                }
             }
 
-            // Fallback hint if RA isn't set up yet
+            // Fallback hint if nobody is signed in
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: "Sign in to RetroAchievements"
@@ -906,7 +952,7 @@ id: root
                 opacity: 0.4
                 font.family: subtitleFont.name
                 font.pixelSize: fpx(13)
-                visible: cheevosData.raUserName === "" && !profileXbox
+                visible: raHeaderCard.pName === ""
             }
         }
         // Nav buttons: each draws a NavPill (Global/NavPill.qml), as on the Xbox.

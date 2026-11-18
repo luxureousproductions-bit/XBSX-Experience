@@ -429,12 +429,7 @@ id: root
         ListElement {
             settingName: "Profile shown on Home"
             label: "Profile shown on Home"
-            setting: "RetroAchievements,Xbox"
-        }
-        ListElement {
-            settingName: "Show medal on Home"
-            label: "Show medal on Home"
-            setting: "Yes,No"
+            setting: "RetroAchievements,Xbox,Steam,All"
         }
         ListElement {
             settingName: "Logo Color Match"
@@ -1019,7 +1014,9 @@ id: root
                  + "Sign in shows a code to enter at microsoft.com/link (or scan the QR code). The theme keeps a refresh token that only allows Xbox Live sign-in; revoke it at account.microsoft.com › Privacy › Apps and services, or with Sign out / clear.";
         if (name === "Profile shown on Home")
             return "Whose profile the top-left of Home (with Top-left profile set to RetroAchievements), the RetroAchievements page header and the Guide show.\n\n"
-                 + "RetroAchievements: your RA username, avatar and points.\nXbox: your gamertag, gamerpic and Gamerscore (Settings › Account › Xbox).";
+                 + "RetroAchievements: your RA username, avatar and Hardcore points.\nXbox: your gamertag, gamerpic and Gamerscore (Settings › Account › Xbox).\n"
+                 + "Steam: your Steam name, avatar and achievements unlocked (Home only).\nAll: each profile you're signed in to, in turn, with a soft fade (Home only).\n\n"
+                 + "A service you aren't signed in to is skipped. With Steam or All, the RetroAchievements page header and the Guide show your RetroAchievements profile.";
         if (name === "Home tile 4") {
             return "What the fourth promo tile under Jump back in shows\n"
                  + "\n"
