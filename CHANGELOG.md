@@ -6,7 +6,24 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 237) · version 1.0
+## Unreleased — main (build 238) · version 1.0
+
+- **Single achievement view: closer to the console** (RAAchievementDetail.qml).
+  - Two new action rows under the ones it had: **Achievement tracker**
+    slides the card left and the tracker in; **Search for help** does the
+    same with **Tips from players** in the side panel (RetroAchievements
+    achievements on Pegasus X; not shown for Xbox or Steam achievements or
+    on stock Pegasus FE). The tips are no longer inside the details panel.
+    With no tips the panel says so. Left or B puts the panel away. The "All
+    achievements" pointer above the card is gone (the action replaces it;
+    Right still opens the tracker).
+  - The backdrop is the game's fanart blurred again, as before build 236
+    (plain page when there is none).
+  - The achievement's art fills the whole art box (a small square badge is
+    scaled up to cover it, an RA badge unsmoothed); the dimmed fanart inside
+    the box is gone. The Mythic frame goes round the box.
+
+## build 237
 
 - **Single achievement view: fixes to build 236's layout**
   (RAAchievementDetail.qml), measured against the console at 1920x1080.

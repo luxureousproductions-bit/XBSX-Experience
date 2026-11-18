@@ -1,41 +1,40 @@
 // XBSX-Experience – RAAchievementDetail.qml
 // A on an achievement: the single achievement view, laid out as the Xbox's
 // (measured from the console at 1920x1080): one card, 80 to 1840 across and
-// 197 to 883 down.
-//   art     the card's left: the achievement's art in a wide 16:9 panel.
-//           Xbox One/Series art fills it, crisp. An RA badge, a Steam icon
-//           or an Xbox 360 tile is a small square: drawn at its real size
-//           times a whole number, centered, never smoothed or stretched,
-//           over the game's own fanart, dimmed (a plain dark panel when
-//           there is none); inside the Mythic frame when the game is Mythic
-//           under the existing rules. No blur.
+// 197 to 883 down, over the game's fanart blurred (the plain page when
+// there is none).
+//   art     the card's left, a 16:9 box the achievement's art fills: Xbox
+//           One/Series art whole and crisp; an RA badge, a Steam icon or an
+//           Xbox 360 tile scaled up to cover it (an RA badge unsmoothed).
+//           The Mythic frame round the box when the game is Mythic under
+//           the existing rules.
 //   details the card's right 28%, a panel whose column scrolls with the
 //           focus: the game's icon and title; the achievement's name with
 //           its points (G / P) and the diamond for a Very or Ultra Rare
-//           one; the description; Tips from players; "X% of gamers unlocked
-//           this"; RA's type (missable ...); the lock and 0%, or "Unlocked
-//           on <date>"; a divider; "Required for Mythic Achievement" when
-//           it counts toward Mythic; then the actions it always had (Launch
-//           game / Find in your library, Change match) as plain rows.
-//   tracker the game's rings, Mythic card and achievement list. Put away
-//           until asked for: Right slides the whole card left (its art off
-//           the edge, its details where the card sat before build 236) and
-//           the tracker in at the right, where it always was; Left (or B)
-//           puts it back. LB/RB step through the achievements either way.
+//           one; the description; "X% of gamers unlocked this"; RA's type
+//           (missable ...); the lock and 0%, or "Unlocked on <date>"; a
+//           divider; "Required for Mythic Achievement" when it counts
+//           toward Mythic; then the actions as plain rows: Launch game /
+//           Find in your library, Change match, Achievement tracker,
+//           Search for help.
+//   side    put away until asked for. Achievement tracker (or Right): the
+//   panel   game's rings, Mythic card and achievement list. Search for
+//           help: Tips from players. Either slides the whole card left (its
+//           art off the edge, its details where the card sat before build
+//           236) and the panel in at the right; Left (or B) puts it back.
+//           LB/RB step through the achievements either way.
 //
 // Tips from players (RetroAchievements achievements, on Pegasus X): the
 // achievement's comments on RA (cheevosData.loadTips: asked for when the
 // achievement is shown here, 20 at a time, kept an hour; RA's own "Server"
-// log entries left out). A section under the description: at rest its
-// title and the newest tip; Up from the actions goes into it, a list with
-// Load more at its end. X asks again, skipping the cache. No tips, no key,
-// no network, an error, an Xbox or Steam achievement, stock Pegasus: no
-// section, and nothing else changes.
+// log entries left out), newest first, Load more at the end. X asks again,
+// skipping the cache. An Xbox or Steam achievement, stock Pegasus: no
+// Search for help action.
 //
-// Keys: Up/Down move through the tips and the actions (or the tracker's
-// list when it is out), Right / Left bring the tracker out and put it
-// away, LB/RB previous / next achievement, A does the action (Load more on
-// that row), X refreshes the tips, B closes (the tracker first).
+// Keys: Up/Down move through the actions (or the side panel's list when it
+// is out), Left puts the panel away, LB/RB previous / next achievement, A
+// does the action (Load more on that row), X refreshes the tips, B closes
+// (the panel first).
 // Icons: Fluent UI System Icons (assets/images/fluent, MIT).
 
 import QtQuick 2.15
@@ -71,13 +70,22 @@ id: pop
     readonly property bool tipsOn: tipItems.length > 0                 // the section exists
     readonly property bool tipsMore: tipsOn && tips.items.length < tips.total
     readonly property int tipRows: tipItems.length + (tipsMore ? 1 : 0)
-    readonly property int buttonCount: canChange ? 2 : 1
-    property bool showTips: false              // the focus is in the tips section
+    // The actions, in order: the two the view always had, then the two that
+    // bring the side panel out (the tracker; the tips, as the console's
+    // "Search for help": RA achievements on Pegasus X).
+    readonly property var actions: {
+        var a = ["main"];
+        if (canChange) a.push("match");
+        a.push("tracker");
+        if (tipsAllowed) a.push("help");
+        return a;
+    }
+    readonly property int buttonCount: actions.length
+    readonly property bool sideOut: inList || showTips     // the side panel is out: the card is slid left
+    property bool showTips: false              // the side panel shows the tips, and holds the focus
     property int tipIndex: 0                   // the tip (or Load more, last) you're on
-    onAchIdChanged: { showTips = false; tipIndex = 0; tipTimer.restart(); }
+    onAchIdChanged: { tipIndex = 0; if (achId === "") showTips = false; tipTimer.restart(); }
     onButtonCountChanged: if (button >= buttonCount) button = buttonCount - 1
-    onTipsOnChanged: if (!tipsOn) showTips = false
-    onShowTipsChanged: if (!showTips) tipList.positionViewAtBeginning()
     // (a moment after you land on an achievement, so stepping through a
     // list with LB/RB doesn't ask for every one on the way)
     Timer { id: tipTimer; interval: 350; onTriggered: if (pop.visible && pop.tipsAllowed) cheevosData.loadTips(pop.achId, false, false) }
@@ -119,7 +127,10 @@ id: pop
             if (tipsMore && tipIndex >= tipItems.length) { cheevosData.loadTips(achId, true, false); playAccept(); }
             return;
         }
-        if (button === 1) { visible = false; closed(); host.changeMatch(); }
+        var act = actions[button];
+        if (act === "tracker") { inList = true; tracker.positionViewAtIndex(index, ListView.Center); playAccept(); }
+        else if (act === "help") { tipIndex = 0; showTips = true; playAccept(); }
+        else if (act === "match") { visible = false; closed(); host.changeMatch(); }
         else if (host.localGame) { host.launchOwnGame(); }
         else { visible = false; closed(); host.launchOrFind(); }
     }
@@ -133,7 +144,20 @@ id: pop
     }
 
     // ── The page: plain and dark, as the console's (no blurred backdrop) ──
+    // ── Backdrop: the game's fanart, blurred by decoding it tiny (as before
+    // build 236); the plain page when there is none ──────────────────────
     Rectangle { anchors.fill: parent; color: pop.pageColor }
+    Image {
+    id: backdrop
+        anchors.fill: parent
+        source: host && pop.visible ? pop.fanUrl : ""
+        fillMode: Image.PreserveAspectCrop
+        sourceSize: Qt.size(48, 27)
+        smooth: true; mipmap: false
+        asynchronous: true
+        opacity: 0.6
+    }
+    Rectangle { anchors.fill: parent; visible: backdrop.status === Image.Ready; color: "black"; opacity: 0.45 }
     MouseArea { anchors.fill: parent; onClicked: pop.close() }
 
     // ── The card: the art and the details, one piece ─────────────────────
@@ -147,20 +171,22 @@ id: pop
     readonly property string artUrl: !pop.ach ? ""
         : pop.ach.Source === "steam" || pop.ach.Source === "xbox" ? (pop.earned ? pop.ach.Icon : pop.ach.IconLocked)
         : pop.ach.BadgeName ? "https://media.retroachievements.org/Badge/" + pop.ach.BadgeName + (pop.earned ? "" : "_lock") + ".png" : ""
-    // The game's own fanart, behind a small badge: your library game's
-    // (fanart first), else the picture Steam / Xbox give for the game. "":
-    // the plain panel.
-    readonly property string fanUrl: !host || pop.xboxArt ? ""
-        : host.localGame && host.localGame.assets ? (host.localGame.assets.background || host.localArt || "")
-        : pop.ext ? (host.det.Hero || "") : ""
+    // The game's own fanart, for the backdrop: your library game's (fanart
+    // first), else the picture Steam / Xbox give for the game, else RA's
+    // in-game picture. "": the plain page.
+    readonly property string fanUrl: !host ? ""
+        : host.localGame && host.localGame.assets && (host.localGame.assets.background || host.localArt) ? (host.localGame.assets.background || host.localArt)
+        : host.localArt !== "" ? host.localArt
+        : pop.ext ? (host.det.Hero || "")
+        : (host.det.ImageIngame ? "https://media.retroachievements.org" + host.det.ImageIngame : "")
     Item {
     id: card
         readonly property real detW: Math.round(pop.width * 0.28)
         readonly property real homeX: Math.round(pop.width * 0.042)
         // (tracker out: the details panel ends where the old card did)
         readonly property real awayX: Math.round(pop.width * 0.622) - width
-        x: pop.inList ? awayX : homeX
-        Behavior on x { NumberAnimation { duration: animMs(200); easing.type: Easing.OutCubic } }
+        x: pop.sideOut ? awayX : homeX
+        Behavior on x { NumberAnimation { id: slide; duration: animMs(200); easing.type: Easing.OutCubic } }
         y: Math.round(pop.height * 0.182)
         width: Math.round(pop.width * 0.916); height: Math.round(pop.height * 0.636)
 
@@ -174,59 +200,30 @@ id: pop
             clip: true
             MouseArea { anchors.fill: parent }
 
-            // A small badge: the game's fanart behind it, sharp and dimmed.
+            // The achievement's art fills the box. Xbox One/Series art is
+            // 16:9, as the box is, decoded for it. An RA badge, a Steam icon
+            // or an Xbox 360 tile is a small square: scaled up to cover the
+            // box (its top and bottom cropped evenly), an RA badge's pixels
+            // kept square (no smoothing).
             Image {
-            id: fanImg
                 anchors.fill: parent
-                visible: status === Image.Ready
-                source: pop.visible ? pop.fanUrl : ""
+                source: pop.visible ? pop.artUrl : ""
                 fillMode: Image.PreserveAspectCrop
-                sourceSize: Qt.size(decodePxFor(card.width - card.detW), decodePxFor(card.height))
-                smooth: true; asynchronous: true
+                sourceSize: pop.xboxArt ? Qt.size(decodePxFor(card.width - card.detW), decodePxFor(card.height)) : Qt.size(0, 0)
+                smooth: pop.ext; asynchronous: true
             }
-            Rectangle { anchors.fill: parent; visible: fanImg.visible; color: "black"; opacity: 0.5 }
-
-            // Xbox One/Series art: fills the panel, in its own shape (the
-            // panel is 16:9, as the art is), decoded for the panel.
+            // The Mythic frame round the box when the game is Mythic
+            // (RAMythicFrame's own overlay, raEmblems.js). Drawn once the
+            // card has stopped sliding, so it is rendered at two sizes only.
             Image {
-                visible: pop.xboxArt
-                anchors.fill: parent
-                source: pop.xboxArt && pop.visible ? pop.artUrl : ""
-                fillMode: Image.PreserveAspectCrop
-                sourceSize: Qt.size(decodePxFor(card.width - card.detW), decodePxFor(card.height))
-                smooth: true; asynchronous: true
-            }
-
-            // An RA badge, a Steam icon, an Xbox 360 tile: its real size times
-            // the largest whole number that keeps it within about half the
-            // panel, centered, pixels kept square (no smoothing). In the Mythic
-            // frame (RAMythicFrame's own overlay, raEmblems.js) when the game is
-            // Mythic: the frame is drawn around it, the badge inside its border.
-            Item {
-            id: badgeBox
-                visible: !pop.xboxArt && badge.status === Image.Ready
-                anchors.centerIn: parent
-                readonly property int natural: Math.max(1, Math.max(badge.implicitWidth, badge.implicitHeight))
-                readonly property int times: Math.max(1, Math.floor(card.height * 0.56 / natural))
                 readonly property bool framed: !!host && host.mythic && !pop.xbox
-                readonly property int inset: framed ? Math.round(badge.width * 9 / 182) : 0     // the frame's border, as RAMythicFrame's 9/200
-                width: badge.width + inset * 2; height: badge.height + inset * 2
-                Image {
-                id: badge
-                    anchors.centerIn: parent
-                    width: implicitWidth * badgeBox.times; height: implicitHeight * badgeBox.times
-                    source: !pop.xboxArt && pop.visible ? pop.artUrl : ""
-                    smooth: false; asynchronous: true
-                }
-                Image {
-                    visible: badgeBox.framed
-                    anchors.fill: parent
-                    source: badgeBox.framed ? Emb.dataUrl(Emb.mythicFrameArt(theme.accent, "mfa",
-                                                                             200 * vpx(6) / Math.max(1, parent.width),
-                                                                             200 * parent.height / Math.max(1, parent.width))) : ""
-                    sourceSize: Qt.size(Math.ceil(width * 1.5), Math.ceil(height * 1.5))
-                    smooth: true
-                }
+                visible: framed && !slide.running
+                anchors.fill: parent
+                source: visible ? Emb.dataUrl(Emb.mythicFrameArt(theme.accent, "mfa",
+                                                                 200 * vpx(6) / Math.max(1, width),
+                                                                 200 * height / Math.max(1, width))) : ""
+                sourceSize: Qt.size(Math.ceil(width), Math.ceil(height))
+                smooth: true
             }
         }
 
@@ -251,10 +248,8 @@ id: pop
                 contentHeight: inner.y + inner.height + vpx(12)
                 readonly property real rowH: vpx(42)
                 readonly property real maxY: Math.max(0, contentHeight - height)
-                // In the tips: the section at the top. On an action: far
-                // enough down to show it whole, and no further.
-                readonly property real want: pop.showTips ? inner.y + tipsBox.y - vpx(12)
-                                                          : inner.y + acts.y + (pop.button + 1) * rowH + vpx(10) - height
+                // Far enough down to show the action you're on whole, and no further.
+                readonly property real want: inner.y + acts.y + (pop.button + 1) * rowH + vpx(10) - height
                 contentY: Math.max(0, Math.min(maxY, want))
                 Behavior on contentY { NumberAnimation { duration: animMs(140); easing.type: Easing.OutCubic } }
 
@@ -306,93 +301,6 @@ id: pop
                         text: pop.ach ? pop.ach.Description : ""
                         wrapMode: Text.WordWrap; maximumLineCount: 6; elide: Text.ElideRight
                         color: theme.text; opacity: 0.9; font.family: bodyFont.name; font.pixelSize: fpx(16)
-                    }
-
-                    // Tips from players: under the description. At rest, its
-                    // title and the newest tip, whole; with the focus in it
-                    // (Up from the actions), a list you move through.
-                    Item {
-                    id: tipsBox
-                        visible: pop.tipsOn
-                        width: parent.width
-                        property real firstH: vpx(60)          // the first tip's row, as drawn
-                        height: tipsTitle.height + vpx(6) + (pop.showTips ? Math.min(tipList.contentHeight, vpx(230))
-                                                                          : Math.min(firstH, vpx(120)))
-                        Row {
-                        id: tipsTitle
-                            topPadding: vpx(2)
-                            spacing: vpx(8)
-                            RAIcon { size: vpx(17); source: "../assets/images/fluent/lightbulb.svg"; anchors.verticalCenter: parent.verticalCenter }
-                            Text { text: "Tips from players"; color: theme.text; font.family: titleFont.name; font.pixelSize: fpx(15); anchors.verticalCenter: parent.verticalCenter }
-                            Text { text: pop.tipItems.length + " of " + (pop.tips ? pop.tips.total : 0); color: theme.text; opacity: 0.6; font.family: bodyFont.name; font.pixelSize: fpx(13); anchors.verticalCenter: parent.verticalCenter }
-                        }
-                        ListView {
-                        id: tipList
-                            anchors { left: parent.left; right: parent.right; top: tipsTitle.bottom; topMargin: vpx(6); bottom: parent.bottom }
-                            anchors.leftMargin: -vpx(8); anchors.rightMargin: -vpx(8)
-                            clip: true
-                            interactive: pop.showTips
-                            spacing: vpx(4)
-                            // the tips, then one last row for Load more while there are more
-                            model: pop.tipsOn ? pop.tipRows : 0
-                            currentIndex: pop.tipIndex
-                            keyNavigationEnabled: false
-                            highlightMoveDuration: 120
-                            highlightRangeMode: ListView.NoHighlightRange
-                            // (more tips arriving rebuilds the list: stay on the row you were on)
-                            onCountChanged: positionViewAtIndex(pop.showTips ? Math.max(0, Math.min(pop.tipIndex, count - 1)) : 0, pop.showTips ? ListView.Contain : ListView.Beginning)
-                            delegate: Rectangle {
-                                readonly property bool moreRow: index >= pop.tipItems.length
-                                readonly property var tip: moreRow ? null : pop.tipItems[index]
-                                readonly property bool cur: pop.showTips && index === pop.tipIndex
-                                width: tipList.width
-                                height: (moreRow ? moreText.height : tipCol.height) + vpx(14)
-                                onHeightChanged: if (index === 0) tipsBox.firstH = height
-                                Component.onCompleted: if (index === 0) tipsBox.firstH = height
-                                radius: vpx(4)
-                                color: cur ? (whiteBackground ? "#dedede" : "#343434") : "transparent"
-                                RAFocus { on: parent.cur && pop.activeFocus }
-                                Column {
-                                id: tipCol
-                                    visible: !parent.moreRow
-                                    x: vpx(8); y: vpx(7)
-                                    width: parent.width - vpx(16)
-                                    spacing: vpx(2)
-                                    Item {
-                                        width: parent.width; height: who.height
-                                        Text {
-                                        id: who
-                                            anchors { left: parent.left; right: when.left; rightMargin: vpx(8) }
-                                            elide: Text.ElideRight
-                                            textFormat: Text.PlainText
-                                            text: tip ? tip.user : ""
-                                            color: theme.text; font.family: titleFont.name; font.pixelSize: fpx(14)
-                                        }
-                                        Text {
-                                        id: when
-                                            anchors { right: parent.right; baseline: who.baseline }
-                                            text: tip ? pop.tipDate(tip.ms) : ""
-                                            color: theme.text; opacity: 0.6; font.family: bodyFont.name; font.pixelSize: fpx(12)
-                                        }
-                                    }
-                                    Text {
-                                        width: parent.width
-                                        wrapMode: Text.Wrap
-                                        textFormat: Text.PlainText        // a comment is shown as written, never as markup
-                                        text: tip ? tip.text : ""
-                                        color: theme.text; opacity: 0.88; font.family: bodyFont.name; font.pixelSize: fpx(14)
-                                    }
-                                }
-                                Text {
-                                id: moreText
-                                    visible: parent.moreRow
-                                    anchors.centerIn: parent
-                                    text: pop.tips && pop.tips.busy ? "Loading…" : "Load more"
-                                    color: theme.text; font.family: bodyFont.name; font.pixelSize: fpx(15)
-                                }
-                                TapHandler { onTapped: { pop.inList = false; pop.showTips = true; pop.tipIndex = index; if (parent.moreRow) pop.press(); } }
-                            }
-                        }
                     }
 
                     Text {
@@ -447,7 +355,7 @@ id: pop
                     id: acts
                         width: parent.width
                         Repeater {
-                            model: pop.buttonCount
+                            model: pop.actions
                             delegate: Item {
                                 width: acts.width; height: flick.rowH
                                 readonly property bool hot: !pop.inList && !pop.showTips && pop.button === index && pop.activeFocus
@@ -462,11 +370,13 @@ id: pop
                                     spacing: vpx(10)
                                     RAIcon {
                                         size: vpx(20); anchors.verticalCenter: parent.verticalCenter
-                                        source: index === 1 ? "../assets/images/fluent/link.svg"
+                                        source: modelData === "match" ? "../assets/images/fluent/link.svg"
+                                              : modelData === "tracker" ? "../assets/images/fluent/trophy.svg"
+                                              : modelData === "help" ? "../assets/images/fluent/search.svg"
                                               : (host && host.localGame ? "../assets/images/icon_games.svg" : "../assets/images/fluent/search_list.svg")   // the App Drawer's Games icon
                                     }
                                     Text {
-                                        text: index === 1 ? "Change match" : (host && host.localGame ? "Launch game" : pop.ext ? "Not in your library" : "Find in your library")
+                                        text: modelData === "match" ? "Change match" : modelData === "tracker" ? "Achievement tracker" : modelData === "help" ? "Search for help" : (host && host.localGame ? "Launch game" : pop.ext ? "Not in your library" : "Find in your library")
                                         color: theme.text; font.family: bodyFont.name; font.pixelSize: fpx(16)
                                     }
                                 }
@@ -478,23 +388,13 @@ id: pop
             }
         }
     }
-    // Where the tracker is: a quiet pointer above the card (tap, or Right).
-    Row {
-        visible: !pop.inList
-        anchors { right: card.right; bottom: card.top; bottomMargin: vpx(12) }
-        spacing: vpx(4)
-        opacity: 0.6
-        Text { text: "All achievements"; color: theme.text; font.family: bodyFont.name; font.pixelSize: fpx(13); anchors.verticalCenter: parent.verticalCenter }
-        RAIcon { size: vpx(14); source: "../assets/images/fluent/chevron_right.svg"; anchors.verticalCenter: parent.verticalCenter }
-        TapHandler { onTapped: { pop.showTips = false; pop.inList = true; playNav(); } }
-    }
-
-    // ── The tracker, put away: Right brings it out, the card slides left ──
+    // ── The side panel, put away: the tracker (its action, or Right) or the
+    // tips (Search for help). Out, the card slides left ───────────────────
     Rectangle {
     id: panel
         // Out: where it always was, the card slid left to make room. Away:
         // just off the right edge.
-        x: pop.inList ? Math.round(parent.width * 0.657) : parent.width + vpx(8)
+        x: pop.sideOut ? Math.round(parent.width * 0.657) : parent.width + vpx(8)
         Behavior on x { NumberAnimation { duration: animMs(200); easing.type: Easing.OutCubic } }
         visible: x < parent.width
         y: parent.height * 0.054
@@ -507,6 +407,7 @@ id: pop
 
         Column {
         id: head
+            visible: !pop.showTips
             x: vpx(22); y: vpx(22)
             width: parent.width - vpx(44)
             spacing: vpx(14)
@@ -600,8 +501,99 @@ id: pop
             }
         }
 
+        // Tips from players, in the tracker's place (Search for help).
+        Column {
+        id: tipsHead
+            visible: pop.showTips
+            x: vpx(22); y: vpx(22)
+            width: parent.width - vpx(44)
+            Text { text: "Tips from players"; color: theme.text; font.family: titleFont.name; font.pixelSize: fpx(26) }
+            Text {
+                width: parent.width; elide: Text.ElideRight
+                text: (pop.ach ? pop.ach.Title : "") + (pop.tipsOn ? "  \u00B7  " + pop.tipItems.length + " of " + pop.tips.total : "")
+                color: theme.text; opacity: 0.7; font.family: bodyFont.name; font.pixelSize: fpx(15)
+            }
+        }
+        Text {
+            visible: pop.showTips && !pop.tipsOn
+            anchors { left: tipsHead.left; right: tipsHead.right; top: tipsHead.bottom; topMargin: vpx(18) }
+            wrapMode: Text.WordWrap
+            text: pop.tips && pop.tips.busy ? "Loading\u2026" : "No tips from players for this achievement yet."
+            color: theme.text; opacity: 0.7; font.family: bodyFont.name; font.pixelSize: fpx(15)
+        }
+        ListView {
+        id: tipList
+            visible: pop.showTips
+            anchors { left: parent.left; right: parent.right; top: tipsHead.bottom; topMargin: vpx(10); bottom: parent.bottom; bottomMargin: vpx(14) }
+            leftMargin: vpx(14); rightMargin: vpx(14); topMargin: vpx(8); bottomMargin: vpx(8)
+            clip: true
+            spacing: vpx(6)
+            // the tips, then one last row for Load more while there are more
+            model: pop.showTips ? pop.tipItems.length + (pop.tipsMore ? 1 : 0) : 0
+            currentIndex: pop.tipIndex
+            // (more tips arriving rebuilds the list: stay on the row you were on)
+            onCountChanged: positionViewAtIndex(Math.min(pop.tipIndex, count - 1), ListView.Contain)
+            // room under the last row, so it clears the button prompts
+            footer: Item { width: 1; height: vpx(44) }
+            keyNavigationEnabled: false
+            highlightMoveDuration: 120
+            preferredHighlightBegin: height * 0.15
+            preferredHighlightEnd: height * 0.85
+            highlightRangeMode: ListView.ApplyRange
+            delegate: Rectangle {
+                readonly property bool moreRow: index >= pop.tipItems.length
+                readonly property var tip: moreRow ? null : pop.tipItems[index]
+                readonly property bool cur: index === pop.tipIndex
+                width: tipList.width - tipList.leftMargin - tipList.rightMargin
+                height: (moreRow ? moreText.height : tipCol.height) + vpx(20)
+                radius: vpx(4)
+                color: cur ? (whiteBackground ? "#ececec" : "#363636") : "transparent"
+                RAFocus { on: parent.cur && pop.activeFocus }
+                Column {
+                id: tipCol
+                    visible: !parent.moreRow
+                    x: vpx(10); y: vpx(10)
+                    width: parent.width - vpx(20)
+                    spacing: vpx(4)
+                    Item {
+                        width: parent.width; height: who.height
+                        Text {
+                        id: who
+                            anchors { left: parent.left; right: when.left; rightMargin: vpx(8) }
+                            elide: Text.ElideRight
+                            textFormat: Text.PlainText
+                            text: tip ? tip.user : ""
+                            color: theme.text; font.family: titleFont.name; font.pixelSize: fpx(16)
+                        }
+                        Text {
+                        id: when
+                            anchors { right: parent.right; baseline: who.baseline }
+                            text: tip ? pop.tipDate(tip.ms) : ""
+                            color: theme.text; opacity: 0.65; font.family: bodyFont.name; font.pixelSize: fpx(13)
+                        }
+                    }
+                    Text {
+                        width: parent.width
+                        wrapMode: Text.Wrap
+                        textFormat: Text.PlainText        // a comment is shown as written, never as markup
+                        text: tip ? tip.text : ""
+                        color: theme.text; opacity: 0.9; font.family: bodyFont.name; font.pixelSize: fpx(15)
+                    }
+                }
+                Text {
+                id: moreText
+                    visible: parent.moreRow
+                    anchors.centerIn: parent
+                    text: pop.tips && pop.tips.busy ? "Loading\u2026" : "Load more"
+                    color: theme.text; font.family: bodyFont.name; font.pixelSize: fpx(17)
+                }
+                TapHandler { onTapped: { pop.tipIndex = index; if (parent.moreRow) pop.press(); } }
+            }
+        }
+
         ListView {
         id: tracker
+            visible: !pop.showTips
             anchors { left: parent.left; right: parent.right; top: head.bottom; topMargin: vpx(10); bottom: parent.bottom; bottomMargin: vpx(14) }
             leftMargin: vpx(14); rightMargin: vpx(14); topMargin: vpx(8); bottomMargin: vpx(8)
             clip: true
@@ -649,28 +641,24 @@ id: pop
     // ── Keys ─────────────────────────────────────────────────────────────
     Keys.onUpPressed: {
         event.accepted = true;
-        if (inList) step(-1);
-        else if (showTips) { if (tipIndex > 0) { tipIndex--; playNav(); } }
+        if (showTips) { if (tipIndex > 0) { tipIndex--; playNav(); } }
+        else if (inList) step(-1);
         else if (button > 0) { button--; playNav(); }
-        else if (tipsOn) { showTips = true; tipIndex = Math.max(0, Math.min(tipIndex, tipRows - 1)); playNav(); }     // into the tips, where you left them
     }
     Keys.onDownPressed: {
         event.accepted = true;
-        if (inList) step(1);
-        else if (showTips) {
-            if (tipIndex < tipRows - 1) { tipIndex++; playNav(); }
-            else { showTips = false; button = 0; playNav(); }                // past the last tip: the actions
-        }
+        if (showTips) { if (tipIndex < tipRows - 1) { tipIndex++; playNav(); } }
+        else if (inList) step(1);
         else if (button < buttonCount - 1) { button++; playNav(); }
     }
-    Keys.onLeftPressed:  { event.accepted = true; if (inList) { inList = false; playNav(); } }
-    Keys.onRightPressed: { event.accepted = true; if (!inList) { inList = true; tracker.positionViewAtIndex(index, ListView.Center); playNav(); } }
+    Keys.onLeftPressed:  { event.accepted = true; if (showTips) { showTips = false; playNav(); } else if (inList) { inList = false; playNav(); } }
+    Keys.onRightPressed: { event.accepted = true; if (!sideOut) { inList = true; tracker.positionViewAtIndex(index, ListView.Center); playNav(); } }
     Keys.onPressed: {
         // Select (the App Drawer) isn't ours: let it reach the theme, which
         // opens the drawer over this view.
         if (appDrawerKeys.indexOf(event.key) !== -1) return;
         if (event.isAutoRepeat && !api.keys.isPrevPage(event) && !api.keys.isNextPage(event)) { event.accepted = true; return; }
-        if (api.keys.isCancel(event)) { if (inList) { inList = false; playBack(); } else close(); }
+        if (api.keys.isCancel(event)) { if (showTips) { showTips = false; playBack(); } else if (inList) { inList = false; playBack(); } else close(); }
         else if (api.keys.isDetails(event)) refreshTips();        // X: the tips again, skipping the cache
         else if (api.keys.isAccept(event)) press();
         else if (api.keys.isPrevPage(event)) step(-1);
