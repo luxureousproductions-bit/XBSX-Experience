@@ -1151,7 +1151,8 @@ id: root
         }
         if (detail.visible) {
             localHelpModel.append({ name: "Select", button: "accept" });
-            localHelpModel.append({ name: "Close",  button: "cancel" });
+            if (detail.achId !== "") localHelpModel.append({ name: "Refresh tips", button: "details" });      // RA achievements: Tips from players
+            localHelpModel.append({ name: detail.showTips ? "Back" : "Close",  button: "cancel" });
             return;
         }
         if (sortMenuOpen) {
@@ -1435,6 +1436,8 @@ id: root
         host: root
         onClosed: { detail.focus = false; root.forceActiveFocus(); root.updateHelp(); }
         onInListChanged: root.updateHelp()
+        onShowTipsChanged: root.updateHelp()
+        onAchIdChanged: root.updateHelp()
     }
     // A on the Mythic card: your Mythic collection (the game list loads first
     // when it isn't yet: opened from a details page it may not have).

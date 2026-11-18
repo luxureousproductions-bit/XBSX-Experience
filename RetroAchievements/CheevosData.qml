@@ -322,6 +322,7 @@ id: root
             if (set === "Unofficial") { if (setFilter !== "unofficial") continue; }
             else if (setFilter === "unofficial" || (setFilter === "base" && set !== "") || (setFilter === "subsets" && set === "")) continue;
             list.push({
+                ID:           a.ID || 0,          // RA's achievement id (Tips from players asks by it)
                 Title:        a.Title,
                 Description:  a.Description,
                 Points:       a.Points,
@@ -612,6 +613,51 @@ id: root
                 if (!isNaN(r) && r > 0) userRank = r;
             }
         );
+    }
+
+    // ── Tips from players: an achievement's comments ─────────────────────
+    // The single achievement view's "Tips from players" (RAAchievementDetail)
+    // is the achievement's comment wall on RetroAchievements: GetComments
+    // with t=2, newest first, 20 at a time. Asked for only when an RA
+    // achievement is opened there, never at startup, and kept in memory per
+    // achievement for the session, an hour at most (as TwitchData keeps its
+    // lists); Refresh skips that. No key, no network, an error or an empty
+    // wall just leave the entry without tips: nothing waits on this.
+    //   entry: { at, total, items: [{ user, ms, text }], ok, failed, busy }
+    property var tipsCache: ({})
+    property int tipsRev: 0
+    readonly property int tipsKeepMs: 3600000
+    readonly property int tipsPage: 20
+    function tipsFor(id) { var r = tipsRev; return tipsCache[String(id)] || null; }
+    // more: the next 20 after those loaded. force: again from the top, cache or not.
+    function loadTips(id, more, force) {
+        id = String(id);
+        if (id === "" || id === "0") return;
+        var e = tipsCache[id];
+        if (e && e.busy) return;
+        if (more) { if (!e || !e.ok || e.items.length >= e.total) return; }
+        else if (!force && e && (e.ok || e.failed) && Date.now() - e.at < tipsKeepMs) return;
+        if (!e) { e = { at: 0, total: 0, items: [], ok: false, failed: false, busy: false }; tipsCache[id] = e; }
+        var offset = more ? e.items.length : 0;
+        e.busy = true; tipsRev++;
+        raRequest("GetComments", "i=" + id + "&t=2&c=" + tipsPage + "&o=" + offset + "&sort=-submitted", function(resp) {
+            var r = resp && resp.Results ? resp.Results : [], add = [];
+            for (var i = 0; i < r.length; i++) {
+                if (!r[i] || !r[i].CommentText) continue;
+                add.push({ user: String(r[i].User || ""), ms: Date.parse(r[i].Submitted) || 0, text: String(r[i].CommentText) });
+            }
+            e.items = more ? e.items.concat(add) : add;
+            // (a page that brings nothing ends "Load more", whatever Total says)
+            e.total = add.length === 0 ? e.items.length : Math.max(e.items.length, parseInt(resp && resp.Total) || 0);
+            e.ok = true; e.failed = false; e.busy = false; e.at = Date.now();
+            console.log("[RA] tips for achievement " + id + ": " + e.items.length + " of " + e.total + " (asked from " + offset + ")");
+            tipsRev++;
+        }, function() {
+            // No key, no network or an error: what was already there stays.
+            e.busy = false; e.failed = !e.ok; if (!more) e.at = Date.now();
+            console.log("[RA] tips for achievement " + id + ": none (no key, no network or an error)");
+            tipsRev++;
+        });
     }
 
     // ── Welcome and Social ───────────────────────────────────────────────
@@ -960,6 +1006,7 @@ id: root
         if (isNaN(ts)) ts = 0;
         var n = parseInt(a.NumAwarded) || 0;
         return {
+            "ID":           parseInt(a.ID) || 0,
             "Title":        a.Title        || "",
             "Description":  a.Description  || "",
             "Points":       parseInt(a.Points)       || 0,

@@ -10,8 +10,17 @@
 //           card, and the achievement list; moving in it changes the
 //           middle card
 //
+// Tips from players (RetroAchievements achievements only): the achievement's
+// comments on RA (cheevosData.loadTips, asked for when the achievement is
+// shown here). When there are some, the middle card gains a "Tips from
+// players (N)" button; A on it swaps the tracker on the right for the tips,
+// newest first, 20 at a time with Load more. X asks again, skipping the
+// cache. No tips, no key, no network, an error, an Xbox or Steam
+// achievement: no button, and nothing else changes.
+//
 // Keys: Up/Down move in the column you're in, Left/Right switch columns,
-// LB/RB previous / next achievement, A on a button does it, B closes.
+// LB/RB previous / next achievement, A on a button does it, B closes (in
+// the tips: back to the tracker).
 // Icons: Fluent UI System Icons (assets/images/fluent, MIT).
 
 import QtQuick 2.15
@@ -39,6 +48,25 @@ id: pop
     readonly property bool ext: steam || xbox
     readonly property bool canChange: host !== null && !ext && (host.localGame !== null || host.raFromDetailsGame !== null)
 
+    // ── Tips from players ────────────────────────────────────────────────
+    readonly property string achId: ach && !ext && ach.ID ? String(ach.ID) : ""
+    readonly property var tips: achId !== "" ? cheevosData.tipsFor(achId) : null
+    readonly property var tipItems: tips && tips.ok ? tips.items : []
+    readonly property bool tipsOn: tipItems.length > 0                 // the button exists
+    readonly property bool tipsMore: tipsOn && tips.items.length < tips.total
+    readonly property int buttonCount: (canChange ? 2 : 1) + (tipsOn ? 1 : 0)
+    readonly property int tipsButton: tipsOn ? buttonCount - 1 : -1
+    property bool showTips: false              // the right panel shows the tips, and holds the focus
+    property int tipIndex: 0                   // the tip (or Load more, last) you're on
+    onAchIdChanged: { showTips = false; tipTimer.restart(); }
+    onButtonCountChanged: if (button >= buttonCount) button = buttonCount - 1
+    onTipsOnChanged: if (!tipsOn) showTips = false
+    // (a moment after you land on an achievement, so stepping through a
+    // list with LB/RB doesn't ask for every one on the way)
+    Timer { id: tipTimer; interval: 350; onTriggered: if (pop.visible && pop.achId !== "") cheevosData.loadTips(pop.achId, false, false) }
+    function refreshTips() { if (achId !== "") { cheevosData.loadTips(achId, false, true); playAccept(); } }
+    function tipDate(ms) { return ms > 0 ? Qt.formatDate(new Date(ms), "d MMM yyyy") : ""; }
+
     signal closed()
 
     readonly property color cardColor:  whiteBackground ? "#f4f4f4" : "#262626"
@@ -47,8 +75,9 @@ id: pop
     readonly property color fillColor:  host ? host.light(host.cAccent, whiteBackground ? 0 : 0.2) : "white"
 
     function open() {
-        inList = false; button = 0;
+        inList = false; button = 0; showTips = false;
         visible = true;
+        tipTimer.restart();
         forceActiveFocus();
         tracker.positionViewAtIndex(index, ListView.Center);
         playAccept();
@@ -61,7 +90,12 @@ id: pop
         playNav();
     }
     function press() {
+        if (showTips) {
+            if (tipsMore && tipIndex >= tipItems.length) { cheevosData.loadTips(achId, true, false); playAccept(); }
+            return;
+        }
         if (inList) { inList = false; playNav(); return; }
+        if (button === tipsButton) { tipIndex = 0; showTips = true; playAccept(); return; }
         if (button === 1) { visible = false; closed(); host.changeMatch(); }
         else if (host.localGame) { host.launchOwnGame(); }
         else { visible = false; closed(); host.launchOrFind(); }
@@ -219,9 +253,10 @@ id: pop
 
             // Buttons
             Repeater {
-                model: pop.canChange ? 2 : 1
+                model: pop.buttonCount
                 delegate: Rectangle {
-                    readonly property bool hot: !pop.inList && pop.button === index && pop.activeFocus
+                    readonly property bool tipsRow: index === pop.tipsButton
+                    readonly property bool hot: !pop.inList && !pop.showTips && pop.button === index && pop.activeFocus
                     width: parent.width; height: vpx(46)
                     radius: vpx(4)
                     color: hot ? (whiteBackground ? "#e6e6e6" : "#3c3c3c") : "transparent"
@@ -231,11 +266,13 @@ id: pop
                         spacing: vpx(12)
                         RAIcon {
                             size: vpx(22); anchors.verticalCenter: parent.verticalCenter
-                            source: index === 1 ? "../assets/images/fluent/link.svg"
+                            source: tipsRow ? "../assets/images/fluent/lightbulb.svg"
+                                  : index === 1 ? "../assets/images/fluent/link.svg"
                                   : (host && host.localGame ? "../assets/images/icon_games.svg" : "../assets/images/fluent/search_list.svg")   // the App Drawer's Games icon
                         }
                         Text {
-                            text: index === 1 ? "Change match" : (host && host.localGame ? "Launch game" : pop.ext ? "Not in your library" : "Find in your library")
+                            text: tipsRow ? "Tips from players (" + (pop.tips ? pop.tips.total : 0) + ")"
+                                : index === 1 ? "Change match" : (host && host.localGame ? "Launch game" : pop.ext ? "Not in your library" : "Find in your library")
                             color: theme.text; font.family: bodyFont.name; font.pixelSize: fpx(18)
                         }
                     }
@@ -258,6 +295,7 @@ id: pop
 
         Column {
         id: head
+            visible: !pop.showTips
             x: vpx(22); y: vpx(22)
             width: parent.width - vpx(44)
             spacing: vpx(14)
@@ -351,8 +389,92 @@ id: pop
             }
         }
 
+        // Tips from players, in the tracker's place (A on the card's button).
+        Column {
+        id: tipsHead
+            visible: pop.showTips
+            x: vpx(22); y: vpx(22)
+            width: parent.width - vpx(44)
+            Text { text: "Tips from players"; color: theme.text; font.family: titleFont.name; font.pixelSize: fpx(26) }
+            Text {
+                width: parent.width; elide: Text.ElideRight
+                text: (pop.ach ? pop.ach.Title : "") + "  \u00B7  " + pop.tipItems.length + " of " + (pop.tips ? pop.tips.total : 0)
+                color: theme.text; opacity: 0.7; font.family: bodyFont.name; font.pixelSize: fpx(15)
+            }
+        }
+        ListView {
+        id: tipList
+            visible: pop.showTips
+            anchors { left: parent.left; right: parent.right; top: tipsHead.bottom; topMargin: vpx(10); bottom: parent.bottom; bottomMargin: vpx(14) }
+            leftMargin: vpx(14); rightMargin: vpx(14); topMargin: vpx(8); bottomMargin: vpx(8)
+            clip: true
+            spacing: vpx(6)
+            // the tips, then one last row for Load more while there are more
+            model: pop.showTips ? pop.tipItems.length + (pop.tipsMore ? 1 : 0) : 0
+            currentIndex: pop.tipIndex
+            // (more tips arriving rebuilds the list: stay on the row you were on)
+            onCountChanged: positionViewAtIndex(Math.min(pop.tipIndex, count - 1), ListView.Contain)
+            // room under the last row, so it clears the button prompts
+            footer: Item { width: 1; height: vpx(44) }
+            keyNavigationEnabled: false
+            highlightMoveDuration: 120
+            preferredHighlightBegin: height * 0.15
+            preferredHighlightEnd: height * 0.85
+            highlightRangeMode: ListView.ApplyRange
+            delegate: Rectangle {
+                readonly property bool moreRow: index >= pop.tipItems.length
+                readonly property var tip: moreRow ? null : pop.tipItems[index]
+                readonly property bool cur: index === pop.tipIndex
+                width: tipList.width - tipList.leftMargin - tipList.rightMargin
+                height: (moreRow ? moreText.height : tipCol.height) + vpx(20)
+                radius: vpx(4)
+                color: cur ? (whiteBackground ? "#ececec" : "#363636") : "transparent"
+                RAFocus { on: parent.cur && pop.activeFocus }
+                Column {
+                id: tipCol
+                    visible: !parent.moreRow
+                    x: vpx(10); y: vpx(10)
+                    width: parent.width - vpx(20)
+                    spacing: vpx(4)
+                    Item {
+                        width: parent.width; height: who.height
+                        Text {
+                        id: who
+                            anchors { left: parent.left; right: when.left; rightMargin: vpx(8) }
+                            elide: Text.ElideRight
+                            textFormat: Text.PlainText
+                            text: tip ? tip.user : ""
+                            color: theme.text; font.family: titleFont.name; font.pixelSize: fpx(16)
+                        }
+                        Text {
+                        id: when
+                            anchors { right: parent.right; baseline: who.baseline }
+                            text: tip ? pop.tipDate(tip.ms) : ""
+                            color: theme.text; opacity: 0.65; font.family: bodyFont.name; font.pixelSize: fpx(13)
+                        }
+                    }
+                    Text {
+                        width: parent.width
+                        wrapMode: Text.Wrap
+                        textFormat: Text.PlainText        // a comment is shown as written, never as markup
+                        text: tip ? tip.text : ""
+                        color: theme.text; opacity: 0.9; font.family: bodyFont.name; font.pixelSize: fpx(15)
+                    }
+                }
+                Text {
+                id: moreText
+                    visible: parent.moreRow
+                    anchors.centerIn: parent
+                    text: pop.tips && pop.tips.busy ? "Loading\u2026" : "Load more"
+                    color: theme.text; font.family: bodyFont.name; font.pixelSize: fpx(17)
+                }
+                TapHandler { onTapped: { pop.tipIndex = index; if (parent.moreRow) pop.press(); } }
+            }
+        }
+
         ListView {
         id: tracker
+            visible: !pop.showTips
             anchors { left: parent.left; right: parent.right; top: head.bottom; topMargin: vpx(10); bottom: parent.bottom; bottomMargin: vpx(14) }
             leftMargin: vpx(14); rightMargin: vpx(14); topMargin: vpx(8); bottomMargin: vpx(8)
             clip: true
@@ -400,22 +522,25 @@ id: pop
     // ── Keys ─────────────────────────────────────────────────────────────
     Keys.onUpPressed: {
         event.accepted = true;
-        if (inList) step(-1);
+        if (showTips) { if (tipIndex > 0) { tipIndex--; playNav(); } }
+        else if (inList) step(-1);
         else if (button > 0) { button--; playNav(); }
     }
     Keys.onDownPressed: {
         event.accepted = true;
-        if (inList) step(1);
-        else if (button < (canChange ? 1 : 0)) { button++; playNav(); }
+        if (showTips) { if (tipIndex < tipItems.length + (tipsMore ? 1 : 0) - 1) { tipIndex++; playNav(); } }
+        else if (inList) step(1);
+        else if (button < buttonCount - 1) { button++; playNav(); }
     }
-    Keys.onLeftPressed:  { event.accepted = true; if (inList) { inList = false; playNav(); } }
-    Keys.onRightPressed: { event.accepted = true; if (!inList) { inList = true; playNav(); } }
+    Keys.onLeftPressed:  { event.accepted = true; if (showTips) { showTips = false; playNav(); } else if (inList) { inList = false; playNav(); } }
+    Keys.onRightPressed: { event.accepted = true; if (!inList && !showTips) { inList = true; playNav(); } }
     Keys.onPressed: {
         // Select (the App Drawer) isn't ours: let it reach the theme, which
         // opens the drawer over this pop-up.
         if (appDrawerKeys.indexOf(event.key) !== -1) return;
         if (event.isAutoRepeat && !api.keys.isPrevPage(event) && !api.keys.isNextPage(event)) { event.accepted = true; return; }
-        if (api.keys.isCancel(event)) close();
+        if (api.keys.isCancel(event)) { if (showTips) { showTips = false; playBack(); } else close(); }
+        else if (api.keys.isDetails(event)) refreshTips();        // X: the tips again, skipping the cache
         else if (api.keys.isAccept(event)) press();
         else if (api.keys.isPrevPage(event)) step(-1);
         else if (api.keys.isNextPage(event)) step(1);

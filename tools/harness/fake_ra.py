@@ -223,6 +223,22 @@ class H(BaseHTTPRequestHandler):
             body = {"Count": len(GAMES[o:o + c]), "Total": len(GAMES), "Results": GAMES[o:o + c]}
         elif name == "GetUserAwards":
             body = awards()
+        elif name == "GetComments" and q.get("t") == "2":
+            # An achievement's comments (Tips from players). FAKE_RA_TIPS=<n>: how many it has
+            # (default 5; 0 = none; "fail" = HTTP 500). Newest first, c at a time from o.
+            # One has markup in it: it must come out as plain text.
+            tips = os.environ.get("FAKE_RA_TIPS", "5")
+            if tips == "fail":
+                self.send_response(500); self.send_header("Content-Length", "0"); self.end_headers(); return
+            n = int(tips); c = int(q.get("c", 20)); o = int(q.get("o", 0)); who = ["Krazyhammer", "Moonglow", "Lemonhead", "Retrorick", "SpeedyGonz"]
+            text = ["Stand on the left ledge before the boss spawns and it never reaches you.",
+                    "Needs to be done in one sitting: a save and reload resets the counter.",
+                    "<b>Not bold</b> &amp; not a link: <a href='http://x'>click</a>. The warp in 4-2 is allowed in hardcore.",
+                    "Easier on the Japanese version, the timer is more generous.",
+                    "Took me about forty tries. Learn the second phase pattern first, the rest follows from it."]
+            res = [{"User": who[k % 5], "Submitted": time.strftime("%Y-%m-%dT%H:%M:%S.000000Z", time.gmtime(time.time() - (k * 3 + 1) * 86400)),
+                    "CommentText": "#%d  %s" % (k + 1, text[k % 5])} for k in range(o, min(n, o + c))]
+            body = {"Count": len(res), "Total": n, "Results": res}
         elif name == "GetComments":
             rr = random.Random(int(q.get("i", 0) or 0)); who = ["Krazyhammer", "Moonglow", "Lemonhead", "Retrorick"]
             res = [] if int(q.get("i", 0) or 0) % 5 == 0 else [

@@ -306,43 +306,26 @@ id: header
     }
 
     // ── Profile, top left ────────────────────────────────────────────────
-    // One service's page: that service's you. Gaming's All: each profile
-    // you're signed in to, in turn (Xbox, RetroAchievements, Steam), about 7
-    // seconds each with a soft fade of the whole profile, as Home's
-    // top-left does with "All" (opacity only; the other avatars are kept
-    // decoded so nothing pops in). Its own beat: it doesn't follow the
-    // first tile's rotation. Stops while the app isn't in front.
-    // Elsewhere: Settings' "Profile shown on Home" (Xbox, else RA).
+    // One service's page: that service's you. Gaming's All: the profile of
+    // the service the first tile is showing, so the two always agree: it
+    // changes with the tile (RA, Steam, Xbox in turn, or the one you picked
+    // in the tile's Start menu) and fades with it (rotFade; opacity only;
+    // the other avatars are kept decoded so nothing pops in). A service
+    // with no profile to show keeps the first one that has. Elsewhere:
+    // Settings' "Profile shown on Home" (Xbox, else RA).
     readonly property var whoList: {
         var l = [];
         if (src !== "all") return l;
-        if (xboxIn && xboxData.signedIn && xboxData.gamertag !== "") l.push("xbox");
         if (raOn) l.push("ra");
         if (steamIn && steamData.persona !== "") l.push("steam");
+        if (xboxIn && xboxData.signedIn && xboxData.gamertag !== "") l.push("xbox");
         return l;
     }
     readonly property bool whoRotating: whoList.length > 1
-    property string whoSvc: "xbox"
-    property real whoFade: 1
+    readonly property real whoFade: whoRotating ? rotFade : 1
     readonly property string who: steamOnly ? "steam" : xboxOnly ? "xbox"
-        : whoList.length > 0 ? (whoList.indexOf(whoSvc) >= 0 ? whoSvc : whoList[0])
+        : whoList.length > 0 ? (whoList.indexOf(tileSvc) >= 0 ? tileSvc : whoList[0])
         : profileXbox ? "xbox" : "ra"
-    Timer {
-        interval: 7000; repeat: true
-        running: header.whoRotating && header.active && avatar.visible && header.visible && !whoAnim.running
-        onTriggered: whoAnim.start()
-    }
-    SequentialAnimation {
-    id: whoAnim
-        NumberAnimation { target: header; property: "whoFade"; to: 0; duration: 450; easing.type: Easing.InOutQuad }
-        ScriptAction { script: {
-            var l = header.whoList, i = l.indexOf(header.who);
-            if (l.length > 0) header.whoSvc = l[(i + 1) % l.length];
-        } }
-        PauseAnimation { duration: 80 }
-        NumberAnimation { target: header; property: "whoFade"; to: 1; duration: 500; easing.type: Easing.InOutQuad }
-    }
-    onWhoRotatingChanged: if (!whoRotating) { whoAnim.stop(); whoFade = 1; }
     Repeater {
         model: header.whoRotating ? header.whoList : []
         Image {

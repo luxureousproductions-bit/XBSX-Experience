@@ -6,7 +6,39 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 234) · version 1.0
+## Unreleased — main (build 235) · version 1.0
+
+- **Tips from players in the single achievement view** (RetroAchievements
+  achievements only). The section did not exist before; it is built as a
+  button and a panel.
+  - The tips are the achievement's comments on RetroAchievements:
+    `cheevosData.raRequest("GetComments", "i=<achievement id>&t=2&c=20&o=<offset>&sort=-submitted")`,
+    the helper the feed tab's game wall uses, with your own RA key. Asked
+    for only when an RA achievement is shown in the pop-up (a third of a
+    second after you land on it, so LB/RB through a list doesn't ask for
+    each one), never at startup.
+  - When there are tips, the middle card gains "Tips from players (N)".
+    A on it swaps the tracker on the right for the tips: newest first, 20
+    at a time, each with User, the date it was Submitted and CommentText as
+    plain text (`textFormat: Text.PlainText`). "Load more" adds 20 while
+    fewer than Total are loaded. Left or B goes back to the tracker.
+  - Kept in memory per achievement for the session, an hour at most (as
+    TwitchData keeps its lists). X ("Refresh tips") asks again, skipping
+    that.
+  - No tips, no key, no network, an error, an Xbox or Steam achievement:
+    no button, and the pop-up is exactly as before. Nothing waits on it.
+  - To ask by achievement, each achievement row now carries RA's `ID`
+    (CheevosData; nothing else reads it). The log gets one line per fetch:
+    `[RA] tips for achievement <id>: ...`.
+  - Files: `RAAchievementDetail.qml`, `CheevosData.qml`, two help-prompt
+    lines in `RAProgressTab.qml`; test server: `FAKE_RA_TIPS`.
+- **Achievements › Gaming › All: the top-left profile is locked to the
+  first tile.** It shows the profile of the service the tile is showing and
+  fades with it, instead of rotating on its own 7-second beat (build 234).
+  With the tile's Start menu set to one service, the profile is that
+  service's. (`RAHeader.qml`)
+
+## build 234
 
 - **Achievements › Gaming › All: the top-left profile rotates, as Home's
   does.** Each profile you're signed in to (Xbox, RetroAchievements,
