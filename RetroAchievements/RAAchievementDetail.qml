@@ -2,11 +2,13 @@
 // A on an achievement: the single achievement view, laid out as the Xbox's
 // (measured from the console at 1920x1080): one card, 80 to 1840 across and
 // 197 to 883 down, over the page it was opened from, dimmed.
-//   art     the card's left, a 16:9 panel rounded at every corner. Xbox
-//           One/Series art fills it, crisp. An RA badge, a Steam icon or an
-//           Xbox 360 tile is a small square: shown whole in the middle at a
-//           whole-number size, on one colour sampled from it. With the side
-//           panel out the art panel shrinks to about a square.
+// One piece, like a bigger Progress list tile: art left, details right, no
+// gap, the outer corners rounded with the list tile's radius.
+//   art     the card's left, a 16:9 panel, drawn as the list tile draws it.
+//           Xbox One/Series art fills it, crisp. An RA badge, a Steam icon
+//           or an Xbox 360 tile is a small square: whole, as tall as the
+//           card, in the middle of a panel of its own edge colour, with the
+//           list tile's soft blend at its sides.
 //   details the card's right 28%, a panel whose column scrolls with the
 //           focus: the game's icon and title; the achievement's name with
 //           its points (G / P) and the diamond for a Very or Ultra Rare
@@ -99,7 +101,6 @@ id: pop
 
     signal closed()
 
-    readonly property color artColor:   whiteBackground ? "#d2d2d2" : "#1b1b1b"
     readonly property color cardColor:  whiteBackground ? "#f4f4f4" : "#262626"
     readonly property color panelColor: whiteBackground ? "#ffffff" : "#2b2b2b"
     readonly property color trackColor: whiteBackground ? "#d6d6d6" : "#4a4a4a"
@@ -163,71 +164,95 @@ id: pop
     id: card
         readonly property real detW: Math.round(pop.width * 0.28)
         readonly property real homeX: Math.round(pop.width * 0.042)
-        // (tracker out: the details panel ends where the old card did)
-        readonly property real awayX: Math.round(pop.width * 0.622) - width
+        // One card, as a Progress list tile is: art on the left, details on
+        // the right, no gap; its outer corners rounded with the list tile's
+        // radius, the seam straight.
+        readonly property real corner: vpx(4)
+        readonly property real artW: width - detW
+        // Side panel out: the whole card slides left, the art's left part
+        // off the screen's edge. Its details end where the old card's did,
+        // or a little further right when that is what it takes to leave a
+        // full-height square of the art on screen for a badge (never into
+        // the side panel).
+        readonly property real awayRight: Math.max(Math.round(pop.width * 0.622),
+                                                   Math.min(height + detW, Math.round(pop.width * 0.657) - vpx(8)))
+        readonly property real awayX: awayRight - width
         x: pop.sideOut ? awayX : homeX
         Behavior on x { NumberAnimation { id: slide; duration: animMs(200); easing.type: Easing.OutCubic } }
         y: Math.round(pop.height * 0.182)
         width: Math.round(pop.width * 0.916); height: Math.round(pop.height * 0.636)
 
         // ── Left: the achievement's art ──────────────────────────────────
-        // Rounded at every corner (the side panel's radius), a small gap
-        // from the details panel. With the side panel out it shrinks, at
-        // the slide's own pace, to what is left on screen beside the
-        // details: about square. Nothing is clipped by a rectangle, so no
-        // square corner shows at any point of the slide.
-        Rectangle {
+        // Drawn as the Progress list tile draws it (RAProgressTab's card),
+        // only bigger. It never changes size: it slides with the card. Its
+        // left corners are rounded; on the right it reaches a little under
+        // the details panel, so the seam is straight and has no gap. Nothing
+        // is clipped by a rectangle, so no square corner shows mid-slide.
+        Item {
         id: artPanel
-            readonly property real gap: vpx(6)
-            readonly property real corner: vpx(7)
-            // A small square picture (RA badge, Steam icon, Xbox 360 tile):
-            // the panel takes one colour sampled from the picture itself
-            // (ArtColors, in AchievementsView, as Social's header does; the
-            // plain panel colour until that is known or when it can't be read).
+            width: card.artW; height: parent.height
+            // A small square picture (RA badge, Steam icon, Xbox 360 tile).
             readonly property bool square: !pop.xboxArt
+            // Its own edge colour (ArtColors, in AchievementsView; the card's
+            // colour until that is known), as the list tile's panel.
             readonly property string sampled: square && pop.visible && pop.artUrl !== "" && typeof artColors !== "undefined"
                                               ? (artColors.version, artColors.colorOf(pop.artUrl, false)) : ""
-            x: Math.max(0, -card.x)
-            width: card.width - card.detW - gap - x; height: parent.height
-            radius: corner
-            color: sampled !== "" ? sampled : pop.artColor
+            readonly property color fill: sampled !== "" ? sampled : pop.cardColor
+            // How much of it is off the screen's left edge (the card slid).
+            readonly property real off: Math.max(0, -card.x)
             MouseArea { anchors.fill: parent }
 
-            // Xbox One/Series art: 16:9, as the panel is; fills it, decoded
-            // for it, its corners rounded in the same draw (RoundedArt).
             Image {
-            id: wideSrc
-                visible: pop.xboxArt && wideArt.failed           // (the shader didn't compile: plain, square corners)
+            id: artSrc
+                source: pop.visible ? pop.artUrl : ""
+                visible: pop.xboxArt && wideArt.failed            // decoder for RoundedArt (shown itself only if the shader didn't compile)
                 anchors.fill: parent
-                source: pop.xboxArt && pop.visible ? pop.artUrl : ""
                 fillMode: Image.PreserveAspectCrop
-                sourceSize: Qt.size(decodePxFor(card.width - card.detW), decodePxFor(card.height))
-                smooth: true; asynchronous: true
+                asynchronous: true
+                smooth: pop.ext                  // crisp pixels, as RA draws them; Steam's icons and Xbox's art are pictures (the list tile's rule)
+                sourceSize: pop.xboxArt ? Qt.size(decodePxFor(card.artW), decodePxFor(card.height)) : Qt.size(hrpx(64), hrpx(64))
             }
+            // Square badge: the panel in its edge colour, the badge whole
+            // and square in the middle, as tall as the card (top edge to
+            // bottom edge), a short soft blend at its sides (the list
+            // tile's: an eighth of the badge). With the card slid left the
+            // badge keeps to the middle of the part still on screen, so it
+            // is never cut; on a screen too narrow to leave a full-height
+            // square there, it is as large as that part allows.
+            Rectangle {                          // (also what shows while wide art loads)
+                width: parent.width + card.corner; height: parent.height
+                radius: card.corner
+                color: artPanel.fill
+            }
+            Item {
+                visible: artPanel.square && artSrc.status === Image.Ready
+                readonly property real side: Math.min(card.height, card.artW - artPanel.off)
+                width: side; height: side
+                x: artPanel.off + (card.artW - artPanel.off - side) / 2
+                y: (parent.height - side) / 2
+                RoundedArt { anchors.fill: parent; source: artSrc; radius: 0 }
+                Rectangle {
+                    anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
+                    width: Math.ceil(parent.width / 8) + 1
+                    gradient: Gradient { orientation: Gradient.Horizontal
+                        GradientStop { position: 0.0; color: artPanel.fill }
+                        GradientStop { position: 1.0; color: Qt.rgba(artPanel.fill.r, artPanel.fill.g, artPanel.fill.b, 0) } }
+                }
+                Rectangle {
+                    anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
+                    width: Math.ceil(parent.width / 8) + 1
+                    gradient: Gradient { orientation: Gradient.Horizontal
+                        GradientStop { position: 0.0; color: Qt.rgba(artPanel.fill.r, artPanel.fill.g, artPanel.fill.b, 0) }
+                        GradientStop { position: 1.0; color: artPanel.fill } }
+                }
+            }
+            // Xbox One/Series art: 16:9, as the panel is; fills it, decoded
+            // for it, rounded in the same draw. It only slides.
             RoundedArt {
             id: wideArt
-                anchors.fill: parent
-                visible: pop.xboxArt && wideSrc.status === Image.Ready && !failed
-                source: wideSrc; crop: true; radius: artPanel.corner
-            }
-
-            // The small square picture, whole, in the middle, at its real
-            // size times a whole number: the largest that fits both the wide
-            // panel and the shrunk one, so it never changes size or is cut.
-            //   RA badge: pixel art, no smoothing: sharp squares.
-            //   Steam icon, Xbox 360 tile: 64 px pictures, not pixel art:
-            //   at most 4x, smoothed (unsmoothed their soft edges turn to
-            //   stairs; larger only gets softer).
-            Image {
-            id: badge
-                visible: artPanel.square && status === Image.Ready
-                anchors.centerIn: parent
-                readonly property int natural: Math.max(1, Math.max(implicitWidth, implicitHeight))
-                readonly property real room: Math.min(card.height, card.awayX + card.width - card.detW - artPanel.gap)
-                readonly property int times: Math.max(1, Math.min(pop.ext ? 4 : 99, Math.floor(room / natural)))
-                width: implicitWidth * times; height: implicitHeight * times
-                source: artPanel.square && pop.visible ? pop.artUrl : ""
-                smooth: pop.ext; asynchronous: true
+                width: parent.width + card.corner; height: parent.height
+                visible: pop.xboxArt && artSrc.status === Image.Ready && !failed
+                source: artSrc; crop: true; radius: card.corner
             }
         }
 
@@ -238,9 +263,12 @@ id: pop
         // inside the panel's edges.
         Rectangle {
         id: det
-            x: card.width - card.detW
+            x: card.artW
             width: card.detW; height: parent.height
             color: pop.cardColor
+            radius: card.corner                 // the card's right corners
+            // (square on the left, where it meets the art)
+            Rectangle { width: card.corner * 2; height: parent.height; color: parent.color }
             MouseArea { anchors.fill: parent }
 
             Flickable {

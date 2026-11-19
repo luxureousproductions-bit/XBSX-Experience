@@ -6,7 +6,32 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 240) · version 1.0
+## Unreleased — main (build 241) · version 1.0
+
+- **Single achievement view: one card, like a bigger Progress list tile**
+  (RAAchievementDetail.qml only).
+  - The art and the details are joined with no gap. Only the card's outer
+    corners are rounded (the art's left two, the details panel's right two),
+    with the Progress list tile's radius, vpx(4); the seam is straight.
+  - Tracker or Search for help out: the art is no longer shrunk to a square
+    (build 239). The whole card slides left, the left part of the art off
+    the screen's edge, at the slide's own timing, and slides back when the
+    panel closes. Xbox One / Series art only slides.
+  - RetroAchievements badges, Steam icons and Xbox 360 tiles are drawn the
+    way the list tile draws them (the same decode, smoothing rule, sampled
+    edge colour and soft blend an eighth of the badge wide at each side):
+    square, whole, as tall as the card, top edge to bottom edge. This
+    replaces build 239's whole-number scale and flat fill. With the card
+    slid left the badge keeps to the part of the art still on screen, still
+    full height, never cut.
+  - So that a full-height square fits beside the details, the slid card
+    stops a little further right than before when it has to (31 px at
+    1920x1080), never into the side panel. On a screen too narrow for that,
+    the badge is as large as the visible part allows.
+  - Nothing is clipped by a rectangle, so no square corner or gap shows at
+    any point of the slide.
+
+## build 240
 
 - **Achievements header, the milestone countdown line** (RAHeader.qml; one
   line shared by Xbox, RetroAchievements and Steam): the small letter icon
