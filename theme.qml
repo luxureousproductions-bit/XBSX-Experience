@@ -672,6 +672,7 @@ id: root
         "Show WiFi Indicator":                       "Yes",
         "Showcase Collections Art":                  "Fanart",
         "Start up chime":                            chimeDefault,
+        "Friend pop-ups":                            "Yes",
         "Startup intro":                             "Yes",
         "System tile titles":                        "On focus",
         "Tile Halo":                                 "Yes",
@@ -3557,7 +3558,48 @@ id: root
     //
     // 1048586 = Select, captured from the device log. Tab is kept for
     // desktop testing.
-    readonly property var appDrawerKeys: [ 1048586, Qt.Key_Tab ]
+    // While a friend pop-up is up, its open key rides along: every screen
+    // that lets Select through to here lets that key through too.
+    readonly property var appDrawerKeys: friendPopups.showing ? [ 1048586, Qt.Key_Tab ].concat(friendPopupKeys) : [ 1048586, Qt.Key_Tab ]
+
+    // ── Friend pop-ups (RetroAchievements/RAFriendPopups.qml) ────────────
+    // The right stick's click opens the pop-up that is up (1048585 = R3,
+    // the key after L3's 1048582..: Pegasus' own gamepad key list; nothing
+    // else in the theme uses it). F2 stands in on a keyboard.
+    readonly property var friendPopupKeys: [ 1048585, Qt.Key_F2 ]
+    // What a pop-up asked to open ({ svc, item, summary }): the RA page
+    // (AchievementsView) takes it when it is there, and clears it.
+    property var friendPopupAsk: null
+    // Where it was opened from ({ state, tab, game }), for B on the way back.
+    property var friendPopupReturn: null
+    function openFriendPopup(c) {
+        if (!c || frontendBusy()) return;
+        playAccept();
+        if (drawerOpen) closeAppDrawer();
+        // (a second pop-up opened from the page the first one opened keeps
+        // the first one's way back)
+        if (!(root.state === "achievementsscreen" && raGameOpen && friendPopupReturn))
+            friendPopupReturn = { state: root.state, tab: raOverviewTab, game: raGameOpen };
+        console.log("[popups] opened from " + root.state + ": " + (c.summary ? "summary" : (c.item.kind || "achievement")) + " (" + c.svc + ")");
+        if (root.state !== "achievementsscreen") {
+            // To the RA page, on Social; it takes the request as it loads.
+            steamFromDetails = false;
+            raGameOpen = false; raDetailsGame = null;
+            raOverviewTab = 1;
+            friendPopupAsk = c;
+            navigator.go("achievementsscreen");
+        } else friendPopupAsk = c;
+    }
+    // The theme's toast chime, with "Achievement/Welcome Toast" on.
+    function popupSound() {
+        if (settings.StartupChime !== "No" && sfxVolume > 0) { sfxStartup.stop(); sfxStartup.play(); }
+    }
+    RAFriendPopups {
+    id: friendPopups
+        anchors.fill: parent
+        z: 9000
+        blocked: introLoader.active || root.state === "launchgamescreen" || launchSuspended
+    }
 
     // Diagnostics, both off-switchable. Key logging is done — Select was
     // caught — but the collection dump is worth one more run to confirm which
@@ -3587,7 +3629,8 @@ id: root
         // shows the hand-over.
         if (event.key === 1048587 || event.key === Qt.Key_Menu) { console.log("[start] not used by the theme here: Pegasus' menu " + Date.now()); return; }
 
-        if (appDrawerKeys.indexOf(event.key) === -1) return;
+        if (friendPopups.showing && friendPopupKeys.indexOf(event.key) !== -1) { event.accepted = true; friendPopups.open(); return; }
+        if (appDrawerKeys.indexOf(event.key) === -1 || friendPopupKeys.indexOf(event.key) !== -1) return;
         event.accepted = true;
         toggleAppDrawer();
     }

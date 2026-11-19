@@ -6,7 +6,47 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 243) · version 1.0
+## Unreleased — main (build 244) · version 1.0
+
+- **Friend pop-ups** (RetroAchievements/RAFriendPopups.qml, one instance in
+  theme.qml): a notification after the console's when someone you follow on
+  RetroAchievements, an Xbox friend or a Steam friend unlocks an
+  achievement, or an Xbox friend shares a screenshot or a clip. Bottom
+  centre, in accentMid: the friend's picture with the service's logo,
+  "<friend> unlocked an achievement", the achievement and game, and how to
+  open it. It slides up and fades in; it never takes the focus.
+  - Checks, while the theme is on screen (never during the intro or while a
+    game runs), with the functions Social already uses and their own
+    throttles and caches: Xbox at most every 10 minutes
+    (xboxData.loadActivity), Steam every 5 (steamData.loadFriends), RA
+    every 15 (cheevosData.loadFeed; the follow list is read once,
+    loadSocial, when the RA page hasn't been opened this session). A
+    service that isn't signed in is never asked. Social's timers and the
+    feeds' parsing are unchanged.
+  - What pops: friends' unlocks, and Xbox friends' screenshots and clips.
+    Never your own, never posts or who is online. Only items newer than the
+    newest seen for that service and under 15 minutes old. The first look
+    at a service after the theme starts pops nothing. The newest seen is
+    kept per service across restarts (api.memory "Friend pop-ups: seen").
+  - One at a time, 6 seconds each, queued. More than 3 new in one look: one
+    summary ("Sam and 4 others unlocked achievements") that opens Social's
+    Activity feed.
+  - Opening: the right stick's click (R3, which nothing else uses; F2 on a
+    keyboard) while a pop-up is up, or a tap on it. An unlock opens as A on
+    it in Social does (build 243's openFriendUnlock); a screenshot or clip
+    opens in Social's viewer. B, B from an unlock goes back to the screen
+    it was opened on; from the RA page, to the tab that was showing (to
+    Social's feed if a game's page was open, since this one replaced it).
+    From the viewer or the summary you are on Social's feed, and B leaves
+    the RA page as always.
+  - Settings > Audio: "Friend pop-ups", on by default; off stops the checks
+    and the pop-ups. The sound is the theme's toast chime, only with
+    "Welcome & achievement toasts" on.
+  - The theme has no Reduce motion setting, so there is none to follow.
+- Harness: FAKE_XBOX_LATE / FAKE_STEAM_LATE / FAKE_RA_LATE make new friend
+  items appear a set time after the first request; xkeys knows F2.
+
+## build 243
 
 - **A friend's unlock opens as an achievement.** A on a friend's unlock (a
   card in Social's Activity feed, the header's View, or an unlock card on a

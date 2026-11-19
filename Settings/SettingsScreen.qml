@@ -632,6 +632,7 @@ id: root
         ListElement { settingName: "Menu sounds"; setting: ""; header: true }
         ListElement { settingName: "Menu sounds"; label: "Menu sounds"; setting: "Yes,No" }
         ListElement { settingName: "Start up chime"; label: "Achievement/Welcome Toast"; setting: "Yes,No" }
+        ListElement { settingName: "Friend pop-ups"; label: "Friend pop-ups"; setting: "Yes,No" }
     }
     ListModel {
     id: librarySettingsModel
@@ -789,6 +790,8 @@ id: root
         check(1, 0, "Menu sounds", "Mute navigation sounds", { onValue: "No" });
         out.push({ kind: "value", style: "pct", row: 2, col: 0, key: "Menu Volume", label: "Navigation volume", h: vpx(64) });
         check(3, 0, "Start up chime", "Welcome & achievement toasts");
+        // Friend pop-ups (RAFriendPopups.qml): off stops its checks and its pop-ups.
+        check(4, 0, "Friend pop-ups", "Friend pop-ups");
 
         desc(1, "Video previews play on the highlighted tile and behind some pages. These turn them, and their sound, on or off everywhere; the columns to the right choose by screen.");
         check(1, 1, "Video previews", "Video previews");

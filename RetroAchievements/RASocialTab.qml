@@ -72,6 +72,16 @@ id: tab
         railIndex = 0; railFocus = false; viewFocus = false; showFocus = false;
         list.currentIndex = 0; feedGrid.currentIndex = 0;
     }
+    // From a friend pop-up: the Activity feed, everyone's.
+    function showFeed() {
+        onlyFriend = null;
+        railIndex = 0; railFocus = false; viewFocus = false; showFocus = false;
+    }
+    // From a friend pop-up: an Xbox screenshot or clip, in the viewer.
+    function openMedia(it) {
+        if (!it || !(it.full || it.pic)) return;
+        viewItem = it; shotView.forceActiveFocus();
+    }
     function clearFriend() {
         if (!onlyFriend) return false;
         onlyFriend = null; feedGrid.currentIndex = 0; playBack();

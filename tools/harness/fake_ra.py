@@ -46,6 +46,7 @@ for i in range(620):
 # fake library (one mastered, the rest in progress), so "in your library"
 # paths (Launch game, box art, fanart, Pegasus stats) can be checked.
 import os
+LATE = {}
 _lib = os.environ.get("FAKE_RA_LIB")
 if _lib:
     _t = []
@@ -203,6 +204,18 @@ class H(BaseHTTPRequestHandler):
                      "GameTitle": g["Title"], "GameIcon": g["ImageIcon"], "GameID": g["GameID"], "ConsoleName": g["ConsoleName"]}
                 if os.environ.get("FAKE_RA_NOACHID"): del e["AchievementID"]
                 body.append(e)
+            # FAKE_RA_LATE=<seconds>: that long after the feed is first asked
+            # for, Pixelpal (someone you follow) and tester (you) each have
+            # one more unlock, a minute old (friend pop-ups).
+            late = os.environ.get("FAKE_RA_LATE")
+            if late:
+                LATE.setdefault("t0", time.time())
+                if time.time() - LATE["t0"] >= float(late) and who in ("Pixelpal", "tester"):
+                    g = GAMES[0]; a = list(achievements(g).values())[3 if who == "Pixelpal" else 4]
+                    t = datetime.datetime.utcfromtimestamp(LATE.setdefault("t1", time.time()) - 60)
+                    body.append({"Date": t.strftime("%Y-%m-%d %H:%M:%S"), "HardcoreMode": 1, "AchievementID": a["ID"], "Title": a["Title"],
+                                 "Description": a["Description"], "BadgeName": a["BadgeName"], "Points": a["Points"],
+                                 "GameTitle": g["Title"], "GameIcon": g["ImageIcon"], "GameID": g["GameID"], "ConsoleName": g["ConsoleName"]})
         elif name == "GetUserSummary":
             body = {"User": user, "TotalPoints": POINTS, "TotalSoftcorePoints": 1320, "TotalTruePoints": 61203,
                     "Rank": 4812, "MemberSince": "2019-03-02 10:00:00", "UserPic": "/UserPic/Tester.png"}

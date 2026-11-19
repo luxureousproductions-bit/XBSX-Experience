@@ -29,6 +29,7 @@ PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8766
 BASE = f"http://127.0.0.1:{PORT}/media"
 R = random.Random(11)
 NOW = int(time.time())
+LATE = {}
 DAY = 86400
 
 GOODKEY = "0123456789ABCDEF0123456789ABCDEF"
@@ -180,8 +181,16 @@ class H(BaseHTTPRequestHandler):
             # A friend in a game: three unlocks in the last day.
             if sid in FRIENDS and not FRIENDS[sid][4]:
                 a = int(q.get("appid", "0") or 0)
+                # FAKE_STEAM_LATE=<seconds>: that long after friends' unlocks
+                # are first asked for, each friend in a game has a fourth
+                # one, half a minute old (friend pop-ups).
+                late = os.environ.get("FAKE_STEAM_LATE"); got = 3
+                if late:
+                    LATE.setdefault("t0", time.time())
+                    if time.time() - LATE["t0"] >= float(late): got = 4
                 return self.send(200, {"playerstats": {"steamID": sid, "gameName": FRIENDS[sid][3] or "Game", "success": True, "achievements": [
-                    {"apiname": f"ACH_{a}_{i:02d}", "achieved": 1 if i < 3 else 0, "unlocktime": NOW - (i + 1) * 2700 if i < 3 else 0,
+                    {"apiname": f"ACH_{a}_{i:02d}", "achieved": 1 if i < got else 0,
+                     "unlocktime": (int(LATE.setdefault("t1", time.time())) - 30 if i == 3 else NOW - (i + 1) * 2700) if i < got else 0,
                      "name": f"Achievement {i + 1}", "description": f"Do thing number {i + 1}."} for i in range(6)]}})
             if sid != PUBLIC: return self.send(403, {"playerstats": {"error": "Profile is not public", "success": False}})
             g = BYAPP.get(int(q.get("appid", "0") or 0))

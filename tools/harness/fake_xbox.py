@@ -96,6 +96,8 @@ def _lazy_social():
         if author: base["authorInfo"] = {"name": tag, "secondName": "", "imageUrl": f"{BASE}/image?url=pic{xuid}&background=0xababab&mode=Padding&format=png",
                                          "authorType": "User", "id": xuid, "modernGamertag": tag, "modernGamertagSuffix": "", "color": {"primaryColor": "107c10"}}
         base.update(kw); return base
+    global make_item
+    make_item = item
     ACTIVITY = [
         item("Screenshot", "Marrowind", "2533274800000111", 2, "Sky Rally 87", "1730000002", screenshotId="a668b310-0000-4000-8000-000000000001", screenshotScid="s1", screenshotName="",
              screenshotThumbnail=f"{BASE}/image?url=thumbA", screenshotUri=f"{BASE}/image?url=fullA", ugcCaption="Photo finish at the harbor", numLikes=3, viewCount=12),
@@ -111,6 +113,8 @@ def _lazy_social():
         item("Achievement", "Marrowind", "2533274800000111", 50, "Night Signal X", "1730000001", achievementName="Signal 3", achievementDescription="Tune in to signal 3.", achievementId="3",
              achievementIcon=f"{BASE}/image?url=achD", gamerscore=15)]
 PEOPLE, ACTIVITY = None, None
+make_item = None
+LATE = {}
 
 def titles():
     t = localize(load("titlehub_titlehistory.json"))
@@ -261,7 +265,42 @@ class H(BaseHTTPRequestHandler):
             if rest == "player/summary": return self.send(200, {"content": {"people": [person("2533274900000001", "PixelPilgrim", 3345, False)], "recommendationSummary": None, "friendFinderState": None}, "code": 200}, headers=hdr)
             if rest == "presence" or rest.endswith("/presence"):
                 return self.send(200, {"content": {"xuid": XUID, "state": "Offline", "lastSeen": {"deviceType": "XboxOne", "titleId": "1730000002", "titleName": "Sky Rally 87", "timestamp": iso(NOW - 86400)}, "cloaked": False}, "code": 200}, headers=hdr)
-            if rest == "activity/feed": return self.send(200, {"content": {"numItems": len(ACTIVITY), "activityItems": ACTIVITY, "pollingToken": "0", "pollingIntervalSeconds": 0, "contToken": "0"}, "code": 200}, headers=hdr)
+            if rest == "activity/feed":
+                # FAKE_XBOX_LATE=<seconds>[:many|:ach|:shot|:clip]: that long after the feed
+                # is first asked for, it has new items a minute old (friend
+                # pop-ups): a friend's unlock, screenshot and clip, plus a
+                # post and an unlock of your own (which must not pop). With
+                # ":many", five friends' unlocks instead (the summary).
+                late = os.environ.get("FAKE_XBOX_LATE"); extra = []
+                if late:
+                    LATE.setdefault("t0", time.time())
+                    secs, _, mode = late.partition(":")
+                    if time.time() - LATE["t0"] >= float(secs):
+                        def new(kind, tag, xuid, n, title, tid, **kw):
+                            it = make_item(kind, tag, xuid, 0, title, tid, **kw)
+                            it["date"] = iso(LATE.setdefault("t1", time.time()) - 60 - n); it["feedItemId"] = f"late-{kind}-{n}"
+                            return it
+                        if mode == "many":
+                            who = [("Marrowind", "2533274800000111"), ("Tall Ghost 77", "2533274800000112"), ("DanaK", "2533274800000113"),
+                                   ("OldBean", "2533274800000114"), ("Marrowind", "2533274800000111")]
+                            extra = [new("Achievement", w[0], w[1], k, "Sky Rally 87", "1730000002", achievementName=f"Signal {k + 3}",
+                                         achievementDescription=f"Tune in to signal {k + 3}.", achievementId=str(k + 3), achievementIcon=f"{BASE}/image?url=late{k}", gamerscore=25)
+                                     for k, w in enumerate(who)]
+                        else:
+                            extra = [
+                                new("Achievement", "Marrowind", "2533274800000111", 3, "Sky Rally 87", "1730000002", achievementName="Signal 4",
+                                    achievementDescription="Tune in to signal 4.", achievementId="4", achievementIcon=f"{BASE}/image?url=lateA", gamerscore=25),
+                                new("Screenshot", "Tall Ghost 77", "2533274800000112", 2, "Night Signal X", "1730000001", screenshotId="late-s", screenshotScid="s1", screenshotName="",
+                                    screenshotThumbnail=f"{BASE}/image?url=lateS", screenshotUri=f"{BASE}/image?url=lateSfull", ugcCaption="Made it"),
+                                new("GameDVR", "DanaK", "2533274800000113", 1, "Night Signal X", "1730000001", clipId="late-c", clipName="Last second save",
+                                    clipThumbnail=f"{BASE}/image?url=lateC", contentImageUri=f"{BASE}/image?url=lateC"),
+                                new("TextPost", "OldBean", "2533274800000114", 0, "", "", itemText="Late post", shortDescription="shared a post"),
+                                new("Achievement", "PixelPilgrim", XUID, 0, "Sky Rally 87", "1730000002", achievementName="Signal 1",
+                                    achievementDescription="Tune in to signal 1.", achievementId="1", achievementIcon=f"{BASE}/image?url=lateMe", gamerscore=50)]
+                    # ":ach", ":shot", ":clip": only that friend's item.
+                    if extra and mode in ("ach", "shot", "clip"): extra = [extra[{"ach": 0, "shot": 1, "clip": 2}[mode]]]
+                acts = extra + ACTIVITY
+                return self.send(200, {"content": {"numItems": len(acts), "activityItems": acts, "pollingToken": "0", "pollingIntervalSeconds": 0, "contToken": "0"}, "code": 200}, headers=hdr)
             if rest == "dvr/gameclips": return self.send(200, {"content": {"gameClips": [], "pagingInfo": {"continuationToken": None}}, "code": 200}, headers=hdr)
             if rest == "dvr/screenshots": return self.send(200, {"content": {"screenshots": [], "pagingInfo": {"continuationToken": None}}, "code": 200}, headers=hdr)
             if rest.startswith("achievements/stats/"):
