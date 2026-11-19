@@ -3669,6 +3669,23 @@ id: root
         if (startupChimeDone) return;
         startupChimeDone = true;
         if (settings.StartupChime !== "No" && sfxVolume > 0) { sfxStartup.stop(); sfxStartup.play(); }
+        // The welcome toast, with the chime: a cold start only (not on the
+        // way back from a game), with "Welcome & achievement toasts" on
+        // (shown, silent, when only the menu sounds are off).
+        if (settings.StartupChime !== "No" && !fromGame) { console.log("[popups] welcome toast" + (sfxVolume > 0 ? ", chime played" : ", no chime (menu sounds off)")); friendPopups.welcome(); }
+        else console.log("[popups] no welcome toast (" + (fromGame ? "back from a game" : "the toast setting is off") + ")");
+    }
+    // Who the welcome toast greets: your name (Settings › Account › Your
+    // name, when shown), else the name of the profile shown on Home; that
+    // profile's picture and service. "" where nothing is known (yet).
+    function welcomeProfile() {
+        var e = settingsEpoch, choice = String(settingsStore.get("Profile shown on Home", "RetroAchievements"));
+        var raOk = cheevosData.raUserName !== "", xboxOk = xboxData.signedIn && xboxData.gamertag !== "", steamOk = steamData.configured && steamData.persona !== "";
+        var svc = choice === "Xbox" && xboxOk ? "xbox" : choice === "Steam" && steamOk ? "steam"
+                : choice === "All" && xboxOk ? "xbox" : raOk ? "ra" : xboxOk ? "xbox" : steamOk ? "steam" : "";
+        var name = svc === "xbox" ? xboxData.gamertag : svc === "steam" ? steamData.persona : svc === "ra" ? cheevosData.raUserName : "";
+        var avatar = svc === "xbox" ? xboxData.gamerpic : svc === "steam" ? steamData.avatar : svc === "ra" ? cheevosData.avatarUrl : "";
+        return { svc: svc, name: shownName !== "" ? shownName : name, avatar: String(avatar || "") };
     }
 
     // ── Startup intro ─────────────────────────────────────────────────────

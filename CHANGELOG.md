@@ -6,7 +6,27 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 245) · version 1.0
+## Unreleased — main (build 246) · version 1.0
+
+- **Welcome toast at startup**: the friend pop-ups' toast (build 245: the
+  disc, the ring, the pill opening out) says "Welcome back <name>" as the
+  startup chime plays, with your picture on the disc.
+  - The name is Settings > Account > Your name when it is set and shown;
+    else the name of the profile shown on Home (RetroAchievements, Xbox or
+    Steam, as Settings' "Profile shown on Home" says; with All, Xbox when
+    it is signed in). The picture and the logo are that profile's. No name
+    known: "Welcome back".
+  - A cold start only: not on the way back from a game. With the startup
+    intro on, it follows the intro (the chime plays as the intro fades, as
+    before). It stays six seconds, opens nothing (no R3, no tap), and goes
+    ahead of any friend pop-up that is waiting.
+  - "Welcome & achievement toasts" (Settings > Audio) switches it together
+    with the chime. It does not depend on "Friend pop-ups". With only the
+    menu sounds off it shows without the chime.
+  - The chime itself is unchanged: once at startup, never a second time
+    for the toast.
+
+## build 245
 
 - **Friend pop-ups look and move like the console's toast**
   (RAFriendPopups.qml), after a recording of the Xbox "Achievement unlocked"

@@ -36,6 +36,10 @@
 // unlock opens as A on it in Social does (AchievementsView.openFriendUnlock),
 // a screenshot or clip in Social's viewer. The pop-up never takes focus.
 //
+// The same toast says "Welcome back <name>" at a cold start, with the
+// startup chime (theme.qml playStartupChime; "Welcome & achievement toasts"
+// switches both). It doesn't depend on the Friend pop-ups setting.
+//
 // Settings > Audio > Friend pop-ups (on by default): off stops the checks
 // and the pop-ups. The sound is the theme's own toast chime, only with
 // "Achievement/Welcome Toast" on.
@@ -50,6 +54,9 @@ id: pops
     property bool blocked: false
     readonly property bool on: { var e = settingsEpoch; return settingsStore.get("Friend pop-ups", "Yes") !== "No"; }
     readonly property bool active: on && !blocked && appActive
+    // The toast itself can show (the welcome toast doesn't depend on the
+    // Friend pop-ups setting; friends' items and the checks do: `active`).
+    readonly property bool ready: !blocked && appActive
 
     // How often each service is asked, and how old an item may be.
     readonly property int raEvery:    15 * 60 * 1000
@@ -162,46 +169,61 @@ id: pops
     property var current: null
     readonly property bool showing: current !== null
     function next() {
-        if (current !== null || !active || queue.length === 0) return;
+        if (current !== null || !ready || queue.length === 0) return;
         var q = queue.slice(), c = q.shift(), now = Date.now();
-        while (c && now - c.ms >= freshMs) c = q.shift();      // (waited too long behind a game: not news any more)
+        // (waited too long behind a game: not news any more; friends' items with the setting off: dropped)
+        while (c && (now - c.ms >= freshMs || (!c.welcome && !on))) c = q.shift();
         queue = q;
         if (!c) return;
         current = c;
         hideTimer.restart();
-        popupSound();
+        if (!c.welcome) popupSound();          // (the welcome toast's sound is the startup chime, already playing)
         console.log("[popups] showing: " + line1(c) + " / " + line2(c));
+    }
+    // ── Welcome back (theme.qml, with the startup chime) ─────────────────
+    // The same toast at a cold start: "Welcome back <name>", your picture
+    // on the disc. Nothing to open: no R3, no tap. First in line.
+    function welcome() {
+        var q = queue.slice();
+        q.unshift({ welcome: true, summary: false, ms: Date.now() });
+        queue = q;
+        next();
     }
     function dismiss() { hideTimer.stop(); current = null; gap.restart(); }
     Timer { id: hideTimer; interval: pops.showMs; onTriggered: pops.dismiss() }
     Timer { id: gap; interval: 500; onTriggered: pops.next() }
-    onActiveChanged: {
-        if (active) next();
-        else if (!on) { queue = []; hideTimer.stop(); current = null; }      // turned off: nothing waits
+    onReadyChanged: if (ready) next()
+    // Friend pop-ups turned off: no friend's item waits or stays up.
+    onOnChanged: if (!on) {
+        queue = queue.filter(function(c) { return c.welcome === true; });
+        if (current && !current.welcome) { hideTimer.stop(); current = null; }
     }
     // R3 or a tap: where it goes (theme.qml).
     function open() {
         var c = current;
-        if (!c) return;
+        if (!c || c.welcome) return;
         dismiss();
         openFriendPopup(c);
     }
 
     function line1(c) {
         if (!c) return "";
+        if (c.welcome) { var n = welcomeProfile().name; return n !== "" ? "Welcome back " + n : "Welcome back"; }
         if (c.summary) return c.line;
         var k = kindOf(c.item);
         return nameOf(c.item) + (k === "screenshot" ? " shared a screenshot" : k === "clip" ? " shared a clip" : " unlocked an achievement");
     }
     function line2(c) {
-        if (!c) return "";
+        if (!c || c.welcome) return "";
         if (c.summary) return "Open the Activity feed";
         var it = c.item, k = kindOf(it), g = String(it.game || "");
         if (k === "screenshot") return g;
         return String(it.title || "") + (g !== "" ? "  ·  " + g : "");
     }
+    function svcOf(c) { return !c ? "" : c.welcome ? welcomeProfile().svc : c.svc; }
     function avatarOf(c) {
         if (!c) return "";
+        if (c.welcome) return welcomeProfile().avatar;
         if (c.svc === "ra") return "https://media.retroachievements.org/UserPic/" + c.item.user + ".png";
         return String(c.item.avatar || "");
     }
@@ -223,7 +245,7 @@ id: pops
     id: card
         // (what it last showed, so the words stay while it closes)
         property var shown: null
-        readonly property bool up: pops.showing && pops.active
+        readonly property bool up: pops.showing && pops.ready
         onUpChanged: {
             if (up) { shown = pops.current; outAnim.stop(); inAnim.restart(); }
             else if (visible) { inAnim.stop(); outAnim.restart(); }
@@ -290,7 +312,7 @@ id: pops
             Rectangle { anchors.fill: parent; radius: width / 2; color: theme.accent }
             SourceLogo {
                 anchors.centerIn: parent
-                key: card.shown ? card.shown.svc : ""; size: vpx(30)
+                key: pops.svcOf(card.shown); size: vpx(30)
                 opacity: 1 - Math.min(1, card.open * 2.5)
             }
             Item {
@@ -313,7 +335,7 @@ id: pops
                     anchors { right: parent.right; bottom: parent.bottom; rightMargin: -vpx(4); bottomMargin: -vpx(2) }
                     width: vpx(22); height: width; radius: width / 2
                     color: "#1c1c1c"
-                    SourceLogo { anchors.centerIn: parent; key: card.shown ? card.shown.svc : ""; size: vpx(13) }
+                    SourceLogo { anchors.centerIn: parent; key: pops.svcOf(card.shown); size: vpx(13) }
                 }
             }
         }
@@ -344,6 +366,7 @@ id: pops
             // The right stick's click (the glyph is Pegasus' own for a stick
             // click; "R3" says which stick).
             Row {
+                visible: !(card.shown && card.shown.welcome)          // (the welcome toast opens nothing)
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: vpx(6)
                 Image {
@@ -356,6 +379,6 @@ id: pops
                 Text { text: "R3  Open"; color: card.ink; font.family: bodyFont.name; font.pixelSize: fpx(14); anchors.verticalCenter: parent.verticalCenter }
             }
         }
-        MouseArea { anchors.fill: parent; enabled: card.up; onClicked: pops.open() }
+        MouseArea { anchors.fill: parent; enabled: card.up && !(card.shown && card.shown.welcome); onClicked: pops.open() }
     }
 }
