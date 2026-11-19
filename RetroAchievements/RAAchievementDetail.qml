@@ -17,7 +17,10 @@
 //           divider; "Required for Mythic Achievement" when it counts
 //           toward Mythic; then the actions as plain rows: Launch game /
 //           Find in your library, Change match, Achievement tracker,
-//           Search for help.
+//           Search for help. Opened from a friend's unlock, and on that
+//           achievement: "<friend> unlocked this <time> ago" under the
+//           unlock line, and a last action, "<friend>'s recent
+//           achievements" (back to Social's feed, only theirs).
 //   side    put away until asked for, and only by its action row and A.
 //   panel   Achievement tracker: the game's rings, Mythic card and
 //           achievement list. Search for help: Tips from players. Either
@@ -74,14 +77,21 @@ id: pop
     readonly property bool tipsOn: tipItems.length > 0                 // the section exists
     readonly property bool tipsMore: tipsOn && tips.items.length < tips.total
     readonly property int tipRows: tipItems.length + (tipsMore ? 1 : 0)
+    // Opened from a friend's unlock (Social's feed, a game's Feed tab), and
+    // on that achievement: the feed's entry { user, ms, ... }, else null.
+    // It adds one line ("<friend> unlocked this 5h ago", from the entry: no
+    // request) and one action ("<friend>'s recent achievements"). Your own
+    // unlock in the feed opens the view too, without either.
+    readonly property var friend: host && host.friendUnlock && !host.friendUnlock.self && ach !== null && host.friendMatches(ach) ? host.friendUnlock : null
     // The actions, in order: the two the view always had, then the two that
     // bring the side panel out (the tracker; the tips, as the console's
-    // "Search for help": RA achievements on Pegasus X).
+    // "Search for help": RA achievements on Pegasus X), then the friend's.
     readonly property var actions: {
         var a = ["main"];
         if (canChange) a.push("match");
         a.push("tracker");
         if (tipsAllowed) a.push("help");
+        if (friend) a.push("friend");
         return a;
     }
     readonly property int buttonCount: actions.length
@@ -131,6 +141,7 @@ id: pop
     function step(d) {
         var i = index + d;
         if (i < 0 || i >= list.length) return;
+        host.friendHeld = false;          // (you moved off the friend's achievement yourself)
         host.currentIndex = i;
         playNav();
     }
@@ -155,6 +166,7 @@ id: pop
         if (act === "tracker") { showTips = false; inList = true; panelFocus = true; tracker.positionViewAtIndex(index, ListView.Center); playAccept(); }
         else if (act === "help") { inList = false; if (!showTips) tipIndex = 0; showTips = true; panelFocus = true; playAccept(); }
         else if (act === "match") { visible = false; closed(); host.changeMatch(); }
+        else if (act === "friend") { playAccept(); visible = false; closed(); host.friendRecent(); }
         else if (host.localGame) { host.launchOwnGame(); }
         else { visible = false; closed(); host.launchOrFind(); }
     }
@@ -386,6 +398,20 @@ id: pop
                             color: theme.text; font.family: bodyFont.name; font.pixelSize: fpx(16)
                         }
                     }
+                    // From a friend's unlock: who, and how long ago (the feed's entry).
+                    Row {
+                        visible: pop.friend !== null
+                        width: parent.width
+                        spacing: vpx(8)
+                        RAIcon { id: friendIcon; size: vpx(17); source: "../assets/images/fluent/person.svg"; anchors.verticalCenter: parent.verticalCenter }
+                        Text {
+                            width: parent.width - friendIcon.width - parent.spacing
+                            textFormat: Text.PlainText
+                            wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
+                            text: pop.friend ? pop.friend.user + " unlocked this" + (pop.friend.ms > 0 ? " " + cheevosData.timeAgo(pop.friend.ms) + " ago" : "") : ""
+                            color: theme.text; font.family: bodyFont.name; font.pixelSize: fpx(16)
+                        }
+                    }
                     Rectangle { width: parent.width; height: vpx(2); color: theme.text; opacity: 0.16 }
                     Row {
                         visible: pop.forMythic
@@ -429,10 +455,14 @@ id: pop
                                         source: modelData === "match" ? "../assets/images/fluent/link.svg"
                                               : modelData === "tracker" ? "../assets/images/fluent/trophy.svg"
                                               : modelData === "help" ? "../assets/images/fluent/search.svg"
+                                              : modelData === "friend" ? "../assets/images/fluent/person.svg"
                                               : (host && host.localGame ? "../assets/images/icon_games.svg" : "../assets/images/fluent/search_list.svg")   // the App Drawer's Games icon
                                     }
                                     Text {
-                                        text: modelData === "match" ? "Change match" : modelData === "tracker" ? "Achievement tracker" : modelData === "help" ? "Search for help" : (host && host.localGame ? "Launch game" : pop.ext ? "Not in your library" : "Find in your library")
+                                        width: acts.width - vpx(30); elide: Text.ElideRight; textFormat: Text.PlainText
+                                        text: modelData === "match" ? "Change match" : modelData === "tracker" ? "Achievement tracker" : modelData === "help" ? "Search for help"
+                                              : modelData === "friend" ? (pop.friend ? pop.friend.user + "\u2019s recent achievements" : "")
+                                              : (host && host.localGame ? "Launch game" : pop.ext ? "Not in your library" : "Find in your library")
                                         color: theme.text; font.family: bodyFont.name; font.pixelSize: fpx(16)
                                     }
                                 }
@@ -689,7 +719,7 @@ id: pop
                     height: vpx(3); color: pop.trackColor
                     Rectangle { width: modelData.DateEarned > 0 ? parent.width : 0; height: parent.height; color: pop.fillColor }
                 }
-                TapHandler { onTapped: { host.currentIndex = index; pop.panelFocus = true; playNav(); } }
+                TapHandler { onTapped: { host.friendHeld = false; host.currentIndex = index; pop.panelFocus = true; playNav(); } }
             }
         }
     }

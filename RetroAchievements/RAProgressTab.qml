@@ -79,6 +79,17 @@ id: root
     onDisplayListChanged: {
         if (currentIndex >= displayList.length) currentIndex = Math.max(0, displayList.length - 1);
         updateHelp();      // "Select" appears once there's something to open
+        if (friendPending) Qt.callLater(tryFriendOpen);     // (a friend's unlock is waiting for this list)
+        // The list was rebuilt under the open view (RA's subsets arrive
+        // after the game): a new list starts at its top, so the view is put
+        // back on the friend's achievement while it is still the one shown.
+        // (a moment later: the list view takes the new list after this runs)
+        else if (friendHeld && detail.visible) Qt.callLater(friendRestore);
+    }
+    function friendRestore() {
+        if (!friendHeld || !detail.visible) return;
+        var fi = friendIndex();
+        if (fi >= 0 && fi !== currentIndex) currentIndex = fi;
     }
 
     // ── Colors ──────────────────────────────────────────────────────────
@@ -307,6 +318,9 @@ id: root
 
     onActiveFocusChanged: {
         if (activeFocus && keepState) { keepState = false; return; }
+        // (the focus coming back while the achievement view is open, as when
+        // the game's tabs change under it: the list stays where the view is)
+        if (activeFocus && detail.visible) return;
         if (activeFocus) {
             currentHelpbarModel = localHelpModel;      // the theme's pill shows this page's prompts
             currentIndex = 0;
@@ -1241,6 +1255,8 @@ id: root
     // straight back there. Opened on the RA page: back to Gaming, which takes
     // this tab's place again.
     function goBack() {
+        // Opened from a friend's unlock: back to that card (AchievementsView).
+        if (friendUnlock) { friendPending = false; friendBack(); return; }
         if (raDetailsGame || steamFromDetails) { steamFromDetails = false; previousScreen(); }
         else raCloseProgress();
     }
@@ -1441,7 +1457,7 @@ id: root
     RAAchievementDetail {
     id: detail
         host: root
-        onClosed: { detail.focus = false; root.forceActiveFocus(); root.updateHelp(); }
+        onClosed: { root.friendHeld = false; detail.focus = false; root.forceActiveFocus(); root.updateHelp(); }
         onHelpStateChanged: root.updateHelp()
         onCanRefreshChanged: root.updateHelp()
         onAchIdChanged: root.updateHelp()
@@ -1486,6 +1502,62 @@ id: root
         detail.open();
         updateHelp();
     }
+
+    // ── Opened from a friend's unlock (Social's feed, a game's Feed tab) ──
+    // friendUnlock: { source "ra" | "steam" | "xbox", key (RA's achievement
+    // id, Steam's apiname, Xbox's achievement id; 0 / "" when the feed gave
+    // none), title, user, ms, self } or null (AchievementsView owns it).
+    // While friendPending, the page waits for the game's list, moves to that
+    // achievement (by id, else by its name in this game) and opens the
+    // single achievement view on it. Not found (the list didn't load, or
+    // has no such achievement): the page stays on the list.
+    property var friendUnlock: null
+    property bool friendPending: false
+    // The view is open on the friend's achievement and you haven't stepped
+    // off it (LB/RB) or closed it.
+    property bool friendHeld: false
+    signal friendBack()
+    signal friendRecent()
+    function sameName(a, b) { return String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase(); }
+    // Is this achievement (a row of the list) the friend's unlock?
+    function friendMatches(a) {
+        var f = friendUnlock;
+        if (!f || !a || (a.Source || "ra") !== f.source) return false;
+        if (f.source === "ra" ? (f.key > 0 && a.ID === f.key) : (f.key !== "" && a.Key === f.key)) return true;
+        return friendByName && sameName(a.Title, f.title);
+    }
+    // (by name only when no row has the id: set by friendIndex)
+    property bool friendByName: false
+    function friendIndex() {
+        var f = friendUnlock, l = displayList, i;
+        if (!f) return -1;
+        friendByName = false;
+        for (i = 0; i < l.length; i++) if (friendMatches(l[i])) return i;
+        for (i = 0; i < l.length; i++) if ((l[i].Source || "ra") === f.source && sameName(l[i].Title, f.title)) { friendByName = true; return i; }
+        return -1;
+    }
+    function tryFriendOpen() {
+        if (!friendPending || !friendUnlock) return;
+        if (lookup !== "" || !det.Loaded) return;                    // not read yet: asked again when it is
+        // The list is this game's, for the entry's service.
+        if ((det.Source || "ra") !== friendUnlock.source) return;
+        var i = friendIndex();
+        if (i < 0 && (query !== "" || cheevosData.filterMode !== "all" || cheevosData.typeFilter !== "all" || cheevosData.setFilter !== "all")) {
+            // Hidden by this page's own search or filter (a game that was
+            // already open): shown again, so the achievement can be reached.
+            query = ""; searching = false;
+            cheevosData.setFilters("all", "all", "all");
+            i = friendIndex();
+        }
+        friendPending = false;
+        if (i < 0) { console.log("[friend] \"" + friendUnlock.title + "\" isn't in this game's list (" + displayList.length + " shown)"); updateHelp(); return; }
+        console.log("[friend] opening \"" + displayList[i].Title + "\" (" + (friendByName ? "by name" : "by id") + ")");
+        railFocus = false; railIndex = 0; zone = 2;
+        currentIndex = i;       // (the list brings its current row to the top slot itself)
+        openDetail();
+        friendHeld = true;
+    }
+    onFriendPendingChanged: if (friendPending) Qt.callLater(tryFriendOpen)
 
     RAMatchPicker {
     id: matchPicker

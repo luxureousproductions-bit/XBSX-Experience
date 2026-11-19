@@ -257,6 +257,7 @@ id: root
         focus: visible && !root.tabsFocused
         onExitUp: root.focusTabs()
         onCanOpenChanged: root.updateHelp()
+        onUnlockOpened: root.openFriendUnlock(item, "feed")
     }
 
     // ── Social inside a game: who else plays it (RAGameSocial.qml) ───────
@@ -376,6 +377,8 @@ id: root
         onExitUp: root.focusTabs()
         onHelpStateChanged: root.updateHelp()
         onRefreshAsked: root.refreshPage()
+        onUnlockOpened: root.openFriendUnlock(item, "social")
+        onOnlyFriendChanged: root.updateHelp()
     }
 
     // ── Gaming tab: every game you've played (RAGamingTab.qml) ───────────
@@ -415,9 +418,74 @@ id: root
                 tabsFocused: root.tabsFocused
                 onTabClicked: root.selectTab(index)
                 onExitUp: root.focusTabs()
+                friendUnlock: root.friendUnlock
+                onFriendBack: root.friendBack()
+                onFriendRecent: root.friendRecent()
             }
         }
+        onLoaded: if (root.friendWant) { root.friendWant = false; item.friendPending = true; }
     }
+
+    // ── A friend's unlock, opened as an achievement ──────────────────────
+    // A on a friend's unlock (Social's Activity feed or its header's View:
+    // "social"; a game's Feed tab: "feed") opens that game's Progress page,
+    // as Gaming does, and the single achievement view on that achievement
+    // (RAProgressTab finds it: friendPending). friendUnlock is the entry
+    // the view shows its friend line and row for:
+    //   { source, key, title, user, ms, game, pageKey, self }
+    // friendStack remembers where each was opened from, so B on Progress
+    // goes back there (the same card), not to Gaming. Both are dropped when
+    // the game closes or another game takes the page.
+    property var friendUnlock: null
+    property var friendStack: []
+    property bool friendWant: false
+    function friendEntry(it) {
+        var src = it.source || "ra";
+        if (src === "steam") return { source: src, key: String(it.apiname || ""), title: String(it.title || ""), user: String(it.user || ""), ms: it.ms || 0,
+                                      game: String(it.game || ""), gameId: parseInt(it.appid) || 0, pageKey: "steam:" + (parseInt(it.appid) || 0), self: false };
+        if (src === "xbox")  return { source: src, key: String(it.achId || ""), title: String(it.title || ""), user: String(it.user || ""), ms: it.ms || 0,
+                                      game: String(it.game || ""), gameId: parseInt(it.titleId) || 0, pageKey: "xbox:" + (parseInt(it.titleId) || 0), self: false };
+        return { source: "ra", key: parseInt(it.achId) || 0, title: String(it.title || ""), user: String(it.user || ""), ms: it.ms || 0,
+                 game: String(it.game || ""), gameId: parseInt(it.gameId) || 0, pageKey: "ra:" + (parseInt(it.gameId) || 0),
+                 self: String(it.user || "").toLowerCase() === cheevosData.raUserName.toLowerCase() };
+    }
+    function openFriendUnlock(it, from) {
+        var e = friendEntry(it);
+        if (e.gameId <= 0) return;
+        playAccept();
+        var st = friendStack.slice(); st.push({ from: from, entry: e });
+        friendStack = st; friendUnlock = e;
+        console.log("[friend] " + e.user + "'s \"" + e.title + "\" in " + e.pageKey + " (from " + from + ", " + (e.source === "ra" ? (e.key > 0) : (e.key !== "") ? "with its id" : "no id: by name") + ")");
+        if (raGameOpen && cheevosData.pageKey === e.pageKey) raGameTab = "Progress";        // (a game's Feed tab: the game is open)
+        else {
+            if (e.source === "steam") steamData.loadGame(e.gameId, e.game);
+            else if (e.source === "xbox") xboxData.loadGame(e.gameId, false, e.game);
+            else cheevosData.loadGameAchievements(e.gameId);
+            raOpenProgress();
+        }
+        if (progressLoader.item) { progressLoader.item.friendPending = false; progressLoader.item.friendPending = true; }
+        else friendWant = true;
+    }
+    // B on that Progress page: back where it was opened from.
+    function friendBack() {
+        var st = friendStack.slice(), top = st.pop();
+        friendStack = st; friendUnlock = st.length > 0 ? st[st.length - 1].entry : null;
+        playBack();
+        if (top && top.from === "feed" && raGameOpen) { raGameTab = "Feed"; return; }
+        friendStack = []; friendUnlock = null;
+        raGameOpen = false; raDetailsGame = null; raOverviewTab = 1;
+    }
+    // The view's "<friend>'s recent achievements": Social's feed, only theirs.
+    function friendRecent() {
+        var e = friendUnlock;
+        friendStack = []; friendUnlock = null;
+        raGameOpen = false; raDetailsGame = null; raOverviewTab = 1;
+        if (e) socialTab.showFriend(e);
+    }
+    readonly property bool gameOpenNow: raGameOpen
+    onGameOpenNowChanged: if (!gameOpenNow) { friendStack = []; friendUnlock = null; friendWant = false; }
+    readonly property string pageKeyNow: cheevosData.pageKey
+    onPageKeyNowChanged: if (friendUnlock && pageKeyNow !== friendUnlock.pageKey) { friendStack = []; friendUnlock = null; friendWant = false; }
     // A new game opened from the page (not from details): drop any lookup.
     readonly property var detailsGame: raDetailsGame
     onDetailsGameChanged: if (progressLoader.item) progressLoader.item.startLookup()
@@ -507,7 +575,7 @@ id: root
         if (tabName === "Social" && !raGameOpen) localHelpModel.append({ name: "More options", button: "menu" });
         localHelpModel.append({ name: "Select",  button: "accept" });
         localHelpModel.append({ name: "Refresh", button: "details" });
-        localHelpModel.append({ name: "Back",    button: "cancel" });
+        localHelpModel.append({ name: tabName === "Social" && !raGameOpen && socialTab.onlyFriend ? "Show everyone" : "Back", button: "cancel" });
     }
 
     // ── Key handling ─────────────────────────────────────────────────────
@@ -568,6 +636,8 @@ id: root
         if (raGameOpen && tabName === "Watch" && watchTab.closePopup()) return;
         if (raGameOpen && tabName === "Social" && gameSocial.cancelConfirm()) return;
         if (raGameOpen && progressLoader.item) { progressLoader.item.goBack(); return; }
+        // Social showing one friend's unlocks: everyone again.
+        if (tabName === "Social" && !raGameOpen && socialTab.clearFriend()) return;
         if (tabName === "Awards") { selectTab(tabIndex("Welcome")); playBack(); }
         else previousScreen();
     }

@@ -323,6 +323,7 @@ id: root
             else if (setFilter === "unofficial" || (setFilter === "base" && set !== "") || (setFilter === "subsets" && set === "")) continue;
             list.push({
                 ID:           a.ID || 0,          // RA's achievement id (Tips from players asks by it)
+                Key:          a.Key || "",        // Steam's apiname, Xbox's achievement id (a friend's unlock is found by it)
                 Title:        a.Title,
                 Description:  a.Description,
                 Points:       a.Points,
@@ -811,7 +812,9 @@ id: root
                     var arr = Array.isArray(r) ? r : [];
                     for (var j = 0; j < arr.length; j++) {
                         var a = arr[j];
+                        // (achId: which achievement it is, so A on the card can open it)
                         out.push({ user: u, date: a.Date || "", ms: raDateMs(a.Date), title: a.Title || "",
+                                   achId: parseInt(a.AchievementID) || 0,
                                    points: parseInt(a.Points) || 0, badge: a.BadgeName || "",
                                    game: a.GameTitle || "", gameId: parseInt(a.GameID) || 0,
                                    hardcore: a.HardcoreMode === true || parseInt(a.HardcoreMode) === 1 });
@@ -1014,6 +1017,7 @@ id: root
         var n = parseInt(a.NumAwarded) || 0;
         return {
             "ID":           parseInt(a.ID) || 0,
+            "Key":          "",                       // (Steam's and Xbox's own achievement id; RA's is ID)
             "Title":        a.Title        || "",
             "Description":  a.Description  || "",
             "Points":       parseInt(a.Points)       || 0,

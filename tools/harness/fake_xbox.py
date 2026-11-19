@@ -99,13 +99,16 @@ def _lazy_social():
     ACTIVITY = [
         item("Screenshot", "Marrowind", "2533274800000111", 2, "Sky Rally 87", "1730000002", screenshotId="a668b310-0000-4000-8000-000000000001", screenshotScid="s1", screenshotName="",
              screenshotThumbnail=f"{BASE}/image?url=thumbA", screenshotUri=f"{BASE}/image?url=fullA", ugcCaption="Photo finish at the harbor", numLikes=3, viewCount=12),
-        item("Achievement", "Tall Ghost 77", "2533274800000112", 5, "Sky Rally 87", "1730000002", achievementName="Photo Finish", achievementDescription="Win a race by under a tenth of a second.",
+        item("Achievement", "Tall Ghost 77", "2533274800000112", 5, "Sky Rally 87", "1730000002", achievementName="Signal 2", achievementDescription="Tune in to signal 2.", achievementId="2", achievementScid="00000000-0000-0000-0000-000067000001",
              achievementIcon=f"{BASE}/image?url=achB", gamerscore=30, rarityCategory="Rare", rarityPercentage=4.2, shortDescription="unlocked an achievement"),
         # No authorInfo: the name and picture come from the friends list, by userXuid.
         item("GameDVR", "DanaK", "2533274800000113", 9, "Night Signal X", "1730000001", author=False, clipId="c1", clipName="Storm landing", clipThumbnail=f"{BASE}/image?url=clipC", contentImageUri=f"{BASE}/image?url=clipC"),
         item("TextPost", "OldBean", "2533274800000114", 20, "", "", itemText="Anyone up for co-op tonight?", shortDescription="shared a post", numLikes=1),
+        # A title that isn't in your history (a friend's unlock in a game you never played).
+        item("Achievement", "Tall Ghost 77", "2533274800000112", 26, "Forza Horizon 9", "1999999999", achievementName="Your Style", achievementDescription="Paint a car.",
+             achievementId="6", achievementIcon=f"{BASE}/image?url=achF", gamerscore=10),
         item("Played", "Lindqvist", "2533274800000115", 30, "Forza Horizon 9", "1999999999", shortDescription="played Forza Horizon 9"),
-        item("Achievement", "Marrowind", "2533274800000111", 50, "Night Signal X", "1730000001", achievementName="Signal 9", achievementDescription="Tune in to signal 9.",
+        item("Achievement", "Marrowind", "2533274800000111", 50, "Night Signal X", "1730000001", achievementName="Signal 3", achievementDescription="Tune in to signal 3.", achievementId="3",
              achievementIcon=f"{BASE}/image?url=achD", gamerscore=15)]
 PEOPLE, ACTIVITY = None, None
 

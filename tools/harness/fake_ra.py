@@ -194,10 +194,15 @@ class H(BaseHTTPRequestHandler):
             for k in range(rr.randint(1, 4)):
                 g = rr.choice(GAMES)
                 t = now - datetime.timedelta(hours=rr.randint(1, 160))
-                body.append({"Date": t.strftime("%Y-%m-%d %H:%M:%S"), "HardcoreMode": rr.choice([1, 0]),
-                             "AchievementID": rr.randint(1000, 99999), "Title": rr.choice(["Rocket Rewards", "Dry-bones Dance-off!", "Galaxy Racer", "Tanooki", "Speed Demon", "Coin Heaven"]),
-                             "Description": "Do the thing.", "BadgeName": str(rr.randint(100000, 999999)), "Points": rr.choice([1, 5, 10, 25, 50]),
-                             "GameTitle": g["Title"], "GameIcon": g["ImageIcon"], "GameID": g["GameID"], "ConsoleName": g["ConsoleName"]})
+                # One of that game's own achievements (so A on the card can open it).
+                # FAKE_RA_NOACHID=1: without its AchievementID (found by name).
+                a = rr.choice(list(achievements(g).values()))
+                e = {"Date": t.strftime("%Y-%m-%d %H:%M:%S"), "HardcoreMode": rr.choice([1, 0]),
+                     "AchievementID": a["ID"], "Title": a["Title"],
+                     "Description": a["Description"], "BadgeName": a["BadgeName"], "Points": a["Points"],
+                     "GameTitle": g["Title"], "GameIcon": g["ImageIcon"], "GameID": g["GameID"], "ConsoleName": g["ConsoleName"]}
+                if os.environ.get("FAKE_RA_NOACHID"): del e["AchievementID"]
+                body.append(e)
         elif name == "GetUserSummary":
             body = {"User": user, "TotalPoints": POINTS, "TotalSoftcorePoints": 1320, "TotalTruePoints": 61203,
                     "Rank": 4812, "MemberSince": "2019-03-02 10:00:00", "UserPic": "/UserPic/Tester.png"}

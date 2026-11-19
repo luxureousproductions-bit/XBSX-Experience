@@ -6,7 +6,45 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 242) · version 1.0
+## Unreleased — main (build 243) · version 1.0
+
+- **A friend's unlock opens as an achievement.** A on a friend's unlock (a
+  card in Social's Activity feed, the header's View, or an unlock card on a
+  game's Feed tab) opens that game's Progress page, the way Gaming does,
+  moves to that achievement and opens the single achievement view on it.
+  Screenshots, clips, posts and Twitch do what they did. People in Social's
+  lists (Friends, Following ...) still open their player card.
+  - The feeds now keep which achievement and whose it was: RA's
+    AchievementID (CheevosData.loadFeed), Steam's apiname and the friend's
+    Steam ID (SteamData.loadFriendFeed), Xbox's achievementId
+    (XboxData.loadActivity; the xuid was kept already). How and how often
+    the feeds are fetched is unchanged; nothing new is asked for.
+  - The achievement is found by that id, else by its name in that game
+    (the game's rows carry Steam's apiname / Xbox's id as "Key"; RA's is
+    ID). A game that was already open with a search or filter hiding it has
+    them cleared so it can be reached. Not found: the page stays on the
+    list.
+  - Only when opened this way, and only on that achievement, the view adds
+    one line under the unlock line, "<friend> unlocked this 5h ago" (from
+    the feed's entry), and one last action, "<friend>'s recent
+    achievements": back to Social's Activity feed showing only that
+    friend's unlocks (a line above the cards says so); B shows everyone
+    again. Your own unlock in the feed opens the view without either.
+  - B closes the view; B again goes back where it was opened from, on the
+    same card (Social, or the game's Feed tab), not to Gaming.
+  - Games that aren't yours open the same way: SteamData.loadGame and
+    XboxData.loadGame take the game's name from the feed for the header
+    when the game isn't in your list (an optional argument; Gaming's calls
+    are unchanged).
+- Progress page: the list is no longer sent back to its top when the focus
+  returns while the achievement view is open (the game's tabs changing
+  under it did that).
+- Harness: the fake RA feed's unlocks are that game's real achievements
+  (FAKE_RA_NOACHID=1 leaves the id out); a Steam schema for a game that
+  isn't yours; Xbox activity items with achievementId, one in a title
+  that isn't in the history.
+
+## build 242
 
 - **Single achievement view: controls** (RAAchievementDetail.qml, and its
   button hints and pointer buttons in RAProgressTab.qml).

@@ -202,6 +202,9 @@ class H(BaseHTTPRequestHandler):
                 {"name": "internal_flag_7", "value": 1}]}})
         if p == "/ISteamUserStats/GetSchemaForGame/v2/":
             g = BYAPP.get(int(q.get("appid", "0") or 0))
+            # A game that isn't yours has a schema all the same (Steam's is
+            # per app, not per owner): Counter Siege, a friend's game.
+            if not g and q.get("appid") == "730111": g = (730111, "Counter Siege", 0, 0, ach_set(730111, 6, 0))
             if not g: return self.send(200, {"game": {}})
             st = {}
             if g[4]: st["achievements"] = [{k: v for k, v in a.items() if not k.startswith("_")} for a in g[4]]

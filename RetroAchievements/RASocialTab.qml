@@ -52,7 +52,31 @@ id: tab
     readonly property bool steamShown: steamOn && (show === "all" || show === "steam")
     readonly property bool xboxShown: xboxOn && (show === "all" || show === "xbox")
     readonly property var showNames: ({ "all": "All", "ra": "RetroAchievements", "steam": "Steam", "xbox": "Xbox" })
-    function cycleShow() { show = showOrder[(showOrder.indexOf(show) + 1) % showOrder.length]; list.currentIndex = 0; feedGrid.currentIndex = 0; playAccept(); }
+    function cycleShow() { onlyFriend = null; show = showOrder[(showOrder.indexOf(show) + 1) % showOrder.length]; list.currentIndex = 0; feedGrid.currentIndex = 0; playAccept(); }
+    // ── A friend's unlock, and one friend's unlocks ──────────────────────
+    // A on an unlock in the feed (a card, or the header's View) opens that
+    // achievement: the page (AchievementsView) opens its game's Progress and
+    // the single achievement view on it. Screenshots, clips, posts and
+    // Twitch keep what they did.
+    signal unlockOpened(var item)
+    function isUnlock(it) {
+        if (!it || it.url || (it.kind || "achievement") !== "achievement") return false;
+        return it.source === "steam" ? !!it.appid : it.source === "xbox" ? !!it.titleId : it.gameId > 0;
+    }
+    // onlyFriend: { user, source } while the feed shows one friend's unlocks
+    // only (the achievement view's "<friend>'s recent achievements"); B
+    // shows everyone again. Made of what the feeds already hold.
+    property var onlyFriend: null
+    function showFriend(f) {
+        onlyFriend = { user: String(f.user || ""), source: f.source || "ra" };
+        railIndex = 0; railFocus = false; viewFocus = false; showFocus = false;
+        list.currentIndex = 0; feedGrid.currentIndex = 0;
+    }
+    function clearFriend() {
+        if (!onlyFriend) return false;
+        onlyFriend = null; feedGrid.currentIndex = 0; playBack();
+        return true;
+    }
     // What an item is, in words: an unlock, or (Xbox's feed) a screenshot, clip or post.
     function bandLine(it) {
         var k = it.kind || "achievement", g = it.game ? " in " + it.game : "";
@@ -160,7 +184,12 @@ id: tab
     }
     // The feed: RA's unlocks and Steam friends' (in the game they're in), newest first.
     readonly property var feedAll: {
-        var out = [];
+        var out = [], of = onlyFriend;
+        if (of) {
+            // One friend's unlocks: from their service's feed, whatever Show says.
+            var src = of.source === "steam" ? steamData.friendFeed : of.source === "xbox" ? xboxData.activity : cheevosData.feed;
+            return src.filter(function(x) { return x.user === of.user && (x.kind || "achievement") === "achievement"; });
+        }
         if (raShown) out = out.concat(cheevosData.feed);
         if (steamShown) out = out.concat(steamData.friendFeed);
         if (xboxShown) out = out.concat(xboxData.activity);
@@ -203,7 +232,7 @@ id: tab
     function mixc(a, b, t) { return Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, 1); }
     function badgeUrl(b) { return b ? "https://media.retroachievements.org/Badge/" + b + ".png" : ""; }
 
-    onRailIndexChanged: { list.currentIndex = 0; feedGrid.currentIndex = 0; }
+    onRailIndexChanged: { list.currentIndex = 0; feedGrid.currentIndex = 0; if (railIndex !== 0) onlyFriend = null; }
 
     // The feed loads the first time this tab is shown (it's a request per
     // person you follow, so not on every visit to RA), once follows are known.
@@ -237,6 +266,8 @@ id: tab
                : (list.currentIndex >= 0 && list.currentIndex < rows.length ? rows[list.currentIndex] : null);
         if (it && it.url) { playAccept(); Qt.openUrlExternally(it.url); }
         else if (it && it.source === "xbox" && (it.kind === "screenshot" || it.kind === "clip") && (it.full || it.pic)) { playAccept(); viewItem = it; shotView.forceActiveFocus(); }
+        // An unlock in the feed: that achievement (people in the lists still open their card).
+        else if ((viewFocus || isFeed) && isUnlock(it)) unlockOpened(it);
         else if (it && !ext(it)) playerCard.open(it.user);
     }
     function helpAction(b) {
@@ -296,7 +327,7 @@ id: tab
             Item { width: 1; height: parent.low ? vpx(4) : vpx(10) }
             Rectangle {
             id: viewBtn
-                visible: tab.featured !== null && !tab.ext(tab.featured)
+                visible: tab.featured !== null && (!tab.ext(tab.featured) || tab.isUnlock(tab.featured))
                 readonly property bool hot: tab.viewFocus && tab.activeFocus && !playerCard.visible
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: vpx(250); height: parent.low ? vpx(32) : vpx(44)
@@ -372,11 +403,28 @@ id: tab
         width: vpx(1); color: theme.text; opacity: 0.12
     }
 
+    // One friend's unlocks only: who, and how to get everyone back.
+    Row {
+        visible: tab.isFeed && tab.onlyFriend !== null
+        anchors { left: feedGrid.left; leftMargin: vpx(14); bottom: feedGrid.top; bottomMargin: vpx(2) }
+        spacing: vpx(8)
+        RAIcon { size: vpx(17); source: "../assets/images/fluent/person.svg"; anchors.verticalCenter: parent.verticalCenter }
+        Text {
+            textFormat: Text.PlainText
+            text: tab.onlyFriend ? tab.onlyFriend.user + "\u2019s recent achievements" : ""
+            color: theme.text; font.family: titleFont.name; font.pixelSize: fpx(16); anchors.verticalCenter: parent.verticalCenter
+        }
+        Text {
+            text: "\u00B7  B shows everyone"
+            color: theme.text; opacity: 0.6; font.family: bodyFont.name; font.pixelSize: fpx(14); anchors.verticalCenter: parent.verticalCenter
+        }
+    }
+
     // ── Activity feed ────────────────────────────────────────────────────
     GridView {
     id: feedGrid
         visible: tab.isFeed
-        anchors { left: rail.right; leftMargin: vpx(31); right: parent.right; rightMargin: vpx(39); top: rail.top; topMargin: vpx(10); bottom: parent.bottom }
+        anchors { left: rail.right; leftMargin: vpx(31); right: parent.right; rightMargin: vpx(39); top: rail.top; topMargin: tab.onlyFriend ? vpx(44) : vpx(10); bottom: parent.bottom }
         leftMargin: vpx(14); rightMargin: vpx(14); topMargin: vpx(14); bottomMargin: vpx(14) + helpPad      // helpPad: the last row comes up clear of the prompt pill
         clip: true
         focus: tab.isFeed && !tab.railFocus
@@ -395,7 +443,8 @@ id: tab
         Text {
             anchors { top: parent.top; topMargin: vpx(100); horizontalCenter: parent.horizontalCenter }
             visible: tab.feedAll.length === 0
-            text: tab.feedLoading ? "Loading activity…"
+            text: tab.onlyFriend ? "Nothing from " + tab.onlyFriend.user + " in the feed right now"
+                  : tab.feedLoading ? "Loading activity…"
                   : tab.show === "xbox" ? "Nothing in your Xbox activity feed"
                   : tab.show === "steam" || !tab.raOn ? "No unlocks from Steam friends in the games they're playing now"
                   : "No unlocks from you or the people you follow in the last 7 days"
@@ -795,6 +844,7 @@ id: tab
         items: tab.sheetItems
         onPicked: {
             if (item.act === "refresh") { sheet.open = false; tab.forceActiveFocus(); tab.refreshAsked(); return; }
+            tab.onlyFriend = null;
             tab.show = item.act.slice(5); list.currentIndex = 0; feedGrid.currentIndex = 0; playAccept();
             sheet.open = false; tab.forceActiveFocus();
         }

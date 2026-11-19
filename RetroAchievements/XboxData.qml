@@ -249,6 +249,7 @@ id: xbox
                            ms: Date.parse(pick(a, "date", "startTime", "timestamp")) || 0, title: title,
                            text: kind === "achievement" ? String(pick(a, "achievementDescription", "shortDescription")) : String(pick(a, "shortDescription", "description")),
                            gs: parseInt(a.gamerscore) || 0,
+                           achId: kind === "achievement" ? String(pick(a, "achievementId")) : "",      // (which achievement, so A on the card can open it)
                            game: String(pick(a, "contentTitle", "titleName", "vuiDisplayName")), titleId: String(pick(a, "titleId", "contentTitleId")),
                            pic: String(kind === "achievement" ? pick(a, "achievementIcon", "itemImage", "contentImageUri") : pick(a, "contentImageUri", "itemImage", "screenshotThumbnail", "clipThumbnail")) });
             }
@@ -1132,7 +1133,9 @@ id: xbox
     // Is the page still this title's? (Another title, or a Steam or RA game,
     // may have been opened while a reply was on its way.)
     function showing(titleId) { return gameTitleId === titleId && cheevosData.pageKey === "xbox:" + titleId; }
-    function loadGame(titleId, force) {
+    // name: the game's name when it isn't in your title history (opened
+    // from a friend's unlock).
+    function loadGame(titleId, force, name) {
         gameTitleId = titleId; gameState = 1;
         cheevosData.pageKey = "xbox:" + titleId;
         var cd = cheevosData, g = gameOf(titleId);
@@ -1142,7 +1145,7 @@ id: xbox
         cd.statusText = "Loading…";
         cd.raGameCheevos.clear(); cd.filteredCheevos = [];
         var det = { "Source": "xbox", "TitleID": titleId, "ID": "xbox:" + titleId,
-                    "Title": g ? g.name : "", "ImageIcon": "", "ConsoleName": g ? (g.v === 1 ? "Xbox 360" : "Xbox") : "Xbox",
+                    "Title": g ? g.name : (name || ""), "ImageIcon": "", "ConsoleName": g ? (g.v === 1 ? "Xbox 360" : "Xbox") : "Xbox",
                     "Header": g ? webImg(g.image, 600) : "", "Hero": g ? (g.hero ? webImg(g.hero, 1920) : webImg(g.image, 600)) : "",
                     "HeroIsBox": !!g && !g.hero, "HeroPurpose": g && g.hero ? (g.heroP || "title history") : "BoxArt (blurred)", "HeroW": 0, "HeroH": 0,
                     "Playtime": 0, "LastPlayed": g ? g.lastPlayed : 0,
@@ -1221,7 +1224,7 @@ id: xbox
                 list.push({ "Title": secret ? "Secret achievement" : (a.name || ""),
                             "Description": secret ? "Keep playing to unlock this secret achievement."
                                          : (earned ? (a.description || a.lockedDescription || "") : (a.lockedDescription || a.description || "")),
-                            "Points": pts, "TrueRatio": 0, "BadgeName": tile ? "x360tile" : "",
+                            "Points": pts, "TrueRatio": 0, "BadgeName": tile ? "x360tile" : "", "Key": String(a.id !== undefined ? a.id : ""),
                             "Icon": icon, "IconLocked": icon, "DisplayOrder": i, "DateEarned": earned, "Hardcore": false,
                             "Rarity": r > 0 ? r : 0, "Type": "", "Set": "", "Hidden": !!a.isSecret, "Secret": secret, "Source": "xbox" });
                 gsAll += pts;

@@ -403,7 +403,9 @@ id: steam
                 if (status === 200 && a) for (var i = 0; i < a.length; i++) {
                     var ms = (a[i].unlocktime || 0) * 1000;
                     if (a[i].achieved && ms > 0 && now - ms < week)
+                        // (apiname, steamId: which achievement and whose, so A on the card can open it)
                         list.push({ source: "steam", user: f.name, avatar: f.avatar, ms: ms, title: a[i].name || a[i].apiname || "",
+                                    apiname: String(a[i].apiname || ""), steamId: String(f.id),
                                     game: f.game || json.playerstats.gameName || "", appid: f.gameId,
                                     pic: "https://cdn.cloudflare.steamstatic.com/steam/apps/" + f.gameId + "/header.jpg" });
                 }
@@ -637,7 +639,9 @@ id: steam
             });
         });
     }
-    function loadGame(appid) {
+    // name: the game's name when it isn't one of yours (opened from a
+    // friend's unlock).
+    function loadGame(appid, name) {
         reload();
         gameAppId = appid; gameState = 1;
         cheevosData.pageKey = "steam:" + appid;
@@ -649,7 +653,7 @@ id: steam
         cd.statusText = "Loading…";
         cd.raGameCheevos.clear(); cd.filteredCheevos = [];
         var det = { "Source": "steam", "AppID": appid, "ID": "steam:" + appid,
-                    "Title": g ? g.name : "", "ImageIcon": "", "ConsoleName": "Steam",
+                    "Title": g ? g.name : (name || ""), "ImageIcon": "", "ConsoleName": "Steam",
                     "Icon": g ? g.icon : "", "Header": "https://cdn.cloudflare.steamstatic.com/steam/apps/" + appid + "/header.jpg",
                     "Hero": "https://cdn.cloudflare.steamstatic.com/steam/apps/" + appid + "/library_hero.jpg",
                     "Playtime": g ? g.playtime : 0, "LastPlayed": g ? g.lastPlayed : 0,
@@ -677,7 +681,7 @@ id: steam
                 // spoilers in; either way, hidden).
                 list.push({ "Title": hidden ? "Secret achievement" : (a.displayName || a.name),
                             "Description": hidden ? "Keep playing to unlock this secret achievement." : (a.description || ""),
-                            "Points": 0, "TrueRatio": 0, "BadgeName": "",
+                            "Points": 0, "TrueRatio": 0, "BadgeName": "", "Key": String(a.name || ""),
                             "Icon": a.icon || "", "IconLocked": a.icongray || a.icon || "",
                             "DisplayOrder": j, "DateEarned": earned, "Hardcore": false,
                             "Rarity": r > 0 ? r : 0, "Type": "", "Set": "", "Hidden": a.hidden === 1, "Secret": hidden, "Source": "steam" });

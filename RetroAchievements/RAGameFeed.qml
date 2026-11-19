@@ -104,7 +104,8 @@ id: page
             if (String(f[i].gameId) !== gameId) continue;
             out.push({ source: "ra", label: "Unlocked", who: f[i].user, avatar: "https://media.retroachievements.org/UserPic/" + f[i].user + ".png",
                        title: f[i].title, text: f[i].points + " points" + (f[i].hardcore ? "" : "  ·  softcore"), ms: f[i].ms,
-                       pic: f[i].badge ? "https://media.retroachievements.org/Badge/" + f[i].badge + ".png" : "", url: "", badge: true });
+                       pic: f[i].badge ? "https://media.retroachievements.org/Badge/" + f[i].badge + ".png" : "", url: "", badge: true,
+                       un: f[i] });        // (the feed's own entry: A opens that achievement)
         }
         return out;
     }
@@ -120,7 +121,8 @@ id: page
             if (xa[q].titleId !== gameId) continue;
             out.push({ source: "xbox", label: xa[q].kind === "achievement" ? "Unlocked" : xa[q].kind === "screenshot" ? "Screenshot" : xa[q].kind === "clip" ? "Clip" : "Post",
                        who: xa[q].user, avatar: xa[q].avatar, title: xa[q].kind === "screenshot" ? "" : xa[q].title,
-                       text: (xa[q].caption ? "\u201C" + xa[q].caption + "\u201D  " : "") + (xa[q].kind === "achievement" ? xa[q].text : "") + (xa[q].likes > 0 ? "  \u00B7  " + xa[q].likes + (xa[q].likes === 1 ? " like" : " likes") : ""), ms: xa[q].ms, pic: xa[q].pic, url: "" });
+                       text: (xa[q].caption ? "\u201C" + xa[q].caption + "\u201D  " : "") + (xa[q].kind === "achievement" ? xa[q].text : "") + (xa[q].likes > 0 ? "  \u00B7  " + xa[q].likes + (xa[q].likes === 1 ? " like" : " likes") : ""), ms: xa[q].ms, pic: xa[q].pic, url: "",
+                       un: xa[q].kind === "achievement" ? xa[q] : null });
         }
         var fromFeed = out.length, wire = [];
         var name = plain(det.Title), brief = plain(String(det.Title || "").split(/:| - /)[0]);
@@ -153,11 +155,15 @@ id: page
     property int index: 0
     readonly property int cols: 3
     readonly property color cardColor: whiteBackground ? "#ffffff" : "#2e2e2e"
+    // A on a friend's unlock (un: the feed's entry): that achievement, on
+    // this game's Progress page (AchievementsView).
+    signal unlockOpened(var item)
     function openItem() {
         var it = index < shown.length ? shown[index] : null;
         if (it && it.url) { playAccept(); Qt.openUrlExternally(it.url); }
+        else if (it && it.un) unlockOpened(it.un);
     }
-    readonly property bool canOpen: index < shown.length && !!shown[index].url
+    readonly property bool canOpen: index < shown.length && (!!shown[index].url || !!shown[index].un)
     function refresh() { playAccept(); load(true); }
 
     GridView {
