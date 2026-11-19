@@ -1150,9 +1150,15 @@ id: root
             return;
         }
         if (detail.visible) {
-            localHelpModel.append({ name: "Select", button: "accept" });
-            if (detail.tipsAllowed) localHelpModel.append({ name: "Refresh tips", button: "details" });      // RA achievements on Pegasus X: Tips from players
-            localHelpModel.append({ name: detail.sideOut ? "Back" : "Close",  button: "cancel" });
+            // The single achievement view, by where the focus is:
+            //   the card (panel away or out): A does the action you're on;
+            //   the tracker: nothing for A (Up/Down, LB/RB move through it);
+            //   the tips: X asks for them again, A only on Load more.
+            // B puts a panel that is out away first, then closes the view.
+            if (!detail.panelFocus) localHelpModel.append({ name: "Select", button: "accept" });
+            else if (detail.helpState.indexOf("m") >= 0 && detail.helpState.indexOf("b") < 0) localHelpModel.append({ name: "Load more", button: "accept" });
+            if (detail.canRefresh) localHelpModel.append({ name: "Refresh tips", button: "details" });
+            localHelpModel.append({ name: detail.sideOut ? "Close panel" : "Close",  button: "cancel" });
             return;
         }
         if (sortMenuOpen) {
@@ -1402,9 +1408,10 @@ id: root
         }
         if (detail.visible) {
             if (button === "accept") detail.press();
+            else if (button === "details") detail.refreshTips();
             else if (button === "prevPage") detail.step(-1);
             else if (button === "nextPage") detail.step(1);
-            else if (button === "cancel") detail.close();
+            else if (button === "cancel") detail.back();
             return true;
         }
         if (matchPicker.visible) {
@@ -1435,8 +1442,8 @@ id: root
     id: detail
         host: root
         onClosed: { detail.focus = false; root.forceActiveFocus(); root.updateHelp(); }
-        onInListChanged: root.updateHelp()
-        onShowTipsChanged: root.updateHelp()
+        onHelpStateChanged: root.updateHelp()
+        onCanRefreshChanged: root.updateHelp()
         onAchIdChanged: root.updateHelp()
     }
     // A on the Mythic card: your Mythic collection (the game list loads first

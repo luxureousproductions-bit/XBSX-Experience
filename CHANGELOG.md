@@ -6,7 +6,29 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 241) · version 1.0
+## Unreleased — main (build 242) · version 1.0
+
+- **Single achievement view: controls** (RAAchievementDetail.qml, and its
+  button hints and pointer buttons in RAProgressTab.qml).
+  - Right no longer opens the tracker. A panel opens only from its action
+    row with A: "Achievement tracker", or "Search for help" for the tips.
+    The focus goes into the panel.
+  - With a panel out, Left moves the focus back to the card and Right into
+    the panel again; the panel stays out. Left never closes it. (A on the
+    other panel's row swaps the panel.)
+  - B puts the panel away, slides the card back and returns the focus to
+    the action row that opened it. B again closes the view. A in the
+    tracker's list no longer puts it away.
+  - LB/RB step through the achievements as before, panel out or not.
+  - X (Refresh tips) works only with the tips panel out and focused, and
+    its hint shows only then. Anywhere else in the view X does nothing, so
+    tips are never asked for again in the background.
+  - Button hints by state: on the card, A Select and B Close (B Close panel
+    while a panel is out); in the tracker, B Close panel; in the tips, X
+    Refresh tips, A Load more on that row, B Close panel. (The theme's hint
+    bar leaves A and B out on every screen, so on screen only X shows.)
+
+## build 241
 
 - **Single achievement view: one card, like a bigger Progress list tile**
   (RAAchievementDetail.qml only).

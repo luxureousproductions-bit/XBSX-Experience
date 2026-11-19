@@ -18,24 +18,26 @@
 //           toward Mythic; then the actions as plain rows: Launch game /
 //           Find in your library, Change match, Achievement tracker,
 //           Search for help.
-//   side    put away until asked for. Achievement tracker (or Right): the
-//   panel   game's rings, Mythic card and achievement list. Search for
-//           help: Tips from players. Either slides the whole card left (its
-//           art off the edge, its details where the card sat before build
-//           236) and the panel in at the right; Left (or B) puts it back.
-//           LB/RB step through the achievements either way.
+//   side    put away until asked for, and only by its action row and A.
+//   panel   Achievement tracker: the game's rings, Mythic card and
+//           achievement list. Search for help: Tips from players. Either
+//           slides the whole card left (its art off the edge) and the panel
+//           in at the right, the focus in the panel. Left moves the focus
+//           back to the card, Right into the panel again; the panel stays
+//           out until B. LB/RB step through the achievements either way.
 //
 // Tips from players (RetroAchievements achievements, on Pegasus X): the
 // achievement's comments on RA (cheevosData.loadTips: asked for when the
 // achievement is shown here, 20 at a time, kept an hour; RA's own "Server"
 // log entries left out), newest first, Load more at the end. X asks again,
-// skipping the cache. An Xbox or Steam achievement, stock Pegasus: no
-// Search for help action.
+// skipping the cache, with the tips panel focused only. An Xbox or Steam
+// achievement, stock Pegasus: no Search for help action.
 //
-// Keys: Up/Down move through the actions (or the side panel's list when it
-// is out), Left puts the panel away, LB/RB previous / next achievement, A
-// does the action (Load more on that row), X refreshes the tips, B closes
-// (the panel first).
+// Keys: Up/Down move through the actions, or the side panel's list when
+// the focus is in it; Left / Right move the focus between the card and a
+// panel that is out; LB/RB previous / next achievement; A does the action
+// (Load more on that row of the tips); X refreshes the tips (tips panel
+// focused); B puts the panel away, then closes the view.
 // Icons: Fluent UI System Icons (assets/images/fluent, MIT).
 
 import QtQuick 2.15
@@ -57,7 +59,7 @@ id: pop
     readonly property bool earned: ach !== null && ach.DateEarned > 0
     readonly property var tier: cheevosData.rarityTier(ach ? ach.Rarity : 0)
     readonly property bool rare: tier.rank >= 3          // Very / Ultra Rare: the diamond
-    property bool inList: false                // focus: false = buttons, true = the list
+    property bool inList: false                // the side panel is out, showing the tracker
     property int button: 0                     // 0 Launch / Find, 1 Change match
     readonly property bool steam: host !== null && host.isSteam      // a Steam game: no points, no RA match
     readonly property bool xbox: host !== null && host.isXbox        // an Xbox title: Gamerscore (G), no RA match
@@ -84,14 +86,25 @@ id: pop
     }
     readonly property int buttonCount: actions.length
     readonly property bool sideOut: inList || showTips     // the side panel is out: the card is slid left
-    property bool showTips: false              // the side panel shows the tips, and holds the focus
+    property bool showTips: false              // the side panel is out, showing the tips
+    // Where the focus is: false = the card's actions, true = the side panel
+    // (only while it is out). Left / Right move it; the panel stays out.
+    property bool panelFocus: false
+    onSideOutChanged: if (!sideOut) panelFocus = false
+    // (for the host's button hints: changes whenever they should)
+    readonly property string helpState: (sideOut ? "o" : "c") + (panelFocus ? "p" : "k") + (showTips ? "t" : "")
+                                        + (panelFocus && showTips && tipsMore && tipIndex >= tipItems.length ? "m" : "")
+                                        + (tips && tips.busy ? "b" : "")
     property int tipIndex: 0                   // the tip (or Load more, last) you're on
     onAchIdChanged: { tipIndex = 0; if (achId === "") showTips = false; tipTimer.restart(); }
     onButtonCountChanged: if (button >= buttonCount) button = buttonCount - 1
     // (a moment after you land on an achievement, so stepping through a
     // list with LB/RB doesn't ask for every one on the way)
     Timer { id: tipTimer; interval: 350; onTriggered: if (pop.visible && pop.tipsAllowed) cheevosData.loadTips(pop.achId, false, false) }
-    function refreshTips() { if (tipsAllowed) { cheevosData.loadTips(achId, false, true); playAccept(); } }
+    // X, and only with the tips panel out and focused: nothing is asked for
+    // again behind your back from anywhere else in the view.
+    readonly property bool canRefresh: tipsAllowed && showTips && panelFocus
+    function refreshTips() { if (canRefresh) { cheevosData.loadTips(achId, false, true); playAccept(); } }
     function tipDate(ms) { return ms > 0 ? Qt.formatDate(new Date(ms), "d MMM yyyy") : ""; }
 
     // Counts toward the game's Mythic: RA's core set (not a subset, not
@@ -107,7 +120,7 @@ id: pop
     readonly property color fillColor:  host ? host.light(host.cAccent, whiteBackground ? 0 : 0.2) : "white"
 
     function open() {
-        inList = false; button = 0; showTips = false; tipIndex = 0;
+        inList = false; button = 0; showTips = false; panelFocus = false; tipIndex = 0;
         visible = true;
         forceActiveFocus();
         tracker.positionViewAtIndex(index, ListView.Center);
@@ -121,15 +134,26 @@ id: pop
         host.currentIndex = i;
         playNav();
     }
+    // B: the side panel away first (the card slides back, the focus on the
+    // action that opened it), then the view.
+    function back() {
+        if (!sideOut) { close(); return; }
+        var i = actions.indexOf(showTips ? "help" : "tracker");
+        inList = false; showTips = false; panelFocus = false;
+        if (i >= 0) button = i;
+        playBack();
+    }
     function press() {
-        if (inList) { inList = false; playNav(); return; }
-        if (showTips) {
-            if (tipsMore && tipIndex >= tipItems.length) { cheevosData.loadTips(achId, true, false); playAccept(); }
+        if (panelFocus) {
+            // In the panel: A is Load more on that row of the tips; nothing else.
+            if (showTips && tipsMore && tipIndex >= tipItems.length) { cheevosData.loadTips(achId, true, false); playAccept(); }
             return;
         }
+        // On the card. The two panel actions bring their panel out (in
+        // place of the other one, if that is out) and put the focus in it.
         var act = actions[button];
-        if (act === "tracker") { inList = true; tracker.positionViewAtIndex(index, ListView.Center); playAccept(); }
-        else if (act === "help") { tipIndex = 0; showTips = true; playAccept(); }
+        if (act === "tracker") { showTips = false; inList = true; panelFocus = true; tracker.positionViewAtIndex(index, ListView.Center); playAccept(); }
+        else if (act === "help") { inList = false; if (!showTips) tipIndex = 0; showTips = true; panelFocus = true; playAccept(); }
         else if (act === "match") { visible = false; closed(); host.changeMatch(); }
         else if (host.localGame) { host.launchOwnGame(); }
         else { visible = false; closed(); host.launchOrFind(); }
@@ -390,7 +414,7 @@ id: pop
                             model: pop.actions
                             delegate: Item {
                                 width: acts.width; height: flick.rowH
-                                readonly property bool hot: !pop.inList && !pop.showTips && pop.button === index && pop.activeFocus
+                                readonly property bool hot: !pop.panelFocus && pop.button === index && pop.activeFocus
                                 Rectangle {
                                     anchors { fill: parent; leftMargin: -vpx(12); rightMargin: -vpx(12); topMargin: vpx(2); bottomMargin: vpx(2) }
                                     radius: vpx(4)
@@ -412,7 +436,7 @@ id: pop
                                         color: theme.text; font.family: bodyFont.name; font.pixelSize: fpx(16)
                                     }
                                 }
-                                TapHandler { onTapped: { pop.inList = false; pop.showTips = false; pop.button = index; pop.press(); } }
+                                TapHandler { onTapped: { pop.panelFocus = false; pop.button = index; pop.press(); } }
                             }
                         }
                     }
@@ -580,7 +604,7 @@ id: pop
                 height: (moreRow ? moreText.height : tipCol.height) + vpx(20)
                 radius: vpx(4)
                 color: cur ? (whiteBackground ? "#ececec" : "#363636") : "transparent"
-                RAFocus { on: parent.cur && pop.activeFocus }
+                RAFocus { on: parent.cur && pop.panelFocus && pop.activeFocus }
                 Column {
                 id: tipCol
                     visible: !parent.moreRow
@@ -619,7 +643,7 @@ id: pop
                     text: pop.tips && pop.tips.busy ? "Loading\u2026" : "Load more"
                     color: theme.text; font.family: bodyFont.name; font.pixelSize: fpx(17)
                 }
-                TapHandler { onTapped: { pop.tipIndex = index; if (parent.moreRow) pop.press(); } }
+                TapHandler { onTapped: { pop.panelFocus = true; pop.tipIndex = index; if (parent.moreRow) pop.press(); } }
             }
         }
 
@@ -644,7 +668,7 @@ id: pop
                     anchors.fill: parent
                     radius: vpx(4)
                     color: parent.cur ? (whiteBackground ? "#ececec" : "#363636") : "transparent"
-                    RAFocus { on: parent.parent.cur && pop.inList && pop.activeFocus }
+                    RAFocus { on: parent.parent.cur && pop.inList && pop.panelFocus && pop.activeFocus }
                 }
                 Text {
                     anchors { left: parent.left; leftMargin: vpx(8); right: listPts.left; rightMargin: vpx(8); top: parent.top; topMargin: vpx(10) }
@@ -665,7 +689,7 @@ id: pop
                     height: vpx(3); color: pop.trackColor
                     Rectangle { width: modelData.DateEarned > 0 ? parent.width : 0; height: parent.height; color: pop.fillColor }
                 }
-                TapHandler { onTapped: { host.currentIndex = index; pop.inList = true; playNav(); } }
+                TapHandler { onTapped: { host.currentIndex = index; pop.panelFocus = true; playNav(); } }
             }
         }
     }
@@ -673,25 +697,27 @@ id: pop
     // ── Keys ─────────────────────────────────────────────────────────────
     Keys.onUpPressed: {
         event.accepted = true;
-        if (showTips) { if (tipIndex > 0) { tipIndex--; playNav(); } }
-        else if (inList) step(-1);
+        if (panelFocus && showTips) { if (tipIndex > 0) { tipIndex--; playNav(); } }
+        else if (panelFocus) step(-1);
         else if (button > 0) { button--; playNav(); }
     }
     Keys.onDownPressed: {
         event.accepted = true;
-        if (showTips) { if (tipIndex < tipRows - 1) { tipIndex++; playNav(); } }
-        else if (inList) step(1);
+        if (panelFocus && showTips) { if (tipIndex < tipRows - 1) { tipIndex++; playNav(); } }
+        else if (panelFocus) step(1);
         else if (button < buttonCount - 1) { button++; playNav(); }
     }
-    Keys.onLeftPressed:  { event.accepted = true; if (showTips) { showTips = false; playNav(); } else if (inList) { inList = false; playNav(); } }
-    Keys.onRightPressed: { event.accepted = true; if (!sideOut) { inList = true; tracker.positionViewAtIndex(index, ListView.Center); playNav(); } }
+    // Left / Right: only move the focus between the card and a panel that
+    // is out. They never open or close one.
+    Keys.onLeftPressed:  { event.accepted = true; if (sideOut && panelFocus) { panelFocus = false; playNav(); } }
+    Keys.onRightPressed: { event.accepted = true; if (sideOut && !panelFocus) { panelFocus = true; playNav(); } }
     Keys.onPressed: {
         // Select (the App Drawer) isn't ours: let it reach the theme, which
         // opens the drawer over this view.
         if (appDrawerKeys.indexOf(event.key) !== -1) return;
         if (event.isAutoRepeat && !api.keys.isPrevPage(event) && !api.keys.isNextPage(event)) { event.accepted = true; return; }
-        if (api.keys.isCancel(event)) { if (showTips) { showTips = false; playBack(); } else if (inList) { inList = false; playBack(); } else close(); }
-        else if (api.keys.isDetails(event)) refreshTips();        // X: the tips again, skipping the cache
+        if (api.keys.isCancel(event)) back();
+        else if (api.keys.isDetails(event)) refreshTips();        // X: the tips again, skipping the cache (tips panel focused only)
         else if (api.keys.isAccept(event)) press();
         else if (api.keys.isPrevPage(event)) step(-1);
         else if (api.keys.isNextPage(event)) step(1);
