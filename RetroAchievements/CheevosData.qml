@@ -839,31 +839,56 @@ id: root
     }
 
     // ── A player's card (Social: A on someone) ───────────────────────────
-    // One GetUserSummary: points, rank, motto, what they're doing, and their
-    // last three games with how far they've got. playerState: 0 none,
-    // 1 loading, 2 loaded, 3 failed. A newer request drops an older one.
+    // One GetUserSummary: points, rank, motto, what they're doing, their
+    // last three games with how far they've got (with each game's id, so
+    // the card can open it), and their ten most recent unlocks (a=10: the
+    // same request), as the feed's items so the card can open one.
+    // playerState: 0 none, 1 loading, 2 loaded, 3 failed. A newer request
+    // drops an older one.
     property var player: ({})
     property int playerState: 0
     property string playerFor: ""
     function loadPlayer(user) {
         playerFor = user; playerState = 1; player = ({});
-        raRequest("GetUserSummary", "u=" + encodeURIComponent(user) + "&g=3&a=0",
+        raRequest("GetUserSummary", "u=" + encodeURIComponent(user) + "&g=3&a=10",
             function(r) {
                 if (playerFor !== user) return;
-                var aw = r.Awarded || {}, rp = r.RecentlyPlayed || [], recent = [];
+                var aw = r.Awarded || {}, rp = r.RecentlyPlayed || [], recent = [], name = r.User || user;
                 for (var i = 0; i < rp.length && i < 3; i++) {
                     var g = rp[i], a = aw[g.GameID] || aw[String(g.GameID)] || {};
-                    recent.push({ title: g.Title || "", icon: g.ImageIcon || "", console: g.ConsoleName || "",
+                    recent.push({ gameId: parseInt(g.GameID) || 0,
+                                  title: g.Title || "", icon: g.ImageIcon || "", console: g.ConsoleName || "",
                                   lastPlayed: g.LastPlayed || "",
                                   got: parseInt(a.NumAchievedHardcore || a.NumAchieved) || 0,
                                   total: parseInt(a.NumPossibleAchievements || g.AchievementsTotal) || 0 });
                 }
-                player = { user: r.User || user, pic: r.UserPic || ("/UserPic/" + user + ".png"),
+                // RecentAchievements: { game id: { achievement id: {...} } }.
+                var ra = r.RecentAchievements || {}, achs = [];
+                for (var gk in ra) {
+                    var m = ra[gk];
+                    if (!m || typeof m !== "object") continue;
+                    for (var ak in m) {
+                        var x = m[ak];
+                        if (!x || typeof x !== "object") continue;
+                        if (x.IsAwarded !== undefined && !(x.IsAwarded === true || parseInt(x.IsAwarded) === 1)) continue;
+                        achs.push({ user: name, date: x.DateAwarded || "", ms: raDateMs(x.DateAwarded), title: x.Title || "",
+                                    achId: parseInt(x.ID) || parseInt(ak) || 0,
+                                    points: parseInt(x.Points) || 0, badge: x.BadgeName || "",
+                                    game: x.GameTitle || "", gameId: parseInt(x.GameID) || parseInt(gk) || 0,
+                                    hardcore: x.HardcoreAchieved === true || parseInt(x.HardcoreAchieved) === 1 });
+                    }
+                }
+                achs.sort(function(p, q) { return q.ms - p.ms; });
+                // The game they were last in (the card's "Playing now" while they're online).
+                var lg = r.LastGame && typeof r.LastGame === "object" ? r.LastGame : {}, lastId = parseInt(r.LastGameID) || parseInt(lg.ID) || 0, lastTitle = lg.Title || "", lastIcon = lg.ImageIcon || "";
+                for (var k = 0; lastTitle === "" && k < recent.length; k++) if (recent[k].gameId === lastId) { lastTitle = recent[k].title; lastIcon = recent[k].icon; }
+                player = { user: name, pic: r.UserPic || ("/UserPic/" + user + ".png"),
                            motto: (r.Motto || "").trim(), presence: (r.RichPresenceMsg || "").trim(),
                            status: r.Status || "", memberSince: r.MemberSince || "",
                            points: parseInt(r.TotalPoints) || 0, softcore: parseInt(r.TotalSoftcorePoints) || 0,
                            retro: parseInt(r.TotalTruePoints) || 0, rank: parseInt(r.Rank) || 0,
-                           totalRanked: parseInt(r.TotalRanked) || 0, recent: recent };
+                           totalRanked: parseInt(r.TotalRanked) || 0, recent: recent, achs: achs.slice(0, 10),
+                           lastGameId: lastId, lastGame: lastTitle, lastIcon: lastIcon };
                 playerState = 2;
             },
             function() { if (playerFor === user) playerState = 3; });

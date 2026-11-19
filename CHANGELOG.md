@@ -6,7 +6,54 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 247) · version 1.0
+## Unreleased — main (build 248) · version 1.0
+
+- **A friend's profile on Social, with rows that open; two toast fixes.**
+  - A on a person in Social's Friends or Playing now opens their profile:
+    a RetroAchievements player's as before, and now a Steam or an Xbox
+    friend's too (openPlayer skipped those). It is the same card
+    (RAPlayerCard), grown: picture, name, status or the game they're in,
+    the service's own numbers (RA: points, softcore, RetroPoints, site
+    rank, member since; Xbox: Gamerscore; Steam: none), then Playing now,
+    Recent achievements (newest first) and Recently played. A section with
+    nothing in it is left out.
+  - No new request. RA: the card's one GetUserSummary now asks for the
+    recent unlocks too (a=10 in place of a=0; RA sends those from the last
+    three games it lists) and keeps each game's id. Steam: the friend from
+    steamData.friends and their unlocks from steamData.friendFeed (Steam
+    gives a friend's unlocks only for the game they are in, last 7 days).
+    Xbox: the friend from xboxData.friends, their unlocks from
+    xboxData.activity, and Recently played from the games in their presence
+    (they come with the friends list). Steam has no Recently played: it is
+    not loaded.
+  - Up / Down move through the rows and the card scrolls with them (the
+    first row brings the top back, the last the bottom). A on an unlock
+    opens the single achievement view through build 243's path, with its
+    "<friend> unlocked this" line; A on a game (Playing now, Recently
+    played) opens its Progress page. B from there returns to the same row
+    of the profile, and B again to the same friend in the list. Rows that
+    open something have a chevron, and the prompts show A Open on them
+    only.
+  - One line where there is nothing to list: "This profile is private"
+    (Steam), "No recent achievements" (RA, Xbox), "No achievements in the
+    last 7 days" / "Recent achievements show while they're in a game"
+    (Steam), "Couldn't load recent achievements" (Steam's or Xbox's read
+    failed), "Couldn't load this player" (RA). The card closes with B in
+    every one.
+  - The card keeps clear of the prompts at the bottom of the page. On a
+    game's Social tab it is the same card without rows that open (A closes
+    it there, as before).
+  - Welcome back toast: no service logo on it (the disc, then the corner of
+    your picture). Friend sign-in toasts keep theirs.
+  - Toast width: the pill now fits its words. It had a floor of vpx(400),
+    so a short name sat in a long pill; the floor is gone, the most it
+    grows to is vpx(640), and past that the words end in "…".
+  - Harness: fake_ra's GetUserSummary sends RecentAchievements, LastGameID
+    and LastGame (FAKE_RA_NOACH, FAKE_RA_PLAYERFAIL); fake_xbox has a
+    friend last seen in a game, FAKE_XBOX_FEEDFAIL and
+    FAKE_XBOX_SIGNIN_AS.
+
+## build 247
 
 - **Friend sign-in pop-ups replace the friend achievement pop-ups.**
   - Removed (builds 244-245): the pop-ups for friends' unlocks

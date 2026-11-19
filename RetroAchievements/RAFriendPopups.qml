@@ -207,7 +207,13 @@ id: pops
         }
         visible: false
         readonly property color ink: "white"
-        readonly property real fullW: Math.min(parent.width - vpx(60), Math.max(vpx(400), height + words.implicitWidth + vpx(34)))
+        // The pill is as wide as its words (build 247 and before: never
+        // under vpx(400), so a short name sat in a long pill), up to maxW;
+        // past that the words are cut short with "…".
+        readonly property bool welcome: shown !== null && shown.welcome === true
+        readonly property real maxW: Math.min(parent.width - vpx(60), vpx(640))
+        readonly property real textMax: maxW - height - vpx(34) - (r3Row.visible ? r3Row.width + words.spacing : 0)
+        readonly property real fullW: Math.min(maxW, height + words.implicitWidth + vpx(34))
         // The animation's four dials.
         property real disc: 0            // the disc's size, 0..1 (past 1 on the way in)
         property real ring: 0            // the ring: its size (of the disc's) ...
@@ -268,7 +274,8 @@ id: pops
             SourceLogo {
                 anchors.centerIn: parent
                 key: pops.svcOf(card.shown); size: vpx(30)
-                opacity: 1 - Math.min(1, card.open * 2.5)
+                // (the Welcome back toast has no service logo: it isn't a service's news)
+                opacity: card.welcome ? 0 : 1 - Math.min(1, card.open * 2.5)
             }
             Item {
             id: faceBox
@@ -287,6 +294,7 @@ id: pops
                 RoundedArt { anchors.fill: parent; source: face; crop: true; radius: width / 2; visible: face.status === Image.Ready }
                 RAIcon { visible: face.status !== Image.Ready; anchors.centerIn: parent; size: vpx(26); source: "../assets/images/fluent/person.svg" }
                 Rectangle {
+                    visible: !card.welcome
                     anchors { right: parent.right; bottom: parent.bottom; rightMargin: -vpx(4); bottomMargin: -vpx(2) }
                     width: vpx(22); height: width; radius: width / 2
                     color: "#1c1c1c"
@@ -305,14 +313,14 @@ id: pops
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: vpx(1)
                 Text {
-                    width: Math.min(implicitWidth, pops.width - vpx(60) - vpx(240)); elide: Text.ElideRight
+                    width: Math.min(implicitWidth, card.textMax); elide: Text.ElideRight
                     textFormat: Text.PlainText
                     text: pops.line1(card.shown)
                     color: card.ink; font.family: titleFont.name; font.pixelSize: fpx(16)
                 }
                 Text {
                     visible: text !== ""
-                    width: Math.min(implicitWidth, pops.width - vpx(60) - vpx(240)); elide: Text.ElideRight
+                    width: Math.min(implicitWidth, card.textMax); elide: Text.ElideRight
                     textFormat: Text.PlainText
                     text: pops.line2(card.shown)
                     color: card.ink; opacity: 0.85; font.family: bodyFont.name; font.pixelSize: fpx(14)
@@ -321,7 +329,8 @@ id: pops
             // The right stick's click (the glyph is Pegasus' own for a stick
             // click; "R3" says which stick).
             Row {
-                visible: !(card.shown && card.shown.welcome)          // (the welcome toast opens nothing)
+            id: r3Row
+                visible: !card.welcome                                // (the welcome toast opens nothing)
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: vpx(6)
                 Image {

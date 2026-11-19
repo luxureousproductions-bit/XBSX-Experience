@@ -60,7 +60,7 @@ PROFILE = {"profileUsers": [{"id": XUID, "hostId": XUID, "settings": [
     "isSponsoredUser": False}]}
 
 # Friends (peoplehub people) and the activity feed, for Social.
-def person(xuid, tag, gs, online, title=None, tid=None, last="Home", fav=False):
+def person(xuid, tag, gs, online, title=None, tid=None, last="Home", fav=False, lasttid=None):
     return {"xuid": xuid, "isFavorite": fav, "isFollowingCaller": xuid[-1] != "5", "isFollowedByCaller": True, "isIdentityShared": False,
             "addedDateTimeUtc": iso(NOW - 400 * 86400), "displayName": tag, "realName": "", "displayPicRaw": f"{BASE}/image?url=pic{xuid}&background=0xababab&mode=Padding&format=png",
             "showUserAsAvatar": "1", "gamertag": tag, "gamerScore": str(gs), "modernGamertag": tag, "modernGamertagSuffix": "", "uniqueModernGamertag": tag,
@@ -71,7 +71,7 @@ def person(xuid, tag, gs, online, title=None, tid=None, last="Home", fav=False):
             "titleHistory": None, "multiplayerSummary": None, "recentPlayer": None, "follower": None, "preferredColor": None,
             "presenceDetails": ([{"IsBroadcasting": False, "Device": "Scarlett", "DeviceSubType": None, "GameplayType": None, "PresenceText": "Home", "State": "Active", "TitleId": "750323071", "TitleType": None, "IsPrimary": False, "IsGame": False, "RichPresenceText": None},
                                  {"IsBroadcasting": False, "Device": "Scarlett", "DeviceSubType": None, "GameplayType": None, "PresenceText": title, "State": "Active", "TitleId": tid, "TitleType": None, "IsPrimary": True, "IsGame": True, "RichPresenceText": "In a race"}] if (online and title) else
-                                [{"IsBroadcasting": False, "Device": "XboxOne", "PresenceText": f"Last seen 2d ago: {last}", "State": "LastSeen", "TitleId": "750323071", "IsPrimary": True, "IsGame": False, "RichPresenceText": None}]),
+                                [{"IsBroadcasting": False, "Device": "XboxOne", "PresenceText": f"Last seen 2d ago: {last}", "State": "LastSeen", "TitleId": lasttid or "750323071", "IsPrimary": True, "IsGame": bool(lasttid), "RichPresenceText": None}]),
             "titlePresence": None, "titleSummaries": None, "presenceTitleIds": [tid] if (online and title) else None, "detail": None, "communityManagerTitles": None,
             "socialManager": None, "broadcast": None, "avatar": None, "linkedAccounts": None, "colorTheme": "gamerpicblur", "preferredFlag": "", "preferredPlatforms": []}
 
@@ -80,7 +80,7 @@ def _lazy_social():
     PEOPLE = [person("2533274800000111", "Marrowind", 18450, True, "Sky Rally 87", "1730000002", fav=True),
               person("2533274800000112", "Tall Ghost 77", 92310, True, "Forza Horizon 9", "1999999999"),
               person("2533274800000113", "DanaK", 4120, True),
-              person("2533274800000114", "OldBean", 51200, False, last="Night Signal X"),
+              person("2533274800000114", "OldBean", 51200, False, last="Night Signal X", lasttid="1730000001"),
               person("2533274800000115", "Lindqvist", 760, False)]
     # FAKE_FRIENDS=<n>: n friends in all (a device's list had 19).
     for k in range(len(PEOPLE), int(os.environ.get("FAKE_FRIENDS", "0"))):
@@ -279,13 +279,20 @@ class H(BaseHTTPRequestHandler):
                         people = []
                         for p in PEOPLE:
                             if p["presenceState"] == "Offline" and (mode == "many" or p["gamertag"] == "OldBean"):
-                                p = person(p["xuid"], p["gamertag"], int(p["gamerScore"]), True, "Night Signal X" if p["gamertag"] == "OldBean" else None, "1730000001")
+                                # FAKE_XBOX_SIGNIN_AS=<gamertag>[|<game>]: OldBean signs in under that name, in that game or none (the toast's width).
+                                sa = os.environ.get("FAKE_XBOX_SIGNIN_AS")
+                                if sa and p["gamertag"] == "OldBean":
+                                    tag, _, game = sa.partition("|")
+                                    p = person(p["xuid"], tag, int(p["gamerScore"]), True, game or None, "1730000001")
+                                else:
+                                    p = person(p["xuid"], p["gamertag"], int(p["gamerScore"]), True, "Night Signal X" if p["gamertag"] == "OldBean" else None, "1730000001")
                             people.append(p)
                 return self.send(200, {"content": {"people": people, "recommendationSummary": None, "friendFinderState": None, "accountLinkDetails": None}, "code": 200}, headers=hdr)
             if rest == "player/summary": return self.send(200, {"content": {"people": [person("2533274900000001", "PixelPilgrim", 3345, False)], "recommendationSummary": None, "friendFinderState": None}, "code": 200}, headers=hdr)
             if rest == "presence" or rest.endswith("/presence"):
                 return self.send(200, {"content": {"xuid": XUID, "state": "Offline", "lastSeen": {"deviceType": "XboxOne", "titleId": "1730000002", "titleName": "Sky Rally 87", "timestamp": iso(NOW - 86400)}, "cloaked": False}, "code": 200}, headers=hdr)
             if rest == "activity/feed":
+                if os.environ.get("FAKE_XBOX_FEEDFAIL"): return self.send(500, {"error": "feed down"}, headers=hdr)   # (a profile's "Couldn't load" line)
                 # FAKE_XBOX_LATE=<seconds>[:many|:ach|:shot|:clip]: that long after the feed
                 # is first asked for, it has new items a minute old (friend
                 # pop-ups): a friend's unlock, screenshot and clip, plus a

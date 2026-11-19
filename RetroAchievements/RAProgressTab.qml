@@ -1256,7 +1256,8 @@ id: root
     // this tab's place again.
     function goBack() {
         // Opened from a friend's unlock: back to that card (AchievementsView).
-        if (friendUnlock) { friendPending = false; friendBack(); return; }
+        // (or from a game on a friend's profile: friendReturn)
+        if (friendUnlock || friendReturn) { friendPending = false; friendBack(); return; }
         if (raDetailsGame || steamFromDetails) { steamFromDetails = false; previousScreen(); }
         else raCloseProgress();
     }
@@ -1513,6 +1514,7 @@ id: root
     // has no such achievement): the page stays on the list.
     property var friendUnlock: null
     property bool friendPending: false
+    property bool friendReturn: false
     // The view is open on the friend's achievement and you haven't stepped
     // off it (LB/RB) or closed it.
     property bool friendHeld: false

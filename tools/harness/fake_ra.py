@@ -233,6 +233,27 @@ class H(BaseHTTPRequestHandler):
                                             "AchievementsTotal": g["MaxPossible"]} for g in picks],
                         "Awarded": {str(g["GameID"]): {"NumPossibleAchievements": g["MaxPossible"],
                                                        "NumAchievedHardcore": rr.randint(0, g["MaxPossible"])} for g in picks}}
+                # The profile (build 248). FAKE_RA_PLAYERFAIL=<user>: HTTP 500 for that
+                # player. With a > 0, their recent unlocks, keyed by game then
+                # achievement, as the API has them (FAKE_RA_NOACH=<user>: none),
+                # and the game they were last in.
+                import datetime
+                if who == os.environ.get("FAKE_RA_PLAYERFAIL"):
+                    self.send_response(500); self.send_header("Content-Length", "0"); self.end_headers(); return
+                body["LastGameID"] = picks[0]["GameID"]
+                body["LastGame"] = {"ID": picks[0]["GameID"], "Title": picks[0]["Title"], "ConsoleName": picks[0]["ConsoleName"], "ImageIcon": picks[0]["ImageIcon"]}
+                recent = {}
+                if int(q.get("a", 0) or 0) > 0 and who != os.environ.get("FAKE_RA_NOACH"):
+                    n = 0
+                    for g in picks:
+                        for a_ in list(achievements(g).values())[:4]:
+                            if n >= int(q.get("a")): break
+                            t = datetime.datetime.utcnow() - datetime.timedelta(hours=2 + 7 * n); n += 1
+                            recent.setdefault(str(g["GameID"]), {})[str(a_["ID"])] = {
+                                "ID": a_["ID"], "GameID": g["GameID"], "GameTitle": g["Title"], "Title": a_["Title"], "Description": a_["Description"],
+                                "Points": a_["Points"], "Type": a_["Type"] or None, "BadgeName": a_["BadgeName"], "IsAwarded": "1",
+                                "DateAwarded": t.strftime("%Y-%m-%d %H:%M:%S"), "HardcoreAchieved": 1}
+                body["RecentAchievements"] = recent
         elif name == "GetUserRankAndScore":
             body = {"Score": 24615, "SoftcoreScore": 1320, "Rank": 4812, "TotalRanked": 90000}
         elif name == "GetUserRecentlyPlayedGames":

@@ -18,7 +18,9 @@
 //           friends as such), Following and Followers by name; Leaderboard
 //           is you and the people you follow by points, with your rank among
 //           them, who's next up and your site rank above it; Top 10 is RA's
-//   A on anything opens that player's card (RAPlayerCard). RA has no posts,
+//   A on a person in the lists opens their profile (RAPlayerCard): RA's,
+//   Steam's or Xbox's, with rows that open (an unlock, a game: the page does
+//   both, and B from there comes back to the same row). RA has no posts,
 //   blocking or muting, so the console's share box, Blocked and Muted stay out.
 //
 // Data: cheevosData.feed / followingList / followersList / topTenList.
@@ -68,6 +70,7 @@ id: tab
     // shows everyone again. Made of what the feeds already hold.
     property var onlyFriend: null
     function showFriend(f) {
+        playerCard.hide();
         onlyFriend = { user: String(f.user || ""), source: f.source || "ra" };
         railIndex = 0; railFocus = false; viewFocus = false; showFocus = false;
         list.currentIndex = 0; feedGrid.currentIndex = 0;
@@ -76,6 +79,7 @@ id: tab
     // (by service and name; "": the top of the list). A Show that leaves
     // that service out goes back to All, so the friend is in the list.
     function showFriendsList(svc, name) {
+        playerCard.hide();
         onlyFriend = null;
         if (show !== "all" && show !== svc) show = "all";
         var fi = railNames.indexOf("Friends");
@@ -149,7 +153,7 @@ id: tab
     readonly property var board: withMe(cheevosData.followingList)
     // A Steam friend as a row: what they're doing in place of points.
     function steamRow(f) {
-        return { source: "steam", user: f.name, avatar: f.avatar, points: -1, playing: f.gameId !== "", online: f.online,
+        return { source: "steam", id: f.id, user: f.name, avatar: f.avatar, points: -1, playing: f.gameId !== "", online: f.online,
                  sub: f.gameId !== "" ? "Playing " + (f.game || "a game")
                     : f.online ? (f.state === 3 || f.state === 4 ? "Away" : "Online")
                     : f.priv ? "Private profile"
@@ -167,7 +171,7 @@ id: tab
     }
     // An Xbox friend as a row: what they're in, else their presence line.
     function xboxRow(f) {
-        return { source: "xbox", user: f.name, avatar: f.avatar, points: -1, playing: f.playing, online: f.online,
+        return { source: "xbox", id: f.id, user: f.name, avatar: f.avatar, points: -1, playing: f.playing, online: f.online,
                  sub: f.playing ? "Playing " + f.game : (f.text || (f.online ? "Online" : "Offline")) };
     }
     function raRow(p) {
@@ -274,10 +278,16 @@ id: tab
     }
 
     // For the page's prompts (AchievementsView): "player" while a card is
-    // open, "people" in the content (A opens a card).
-    readonly property string helpState: sheet.open ? "menu" : playerCard.visible || viewItem !== null ? "player" : (!railFocus ? "people" : "")
+    // open ("playerOpen" on a row of it that opens something), "people" in
+    // the content (A opens a card).
+    readonly property string helpState: sheet.open ? "menu" : playerCard.visible ? (playerCard.canOpen ? "playerOpen" : "player")
+                                        : viewItem !== null ? "player" : (!railFocus ? "people" : "")
+    // A row of a profile was opened: an unlock (a feed item) or a game
+    // ({ source, gameId, name }). The page opens it, and B there comes back
+    // to the profile, which stays as it was.
+    signal profileUnlockOpened(var item)
+    signal profileGameOpened(var game)
     function openPlayer() {
-        // (the card is RetroAchievements': a Steam friend has none)
         var it = viewFocus ? featured
                : isFeed ? (feedGrid.currentIndex >= 0 && feedGrid.currentIndex < feedAll.length ? feedAll[feedGrid.currentIndex] : null)
                : (list.currentIndex >= 0 && list.currentIndex < rows.length ? rows[list.currentIndex] : null);
@@ -285,17 +295,20 @@ id: tab
         else if (it && it.source === "xbox" && (it.kind === "screenshot" || it.kind === "clip") && (it.full || it.pic)) { playAccept(); viewItem = it; shotView.forceActiveFocus(); }
         // An unlock in the feed: that achievement (people in the lists still open their card).
         else if ((viewFocus || isFeed) && isUnlock(it)) unlockOpened(it);
+        // A person: their profile (RA's; a Steam or Xbox friend's from Friends and Playing now).
         else if (it && !ext(it)) playerCard.open(it.user);
+        else if (it && !viewFocus && !isFeed && (it.source === "steam" || it.source === "xbox")) playerCard.open(it);
     }
     function helpAction(b) {
         if (sheet.open) { if (b === "cancel" || b === "menu") closeSheet(); return true; }
         if (b === "menu") { openSheet(); return true; }
         if (viewItem !== null) { if (b === "cancel" || b === "accept") closeView(); return true; }
-        if (playerCard.visible) { if (b === "cancel" || b === "accept") playerCard.close(); return true; }
+        if (playerCard.visible) { if (b === "cancel") playerCard.close(); else if (b === "accept") playerCard.activate(); return true; }
         if (b === "accept" && !railFocus) { openPlayer(); return true; }
         return false;
     }
-    onActiveFocusChanged: if (activeFocus) (isFeed ? feedGrid : list).forceActiveFocus()
+    // (back from a game a profile opened: the profile is still up, and takes the keys again)
+    onActiveFocusChanged: if (activeFocus) (playerCard.visible ? playerCard : isFeed ? feedGrid : list).forceActiveFocus()
 
     // ── Header: the newest activity ──────────────────────────────────────
     Item {
@@ -901,9 +914,12 @@ id: tab
         }
     }
 
-    // A player's card, over the tab.
+    // A person's profile, over the tab.
     RAPlayerCard {
     id: playerCard
+        interactive: true
+        onUnlockOpened: tab.profileUnlockOpened(item)
+        onGameOpened: tab.profileGameOpened(game)
         onClosed: { playerCard.focus = false; tab.forceActiveFocus(); }
     }
 }

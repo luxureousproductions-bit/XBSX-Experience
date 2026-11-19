@@ -378,6 +378,8 @@ id: root
         onHelpStateChanged: root.updateHelp()
         onRefreshAsked: root.refreshPage()
         onUnlockOpened: root.openFriendUnlock(item, "social")
+        onProfileUnlockOpened: root.openFriendUnlock(item, "profile")
+        onProfileGameOpened: root.openFriendGame(game)
         onOnlyFriendChanged: root.updateHelp()
     }
 
@@ -419,6 +421,7 @@ id: root
                 onTabClicked: root.selectTab(index)
                 onExitUp: root.focusTabs()
                 friendUnlock: root.friendUnlock
+                friendReturn: root.friendStack.length > 0
                 onFriendBack: root.friendBack()
                 onFriendRecent: root.friendRecent()
             }
@@ -428,7 +431,8 @@ id: root
 
     // ── A friend's unlock, opened as an achievement ──────────────────────
     // A on a friend's unlock (Social's Activity feed or its header's View:
-    // "social"; a game's Feed tab: "feed") opens that game's Progress page,
+    // "social"; a game's Feed tab: "feed"; a row of a friend's profile:
+    // "profile", which is still up on Social) opens that game's Progress page,
     // as Gaming does, and the single achievement view on that achievement
     // (RAProgressTab finds it: friendPending). friendUnlock is the entry
     // the view shows its friend line and row for:
@@ -466,6 +470,21 @@ id: root
         if (progressLoader.item) { progressLoader.item.friendPending = false; progressLoader.item.friendPending = true; }
         else friendWant = true;
     }
+    // A game on a friend's profile (Playing now, Recently played): its
+    // Progress page, with B coming back to the profile as an unlock's does.
+    // g: { source, gameId, name }.
+    function openFriendGame(g) {
+        var id = parseInt(g.gameId) || 0, src = g.source === "steam" || g.source === "xbox" ? g.source : "ra";
+        if (id <= 0) return;
+        playAccept();
+        var st = friendStack.slice(); st.push({ from: "profile", entry: null, pageKey: src + ":" + id });
+        friendStack = st; friendUnlock = null;
+        console.log("[friend] a profile's game: " + src + ":" + id + " \"" + (g.name || "") + "\"");
+        if (src === "steam") steamData.loadGame(id, g.name || "");
+        else if (src === "xbox") xboxData.loadGame(id, false, g.name || "");
+        else cheevosData.loadGameAchievements(id);
+        raOpenProgress();
+    }
     // B on that Progress page: back where it was opened from.
     function friendBack() {
         var st = friendStack.slice(), top = st.pop();
@@ -498,7 +517,12 @@ id: root
     readonly property bool gameOpenNow: raGameOpen
     onGameOpenNowChanged: if (!gameOpenNow) { friendStack = []; friendUnlock = null; friendWant = false; }
     readonly property string pageKeyNow: cheevosData.pageKey
-    onPageKeyNowChanged: if (friendUnlock && pageKeyNow !== friendUnlock.pageKey) { friendStack = []; friendUnlock = null; friendWant = false; }
+    onPageKeyNowChanged: {
+        // (a profile's game has no entry: its page key is on the stack)
+        var top = friendStack.length > 0 ? friendStack[friendStack.length - 1] : null;
+        var want = friendUnlock ? friendUnlock.pageKey : top && top.pageKey ? top.pageKey : "";
+        if (want !== "" && pageKeyNow !== want) { friendStack = []; friendUnlock = null; friendWant = false; }
+    }
     // A new game opened from the page (not from details): drop any lookup.
     readonly property var detailsGame: raDetailsGame
     onDetailsGameChanged: if (progressLoader.item) progressLoader.item.startLookup()
@@ -572,6 +596,12 @@ id: root
         }
         if (st === "keyboard") return;                  // the keyboard shows its own
         if (st === "player") { localHelpModel.append({ name: "Close", button: "cancel" }); return; }
+        // A profile, on a row that opens something: A is shown for it (the pill leaves A out otherwise).
+        if (st === "playerOpen") {
+            localHelpModel.append({ name: "Open", button: "accept", keep: true });
+            localHelpModel.append({ name: "Close", button: "cancel" });
+            return;
+        }
         if (st === "board") {
             localHelpModel.append({ name: "Top",   button: "prevPage" });
             localHelpModel.append({ name: "You",   button: "nextPage" });
