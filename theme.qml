@@ -3592,7 +3592,8 @@ id: root
     }
     // The theme's toast chime, with "Achievement/Welcome Toast" on.
     function popupSound() {
-        if (settings.StartupChime !== "No" && sfxVolume > 0) { sfxStartup.stop(); sfxStartup.play(); }
+        if (settings.StartupChime !== "No" && sfxVolume > 0) { sfxStartup.stop(); sfxStartup.play(); console.log("[popups] chime played"); }
+        else console.log("[popups] no chime (the toast setting or menu sounds are off)");
     }
     RAFriendPopups {
     id: friendPopups

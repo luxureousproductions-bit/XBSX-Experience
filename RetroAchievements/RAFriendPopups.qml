@@ -207,35 +207,96 @@ id: pops
     }
 
     // ── The pop-up ───────────────────────────────────────────────────────
-    // Bottom centre, clear of the button prompts. It slides up and fades in,
-    // and fades out. It is never given the focus.
-    Rectangle {
+    // After the console's "Achievement unlocked" toast (a recording of it
+    // was the reference), bottom centre, clear of the button prompts:
+    //   in   a disc grows out of nothing behind a bright ring, a little past
+    //        its size and back, with the service's logo on it; then the pill
+    //        opens out of the disc to both sides; the friend's picture takes
+    //        the logo's place and the words fade in;
+    //   out  the words fade, the pill closes back into the disc, the disc
+    //        shrinks away.
+    // A pill with round ends in accentMid, the disc at its left end in the
+    // accent itself, the ring a lighter accent (the console's three greens,
+    // in your accent's own). At about two thirds of the console's pace: it
+    // has six seconds, not the console's ten. It is never given the focus.
+    Item {
     id: card
-        // (what it last showed, so the words stay while it fades out)
+        // (what it last showed, so the words stay while it closes)
         property var shown: null
         readonly property bool up: pops.showing && pops.active
-        onUpChanged: if (up) shown = pops.current
-        anchors.horizontalCenter: parent.horizontalCenter
-        y: parent.height - height - vpx(74) + (up ? 0 : vpx(26))
-        Behavior on y { NumberAnimation { duration: animMs(220); easing.type: Easing.OutCubic } }
-        opacity: up ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: animMs(180) } }
-        visible: opacity > 0
-        width: Math.min(parent.width - vpx(60), Math.max(vpx(420), row.implicitWidth + vpx(36)))
-        height: vpx(66)
-        radius: vpx(6)
-        color: theme.accentMid
-        border.width: Math.max(1, vpx(1)); border.color: Qt.rgba(1, 1, 1, 0.18)
+        onUpChanged: {
+            if (up) { shown = pops.current; outAnim.stop(); inAnim.restart(); }
+            else if (visible) { inAnim.stop(); outAnim.restart(); }
+        }
+        visible: false
         readonly property color ink: "white"
+        readonly property real fullW: Math.min(parent.width - vpx(60), Math.max(vpx(400), height + words.implicitWidth + vpx(34)))
+        // The animation's four dials.
+        property real disc: 0            // the disc's size, 0..1 (past 1 on the way in)
+        property real ring: 0            // the ring: its size (of the disc's) ...
+        property real ringGlow: 0        // ... and how much of it shows
+        property real open: 0            // the pill: 0 the disc alone, 1 full width
+        property real ink1: 0            // the words
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: parent.height - height - vpx(74)
+        height: vpx(64)
+        width: height + (fullW - height) * open
 
-        Row {
-        id: row
-            anchors { left: parent.left; leftMargin: vpx(14); verticalCenter: parent.verticalCenter }
-            spacing: vpx(12)
-            // The friend's picture, the service's logo on its corner.
+        SequentialAnimation {
+        id: inAnim
+            ScriptAction { script: { card.disc = 0; card.ring = 0.4; card.ringGlow = 1; card.open = 0; card.ink1 = 0; card.visible = true; } }
+            ParallelAnimation {
+                NumberAnimation { target: card; property: "disc"; from: 0.25; to: 1.1; duration: animMs(480); easing.type: Easing.OutCubic }
+                NumberAnimation { target: card; property: "ring"; from: 0.4; to: 1.32; duration: animMs(520); easing.type: Easing.OutCubic }
+                SequentialAnimation {
+                    PauseAnimation { duration: animMs(300) }
+                    NumberAnimation { target: card; property: "ringGlow"; to: 0; duration: animMs(220) }
+                }
+            }
+            NumberAnimation { target: card; property: "disc"; to: 1; duration: animMs(240); easing.type: Easing.InOutQuad }
+            PauseAnimation { duration: animMs(60) }
+            NumberAnimation { target: card; property: "open"; to: 1; duration: animMs(640); easing.type: Easing.OutCubic }
+            NumberAnimation { target: card; property: "ink1"; to: 1; duration: animMs(260) }
+        }
+        SequentialAnimation {
+        id: outAnim
+            NumberAnimation { target: card; property: "ink1"; to: 0; duration: animMs(140) }
+            NumberAnimation { target: card; property: "open"; to: 0; duration: animMs(360); easing.type: Easing.InCubic }
+            NumberAnimation { target: card; property: "disc"; to: 0; duration: animMs(200); easing.type: Easing.InCubic }
+            ScriptAction { script: card.visible = false }
+        }
+
+        // The ring, behind everything.
+        Rectangle {
+            x: card.height / 2 - width / 2; y: card.height / 2 - height / 2
+            width: card.height * card.ring; height: width; radius: width / 2
+            color: Qt.lighter(theme.accent, 1.7)
+            opacity: card.ringGlow
+        }
+        // The pill (it opens out of the disc, which is drawn over its left end).
+        Rectangle {
+            anchors.fill: parent
+            radius: height / 2
+            visible: card.open > 0
+            color: theme.accentMid
+        }
+        // The disc at its left end: the service's logo first, then the
+        // friend's picture (the logo moves to its corner).
+        Item {
+        id: discItem
+            width: card.height; height: width
+            scale: card.open > 0 ? 1 : card.disc
+            visible: card.disc > 0
+            Rectangle { anchors.fill: parent; radius: width / 2; color: theme.accent }
+            SourceLogo {
+                anchors.centerIn: parent
+                key: card.shown ? card.shown.svc : ""; size: vpx(30)
+                opacity: 1 - Math.min(1, card.open * 2.5)
+            }
             Item {
-                width: vpx(44); height: width
-                anchors.verticalCenter: parent.verticalCenter
+            id: faceBox
+                anchors { fill: parent; margins: vpx(5) }
+                opacity: Math.max(0, Math.min(1, card.open * 2.5 - 0.6))
                 Rectangle { anchors.fill: parent; radius: width / 2; color: Qt.rgba(0, 0, 0, 0.3) }
                 XImg {
                 id: face
@@ -243,22 +304,29 @@ id: pops
                     visible: false
                     want: card.shown ? pops.avatarOf(card.shown) : ""
                     px: 96
-                    sourceSize: Qt.size(hrpx(88), hrpx(88))
+                    sourceSize: Qt.size(hrpx(108), hrpx(108))
                     fillMode: Image.PreserveAspectCrop
                 }
                 RoundedArt { anchors.fill: parent; source: face; crop: true; radius: width / 2; visible: face.status === Image.Ready }
-                RAIcon { visible: face.status !== Image.Ready; anchors.centerIn: parent; size: vpx(24); source: "../assets/images/fluent/person.svg" }
+                RAIcon { visible: face.status !== Image.Ready; anchors.centerIn: parent; size: vpx(26); source: "../assets/images/fluent/person.svg" }
                 Rectangle {
-                    anchors { right: parent.right; bottom: parent.bottom; rightMargin: -vpx(5); bottomMargin: -vpx(3) }
+                    anchors { right: parent.right; bottom: parent.bottom; rightMargin: -vpx(4); bottomMargin: -vpx(2) }
                     width: vpx(22); height: width; radius: width / 2
                     color: "#1c1c1c"
                     SourceLogo { anchors.centerIn: parent; key: card.shown ? card.shown.svc : ""; size: vpx(13) }
                 }
             }
+        }
+        // The words, and how to open it.
+        Row {
+        id: words
+            x: card.height + vpx(12)
+            anchors.verticalCenter: parent.verticalCenter
+            opacity: card.ink1
+            spacing: vpx(14)
             Column {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: vpx(1)
-                width: Math.min(implicitWidth, pops.width - vpx(60) - vpx(240))
                 Text {
                     width: Math.min(implicitWidth, pops.width - vpx(60) - vpx(240)); elide: Text.ElideRight
                     textFormat: Text.PlainText
@@ -273,11 +341,10 @@ id: pops
                     color: card.ink; opacity: 0.85; font.family: bodyFont.name; font.pixelSize: fpx(14)
                 }
             }
-            // How to open it: the right stick's click (the glyph is Pegasus'
-            // own for a stick click; "R3" says which stick).
+            // The right stick's click (the glyph is Pegasus' own for a stick
+            // click; "R3" says which stick).
             Row {
                 anchors.verticalCenter: parent.verticalCenter
-                leftPadding: vpx(8)
                 spacing: vpx(6)
                 Image {
                     width: vpx(28); height: width

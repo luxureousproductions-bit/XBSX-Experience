@@ -6,7 +6,31 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 244) · version 1.0
+## Unreleased — main (build 245) · version 1.0
+
+- **Friend pop-ups look and move like the console's toast**
+  (RAFriendPopups.qml), after a recording of the Xbox "Achievement unlocked"
+  toast. (The theme had no on-screen Welcome or achievement toast to match:
+  "Welcome & achievement toasts" is a sound; Home's showToast is a small
+  text note, and is unchanged.)
+  - Shape: a pill with round ends, a disc at its left end, the words to its
+    right, bottom centre as before. The pill is accentMid, the disc the
+    accent itself, the ring a lighter accent: the console's three greens in
+    your accent's own.
+  - In: the disc grows out of nothing behind a bright ring, a little past
+    its size and back, with the service's logo on it; the pill opens out of
+    the disc to both sides; the friend's picture takes the logo's place
+    (the logo moves to its corner) and the words fade in. Out: the words
+    fade, the pill closes into the disc, the disc shrinks away. About two
+    thirds of the console's pace (the pop-up has six seconds).
+  - Kept: the friend's picture, the service logo, both lines, "R3 Open",
+    the text sizes, the position, the tap area.
+- Sound: unchanged. It already was the theme's toast chime (startup.wav,
+  the sound "Welcome & achievement toasts" switches), once as each pop-up
+  appears, the summary included, never with that setting off. The log now
+  says so each time ("[popups] chime played" / "no chime").
+
+## build 244
 
 - **Friend pop-ups** (RetroAchievements/RAFriendPopups.qml, one instance in
   theme.qml): a notification after the console's when someone you follow on
