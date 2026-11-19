@@ -24,8 +24,10 @@
 // Rules. The first look at a service after the theme starts pops nothing
 // (it only notes who is online). The same friend pops at most once every
 // two hours. More than 3 at once: one summary ("Sam and 4 others are
-// online"). One toast at a time, about 6 seconds each, queued; the Welcome
-// back toast goes first.
+// online"). One toast at a time, queued; the Welcome back toast goes
+// first. Each stays fully open for 6 seconds, counted from when its words
+// are in (longer words: a little more, to 9), and the next waits until it
+// has closed.
 //
 // Opening. The right stick's click (R3: nothing else uses it) while a
 // pop-up is up, or a tap on it: Social's Friends list, on that friend
@@ -59,7 +61,17 @@ id: pops
     readonly property int quietMs:     2 * 60 * 60 * 1000
     readonly property int freshMs:    15 * 60 * 1000
     readonly property int tickMs:     30 * 1000
+    // How long a toast stays fully open, counted from when its words are in
+    // (not from when it starts: the way in takes 1.7 s of its own). Six
+    // seconds for up to four words; 300 ms more for each word past that (a
+    // steady reader's pace), to nine at most. Real time: not animMs.
     readonly property int showMs:     6000
+    readonly property int wordMs:     300
+    readonly property int showMaxMs:  9000
+    function holdFor(c) {
+        var n = (line1(c) + " " + line2(c)).trim().split(/\s+/).length;
+        return Math.min(showMaxMs, showMs + Math.max(0, n - 4) * wordMs);
+    }
     // (builds 244-246 kept the newest unlock seen per service: not used any more)
     Component.onCompleted: if (api.memory.has("Friend pop-ups: seen")) api.memory.unset("Friend pop-ups: seen")
 
@@ -134,10 +146,9 @@ id: pops
         while (c && (now - c.ms >= freshMs || (!c.welcome && !on))) c = q.shift();
         queue = q;
         if (!c) return;
-        current = c;
-        hideTimer.restart();
+        current = c;                           // (the card comes in, and says when its words are in: wordsIn)
         if (!c.welcome) popupSound();          // (the welcome toast's sound is the startup chime, already playing)
-        console.log("[popups] showing: " + line1(c) + " / " + line2(c));
+        console.log("[popups] showing: " + line1(c) + " / " + line2(c) + stamp());
     }
     // ── Welcome back (theme.qml, with the startup chime) ─────────────────
     // The same toast at a cold start: "Welcome back <name>", your picture
@@ -148,15 +159,36 @@ id: pops
         queue = q;
         next();
     }
-    function dismiss() { hideTimer.stop(); current = null; gap.restart(); }
+    // The hold starts when the card is fully open, and the next toast only
+    // once this one has closed (builds 244-248: the six seconds ran from
+    // the start, the way in included, and the next came 500 ms after the
+    // hold, under a 700 ms close).
+    property real heldAt: 0
+    function stamp() { return " [t " + (Date.now() % 1000000) + "]"; }      // (ms, for timing a log by)
+    function wordsIn() {
+        if (current === null) return;
+        hideTimer.interval = holdFor(current); hideTimer.restart(); heldAt = Date.now();
+        console.log("[popups] words in: holding " + hideTimer.interval + " ms" + stamp());
+    }
+    function closed() {
+        console.log("[popups] closed" + (queue.length > 0 ? " (" + queue.length + " waiting)" : "") + stamp());
+        if (current === null) gap.restart();
+    }
+    function dismiss() {
+        hideTimer.stop();
+        if (current !== null && heldAt > 0) console.log("[popups] closing after " + (Date.now() - heldAt) + " ms fully open" + stamp());
+        heldAt = 0; current = null;
+        // (it closes, then says so: closed. Not on screen, behind a game: nothing to wait for.)
+        if (!card.visible) gap.restart();
+    }
     Timer { id: hideTimer; interval: pops.showMs; onTriggered: pops.dismiss() }
-    Timer { id: gap; interval: 500; onTriggered: pops.next() }
+    Timer { id: gap; interval: 300; onTriggered: pops.next() }
     onReadyChanged: if (ready) next()
     // The setting turned off: no sign-in waits or stays up (and who is
     // online is forgotten, so turning it back on starts with a first look).
     onOnChanged: if (!on) {
         queue = queue.filter(function(c) { return c.welcome === true; });
-        if (current && !current.welcome) { hideTimer.stop(); current = null; }
+        if (current && !current.welcome) { hideTimer.stop(); heldAt = 0; current = null; }
         wasOnline = ({});
     }
     // R3 or a tap: where it goes (theme.qml).
@@ -194,8 +226,8 @@ id: pops
     //        shrinks away.
     // A pill with round ends in accentMid, the disc at its left end in the
     // accent itself, the ring a lighter accent (the console's three greens,
-    // in your accent's own). At about two thirds of the console's pace: it
-    // has six seconds, not the console's ten. It is never given the focus.
+    // in your accent's own). At about two thirds of the console's pace.
+    // It is never given the focus.
     Item {
     id: card
         // (what it last showed, so the words stay while it closes)
@@ -240,13 +272,14 @@ id: pops
             PauseAnimation { duration: animMs(60) }
             NumberAnimation { target: card; property: "open"; to: 1; duration: animMs(640); easing.type: Easing.OutCubic }
             NumberAnimation { target: card; property: "ink1"; to: 1; duration: animMs(260) }
+            ScriptAction { script: pops.wordsIn() }
         }
         SequentialAnimation {
         id: outAnim
             NumberAnimation { target: card; property: "ink1"; to: 0; duration: animMs(140) }
             NumberAnimation { target: card; property: "open"; to: 0; duration: animMs(360); easing.type: Easing.InCubic }
             NumberAnimation { target: card; property: "disc"; to: 0; duration: animMs(200); easing.type: Easing.InCubic }
-            ScriptAction { script: card.visible = false }
+            ScriptAction { script: { card.visible = false; pops.closed(); } }
         }
 
         // The ring, behind everything.

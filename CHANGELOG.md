@@ -6,7 +6,26 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 248) · version 1.0
+## Unreleased — main (build 249) · version 1.0
+
+- **Toasts stay up long enough to read (timing only).**
+  - The hold now starts when the toast is fully open with its words in.
+    It ran from the moment the toast started, so the 1.7 s way in came out
+    of its six seconds and the words were readable for about 4.3 s.
+  - Fully open for 6 seconds with up to four words, 300 ms more for each
+    word past that, 9 seconds at most ("Welcome back <name>": 6 s; "<friend>
+    is online" with "Playing <a three-word game>": 6.9 s).
+  - Queued toasts: the next one starts 300 ms after the one before has
+    finished closing. It used to start 500 ms after the hold, under a
+    700 ms close, so it could cut the close short.
+  - The Welcome back toast and the friend sign-in toasts are the same
+    component and timer, so both follow this. There is no toast for your
+    own unlocks to give it to. Look, width, chime, the two animations and
+    what triggers a toast are as they were.
+  - The log says when a toast's words are in, how long it stayed fully
+    open, and when it has closed.
+
+## build 248
 
 - **A friend's profile on Social, with rows that open; two toast fixes.**
   - A on a person in Social's Friends or Playing now opens their profile:
