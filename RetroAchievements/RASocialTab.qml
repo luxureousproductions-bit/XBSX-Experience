@@ -72,15 +72,22 @@ id: tab
         railIndex = 0; railFocus = false; viewFocus = false; showFocus = false;
         list.currentIndex = 0; feedGrid.currentIndex = 0;
     }
-    // From a friend pop-up: the Activity feed, everyone's.
-    function showFeed() {
+    // From a friend's sign-in pop-up: the Friends list, on that friend
+    // (by service and name; "": the top of the list). A Show that leaves
+    // that service out goes back to All, so the friend is in the list.
+    function showFriendsList(svc, name) {
         onlyFriend = null;
-        railIndex = 0; railFocus = false; viewFocus = false; showFocus = false;
-    }
-    // From a friend pop-up: an Xbox screenshot or clip, in the viewer.
-    function openMedia(it) {
-        if (!it || !(it.full || it.pic)) return;
-        viewItem = it; shotView.forceActiveFocus();
+        if (show !== "all" && show !== svc) show = "all";
+        var fi = railNames.indexOf("Friends");
+        if (fi >= 0) railIndex = fi;
+        railFocus = false; viewFocus = false; showFocus = false;
+        // (a moment later: the list has just changed)
+        Qt.callLater(function() {
+            var l = tab.rows, at = 0;
+            for (var i = 0; name !== "" && i < l.length; i++) if (l[i].source === svc && l[i].user === name) { at = i; break; }
+            list.currentIndex = at;
+            list.positionViewAtIndex(at, ListView.Center);
+        });
     }
     function clearFriend() {
         if (!onlyFriend) return false;

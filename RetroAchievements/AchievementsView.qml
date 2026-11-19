@@ -469,19 +469,6 @@ id: root
     // B on that Progress page: back where it was opened from.
     function friendBack() {
         var st = friendStack.slice(), top = st.pop();
-        if (top && top.from === "popup") {
-            // From a friend pop-up: the screen it was opened on. Another
-            // screen: back to it. The RA page: the tab that was showing; if
-            // that was a game's page (it has been replaced by this one),
-            // Social's feed.
-            var r = friendPopupReturn;
-            friendStack = []; friendUnlock = null; friendPopupReturn = null;
-            raGameOpen = false; raDetailsGame = null;
-            if (r && r.state !== "achievementsscreen") { previousScreen(); return; }
-            playBack();
-            raOverviewTab = r && !r.game ? r.tab : 1;
-            return;
-        }
         friendStack = st; friendUnlock = st.length > 0 ? st[st.length - 1].entry : null;
         playBack();
         if (top && top.from === "feed" && raGameOpen) { raGameTab = "Feed"; return; }
@@ -495,9 +482,8 @@ id: root
         raGameOpen = false; raDetailsGame = null; raOverviewTab = 1;
         if (e) socialTab.showFriend(e);
     }
-    // A friend pop-up asked for something (theme.qml openFriendPopup): an
-    // unlock opens as A on it in Social does; a screenshot or a clip in
-    // Social's viewer; a summary is Social's Activity feed.
+    // A friend's sign-in pop-up was opened (theme.qml openFriendPopup):
+    // Social's Friends list, on that friend; the summary, the list.
     readonly property var popupAsk: friendPopupAsk
     onPopupAskChanged: Qt.callLater(takePopup)
     Component.onCompleted: Qt.callLater(takePopup)
@@ -505,20 +491,12 @@ id: root
         var c = friendPopupAsk;
         if (!c) return;
         friendPopupAsk = null;
-        var k = c.item ? (c.item.kind || "achievement") : "";
-        if (!c.summary && k === "achievement") {
-            friendStack = []; friendUnlock = null;
-            openFriendUnlock(c.item, "popup");
-            if (friendUnlock) return;                 // (opened)
-        }
-        // (Social: B leaves the RA page as it always does, so nothing to remember)
-        if (friendPopupReturn && friendPopupReturn.state !== "achievementsscreen") friendPopupReturn = null;
         raGameOpen = false; raDetailsGame = null; raOverviewTab = 1;
-        socialTab.showFeed();
-        if (!c.summary && (k === "screenshot" || k === "clip")) socialTab.openMedia(c.item);
+        tabsFocused = false;
+        socialTab.showFriendsList(c.svc, c.summary ? "" : c.name);
     }
     readonly property bool gameOpenNow: raGameOpen
-    onGameOpenNowChanged: if (!gameOpenNow) { friendStack = []; friendUnlock = null; friendWant = false; friendPopupReturn = null; }
+    onGameOpenNowChanged: if (!gameOpenNow) { friendStack = []; friendUnlock = null; friendWant = false; }
     readonly property string pageKeyNow: cheevosData.pageKey
     onPageKeyNowChanged: if (friendUnlock && pageKeyNow !== friendUnlock.pageKey) { friendStack = []; friendUnlock = null; friendWant = false; }
     // A new game opened from the page (not from details): drop any lookup.

@@ -115,6 +115,7 @@ def _lazy_social():
 PEOPLE, ACTIVITY = None, None
 make_item = None
 LATE = {}
+SIGNIN = {}
 
 def titles():
     t = localize(load("titlehub_titlehistory.json"))
@@ -261,7 +262,26 @@ class H(BaseHTTPRequestHandler):
             # The social routes, in the shapes a device's probe showed (build
             # 210: each inside {"content": ..., "code": 200}) and Xbox's
             # peoplehub / activity feed / userstats field names. Made-up people.
-            if rest == "friends": return self.send(200, {"content": {"people": PEOPLE, "recommendationSummary": None, "friendFinderState": None, "accountLinkDetails": None}, "code": 200}, headers=hdr)
+            if rest == "friends":
+                # FAKE_XBOX_SIGNIN=<seconds>[:many]: that long after the
+                # friends list is first asked for, OldBean (offline) is
+                # online and in a game (a friend signing in). With ":many",
+                # every offline friend is online (use FAKE_FRIENDS=12: the
+                # summary).
+                people = PEOPLE
+                si = os.environ.get("FAKE_XBOX_SIGNIN")
+                if si:
+                    SIGNIN.setdefault("t0", time.time())
+                    secs, _, mode = si.partition(":")
+                    el = time.time() - SIGNIN["t0"]
+                    # ":flap": online, then offline for <seconds>, then online again (the two-hour rule).
+                    if el >= float(secs) and not (mode == "flap" and float(secs) * 2 <= el < float(secs) * 3):
+                        people = []
+                        for p in PEOPLE:
+                            if p["presenceState"] == "Offline" and (mode == "many" or p["gamertag"] == "OldBean"):
+                                p = person(p["xuid"], p["gamertag"], int(p["gamerScore"]), True, "Night Signal X" if p["gamertag"] == "OldBean" else None, "1730000001")
+                            people.append(p)
+                return self.send(200, {"content": {"people": people, "recommendationSummary": None, "friendFinderState": None, "accountLinkDetails": None}, "code": 200}, headers=hdr)
             if rest == "player/summary": return self.send(200, {"content": {"people": [person("2533274900000001", "PixelPilgrim", 3345, False)], "recommendationSummary": None, "friendFinderState": None}, "code": 200}, headers=hdr)
             if rest == "presence" or rest.endswith("/presence"):
                 return self.send(200, {"content": {"xuid": XUID, "state": "Offline", "lastSeen": {"deviceType": "XboxOne", "titleId": "1730000002", "titleName": "Sky Rally 87", "timestamp": iso(NOW - 86400)}, "cloaked": False}, "code": 200}, headers=hdr)

@@ -1,48 +1,41 @@
 // XBSX-Experience – RAFriendPopups.qml
-// Friend pop-ups, theme-wide (theme.qml owns the one instance): a small
-// notification, after the console's, when someone you follow on
-// RetroAchievements, an Xbox friend or a Steam friend unlocks an
-// achievement, or an Xbox friend shares a screenshot or a clip.
+// The theme's toast, theme-wide (theme.qml owns the one instance), after
+// the console's: "Welcome back <name>" at a cold start, and a pop-up when
+// an Xbox or a Steam friend signs in. (Builds 244-246 popped friends'
+// unlocks, screenshots and clips; build 247 took those out: no pop-up for
+// what friends unlock, and nothing here asks RetroAchievements or reads
+// Xbox's activity feed any more.)
 //
-// Checks. While the theme is on screen (not during the intro, not while a
-// game runs) each signed-in service is read with the function Social
-// already uses, no oftener than:
-//   Xbox   every 10 min  xboxData.loadActivity (one OpenXBL request)
-//   Steam  every 5 min   steamData.loadFriends (presence, one request per
-//                        100 friends; then, as always, the unlocks of up
-//                        to 8 friends who are in a game, kept 10 minutes)
-//   RA     every 15 min  cheevosData.loadFeed (one request per person you
-//                        follow, at most 40, and one for you); the follow
-//                        list is read once (loadSocial) when the RA page
-//                        hasn't been opened yet this session
-// Those functions keep their own throttles and caches; Social's timers and
-// the feeds' parsing are untouched. A service that isn't signed in is never
-// asked. Whatever fills a feed (these checks, or Social itself) is looked
-// at here when it arrives.
+// Friend sign-ins. A friend who was offline at the last look and is online
+// now. Presence is what the theme already loads for Social:
+//   Xbox   xboxData.loadFriends  (online comes with the friends list: one
+//          OpenXBL request), asked at most every 10 minutes
+//   Steam  steamData.loadFriends (personastate: one request per 100
+//          friends; then, as that function always does, the unlocks of up
+//          to 8 friends who are in a game, kept 10 minutes), asked at most
+//          every 5 minutes
+// Only signed-in services, only while the theme is on screen (not during
+// the intro, not while a game runs). Those functions keep their own
+// throttles; Social's timers are untouched, and whatever fills a friends
+// list (these checks, or Social itself) is looked at here when it arrives.
+// Steam's Away / Busy / Snooze all count as online: Away to Online is not a
+// sign-in.
 //
-// What pops. Friends' unlocks (RA, Xbox, Steam) and Xbox friends'
-// screenshots and clips; never your own, never posts or who is online. Only
-// items newer than the newest one seen for that service and under 15
-// minutes old. The first look at a service after the theme starts pops
-// nothing (it only notes the newest). The newest seen is kept per service
-// in api.memory ("Friend pop-ups: seen"), so it holds across restarts.
-//
-// No spam. One at a time, about 6 seconds each, queued. More than 3 new in
-// one look: one summary ("Sam and 4 others unlocked achievements"), which
-// opens Social's Activity feed.
+// Rules. The first look at a service after the theme starts pops nothing
+// (it only notes who is online). The same friend pops at most once every
+// two hours. More than 3 at once: one summary ("Sam and 4 others are
+// online"). One toast at a time, about 6 seconds each, queued; the Welcome
+// back toast goes first.
 //
 // Opening. The right stick's click (R3: nothing else uses it) while a
-// pop-up is up, or a tap on it. theme.qml routes it (openFriendPopup): an
-// unlock opens as A on it in Social does (AchievementsView.openFriendUnlock),
-// a screenshot or clip in Social's viewer. The pop-up never takes focus.
+// pop-up is up, or a tap on it: Social's Friends list, on that friend
+// (theme.qml openFriendPopup, AchievementsView.takePopup). The summary
+// opens the Friends list. The toast never takes the focus.
 //
-// The same toast says "Welcome back <name>" at a cold start, with the
-// startup chime (theme.qml playStartupChime; "Welcome & achievement toasts"
-// switches both). It doesn't depend on the Friend pop-ups setting.
-//
-// Settings > Audio > Friend pop-ups (on by default): off stops the checks
-// and the pop-ups. The sound is the theme's own toast chime, only with
-// "Achievement/Welcome Toast" on.
+// Settings > Audio > Friend sign-in pop-ups (on by default; the key is
+// still "Friend pop-ups"): off stops these checks and pop-ups. The Welcome
+// back toast doesn't depend on it. The sound is the theme's toast chime,
+// only with "Welcome & achievement toasts" on.
 
 import QtQuick 2.15
 import "../Global"
@@ -55,21 +48,23 @@ id: pops
     readonly property bool on: { var e = settingsEpoch; return settingsStore.get("Friend pop-ups", "Yes") !== "No"; }
     readonly property bool active: on && !blocked && appActive
     // The toast itself can show (the welcome toast doesn't depend on the
-    // Friend pop-ups setting; friends' items and the checks do: `active`).
+    // setting; friends' sign-ins and the checks do: `active`).
     readonly property bool ready: !blocked && appActive
 
-    // How often each service is asked, and how old an item may be.
-    readonly property int raEvery:    15 * 60 * 1000
+    // How often each service is asked; how long one friend stays quiet
+    // after popping; how long a sign-in may wait (behind a game) and still
+    // be news.
     readonly property int steamEvery:  5 * 60 * 1000
     readonly property int xboxEvery:  10 * 60 * 1000
+    readonly property int quietMs:     2 * 60 * 60 * 1000
     readonly property int freshMs:    15 * 60 * 1000
     readonly property int tickMs:     30 * 1000
     readonly property int showMs:     6000
-    readonly property string seenKey: "Friend pop-ups: seen"
+    // (builds 244-246 kept the newest unlock seen per service: not used any more)
+    Component.onCompleted: if (api.memory.has("Friend pop-ups: seen")) api.memory.unset("Friend pop-ups: seen")
 
     // ── Checks ───────────────────────────────────────────────────────────
-    property var lastAsk: ({ ra: 0, steam: 0, xbox: 0 })
-    property bool raWant: false               // the follow list is on its way: the feed follows it
+    property var lastAsk: ({ steam: 0, xbox: 0 })
     Timer {
         interval: pops.tickMs; repeat: true
         running: pops.active
@@ -83,85 +78,49 @@ id: pops
     }
     function checkDue() {
         if (!active) return;
-        cheevosData.reload(); steamData.reload(); xboxData.reload();
-        if (xboxData.socialOn && due("xbox", xboxEvery)) { console.log("[popups] asking Xbox"); xboxData.loadActivity(false); }
-        if (steamData.configured && due("steam", steamEvery)) { console.log("[popups] asking Steam"); steamData.loadFriends(false); }
-        if (cheevosData.raUserName !== "" && cheevosData.raApiKey !== "" && due("ra", raEvery)) {
-            console.log("[popups] asking RetroAchievements");
-            if (!cheevosData.socialLoaded) { raWant = true; cheevosData.loadSocial(); }
-            else if (cheevosData.followingTotal < 0) raWant = true;
-            else if (cheevosData.feedState !== 1) cheevosData.loadFeed();
-        }
+        steamData.reload(); xboxData.reload();
+        if (xboxData.socialOn && due("xbox", xboxEvery)) { console.log("[popups] asking Xbox who is online"); xboxData.loadFriends(false); }
+        if (steamData.configured && due("steam", steamEvery)) { console.log("[popups] asking Steam who is online"); steamData.loadFriends(false); }
     }
-    Connections {
-        target: cheevosData
-        onFollowingTotalChanged: if (pops.raWant && cheevosData.followingTotal >= 0) { pops.raWant = false; if (pops.active && cheevosData.feedState !== 1) cheevosData.loadFeed(); }
-        onFeedChanged: pops.look("ra", cheevosData.feed)
-    }
-    Connections { target: steamData; onFriendFeedChanged: pops.look("steam", steamData.friendFeed) }
-    Connections { target: xboxData;  onActivityChanged:   pops.look("xbox", xboxData.activity) }
+    // (a list has just been read: its state turns to 2 right after the list is set)
+    Connections { target: steamData; onFriendsStateChanged: if (steamData.friendsState === 2) pops.look("steam", steamData.friends) }
+    Connections { target: xboxData;  onFriendsStateChanged: if (xboxData.friendsState === 2) pops.look("xbox", xboxData.friends) }
 
-    // ── What's new ───────────────────────────────────────────────────────
-    property var primed: ({})                 // service -> looked at once this session
-    function seenOf(svc) {
-        var m = api.memory.has(seenKey) ? api.memory.get(seenKey) : null;
-        return m && m[svc] ? m[svc] : 0;
-    }
-    function saveSeen(svc, ms) {
-        var m = api.memory.has(seenKey) ? api.memory.get(seenKey) : null, o = { ra: 0, steam: 0, xbox: 0 };
-        if (m) for (var k in o) o[k] = m[k] || 0;
-        o[svc] = ms;
-        api.memory.set(seenKey, o);
-    }
-    function kindOf(it) { return it.kind || "achievement"; }
-    function mine(svc, it) {
-        if (svc === "ra") return String(it.user || "").toLowerCase() === cheevosData.raUserName.toLowerCase();
-        if (svc === "xbox") return (xboxData.auth && xboxData.auth.xuid && String(it.xuid) === String(xboxData.auth.xuid))
-                                   || (xboxData.gamertag !== "" && it.user === xboxData.gamertag);
-        return false;          // Steam's feed is friends only
-    }
-    function wanted(svc, it) {
-        var k = kindOf(it);
-        if (svc === "xbox") return k === "achievement" || k === "screenshot" || k === "clip";
-        return k === "achievement";
-    }
+    // ── Who signed in ────────────────────────────────────────────────────
+    property var wasOnline: ({})              // service -> { friend id: online at the last look }; absent: not looked at yet
+    property var lastPop: ({})                // "service:id" -> when that friend last popped
+    function gameOf(svc, f) { return svc === "xbox" ? (f.playing ? String(f.game || "") : "") : (f.gameId ? String(f.game || "") : ""); }
     function look(svc, list) {
         if (!on) return;
-        var newest = 0, i, seen = seenOf(svc), now = Date.now();
-        for (i = 0; i < list.length; i++) if (list[i].ms > newest) newest = list[i].ms;
-        if (!primed[svc]) {
+        var before = wasOnline[svc], nowOn = {}, i, now = Date.now(), fresh = [];
+        for (i = 0; i < list.length; i++) nowOn[list[i].id] = list[i].online === true;
+        var w = wasOnline; w[svc] = nowOn; wasOnline = w;
+        if (before === undefined) {
             // The first look after the theme starts: nothing pops.
-            var p = primed; p[svc] = true; primed = p;
-            if (newest > seen) saveSeen(svc, newest);
-            console.log("[popups] " + svc + ": first look, " + list.length + " items noted, nothing popped");
+            var n = 0; for (var k in nowOn) if (nowOn[k]) n++;
+            console.log("[popups] " + svc + ": first look, " + n + " of " + list.length + " online noted, nothing popped");
             return;
         }
-        var fresh = [];
         for (i = 0; i < list.length; i++) {
-            var it = list[i];
-            if (it.ms > seen && now - it.ms < freshMs && wanted(svc, it) && !mine(svc, it)) fresh.push(it);
+            var f = list[i], key = svc + ":" + f.id;
+            // Offline at the last look, online now. (Someone new to the
+            // list is only noted; so is anyone who popped in the last two hours.)
+            if (!f.online || before[f.id] !== false) continue;
+            if (lastPop[key] && now - lastPop[key] < quietMs) { console.log("[popups] " + svc + ": " + f.name + " is online again, popped less than two hours ago: quiet"); continue; }
+            fresh.push({ svc: svc, id: String(f.id), name: String(f.name || "") !== "" ? String(f.name) : "A friend", avatar: String(f.avatar || ""),
+                         game: gameOf(svc, f), summary: false, ms: now });
         }
-        if (newest > seen) saveSeen(svc, newest);
         if (fresh.length === 0) return;
-        fresh.sort(function(a, b) { return a.ms - b.ms; });
-        console.log("[popups] " + svc + ": " + fresh.length + " new");
+        var lp = lastPop; for (i = 0; i < fresh.length; i++) lp[svc + ":" + fresh[i].id] = now; lastPop = lp;
+        console.log("[popups] " + svc + ": " + fresh.length + " signed in");
         var q = queue.slice();
-        if (fresh.length > 3) q.push(summaryOf(svc, fresh));
-        else for (i = 0; i < fresh.length; i++) q.push({ svc: svc, item: fresh[i], summary: false, ms: fresh[i].ms });
+        if (fresh.length > 3) {
+            var others = fresh.length - 1;
+            q.push({ svc: svc, id: "", name: fresh[0].name, avatar: fresh[0].avatar, game: "", summary: true, ms: now,
+                     line: fresh[0].name + " and " + others + (others === 1 ? " other" : " others") + " are online" });
+        } else for (i = 0; i < fresh.length; i++) q.push(fresh[i]);
         queue = q;
         next();
-    }
-    function nameOf(it) { return String(it.user || "") !== "" ? String(it.user) : "A friend"; }
-    function summaryOf(svc, fresh) {
-        var names = [], unlocks = true, i;
-        for (i = fresh.length - 1; i >= 0; i--) {            // newest first
-            if (names.indexOf(nameOf(fresh[i])) < 0) names.push(nameOf(fresh[i]));
-            if (kindOf(fresh[i]) !== "achievement") unlocks = false;
-        }
-        var others = names.length - 1;
-        var line = others === 0 ? names[0] + (unlocks ? " unlocked " + fresh.length + " achievements" : " shared " + fresh.length + " new things")
-                 : names[0] + " and " + others + (others === 1 ? " other" : " others") + (unlocks ? " unlocked achievements" : " have new activity");
-        return { svc: svc, item: fresh[fresh.length - 1], summary: true, line: line, ms: fresh[fresh.length - 1].ms };
     }
 
     // ── One at a time ────────────────────────────────────────────────────
@@ -171,7 +130,7 @@ id: pops
     function next() {
         if (current !== null || !ready || queue.length === 0) return;
         var q = queue.slice(), c = q.shift(), now = Date.now();
-        // (waited too long behind a game: not news any more; friends' items with the setting off: dropped)
+        // (waited too long behind a game: not news any more; sign-ins with the setting off: dropped)
         while (c && (now - c.ms >= freshMs || (!c.welcome && !on))) c = q.shift();
         queue = q;
         if (!c) return;
@@ -193,10 +152,12 @@ id: pops
     Timer { id: hideTimer; interval: pops.showMs; onTriggered: pops.dismiss() }
     Timer { id: gap; interval: 500; onTriggered: pops.next() }
     onReadyChanged: if (ready) next()
-    // Friend pop-ups turned off: no friend's item waits or stays up.
+    // The setting turned off: no sign-in waits or stays up (and who is
+    // online is forgotten, so turning it back on starts with a first look).
     onOnChanged: if (!on) {
         queue = queue.filter(function(c) { return c.welcome === true; });
         if (current && !current.welcome) { hideTimer.stop(); current = null; }
+        wasOnline = ({});
     }
     // R3 or a tap: where it goes (theme.qml).
     function open() {
@@ -209,23 +170,17 @@ id: pops
     function line1(c) {
         if (!c) return "";
         if (c.welcome) { var n = welcomeProfile().name; return n !== "" ? "Welcome back " + n : "Welcome back"; }
-        if (c.summary) return c.line;
-        var k = kindOf(c.item);
-        return nameOf(c.item) + (k === "screenshot" ? " shared a screenshot" : k === "clip" ? " shared a clip" : " unlocked an achievement");
+        return c.summary ? c.line : c.name + " is online";
     }
     function line2(c) {
         if (!c || c.welcome) return "";
-        if (c.summary) return "Open the Activity feed";
-        var it = c.item, k = kindOf(it), g = String(it.game || "");
-        if (k === "screenshot") return g;
-        return String(it.title || "") + (g !== "" ? "  ·  " + g : "");
+        if (c.summary) return "Open the Friends list";
+        return c.game !== "" ? "Playing " + c.game : "";
     }
     function svcOf(c) { return !c ? "" : c.welcome ? welcomeProfile().svc : c.svc; }
     function avatarOf(c) {
         if (!c) return "";
-        if (c.welcome) return welcomeProfile().avatar;
-        if (c.svc === "ra") return "https://media.retroachievements.org/UserPic/" + c.item.user + ".png";
-        return String(c.item.avatar || "");
+        return c.welcome ? welcomeProfile().avatar : String(c.avatar || "");
     }
 
     // ── The pop-up ───────────────────────────────────────────────────────

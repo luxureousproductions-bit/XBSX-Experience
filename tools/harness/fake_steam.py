@@ -30,6 +30,7 @@ BASE = f"http://127.0.0.1:{PORT}/media"
 R = random.Random(11)
 NOW = int(time.time())
 LATE = {}
+SIGNIN = {}
 DAY = 86400
 
 GOODKEY = "0123456789ABCDEF0123456789ABCDEF"
@@ -144,6 +145,16 @@ class H(BaseHTTPRequestHandler):
             for s in sid.split(","):
                 if s in FRIENDS:
                     name, state, gid, gname, priv, ago = FRIENDS[s]
+                    # FAKE_STEAM_SIGNIN=<seconds>: that long after presence is
+                    # first asked for, Old Bean (offline) is online and in a
+                    # game, Lindqvist (offline) is online, and teacup (Away)
+                    # is Online (which is not a sign-in).
+                    si = os.environ.get("FAKE_STEAM_SIGNIN")
+                    if si:
+                        SIGNIN.setdefault("t0", time.time())
+                        if time.time() - SIGNIN["t0"] >= float(si):
+                            if name == "Old Bean": state, gid, gname = 1, 1145360, "Underworld Run"
+                            elif name in ("Lindqvist", "teacup"): state = 1
                     pl = {"steamid": s, "communityvisibilitystate": 1 if priv else 3, "profilestate": 1, "personaname": name,
                           "profileurl": f"https://steamcommunity.com/profiles/{s}/",
                           "avatar": f"{BASE}/avatars/{s}.jpg", "avatarmedium": f"{BASE}/avatars/{s}_medium.jpg",

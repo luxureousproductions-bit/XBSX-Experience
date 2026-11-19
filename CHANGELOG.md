@@ -6,7 +6,45 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 246) · version 1.0
+## Unreleased — main (build 247) · version 1.0
+
+- **Friend sign-in pop-ups replace the friend achievement pop-ups.**
+  - Removed (builds 244-245): the pop-ups for friends' unlocks
+    (RetroAchievements, Xbox, Steam) and for Xbox friends' screenshots and
+    clips; the RetroAchievements feed check they added
+    (cheevosData.loadFeed / loadSocial from the pop-ups) and the Xbox
+    activity check (xboxData.loadActivity from the pop-ups); the "Friend
+    pop-ups: seen" memory (the saved key is cleared); the pop-up's way back
+    in AchievementsView (friendPopupReturn and its branch in friendBack);
+    Social's two pop-up entry points (showFeed, openMedia). Social's own
+    loading of those feeds, and build 243's interactive unlock cards, are
+    as they were.
+  - Added: a pop-up when an Xbox or a Steam friend goes from offline to
+    online, from the presence the theme already loads:
+    xboxData.loadFriends (at most every 10 minutes) and
+    steamData.loadFriends (at most every 5), only for signed-in services,
+    only while the theme is on screen (never during the intro or while a
+    game runs). No RetroAchievements. Steam's Away, Busy and Snooze count
+    as online, so Away to Online is not a sign-in.
+  - The first look at a service after the theme starts pops nothing (it
+    notes who is online). The same friend pops at most once every two
+    hours. More than 3 at once: one summary ("Sam and 4 others are
+    online"). The Welcome back toast still goes first.
+  - The toast is build 245's (disc, ring, pill, animation) with the chime
+    ("Welcome & achievement toasts" on): "<friend> is online", and "Playing
+    <game>" under it when they are in one; the friend's picture with the
+    service's logo.
+  - R3 or a tap: Social's Friends list, on that friend (RASocialTab
+    showFriendsList; a Show that leaves the friend's service out goes back
+    to All). The summary opens the Friends list. B from there leaves the RA
+    page as always.
+  - Settings > Audio: "Friend pop-ups" is now "Friend sign-in pop-ups"
+    (the same setting, so your choice is kept; on by default). Off stops
+    these checks and pop-ups.
+- Harness: FAKE_XBOX_SIGNIN / FAKE_STEAM_SIGNIN make offline friends come
+  online a set time after the first request (":many", ":flap").
+
+## build 246
 
 - **Welcome toast at startup**: the friend pop-ups' toast (build 245: the
   disc, the ring, the pill opening out) says "Welcome back <name>" as the
