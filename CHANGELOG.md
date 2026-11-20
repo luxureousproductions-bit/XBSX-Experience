@@ -6,7 +6,45 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 253) · version 1.0
+## Unreleased — main (build 254) · version 1.0
+
+- **Discord server widgets in Social (read-only).**
+  - Social's rail has a "Discord" view after Live on Twitch, once a server
+    is set. For each server: its name and how many are online, its voice
+    channels, and who is online (picture, name, a dot for online / idle /
+    do not disturb, the game under the name). A look only: no chat,
+    history, friends list or joining voice.
+  - Data: the public widget alone, GET
+    discord.com/api/guilds/<id>/widget.json. No token, bot, sign-in or
+    scraping; it answers only where the server's admin turned Server Widget
+    on. The count is presence_count; when fewer are listed than are online
+    a line says so ("Showing 100 of 13,755 online"). Voice channels are in
+    position order; a member is named under a channel only when their
+    channel_id is that channel's, never guessed.
+  - Settings › Account › Discord › Server widgets: up to 5 server IDs,
+    comma separated, digits only. The row says how many are set and which
+    entries were ignored. The webhook settings are as they were, and the
+    webhook is not used for this.
+  - Requests: one per server when the view first shows, then at most every
+    five minutes while it is shown; none while it is hidden or with no
+    server set; a second apart. The last good answer stays through a
+    failed read. A 429 waits Discord's retry_after and asks once more. X
+    (and More options › Refresh) asks again for a server whose last read
+    failed. Logged: "[discord] widget <n of N> -> <status>".
+  - One line in place of a server's people: Loading…, "This server's
+    widget is off." (403, code 50004), "Discord doesn't know this server
+    ID." (404, code 10004), "Nobody is online right now.", "Discord didn't
+    answer: X tries again".
+  - A on a server's header opens its invite link when it has one ("Open in
+    Discord" is shown then); the system picks the Discord app or the
+    browser. A on a channel, a person or a line does nothing. Up / Down,
+    Left, Up at the top and B are Social's.
+  - What an answer means is apart from QML
+    (RetroAchievements/discordwidget.js), tested by
+    tools/harness/test_discordwidget.js, which the checks now run.
+    fake_discord.py answers widgets beside its webhook.
+
+## build 253
 
 - **Twitch streams: the Twitch app first, the browser when no app takes the link.**
   - One helper, theme.qml openTwitchStream(login, webUrl), now opens every

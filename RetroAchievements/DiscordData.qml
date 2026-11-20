@@ -26,7 +26,22 @@
 // kept masked in Settings and never written to the log. Logged:
 // "[discord] post -> <status>" and what was queued.
 
+//
+// Server widgets (build 254): apart from the webhook, and read-only. Settings
+// › Account › Discord › Server widgets: up to five server IDs. Social's
+// Discord view shows each server's public widget (its name, how many are
+// online, its voice channels, who is online):
+//   GET https://discord.com/api/guilds/<id>/widget.json
+// No token, bot or sign-in; it answers only where the server's admin turned
+// Server Widget on. One request per server when the view first shows, then
+// at most every five minutes while it is shown (Discord keeps an answer that
+// long), none while it is hidden; requests go out a second apart; the last
+// good answer stays through a failed read; a 429 waits what Discord says and
+// asks once more. Logged: "[discord] widget <n of N> -> <status>". What an
+// answer means is discordwidget.js's (tested outside QML).
+
 import QtQuick 2.15
+import "discordwidget.js" as Widget
 
 Item {
 id: discord
@@ -50,6 +65,81 @@ id: discord
     function reload() {
         url = String(api.memory.has("Discord webhook") ? api.memory.get("Discord webhook") : "").replace(/\s+/g, "").replace(/[?#].*$/, "");
         syncSince();
+        reloadWidgets();
+    }
+
+    // ── Server widgets (read-only) ───────────────────────────────────────
+    readonly property string widgetBase: "https://discord.com/api/guilds/"
+    readonly property int widgetMs: 5 * 60 * 1000
+    property var widgetIds: []
+    // Per server id: { good: the last good answer or null, last: the latest
+    // answer, at: when it was last asked (ms), loading }. widgetRev counts
+    // changes (the object itself is changed in place).
+    property var _w: ({})
+    property int widgetRev: 0
+    function widgetNote(text) { return Widget.idsNote(text); }
+    function reloadWidgets() {
+        var ids = Widget.parseIds(api.memory.has("Discord server widgets") ? api.memory.get("Discord server widgets") : "").ids;
+        if (ids.join(",") === widgetIds.join(",")) return;
+        var keep = {};
+        for (var i = 0; i < ids.length; i++) if (_w[ids[i]]) keep[ids[i]] = _w[ids[i]];
+        _w = keep; _wq = []; widgetIds = ids; widgetRev++;
+    }
+    // The list's rows: every server's header, then its line or its voice
+    // channels and people.
+    readonly property var widgetRows: {
+        var r = widgetRev, out = [];
+        for (var i = 0; i < widgetIds.length; i++) {
+            var e = _w[widgetIds[i]] || {};
+            out = out.concat(Widget.rowsFor(widgetIds[i], e.good || null, e.last || null, e.loading === true));
+        }
+        return out;
+    }
+    // Ask for what is due: a server never asked, or last asked five minutes
+    // ago or more. again (X): one whose last read failed is asked now too.
+    property var _wq: []                   // ids waiting their turn
+    property bool _wBusy: false
+    Timer { id: widgetGap; interval: 1000; onTriggered: discord._widgetNext() }
+    Timer { id: widgetWait; property string id: ""; onTriggered: discord._widgetGet(id, true) }
+    function loadWidgets(again) {
+        var now = Date.now(), q = _wq.slice(), changed = false;
+        for (var i = 0; i < widgetIds.length; i++) {
+            var id = widgetIds[i], e = _w[id] || { good: null, last: null, at: 0, loading: false };
+            _w[id] = e;
+            var failed = e.last && e.last.state !== "ok";
+            if (e.loading || q.indexOf(id) >= 0) continue;
+            if (e.at > 0 && now - e.at < widgetMs && !(again && failed)) continue;
+            e.loading = true; q.push(id); changed = true;
+        }
+        _wq = q;
+        if (changed) widgetRev++;
+        if (!_wBusy && !widgetGap.running && !widgetWait.running) _widgetNext();
+    }
+    function _widgetNext() {
+        if (_wBusy || _wq.length === 0) return;
+        var q = _wq.slice(), id = q.shift(); _wq = q;
+        if (widgetIds.indexOf(id) < 0) { _widgetNext(); return; }
+        _widgetGet(id, false);
+    }
+    function _widgetGet(id, second) {
+        var e = _w[id];
+        if (!e || widgetIds.indexOf(id) < 0) { _wBusy = false; _widgetNext(); return; }
+        _wBusy = true; e.at = Date.now();
+        var xhr = new XMLHttpRequest();
+        xhr.open("GET", widgetBase + id + "/widget.json", true);
+        xhr.onreadystatechange = function() {
+            if (xhr.readyState !== XMLHttpRequest.DONE) return;
+            console.log("[discord] widget " + (widgetIds.indexOf(id) + 1) + " of " + widgetIds.length + " -> " + xhr.status);
+            var r = Widget.parseWidget(xhr.status, xhr.responseText || "");
+            // Slow down: wait what Discord says, and ask this one once more.
+            if (r.state === "limited" && !second) { widgetWait.id = id; widgetWait.interval = Math.ceil(r.retryAfter * 1000) + 200; widgetWait.restart(); return; }
+            e.last = r; e.loading = false;
+            if (r.state === "ok") e.good = r;
+            else if (r.state === "off" || r.state === "unknown") e.good = null;       // (Discord's own answer, not a failed read)
+            _wBusy = false; widgetRev++;
+            if (_wq.length > 0) widgetGap.restart();
+        };
+        xhr.send();
     }
     // Unlocks count from when "Post achievements" was turned on (kept, so
     // a restart doesn't move it).

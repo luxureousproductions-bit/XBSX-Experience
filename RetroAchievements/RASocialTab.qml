@@ -126,6 +126,7 @@ id: tab
     readonly property var railNames: {
         var n = ["Activity feed", "Playing now", "Friends"];
         if (twitchData.signedIn) n.push("Live on Twitch");
+        if (discordData.widgetIds.length > 0) n.push("Discord");        // (only once a server is set: Settings › Account › Discord)
         if (raOn) n = n.concat(["Following", "Followers"]);
         return n;
     }
@@ -134,6 +135,13 @@ id: tab
     property bool viewFocus: false             // on the header's View button
     readonly property string view: railNames[Math.min(railIndex, railNames.length - 1)]
     readonly property bool isFeed: view === "Activity feed"
+    // Discord: your servers' public widgets (DiscordData), a look only. Read
+    // when the view first shows, then at most every five minutes while it
+    // is shown; never while it is hidden.
+    readonly property bool isDiscord: view === "Discord"
+    readonly property bool discordShown: visible && isDiscord
+    onDiscordShownChanged: if (discordShown) discordData.loadWidgets(false)
+    Timer { interval: 5 * 60 * 1000 + 4000; repeat: true; running: tab.discordShown; onTriggered: discordData.loadWidgets(false) }
     readonly property bool isBoard: view === "Leaderboard"
 
     readonly property string me: cheevosData.raUserName
@@ -253,7 +261,7 @@ id: tab
     function mixc(a, b, t) { return Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, 1); }
     function badgeUrl(b) { return b ? "https://media.retroachievements.org/Badge/" + b + ".png" : ""; }
 
-    onRailIndexChanged: { list.currentIndex = 0; feedGrid.currentIndex = 0; if (railIndex !== 0) onlyFriend = null; }
+    onRailIndexChanged: { list.currentIndex = 0; feedGrid.currentIndex = 0; dList.keep = 0; dList.currentIndex = 0; if (railIndex !== 0) onlyFriend = null; }
 
     // The feed loads the first time this tab is shown (it's a request per
     // person you follow, so not on every visit to RA), once follows are known.
@@ -288,6 +296,13 @@ id: tab
     signal profileUnlockOpened(var item)
     signal profileGameOpened(var game)
     function openPlayer() {
+        // Discord: A on a server's header opens its invite link (the Discord
+        // app or the browser, as the system has it); its other rows open nothing.
+        if (isDiscord && !viewFocus) {
+            var d = dList.currentIndex >= 0 && dList.currentIndex < discordData.widgetRows.length ? discordData.widgetRows[dList.currentIndex] : null;
+            if (d && d.kind === "head" && d.url) { playAccept(); console.log("[discord] open the server's invite"); Qt.openUrlExternally(d.url); }
+            return;
+        }
         var it = viewFocus ? featured
                : isFeed ? (feedGrid.currentIndex >= 0 && feedGrid.currentIndex < feedAll.length ? feedAll[feedGrid.currentIndex] : null)
                : (list.currentIndex >= 0 && list.currentIndex < rows.length ? rows[list.currentIndex] : null);
@@ -307,10 +322,11 @@ id: tab
         if (viewItem !== null) { if (b === "cancel" || b === "accept") closeView(); return true; }
         if (playerCard.visible) { if (b === "cancel") playerCard.close(); else if (b === "accept") playerCard.activate(); return true; }
         if (b === "accept" && !railFocus) { openPlayer(); return true; }
+        if (b === "details" && discordShown) discordData.loadWidgets(true);      // (X: the page refreshes too)
         return false;
     }
     // (back from a game a profile opened: the profile is still up, and takes the keys again)
-    onActiveFocusChanged: if (activeFocus) (playerCard.visible ? playerCard : isFeed ? feedGrid : list).forceActiveFocus()
+    onActiveFocusChanged: if (activeFocus) (playerCard.visible ? playerCard : isFeed ? feedGrid : isDiscord ? dList : list).forceActiveFocus()
 
     // ── Header: the newest activity ──────────────────────────────────────
     Item {
@@ -655,12 +671,12 @@ id: tab
     // ── The lists ────────────────────────────────────────────────────────
     ListView {
     id: list
-        visible: !tab.isFeed
+        visible: !tab.isFeed && !tab.isDiscord
         anchors { left: rail.right; leftMargin: vpx(31); right: parent.right; rightMargin: vpx(53); top: rail.top; topMargin: tab.isBoard ? vpx(86) : vpx(10); bottom: parent.bottom }
         leftMargin: vpx(14); rightMargin: vpx(14); topMargin: vpx(14); bottomMargin: vpx(14) + helpPad      // helpPad: the last row comes up clear of the prompt pill
         clip: true
-        focus: !tab.isFeed && !tab.railFocus
-        model: tab.isFeed ? [] : tab.rows
+        focus: !tab.isFeed && !tab.isDiscord && !tab.railFocus
+        model: tab.isFeed || tab.isDiscord ? [] : tab.rows
         spacing: vpx(8)
         keyNavigationEnabled: false
         highlightMoveDuration: 120
@@ -673,7 +689,7 @@ id: tab
 
         Text {
             anchors { top: parent.top; topMargin: vpx(100); horizontalCenter: parent.horizontalCenter }
-            visible: tab.rows.length === 0 || (tab.isBoard && tab.rows.length === 1)
+            visible: !tab.isDiscord && (tab.rows.length === 0 || (tab.isBoard && tab.rows.length === 1))
             text: tab.view === "Top 10 worldwide" ? "Loading…"
                   : (tab.raShown && cheevosData.followingTotal < 0) || (tab.steamShown && steamData.friendsState === 1) || (tab.xboxShown && xboxData.friendsState === 1) ? "Loading…"
                   : tab.view === "Live on Twitch" ? (twitchData.followedState === 1 ? "Loading…" : twitchData.followedState === 3 ? "Twitch didn't answer: X tries again" : "Nobody you follow on Twitch is live right now")
@@ -792,18 +808,119 @@ id: tab
             }
         }
     }
+    // ── Discord: your servers' widgets ───────────────────────────────────
+    // One list across the servers: a server's header (its name, how many
+    // are online, "Open in Discord" when it has an invite link), then one
+    // line (loading, the widget is off, ...) or its voice channels and who
+    // is online. Rows as Social's other lists; only a header opens anything.
+    ListView {
+    id: dList
+        visible: tab.isDiscord
+        anchors { left: rail.right; leftMargin: vpx(31); right: parent.right; rightMargin: vpx(53); top: rail.top; topMargin: vpx(10); bottom: parent.bottom }
+        leftMargin: vpx(14); rightMargin: vpx(14); topMargin: vpx(14); bottomMargin: vpx(14) + helpPad
+        clip: true
+        focus: tab.isDiscord && !tab.railFocus
+        model: tab.isDiscord ? discordData.widgetRows : []
+        spacing: vpx(8)
+        keyNavigationEnabled: false
+        highlightMoveDuration: 120
+        preferredHighlightBegin: vpx(14)
+        preferredHighlightEnd: height - vpx(14) - helpPad
+        highlightRangeMode: ListView.ApplyRange
+        // (the rows are a new list after every read: stay on the row)
+        property int keep: 0
+        property bool navReady: false
+        Component.onCompleted: navReady = true
+        onModelChanged: if (count > 0) currentIndex = Math.min(keep, count - 1)
+        onCurrentIndexChanged: { if (count > 0 && currentIndex >= 0) keep = currentIndex; if (navReady && tab.activeFocus && !tab.railFocus && !tab.viewFocus && tab.isDiscord) playNav(); }
+
+        delegate: Rectangle {
+        id: drow
+            readonly property string kind: modelData.kind
+            readonly property bool head: kind === "head"
+            readonly property bool hot: ListView.isCurrentItem && !tab.railFocus && !tab.viewFocus && tab.activeFocus && !playerCard.visible
+            width: dList.width - dList.leftMargin - dList.rightMargin
+            height: head ? vpx(86) : kind === "mem" ? vpx(64) : vpx(48)
+            radius: vpx(4)
+            color: head ? tab.mixc(tab.cardColor, tab.cAccent, whiteBackground ? 0.10 : 0.16) : tab.cardColor
+            RAFocus { on: drow.hot }
+            // What the row is: the server (Discord's logo), a voice channel, a person, a line.
+            Item {
+            id: dIcon
+                anchors { left: parent.left; leftMargin: drow.head ? vpx(22) : vpx(30); verticalCenter: parent.verticalCenter }
+                width: drow.head ? vpx(60) : drow.kind === "note" ? 0 : vpx(44); height: drow.kind === "note" ? 0 : width
+                SourceLogo { visible: drow.head; anchors.centerIn: parent; key: "discord"; size: vpx(36) }
+                RAIcon { visible: drow.kind === "chan"; anchors.centerIn: parent; size: vpx(22); opacity: 0.75; source: "../assets/images/fluent/headset.svg" }
+                XImg {
+                id: dAv
+                    anchors.fill: parent
+                    placeholder: true                           // (a picture that doesn't load: the plain person tile)
+                    want: drow.kind === "mem" ? String(modelData.avatar || "") : ""
+                    sourceSize: Qt.size(hrpx(96), hrpx(96))
+                    fillMode: Image.PreserveAspectCrop
+                    smooth: true
+                    visible: false
+                }
+                OpacityMask {
+                    visible: drow.kind === "mem"
+                    anchors.fill: parent
+                    source: dAv
+                    maskSource: Rectangle { width: dAv.width; height: dAv.height; radius: width / 2 }
+                }
+                // Online (green), idle (amber), do not disturb (red).
+                Rectangle {
+                    visible: drow.kind === "mem"
+                    anchors { right: parent.right; bottom: parent.bottom }
+                    width: vpx(14); height: width; radius: width / 2
+                    color: modelData.status === "idle" ? "#f0b232" : modelData.status === "dnd" ? "#f23f43" : "#3fbf4f"
+                    border.width: vpx(2); border.color: drow.color
+                }
+            }
+            Column {
+                anchors { left: dIcon.right; leftMargin: drow.kind === "note" ? 0 : vpx(18); right: dOpen.left; rightMargin: vpx(12); verticalCenter: parent.verticalCenter }
+                spacing: vpx(3)
+                Text {
+                    width: parent.width; elide: Text.ElideRight
+                    text: modelData.title || ""
+                    color: theme.text; opacity: drow.kind === "note" ? 0.65 : 1
+                    font.family: bodyFont.name; font.pixelSize: drow.head ? fpx(23) : drow.kind === "note" ? fpx(16) : fpx(18)
+                }
+                Text {
+                    visible: text !== ""
+                    width: parent.width; elide: Text.ElideRight
+                    text: modelData.sub || ""
+                    color: theme.text; opacity: 0.65; font.family: bodyFont.name; font.pixelSize: drow.head ? fpx(16) : fpx(14)
+                }
+            }
+            // A server with an invite link: A opens it.
+            Text {
+            id: dOpen
+                visible: drow.head && !!modelData.url
+                width: visible ? implicitWidth : 0
+                anchors { right: parent.right; rightMargin: vpx(22); verticalCenter: parent.verticalCenter }
+                text: "Open in Discord"
+                color: theme.text; opacity: 0.8; font.family: bodyFont.name; font.pixelSize: fpx(16)
+            }
+            TapHandler {
+                onTapped: {
+                    tab.railFocus = false; tab.viewFocus = false; tab.forceActiveFocus();
+                    if (dList.currentIndex === index) tab.openPlayer(); else dList.currentIndex = index;
+                }
+            }
+        }
+    }
     WheelNav {
-        anchors.fill: tab.isFeed ? feedGrid : list
-        view: tab.isFeed ? feedGrid : list
+        anchors.fill: tab.isFeed ? feedGrid : tab.isDiscord ? dList : list
+        view: tab.isFeed ? feedGrid : tab.isDiscord ? dList : list
         columns: tab.isFeed ? 2 : 1
         active: tab.visible && !playerCard.visible && !searchOpen
         onStepped: function(quiet) { if (!quiet) playNav(); }
     }
 
     // ── Keys ─────────────────────────────────────────────────────────────
-    readonly property int count: isFeed ? feedAll.length : rows.length
-    readonly property int cursor: isFeed ? feedGrid.currentIndex : list.currentIndex
-    function setCursor(i) { if (isFeed) feedGrid.currentIndex = i; else list.currentIndex = i; }
+    readonly property int count: isFeed ? feedAll.length : isDiscord ? discordData.widgetRows.length : rows.length
+    readonly property int cursor: isFeed ? feedGrid.currentIndex : isDiscord ? dList.currentIndex : list.currentIndex
+    function setCursor(i) { if (isFeed) feedGrid.currentIndex = i; else if (isDiscord) dList.currentIndex = i; else list.currentIndex = i; }
     readonly property int cols: isFeed ? 2 : 1
     function upFromTop() {
         if (featured) { viewFocus = true; playNav(); }
@@ -847,6 +964,8 @@ id: tab
         // Start: More options (here it's the theme's, not Pegasus's menu).
         // (Start on a controller; F1 on a keyboard, Pegasus's own menu key)
         if ((event.key === 1048587 || event.key === Qt.Key_F1) && !event.isAutoRepeat) { event.accepted = true; if (!playerCard.visible) openSheet(); return; }
+        // X on Discord: its servers again (not accepted: the page's own refresh follows).
+        if (api.keys.isDetails(event) && !event.isAutoRepeat && discordShown) discordData.loadWidgets(true);
         if (api.keys.isAccept(event) && !event.isAutoRepeat) {
             event.accepted = true;
             if (railFocus && showFocus) cycleShow();
@@ -875,7 +994,7 @@ id: tab
         title: "More options"
         items: tab.sheetItems
         onPicked: {
-            if (item.act === "refresh") { sheet.open = false; tab.forceActiveFocus(); tab.refreshAsked(); return; }
+            if (item.act === "refresh") { sheet.open = false; tab.forceActiveFocus(); if (tab.discordShown) discordData.loadWidgets(true); tab.refreshAsked(); return; }
             tab.onlyFriend = null;
             tab.show = item.act.slice(5); list.currentIndex = 0; feedGrid.currentIndex = 0; playAccept();
             sheet.open = false; tab.forceActiveFocus();

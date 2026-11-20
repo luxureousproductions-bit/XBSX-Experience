@@ -46,7 +46,10 @@ patch("RetroAchievements/SteamData.qml", [
 # Discord: the harness copy also accepts the fake webhook's address (fake_discord.py, port 8769).
 patch("RetroAchievements/DiscordData.qml", [
     ('readonly property bool configured: /^https:',
-     'readonly property bool configured: /^http:\\/\\/127\\.0\\.0\\.1:8769\\/api\\/webhooks\\//.test(url) || /^https:')], optional=True)
+     'readonly property bool configured: /^http:\\/\\/127\\.0\\.0\\.1:8769\\/api\\/webhooks\\//.test(url) || /^https:'),
+    # ... and reads server widgets from it.
+    ('readonly property string widgetBase: "https://discord.com/api/guilds/"',
+     'readonly property string widgetBase: "http://127.0.0.1:8769/api/guilds/" // TEST HARNESS')], optional=True)
 # Twitch: the fake sign-in and Helix (fake_twitch.py, port 8768).
 patch("RetroAchievements/TwitchData.qml", [
     ('readonly property string idBase: "https://id.twitch.tv/oauth2/"',
