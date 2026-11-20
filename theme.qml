@@ -22,6 +22,7 @@ import QtQuick.Layouts 1.15
 import SortFilterProxyModel 0.2
 import QtMultimedia 5.15
 import "RetroAchievements"
+import "RetroAchievements/twitchlink.js" as TwitchLink
 import "Global"
 import "GameDetails"
 import "ShowcaseView"
@@ -1674,6 +1675,25 @@ id: root
         return Qt.openUrlExternally(it.link);
     }
     QtObject { id: cloudSignals; signal cloudToast(string text) }
+    // A Twitch stream: the Twitch app first, the browser when no app takes
+    // the link (Social's Live on Twitch, a game's Watch). On Android the
+    // app's own link goes first (twitch://stream/<login>); Qt says whether
+    // an app took it, which is the hand-over's result and not a check that
+    // the app is installed, and when none did the web page is opened. Off
+    // Android the web page, as before. The order is twitchlink.js's
+    // (twitchOpenPlan); plain Qt, the same on Pegasus and Pegasus X.
+    // login: the channel's login name (Helix user_login), not its display name.
+    function openTwitchStream(login, webUrl) {
+        var l = TwitchLink.cleanLogin(login), android = platform.isAndroid;
+        var first = TwitchLink.twitchOpenPlan(l, webUrl, android, true), appLink = android && first.length > 0 && first[0].indexOf("twitch://") === 0;
+        var took = appLink ? Qt.openUrlExternally(first[0]) : false;
+        if (took) { console.log("[twitch] app " + l); return true; }
+        var rest = TwitchLink.twitchOpenPlan(l, webUrl, android, false);
+        var web = rest.length > 0 ? rest[rest.length - 1] : "";
+        if (web === "" || web.indexOf("twitch://") === 0) return false;
+        console.log(appLink ? "[twitch] no app: browser " + l : "[twitch] browser " + l);
+        return Qt.openUrlExternally(web);
+    }
     readonly property var promoTilesOn: {
         var e = settingsEpoch;
         return [settingsStore.get("Home box: Browse your games", "Yes") === "Yes",

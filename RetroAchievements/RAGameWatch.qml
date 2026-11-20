@@ -43,7 +43,7 @@ id: page
     }
     readonly property var media: {
         var out = [], lg = localGame, seen = {};
-        function add(kind, src, label, pic) { if (src && !seen[src]) { seen[src] = true; out.push({ kind: kind, src: src, label: label, pic: pic || "" }); } }
+        function add(kind, src, label, pic, login) { if (src && !seen[src]) { seen[src] = true; out.push({ kind: kind, src: src, label: label, pic: pic || "", login: login || "" }); } }
         if (lg) {
             var a = lg.assets;
             listOf(a, "videoList", "video").forEach(function(v) { add("video", v, "Video"); });
@@ -67,12 +67,12 @@ id: page
         }
         // Twitch: who's streaming this game now (TwitchData; signed in only),
         // the channels you follow first. A opens the stream in the Twitch
-        // app or the browser.
+        // app, or the browser when no app takes it (theme.qml openTwitchStream).
         if (twitchData.signedIn) {
             var st = twitchData.streamsFor(det.Title), fol = {}, fl = twitchData.followed, a2 = [], b2 = [];
             for (var f = 0; f < fl.length; f++) fol[fl[f].login] = true;
             for (var q = 0; q < st.length; q++) (fol[st[q].login] ? a2 : b2).push(st[q]);
-            a2.concat(b2).forEach(function(x) { add("stream", x.url, x.name + "  \u00B7  " + cheevosData.raFmt(x.viewers) + " watching", x.thumb); });
+            a2.concat(b2).forEach(function(x) { add("stream", x.url, x.name + "  \u00B7  " + cheevosData.raFmt(x.viewers) + " watching", x.thumb, x.login); });
         }
         return out;
     }
@@ -261,7 +261,7 @@ id: page
     function openViewer() {
         if (shown.length === 0) return;
         playAccept();
-        if (shown[index].kind === "stream") { Qt.openUrlExternally(shown[index].src); return; }      // the Twitch app or the browser
+        if (shown[index].kind === "stream") { openTwitchStream(shown[index].login, shown[index].src); return; }      // the Twitch app, else the browser
         viewing = true;
     }
     function stepViewer(d) {

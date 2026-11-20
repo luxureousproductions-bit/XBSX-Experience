@@ -65,3 +65,5 @@ jobs:
         run: node tools/harness/test_xboximg.js
       - name: Milestone ladders
         run: node tools/harness/test_milestones.js
+      - name: Twitch stream links
+        run: node tools/harness/test_twitchlink.js

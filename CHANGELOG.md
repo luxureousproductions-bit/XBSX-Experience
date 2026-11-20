@@ -6,7 +6,31 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 252) · version 1.0
+## Unreleased — main (build 253) · version 1.0
+
+- **Twitch streams: the Twitch app first, the browser when no app takes the link.**
+  - One helper, theme.qml openTwitchStream(login, webUrl), now opens every
+    Twitch stream: Social's Live on Twitch rows (RASocialTab.openPlayer)
+    and the stream cards in a game's Watch (RAGameWatch.openViewer). Both
+    used to hand the twitch.tv web link to the system, which chose the app
+    or the browser by its own link settings.
+  - On Android the Twitch app's own link goes first
+    (twitch://stream/<login>). Qt hands it to Android as a view intent and
+    reports whether an app took it. That is the result of the hand-over,
+    not a check that the app is installed: taken means an app answered the
+    link, not taken normally means the Twitch app isn't there, and then the
+    stream's web page is opened. Off Android the web page is opened, as
+    before. The log has "[twitch] app <login>" or "[twitch] no app:
+    browser <login>" ("[twitch] browser <login>" off Android).
+  - The login is the channel's login name (Helix user_login, which
+    TwitchData already kept), lower case and encoded, never the display
+    name. No new request, prompt, toast or setting; plain Qt, the same on
+    stock Pegasus.
+  - The order of links is a small function apart from QML
+    (RetroAchievements/twitchlink.js twitchOpenPlan), tested by
+    tools/harness/test_twitchlink.js, which the checks now run.
+
+## build 252
 
 - **Welcome: the linked-profile logos, evened out.**
   - RetroAchievements' logo is drawn lower: vpx(21) high (about vpx(38)

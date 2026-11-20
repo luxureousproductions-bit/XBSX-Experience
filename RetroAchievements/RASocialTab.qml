@@ -221,7 +221,7 @@ id: tab
     readonly property bool ranked: isBoard || view === "Top 10 worldwide"
     // Twitch: the channels you follow that are live now (A opens the stream).
     readonly property var liveRows: twitchData.followed.map(function(x) {
-        return { source: "twitch", user: x.name, avatar: x.thumb, points: -1, playing: true, online: true, url: x.url,
+        return { source: "twitch", user: x.name, login: x.login, avatar: x.thumb, points: -1, playing: true, online: true, url: x.url,
                  sub: (x.game !== "" ? x.game + "  \u00B7  " : "") + cheevosData.raFmt(x.viewers) + " watching  \u00B7  " + x.title };
     })
     readonly property var rows: view === "Live on Twitch" ? liveRows
@@ -291,7 +291,9 @@ id: tab
         var it = viewFocus ? featured
                : isFeed ? (feedGrid.currentIndex >= 0 && feedGrid.currentIndex < feedAll.length ? feedAll[feedGrid.currentIndex] : null)
                : (list.currentIndex >= 0 && list.currentIndex < rows.length ? rows[list.currentIndex] : null);
-        if (it && it.url) { playAccept(); Qt.openUrlExternally(it.url); }
+        // (a stream: the Twitch app first, else the browser: theme.qml openTwitchStream)
+        if (it && it.url && it.source === "twitch") { playAccept(); openTwitchStream(it.login, it.url); }
+        else if (it && it.url) { playAccept(); Qt.openUrlExternally(it.url); }
         else if (it && it.source === "xbox" && (it.kind === "screenshot" || it.kind === "clip") && (it.full || it.pic)) { playAccept(); viewItem = it; shotView.forceActiveFocus(); }
         // An unlock in the feed: that achievement (people in the lists still open their card).
         else if ((viewFocus || isFeed) && isUnlock(it)) unlockOpened(it);
