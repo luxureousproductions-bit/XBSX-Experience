@@ -577,9 +577,8 @@ id: tab
             preferredHighlightBegin: vpx(14)
             preferredHighlightEnd: vpx(14) + vpx(150)
             highlightRangeMode: ListView.StrictlyEnforceRange
-            property bool navReady: false
-            Component.onCompleted: navReady = true
-            onCurrentIndexChanged: if (navReady && tab.activeFocus) playNav()
+            // (no click from currentIndex: rebuild() moves it too, when the
+            // games arrive. The click is played where a key or a tap moves it.)
 
             // Not set up: how, and a button to its settings (zone 2 = the button).
             Column {
@@ -777,7 +776,7 @@ id: tab
                 TapHandler {
                     onTapped: {
                         if (card.selected) tab.openGame(index);
-                        else { tab.zone = 2; list.currentIndex = index; tab.forceActiveFocus(); }
+                        else { tab.zone = 2; if (tab.activeFocus && list.currentIndex !== index) playNav(); list.currentIndex = index; tab.forceActiveFocus(); }
                     }
                 }
             }
@@ -1051,7 +1050,7 @@ id: tab
         else if (gsOpen) { if (!gsBoard.step(-1) && gsBoard.atTop) exitUp(); }
         else if (railIndex === 1) { if ((lbLevel === 0 ? lbGameIndex : lbBoardIndex) > 0) lbStep(-1); else exitUp(); }
         else if (zone === 2) {
-            if (list.currentIndex > 0 && !howTo) list.currentIndex--;
+            if (list.currentIndex > 0 && !howTo) { list.currentIndex--; playNav(); }
             else { zone = 1; playNav(); }
         } else if (zone === 1) { zone = 0; playNav(); }
         else exitUp();                          // the quick buttons
@@ -1064,7 +1063,7 @@ id: tab
         else if (railIndex === 1) lbStep(1);
         else if (zone === 0) { zone = 1; playNav(); }
         else if (zone === 1) { if (games.length > 0 || howTo) { zone = 2; playNav(); } }
-        else if (list.currentIndex < games.length - 1) list.currentIndex++;
+        else if (list.currentIndex < games.length - 1) { list.currentIndex++; playNav(); }
     }
     Keys.onLeftPressed: {
         event.accepted = true;

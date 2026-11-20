@@ -485,9 +485,6 @@ id: tab
         preferredHighlightBegin: vpx(14)
         preferredHighlightEnd: height - vpx(14) - helpPad
         highlightRangeMode: GridView.ApplyRange
-        property bool navReady: false
-        Component.onCompleted: navReady = true
-        onCurrentIndexChanged: if (navReady && tab.activeFocus && !tab.railFocus && !tab.viewFocus) playNav()
 
         Text {
             anchors { top: parent.top; topMargin: vpx(100); horizontalCenter: parent.horizontalCenter }
@@ -635,7 +632,7 @@ id: tab
             TapHandler {
                 onTapped: {
                     tab.railFocus = false; tab.viewFocus = false; tab.forceActiveFocus();
-                    if (feedGrid.currentIndex === index) tab.openPlayer(); else feedGrid.currentIndex = index;
+                    if (feedGrid.currentIndex === index) tab.openPlayer(); else { feedGrid.currentIndex = index; playNav(); }
                 }
             }
         }
@@ -684,9 +681,6 @@ id: tab
         preferredHighlightBegin: vpx(14)
         preferredHighlightEnd: height - vpx(14) - helpPad
         highlightRangeMode: ListView.ApplyRange
-        property bool navReady: false
-        Component.onCompleted: navReady = true
-        onCurrentIndexChanged: if (navReady && tab.activeFocus && !tab.railFocus && !tab.viewFocus) playNav()
 
         Text {
             anchors { top: parent.top; topMargin: vpx(100); horizontalCenter: parent.horizontalCenter }
@@ -804,7 +798,7 @@ id: tab
             TapHandler {
                 onTapped: {
                     tab.railFocus = false; tab.viewFocus = false; tab.forceActiveFocus();
-                    if (list.currentIndex === index) tab.openPlayer(); else list.currentIndex = index;
+                    if (list.currentIndex === index) tab.openPlayer(); else { list.currentIndex = index; playNav(); }
                 }
             }
         }
@@ -830,10 +824,8 @@ id: tab
         highlightRangeMode: ListView.ApplyRange
         // (the rows are a new list after every read: stay on the row)
         property int keep: 0
-        property bool navReady: false
-        Component.onCompleted: navReady = true
         onModelChanged: if (count > 0) currentIndex = Math.min(keep, count - 1)
-        onCurrentIndexChanged: { if (count > 0 && currentIndex >= 0) keep = currentIndex; if (navReady && tab.activeFocus && !tab.railFocus && !tab.viewFocus && tab.isDiscord) playNav(); }
+        onCurrentIndexChanged: if (count > 0 && currentIndex >= 0) keep = currentIndex
 
         delegate: Rectangle {
         id: drow
@@ -905,7 +897,7 @@ id: tab
             TapHandler {
                 onTapped: {
                     tab.railFocus = false; tab.viewFocus = false; tab.forceActiveFocus();
-                    if (dList.currentIndex === index) tab.openPlayer(); else dList.currentIndex = index;
+                    if (dList.currentIndex === index) tab.openPlayer(); else { dList.currentIndex = index; playNav(); }
                 }
             }
         }
@@ -921,7 +913,14 @@ id: tab
     // ── Keys ─────────────────────────────────────────────────────────────
     readonly property int count: isFeed ? feedAll.length : isDiscord ? discordData.widgetRows.length : rows.length
     readonly property int cursor: isFeed ? feedGrid.currentIndex : isDiscord ? dList.currentIndex : list.currentIndex
-    function setCursor(i) { if (isFeed) feedGrid.currentIndex = i; else if (isDiscord) dList.currentIndex = i; else list.currentIndex = i; }
+    // A move of mine: the row, and its click. The click is played here and
+    // not from the lists' currentIndex, which code moves too (a feed
+    // arriving, a list filling in, a restore): those stay quiet.
+    function setCursor(i) {
+        if (i === cursor) return;
+        if (isFeed) feedGrid.currentIndex = i; else if (isDiscord) dList.currentIndex = i; else list.currentIndex = i;
+        playNav();
+    }
     readonly property int cols: isFeed ? 2 : 1
     function upFromTop() {
         if (featured) { viewFocus = true; playNav(); }

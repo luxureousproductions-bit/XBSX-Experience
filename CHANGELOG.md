@@ -6,7 +6,15 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 256) · version 1.0
+## Unreleased — main (build 257) · version 1.0
+
+- **Achievements page: the first visit to Social and to Gaming played the navigation click twice.**
+  - Cause: the lists in both tabs played the click whenever their current row changed, and code changes the row too. On the first visit the tab starts reading its data; when the feed or the games arrived a moment later the list went from no row to row 0 while the tab had focus, and that played a second click (Social: once per feed that arrived; Gaming: when the games list was rebuilt). Later visits already had the data, so the row didn't change.
+  - Fix: the click is now played where a key or a tap moves the row (Social's `setCursor()` and row taps; Gaming's Up/Down and card taps), and no longer from the lists' `currentIndex`. A row change made by code (data arriving, a refresh, a restore, a filter) is silent.
+  - Moving in the lists still clicks once per move. No other sound changed.
+  - `tools/navclick.py`: fails if either tab plays the click from a change handler again (not added to the GitHub checks).
+
+## build 256
 
 - **Play with streaming: a Steam or Xbox game that isn't in your library.**
   - The single achievement view's main action read "Not in your library"
