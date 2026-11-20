@@ -91,8 +91,19 @@ fi
 # this run, for the Game Pass tile's cloud-play choices. Better xCloud's real
 # package name isn't published; the theme finds it by title.
 sed -i '/^# cloudapps>/,/^# <cloudapps/d' $AF/import/metadata.pegasus.txt
+# CLOUDAPPS=<list> (build 256, "Play with streaming"): only those of
+# xbox, bxc (Better xCloud under its real package, com.redphx.betterxc), gfn
+# (GeForce NOW), e.g. CLOUDAPPS=xbox,gfn. CLOUDAPPS=1 is as before.
 if [ -n "$CLOUDAPPS" ]; then
-  printf '# cloudapps>\n\ngame: Xbox\nfile: android:com.microsoft.xboxone.smartglass\n\ngame: Better xCloud\nfile: android:better.xcloud.harness\n# <cloudapps\n' >> $AF/import/metadata.pegasus.txt
+  if [ "$CLOUDAPPS" = "1" ]; then
+    printf '# cloudapps>\n\ngame: Xbox\nfile: android:com.microsoft.xboxone.smartglass\n\ngame: Better xCloud\nfile: android:better.xcloud.harness\n# <cloudapps\n' >> $AF/import/metadata.pegasus.txt
+  else
+    { printf '# cloudapps>\n'
+      case ",$CLOUDAPPS," in *,xbox,*) printf '\ngame: Xbox\nfile: android:com.microsoft.xboxone.smartglass\n';; esac
+      case ",$CLOUDAPPS," in *,bxc,*) printf '\ngame: Better xCloud\nfile: android:com.redphx.betterxc\n';; esac
+      case ",$CLOUDAPPS," in *,gfn,*) printf '\ngame: GeForce NOW\nfile: android:com.nvidia.geforcenow\n';; esac
+      printf '# <cloudapps\n'; } >> $AF/import/metadata.pegasus.txt
+  fi
 fi
 # Stand-in app icons (and one banner), added once.
 python3 -I $T/appicons.py $AF >/dev/null

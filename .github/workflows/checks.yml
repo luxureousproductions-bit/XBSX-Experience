@@ -69,3 +69,5 @@ jobs:
         run: node tools/harness/test_twitchlink.js
       - name: Discord server widgets
         run: node tools/harness/test_discordwidget.js
+      - name: Play with streaming
+        run: node tools/harness/test_streamplan.js

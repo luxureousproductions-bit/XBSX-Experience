@@ -38,6 +38,7 @@
 // tokens never appear in the log.
 
 import QtQuick 2.15
+import "streamplan.js" as StreamPlan
 import "xboxImg.js" as XI
 import "../buildinfo.js" as BuildInfo
 
@@ -1042,6 +1043,44 @@ id: xbox
         if (a && a.pid) return "https://www.xbox.com/games/store/" + (String(a.title || name || "game").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "game") + "/" + a.pid;
         return "https://www.xbox.com/search?q=" + encodeURIComponent(name || "");
     }
+    // ── Xbox Cloud Gaming: is this title in it? ("Play with streaming") ──
+    // Asked only when the streaming pop-up opens on an Xbox game, for the
+    // row that opens the game itself in Better xCloud. Two public reads,
+    // neither OpenXBL's: the title's product id (the catalog lookup above:
+    // the open game's when it is loaded, else kept with its art, a week),
+    // and Game Pass' list of every cloud game (kept a day, "Xbox: cloud
+    // list"). done(productId, inCloud): "" / false when either couldn't be
+    // read or the title isn't listed.
+    readonly property string cloudListUrl: "https://catalog.gamepass.com/sigls/v2?id=29a81209-df6f-41fd-a528-2ae6b91f719c&language=en-us&market=US"
+    readonly property int cloudListMs: 24 * 3600 * 1000
+    function cloudList(done) {
+        var c = memGet("Xbox: cloud list", null);
+        if (c && c.ids && c.ids.length > 0 && Date.now() - c.at < cloudListMs) { done(c.ids); return; }
+        var xhr = new XMLHttpRequest();
+        xhr.open("GET", cloudListUrl, true);
+        xhr.onreadystatechange = function() {
+            if (xhr.readyState !== XMLHttpRequest.DONE) return;
+            var ids = xhr.status === 200 ? StreamPlan.parseCloudList(xhr.responseText || "") : [];
+            console.log("[stream] Xbox Cloud Gaming's list -> " + xhr.status + " (" + ids.length + " games)");
+            if (ids.length > 0) memSet("Xbox: cloud list", { at: Date.now(), ids: ids });
+            // (a failed read: yesterday's list, if there is one, is better than none)
+            done(ids.length > 0 ? ids : c && c.ids ? c.ids : []);
+        };
+        xhr.send();
+    }
+    function cloudCheck(titleId, done) {
+        function withPid(pid) {
+            if (!StreamPlan.validProductId(pid)) { console.log("[stream] no product id for title " + titleId + ": Better xCloud opens as the app"); done("", false); return; }
+            cloudList(function(ids) {
+                var yes = StreamPlan.inCloudList(ids, pid);
+                console.log("[stream] title " + titleId + " is product " + pid + ": " + (yes ? "in" : ids.length > 0 ? "not in" : "no list to look in:") + " Xbox Cloud Gaming" + (yes ? "" : " (Better xCloud opens as the app)"));
+                done(pid, yes);
+            });
+        }
+        if (gameAbout && gameAbout.pid && showing(titleId)) { withPid(String(gameAbout.pid)); return; }
+        catalogArt(titleId, "", function(e) { withPid(e && e.about && e.about.pid ? String(e.about.pid) : ""); });
+    }
+
     // done(entry): { hero, about }
     function catalogArt(titleId, bing, done) {
         var m = memGet("Xbox: art", {}) || {}, c = m[titleId];

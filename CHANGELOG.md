@@ -6,7 +6,41 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 255) · version 1.0
+## Unreleased — main (build 256) · version 1.0
+
+- **Play with streaming: a Steam or Xbox game that isn't in your library.**
+  - The single achievement view's main action read "Not in your library"
+    on a Steam or Xbox game with no copy of yours. It now reads "Play with
+    streaming" when this device has a streaming app Pegasus imported, and
+    A opens a small pop-up of the ones it has (RAStreamMenu). A on a row
+    launches; B closes, back on the same row. No such app: the old text
+    and behaviour.
+  - Better xCloud (com.redphx.betterxc, also found by its name as before):
+    for an Xbox game that Xbox Cloud Gaming has, "Better xCloud: play
+    <title>", which opens bxc://play/<product id> (the path is a community
+    setup's, not documented). Qt reports whether an app took the link; none
+    did: the app is launched. Any other game: "Open Better xCloud" with
+    "Find <title> there".
+  - The Xbox app and GeForce NOW (com.nvidia.geforcenow,
+    com.nvidia.tegrazone3): "Open the Xbox app" / "Open GeForce NOW" with
+    "Find <title> there". Neither has a link known to open one game.
+  - Xbox Cloud Gaming is checked only when the pop-up opens on an Xbox game
+    with Better xCloud there: the title's product id (the catalog lookup the
+    theme already makes, kept with its art) and Game Pass' public list of
+    cloud games (catalog.gamepass.com sigls, kept a day). Not listed, or
+    either read failed: Better xCloud is offered as the app. A Steam game:
+    every row is the app (GeForce NOW first).
+  - What is offered and what a row opens is apart from QML
+    (RetroAchievements/streamplan.js), tested by
+    tools/harness/test_streamplan.js, which the checks now run. The log has
+    "[stream] <service> <game|app> <title>" and any fallback. No prompts,
+    toasts or settings; playCloud and the Game Pass tile are as they were
+    (betterXcloudEntry also knows the package now). Plain Qt.
+  - Harness: CLOUDAPPS takes a list (xbox,bxc,gfn); fake_xbox answers the
+    cloud list (FAKE_XBOX_NOCLOUD, FAKE_XBOX_CLOUDFAIL) and gives each
+    fixture title its own product id.
+
+## build 255
 
 - **A friend's profile is a full page in their colour, with tabs.**
   - The small grey pop-up (RAPlayerCard, builds 248-254) is now a page over

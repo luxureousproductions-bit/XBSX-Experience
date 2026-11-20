@@ -25,6 +25,7 @@
 // was opened from there.
 
 import QtQuick 2.15
+import "streamplan.js" as StreamPlan
 import QtGraphicalEffects 1.15
 import "../Global"
 import "raEmblems.js" as Emb
@@ -1146,6 +1147,7 @@ id: root
     property alias helpModel: localHelpModel
     function updateHelp() {
         localHelpModel.clear();
+        if (streamMenu.open) return;            // (the streaming pop-up shows no prompts)
         if (matchPicker.visible) {
             localHelpModel.append({ name: "Select", button: "accept" });
             localHelpModel.append({ name: "Search", button: "filters", keep: true });   // Y is shown here (the pill leaves A, B and Y out otherwise)
@@ -1323,6 +1325,40 @@ id: root
         launchGameFromRA(localGame);
     }
     function launchOrFind() { if (localGame) launchOwnGame(); else if (!isExt) openLibraryPicker(); }
+
+    // ── Play with streaming ──────────────────────────────────────────────
+    // A Steam or Xbox game with no copy of yours: the single achievement
+    // view's main action reads "Play with streaming" when this device has a
+    // streaming app (theme.qml streamAny), and A opens a small pop-up of
+    // those it has (RAStreamMenu; the rows are streamplan.js's). An Xbox
+    // game is looked up in Xbox Cloud Gaming's list when the pop-up opens
+    // (XboxData.cloudCheck), for the row that opens the game itself in
+    // Better xCloud. None found: "Not in your library", as before.
+    readonly property bool canStream: isExt && !localGame && streamAny
+    property string streamFor: ""              // the page the check below is for
+    property string streamPid: ""
+    property var streamInCloud: null           // null: being checked; true / false
+    readonly property var streamGame: ({ source: isXbox ? "xbox" : "steam", title: String(det.Title || ""), productId: streamPid,
+                                         inCloud: !isXbox ? false : streamFor === pageKeyNow ? streamInCloud : null })
+    readonly property string pageKeyNow: cheevosData.pageKey
+    function openStreamMenu() {
+        if (!canStream) return;
+        playAccept();
+        if (isXbox && streamApps.bxc >= 0 && streamFor !== pageKeyNow) {
+            var key = pageKeyNow;
+            streamFor = key; streamPid = ""; streamInCloud = null;
+            xboxData.cloudCheck(parseInt(det.TitleID) || 0, function(pid, yes) { if (root.streamFor !== key) return; root.streamPid = pid; root.streamInCloud = yes; });
+        }
+        streamMenu.show();
+        updateHelp();
+    }
+    function closeStreamMenu(sound) {
+        streamMenu.open = false; streamMenu.focus = false;
+        if (sound) playBack();
+        // (back on the row it was opened from)
+        if (detail.visible) detail.forceActiveFocus(); else root.forceActiveFocus();
+        updateHelp();
+    }
     // Change match: opened from your game's details, pick the right RA game
     // for it; otherwise pick which of your games this RA game is.
     function changeMatch() { if (isExt) return; if (raFromDetailsGame) openRaPicker(raFromDetailsGame); else openLibraryPicker(); }
@@ -1417,6 +1453,7 @@ id: root
     }
     // Clickable prompts: each does what its button does.
     function helpAction(button) {
+        if (streamMenu.open) { if (button === "cancel") closeStreamMenu(true); return true; }
         if (collection.visible) { if (button === "cancel" || button === "accept") collection.close(); return true; }
         if (sortMenuOpen) {
             if (button === "accept") pickSort();
@@ -1561,6 +1598,14 @@ id: root
     }
     onFriendPendingChanged: if (friendPending) Qt.callLater(tryFriendOpen)
 
+    RAStreamMenu {
+    id: streamMenu
+        parent: root.parent
+        title: root.streamGame.title
+        rows: open ? StreamPlan.rows(root.streamGame, streamApps) : []
+        onPicked: { root.closeStreamMenu(false); launchStream(row, root.streamGame); }
+        onClosed: root.closeStreamMenu(true)
+    }
     RAMatchPicker {
     id: matchPicker
         onChosen: root.applyPick(value)

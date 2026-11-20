@@ -16,7 +16,9 @@
 //           (missable ...); the lock and 0%, or "Unlocked on <date>"; a
 //           divider; "Required for Mythic Achievement" when it counts
 //           toward Mythic; then the actions as plain rows: Launch game /
-//           Find in your library, Change match, Achievement tracker,
+//           Find in your library (a Steam / Xbox game you have no copy
+//           of: Play with streaming, when this device has a streaming app,
+//           else Not in your library), Change match, Achievement tracker,
 //           Search for help. Opened from a friend's unlock, and on that
 //           achievement: "<friend> unlocked this <time> ago" under the
 //           unlock line, and a last action, "<friend>'s recent
@@ -168,6 +170,9 @@ id: pop
         else if (act === "match") { visible = false; closed(); host.changeMatch(); }
         else if (act === "friend") { playAccept(); visible = false; closed(); host.friendRecent(); }
         else if (host.localGame) { host.launchOwnGame(); }
+        // No copy of a Steam / Xbox game, and a streaming app on this device:
+        // the pop-up of those apps, over this view (B there comes back here).
+        else if (ext && host.canStream) { host.openStreamMenu(); }
         else { visible = false; closed(); host.launchOrFind(); }
     }
     function typeText(a) {
@@ -456,13 +461,14 @@ id: pop
                                               : modelData === "tracker" ? "../assets/images/fluent/trophy.svg"
                                               : modelData === "help" ? "../assets/images/fluent/search.svg"
                                               : modelData === "friend" ? "../assets/images/fluent/person.svg"
-                                              : (host && host.localGame ? "../assets/images/icon_games.svg" : "../assets/images/fluent/search_list.svg")   // the App Drawer's Games icon
+                                              : (host && host.localGame ? "../assets/images/icon_games.svg"
+                                                 : pop.ext && host && host.canStream ? "../assets/images/fluent/play_circle.svg" : "../assets/images/fluent/search_list.svg")   // the App Drawer's Games icon
                                     }
                                     Text {
                                         width: acts.width - vpx(30); elide: Text.ElideRight; textFormat: Text.PlainText
                                         text: modelData === "match" ? "Change match" : modelData === "tracker" ? "Achievement tracker" : modelData === "help" ? "Search for help"
                                               : modelData === "friend" ? (pop.friend ? pop.friend.user + "\u2019s recent achievements" : "")
-                                              : (host && host.localGame ? "Launch game" : pop.ext ? "Not in your library" : "Find in your library")
+                                              : (host && host.localGame ? "Launch game" : pop.ext ? (host && host.canStream ? "Play with streaming" : "Not in your library") : "Find in your library")
                                         color: theme.text; font.family: bodyFont.name; font.pixelSize: fpx(16)
                                     }
                                 }

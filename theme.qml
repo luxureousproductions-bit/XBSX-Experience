@@ -23,6 +23,7 @@ import SortFilterProxyModel 0.2
 import QtMultimedia 5.15
 import "RetroAchievements"
 import "RetroAchievements/twitchlink.js" as TwitchLink
+import "RetroAchievements/streamplan.js" as StreamPlan
 import "Global"
 import "GameDetails"
 import "ShowcaseView"
@@ -1636,7 +1637,31 @@ id: root
         return appEntryWhere(function(e) { return pk.indexOf(e.pkg) >= 0; });
     }
     function betterXcloudEntry() {
-        return appEntryWhere(function(e) { return /better\s*x\s*cloud/i.test(e.title || "") || /betterxcloud|better_xcloud|better\.xcloud/i.test(e.pkg || ""); });
+        // (and by its package, com.redphx.betterxc: streamplan.js knows all three ways)
+        return appEntryWhere(function(e) { return StreamPlan.serviceOf(e) === "bxc"; });
+    }
+    // ── Play with streaming (a Steam or Xbox game you have no copy of) ───
+    // The streaming apps Pegasus imported: Better xCloud, the Xbox app,
+    // GeForce NOW (streamplan.js: found). The single achievement view's main
+    // action offers them (RAProgressTab's pop-up) when there is at least one.
+    readonly property var streamApps: { var e = settingsEpoch; return StreamPlan.found(appLib.appIndex); }
+    readonly property bool streamAny: platform.isAndroid && StreamPlan.any(streamApps)
+    // A row of that pop-up: the game itself where the app takes a link for
+    // it (Better xCloud, an Xbox Cloud Gaming game), else the app's home.
+    // Qt says whether an app took the link (the hand-over's result, as for
+    // Twitch); nothing did: the app is launched instead. Plain Qt.
+    function launchStream(row, game) {
+        var steps = StreamPlan.plan(row, game, true), idx = appLib.appIndex;
+        console.log(StreamPlan.logLine(row, game));
+        if (steps.length > 0 && steps[0].link) {
+            if (Qt.openUrlExternally(steps[0].link)) return true;
+            console.log("[stream] nothing took " + steps[0].link + ": " + row.service + " app");
+            steps = StreamPlan.plan(row, game, false).slice(1);
+        }
+        var i = steps.length > 0 && steps[0].app ? streamApps[steps[0].app] : -1;
+        if (!(i >= 0) || !idx[i]) { console.log("[stream] " + row.service + " isn't among the apps any more"); return false; }
+        launchGameFromRA(idx[i].g);
+        return true;
     }
     // "Play cloud games with": the choices this device has, best first.
     readonly property var cloudPlayOptions: {

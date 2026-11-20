@@ -434,8 +434,18 @@ class H(BaseHTTPRequestHandler):
                 for im in lp["Images"]:
                     if im["ImagePurpose"] == "Screenshot": continue
                     im["Uri"] = f"{BASE}/img/hero_cat_{im['ImagePurpose']}.png" if im.get("Width", 0) >= im.get("Height", 1) else f"{BASE}/img/s_cat_{im['ImagePurpose']}.png"
+                # Each title its own product id ("Play with streaming", build 256).
+                d["Products"][0]["ProductId"] = {"1730000001": "9NIGHTSIGNLX", "1730000002": "9SKYRALLY087"}.get(q.get("value"), d["Products"][0].get("ProductId"))
                 return self.send(200, d)
             return self.send(200, {"BigIds": [], "HasMorePages": False, "Products": [], "TotalResultCount": 0})
+        # Game Pass' list of every Xbox Cloud Gaming game (build 256): Night
+        # Signal X is in it, Sky Rally 87 is not. FAKE_XBOX_NOCLOUD=1: neither;
+        # FAKE_XBOX_CLOUDFAIL=1: 500.
+        if p.startswith("/catalog.gamepass.com/sigls/v2"):
+            sys.stderr.write(f"CLOUDLIST {q.get('id')}\n"); sys.stderr.flush()
+            if os.environ.get("FAKE_XBOX_CLOUDFAIL"): return self.send(500, {"error": "list down"})
+            ids = ["9NNX1VVR3KNQ", "9NBLGGH4X7H5"] + ([] if os.environ.get("FAKE_XBOX_NOCLOUD") else ["9NIGHTSIGNLX"])
+            return self.send(200, [{"siglId": q.get("id"), "title": "Cloud", "description": "", "requiresShuffling": "False", "imageUrl": ""}] + [{"id": i} for i in ids])
         # Xbox Live direct (Microsoft path)
         auth = self.headers.get("Authorization", "")
         if not auth.startswith("XBL3.0 x=uhs-123;xsts-"): return self.send(401, b"", "text/plain")
