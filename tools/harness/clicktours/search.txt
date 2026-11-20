@@ -1,0 +1,9 @@
+# Library search: Enter submits, d-pad and the Left / Right page jump in the
+# results, LB / RB letter jumps, a tapped row that isn't the current one.
+# Every input: 1 sound (typed letters: 0).
+wait:9000 up wait:1500 right wait:1500 right wait:1500 right wait:1500 
+mark:open enter wait:2500
+mark:type b wait:1500 a wait:1500 
+mark:submit enter wait:1500  wait:1500
+mark:results down wait:1500 down wait:1500 right wait:1500 left wait:1500 up wait:1500 e wait:1500 e wait:1500 q wait:1500 
+mark:tapother move:900,560 wait:1500 click wait:3000

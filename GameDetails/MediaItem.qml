@@ -349,7 +349,7 @@ id: root
         anchors.fill: parent
         hoverEnabled: settings.MouseHover == "Yes"
         function hoverPick() { if (!pointerMoved() || root.selected) return;   // scrolled under a still pointer
-            sfxNav.play(); highlighted(); }
+            highlighted(); }          // (the page plays the click: GameView onHighlighted)
         onEntered: hoverPick()
         onPositionChanged: hoverPick()   // entered can arrive before the pointer tracker updates (theme.qml pointerMoved); the next nudge counts
         onExited: {}

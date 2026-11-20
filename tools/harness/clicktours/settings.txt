@@ -1,0 +1,8 @@
+# Settings: a tapped category, a tapped tile (hover off), keys. Every input: 1 sound.
+wait:9000 up wait:1500 right wait:1500 right wait:1500 right wait:1500 right wait:1500 
+mark:open enter wait:3000
+mark:railSystem move:150,354 wait:1500 click wait:1500 
+mark:railAccount move:150,283 wait:1500 click wait:1500 
+mark:keys down wait:1500 up wait:1500 right wait:1500 down wait:1500 up wait:1500 
+mark:panelSteam move:1230,265 wait:1500 click wait:1500  wait:1500
+mark:listKeys down wait:1500 down wait:1500 up wait:1500 

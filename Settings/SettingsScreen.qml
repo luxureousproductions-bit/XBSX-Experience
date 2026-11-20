@@ -1884,9 +1884,11 @@ id: root
                 font.pixelSize: spx(17.5)
             }
             MouseArea {
+            id: railMouse
                 anchors.fill: parent
                 hoverEnabled: settings.MouseHover == "Yes"
-                onEntered: if (!selected) { playNav(); rail.currentIndex = index; }
+                // (a tap "enters" as it presses: onClicked plays its click)
+                onEntered: if (!selected) { playNavHover(railMouse); rail.currentIndex = index; }
                 onClicked: { playNav(); rail.currentIndex = index; focusContent(); }
             }
         }
@@ -1995,9 +1997,11 @@ id: root
                     sourceComponent: Item { FocusFrame { anchors.fill: parent; artRadius: vpx(3); glowStrength: tileHaloLive ? 0.45 : 0 } }
                 }
                 MouseArea {
+                id: panelMouse
                     anchors.fill: parent
                     hoverEnabled: settings.MouseHover == "Yes"
-                    onEntered: { if (!panelGrid.activeFocus) panelGrid.forceActiveFocus(); if (panelCur !== index) { playNav(); panelCur = index; } }
+                    // (a tap "enters" as it presses: onClicked plays the accept)
+                    onEntered: { if (!panelGrid.activeFocus) panelGrid.forceActiveFocus(); if (panelCur !== index) { playNavHover(panelMouse); panelCur = index; } }
                     onClicked: { panelCur = index; playAccept(); openPanelAt(catIndex, index); }
                 }
             }
@@ -2074,9 +2078,11 @@ id: root
                     sourceComponent: Item { FocusFrame { anchors.fill: parent; artRadius: vpx(3); glowStrength: tileHaloLive ? 0.45 : 0 } }
                 }
                 MouseArea {
+                id: hubMouse
                     anchors.fill: parent
                     hoverEnabled: settings.MouseHover == "Yes"
-                    onEntered: { if (!hubGrid.activeFocus) hubGrid.forceActiveFocus(); if (hubCur !== index) { playNav(); hubCur = index; } }
+                    // (a tap "enters" as it presses: onClicked plays the accept)
+                    onEntered: { if (!hubGrid.activeFocus) hubGrid.forceActiveFocus(); if (hubCur !== index) { playNavHover(hubMouse); hubCur = index; } }
                     onClicked: { hubCur = index; playAccept(); openHubAt(index); }
                 }
             }

@@ -620,7 +620,7 @@ id: root
         onPositionChanged: hoverSelect()
         onExited: { unhighlighted(); }
         onClicked: {
-            playNav();
+            if (!root.selected) playNav();      // (the selected tile opens, with its own sound)
             activated();
         }
     }

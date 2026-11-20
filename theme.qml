@@ -1333,6 +1333,14 @@ id: root
     function playToggle() { lastNavMs = Date.now(); if (sfxVolume <= 0) return; sfxToggle.stop(); sfxToggle.play(); }
     function playTabLeft()  { if (sfxVolume <= 0) return; sfxTabLeft.stop();  sfxTabLeft.play(); }
     function playTabRight() { if (sfxVolume <= 0) return; sfxTabRight.stop(); sfxTabRight.play(); }
+    // The nav click for a pointer coming onto a button (hover). A tap, or a
+    // click with hover off, "enters" a MouseArea as it presses it, and that
+    // press plays its own sound a moment later: no nav click for those.
+    // With hover on it is looked at a turn later, when a press has landed.
+    function playNavHover(area) {
+        if (!area || !area.hoverEnabled) return;
+        Qt.callLater(function navAfterHover() { if (!area.pressed) playNav(); });
+    }
 
     // The drawer plays two sounds in sequence. Called back-to-back they land on
     // the same instant and sound stacked, so the second is delayed just long

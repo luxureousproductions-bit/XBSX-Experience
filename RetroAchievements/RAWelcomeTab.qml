@@ -110,7 +110,9 @@ id: tab
     function press() {
         if (panelOpen) { openAwardGame(); return; }
         if (!inButtons) { openPanel(0); return; }
-        playAccept();
+        // (Search and Settings play the accept themselves: Gaming's
+        // openSearch, theme.qml settingsScreen)
+        if (button !== 2 && button !== 4) playAccept();
         switch (button) {
         case 0: goTab("Gaming"); break;
         case 1: goTab("Awards"); break;

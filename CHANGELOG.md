@@ -6,7 +6,26 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 257) · version 1.0
+## Unreleased — main (build 258) · version 1.0
+
+- **One sound per press, everywhere.** Build 257 fixed the first visit to Social and Gaming; this is the same fix across the theme, plus every place found where one press or tap played two sounds. Only sound triggers changed.
+  - **Sounds the page played by itself** (no press behind them):
+    - Awards: the grid clicked from its current row, which the page moves too. Changing the filter after moving in the grid clicked twice (the filter's click, and the grid going back to its first tile); the same handler would click when the awards arrived on a first visit. The click is now played where a key or a tap moves the tile.
+    - Home's top bar and the details page's top bar: the buttons clicked whenever they took focus, and code hands focus back to them (closing search with B played back and a click). The click is now played where a press moves onto a button: Left / Right, LB / RB, Up from the rows, hover.
+    - A friend's unlock: the game's page opens the achievement itself once its list has arrived, and played a second accept about half a second after yours. That one is now silent.
+  - **One press, two sounds:**
+    - Home's top bar: LB / RB played the click twice (the key and the button taking focus).
+    - Library search: Enter / Start / Y and a picked suggestion played accept twice; LB / RB letter jumps played the toggle and a click; A on a result played accept twice; a tapped result played a click and two accepts.
+    - Achievements: A on Welcome's Gaming, Awards and Search buttons played accept and the tab's click (Search: a second accept as well); Settings played accept twice; B from Awards played the click and back. Gaming's "set this up" row and a game's Launch button played accept twice.
+    - Full library: X (Game card), the rail's Settings, Manage's list, More options › Game card, the Discover button and "Surprise me" played accept twice.
+    - Home's More options: Game card played accept twice; Pin, Remove from Jump back in and Remove from Home played the toggle and back; the Xbox and Better xCloud apps played back and accept.
+    - Multi-disc games: choosing a disc played accept twice. The Guide's quick menu › Launch played accept twice.
+  - **Taps:** with mouse hover off, a tap "enters" a button as it presses it, and that played a click before the tap's own sound: Home's top bar buttons, the details page's top bar and action buttons, Settings' categories and tiles. A tap on the selected tile in a row or the library played a click and then the launch's accept. A tap now plays its own sound only. Hover still clicks once.
+  - **Mouse hover:** a tile in a Home or details row clicked twice when the pointer came onto it (the tile and its row); once now.
+  - Left as they are: the Guide's two notes when it opens and closes (deliberate, theme.qml), and the back sound when a launch fails.
+  - `tools/navclick.py` now checks the whole theme for a sound played from a change handler (10 before this build, 0 now). `tools/harness/clickrun.sh` counts the sounds each key, tap and click really plays, over the tours in `tools/harness/clicktours/`. Neither is in the GitHub checks.
+
+## build 257
 
 - **Achievements page: the first visit to Social and to Gaming played the navigation click twice.**
   - Cause: the lists in both tabs played the click whenever their current row changed, and code changes the row too. On the first visit the tab starts reading its data; when the feed or the games arrived a moment later the list went from no row to row 0 while the tab had focus, and that played a second click (Social: once per feed that arrived; Gaming: when the games list was rebuilt). Later visits already had the data, so the row didn't change.

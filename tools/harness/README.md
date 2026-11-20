@@ -238,3 +238,18 @@ wifi 0-4 / "nonet" / "air" / "off"; bt "off" / "on" / "connected" (a headset at
 60 % and a pad at 40 %); pad = the external pad's battery (-1 = none); thermal
 0-6; two storage entries. Without `PGX` the run is stock Pegasus.
 
+## One sound per press (build 258)
+
+```bash
+bash tools/harness/clickrun.sh awards tools/harness/clicktours/awards.txt
+```
+
+`clickrun.sh` logs every sound call in the harness copy and prints, for each
+key, tap and click of a tour, how many sounds it played (`clickcount.py`). It
+fails when an input played more than one, or a sound played with no input
+behind it. The tours in `clicktours/` cover Awards, Home's top bar, library
+search, the details page, the library, Settings, a friend's unlock and mouse
+hover. The Achievements tours need the fake services running. Never press B
+on Home in a tour: that opens Pegasus' own menu and the next keys change its
+settings. `python3 tools/navclick.py` is the quick check without Pegasus: no
+sound from a change handler anywhere in the theme.

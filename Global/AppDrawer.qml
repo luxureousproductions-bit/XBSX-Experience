@@ -1686,7 +1686,12 @@ ListView {
                 else if (isQuickKey(event)) { playBack(); closeQuickMenu(); }
                 return;
             }
-            if (api.keys.isAccept(event))      { playAccept(); runQuickAction(); }
+            if (api.keys.isAccept(event)) {
+                // (Launch: the launch plays the accept itself, theme.qml launchAppFromDrawer)
+                var ql = quickActions[quickIndex];
+                if (!(ql && ql.act === "launch" && ql.entry && ql.entry.g)) playAccept();
+                runQuickAction();
+            }
             else if (api.keys.isCancel(event)) { playBack(); closeQuickMenu(); }
             else if (isQuickKey(event)) { playBack(); closeQuickMenu(); }
             return;

@@ -1,0 +1,10 @@
+# A game's details page: tapped action buttons (hover off), d-pad and LB / RB
+# on its top bar, a tapped bar button. Every input: 1 sound (Down from the bar: 0).
+wait:9000 up wait:1500 enter wait:3500 down wait:1500 down wait:1500
+mark:toDetails i wait:2500
+mark:detBtn2 move:423,825 wait:1500 click wait:1500 
+mark:detBtn2again move:423,825 wait:1500 click wait:1500 
+mark:detBtn3 move:513,825 wait:1500 click wait:1500 
+mark:keys left wait:1500 right wait:1500 up wait:1500 
+mark:barKeys right wait:1500 left wait:1500 e wait:1500 q wait:1500 down wait:1500 
+mark:detBarGear move:1032,56 wait:1500 click wait:1500  wait:3000

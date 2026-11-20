@@ -1,0 +1,13 @@
+# Home's top bar: d-pad, LB / RB on the bar and from the rows, a tapped button
+# (first and again), search closed with B (focus goes back to its button).
+# Every input: 1 sound.
+wait:9000
+mark:rows down wait:1500 up wait:1500 
+mark:lbFromRows e wait:1500 
+mark:barDpad right wait:1500 right wait:1500 left wait:1500 
+mark:barLbRb e wait:1500 e wait:1500 q wait:1500 q wait:1500 
+mark:down down wait:1500 
+mark:rbFromRows q wait:1500 down wait:1500 
+mark:tapBarSearch move:1048,108 wait:1500 click wait:1500  wait:2500 esc wait:1500 
+mark:tapBarSearchAgain move:1048,108 wait:1500 click wait:1500  wait:2500 esc wait:1500 
+mark:tapBarTrophy move:960,108 wait:1500 click wait:1500  wait:6000

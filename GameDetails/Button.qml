@@ -120,9 +120,11 @@ id: root
 
     // Mouse/touch functionality
     MouseArea {
+    id: buttonMouse
         anchors.fill: parent
         hoverEnabled: settings.MouseHover == "Yes"
-        onEntered: { sfxNav.play(); highlighted(); }
+        // (a tap "enters" as it presses: its own sound follows, no nav click)
+        onEntered: { playNavHover(buttonMouse); highlighted(); }
         onExited: {}
         onClicked: activated();
     }

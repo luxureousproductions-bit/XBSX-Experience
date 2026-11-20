@@ -1,0 +1,16 @@
+# Achievements > Welcome > Awards (needs the fake services). First and second visit:
+# grid moves, a filter change after a grid move (the page moves the row to 0),
+# a tapped tile, a tapped filter, B back to Welcome. Every input: 1 sound.
+wait:9000 down wait:1500 up wait:1500 up wait:1500 right wait:1500 right wait:1500 enter wait:7000
+mark:welcome right wait:1500 down wait:1500 
+mark:toAwards1 enter wait:1500  wait:2500
+mark:aw1grid down wait:1500 right wait:1500 left wait:1500 
+mark:aw1rail left wait:1500 down wait:1500 down wait:1500 up wait:1500 up wait:1500 
+mark:aw1grid2 right wait:1500 down wait:1500 right wait:1500 
+mark:aw1tapOther move:1500,420 wait:1500 click wait:1500 
+mark:aw1tapRail move:200,640 wait:1500 click wait:1500 
+mark:aw1back esc wait:1500 
+mark:toAwards2 enter wait:1500  wait:2000
+mark:aw2grid down wait:1500 right wait:1500 left wait:1500 
+mark:aw2rail left wait:1500 down wait:1500 up wait:1500 
+mark:aw2back right wait:1500 esc wait:1500 

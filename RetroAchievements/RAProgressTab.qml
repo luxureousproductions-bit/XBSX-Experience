@@ -1321,7 +1321,7 @@ id: root
     // Launch game: your copy in Pegasus (resolveLocal), when there is one.
     function launchOwnGame() {
         if (!localGame) return;
-        playAccept();
+        // (the launch plays the accept: theme.qml launchGameScreen, or askDisc)
         launchGameFromRA(localGame);
     }
     function launchOrFind() { if (localGame) launchOwnGame(); else if (!isExt) openLibraryPicker(); }
@@ -1535,9 +1535,11 @@ id: root
         onClosed: { collection.focus = false; root.forceActiveFocus(); root.updateHelp(); }
     }
 
-    function openDetail() {
+    // quiet: opened by the page itself (a friend's unlock, once its list has
+    // arrived); the press that asked for it played its accept back then.
+    function openDetail(quiet) {
         if (displayList.length === 0) return;
-        detail.open();
+        detail.open(quiet === true);
         updateHelp();
     }
 
@@ -1593,7 +1595,7 @@ id: root
         console.log("[friend] opening \"" + displayList[i].Title + "\" (" + (friendByName ? "by name" : "by id") + ")");
         railFocus = false; railIndex = 0; zone = 2;
         currentIndex = i;       // (the list brings its current row to the top slot itself)
-        openDetail();
+        openDetail(true);
         friendHeld = true;
     }
     onFriendPendingChanged: if (friendPending) Qt.callLater(tryFriendOpen)

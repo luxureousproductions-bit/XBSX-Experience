@@ -957,6 +957,9 @@ id: root
         }
         // Nav buttons: each draws a NavPill (Global/NavPill.qml), as on the Xbox.
         Rectangle {
+        // (None of the five clicks from taking focus: closing search or the
+        // Guide gives focus back to them too. The click is played where a
+        // press moves onto one: Left / Right, LB / RB, Up from the rows, hover.)
         id: homebutton
             color: "transparent"
             NavPill { focused: homebutton.focus; restPlate: false; light: showcaseWhiteBackground; icon: "../assets/images/icon_gamesandapps.svg"; iconFilled: "../assets/images/icon_gamesandapps_fill.svg" }
@@ -965,11 +968,10 @@ id: root
             anchors { verticalCenter: parent.top; verticalCenterOffset: homeTopLine; horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: -navStep * 2 }
 
             onFocusChanged: {
-                if (focus) playNav();
                 if (focus) mainList.currentIndex = -1;
             }
             Keys.onDownPressed:  { playNav(); var r = mainList.navJump ? mainList.savedRow : 1; mainList.navJump = false; mainList.forceActiveFocus(); mainList.currentIndex = r; }
-            Keys.onRightPressed: discoverbutton.focus = true;
+            Keys.onRightPressed:  { playNav(); discoverbutton.focus = true; }
             Keys.onPressed: {
                 if (api.keys.isAccept(event) && !event.isAutoRepeat) { event.accepted = true; fullLibraryScreen(); }
                 if (api.keys.isCancel(event) && !event.isAutoRepeat) { event.accepted = true; if (mainList.navJump) { mainList.navJump = false; mainList.currentIndex = mainList.savedRow; } mainList.focus = true; }
@@ -977,8 +979,9 @@ id: root
                 if (api.keys.isPrevPage(event) && !event.isAutoRepeat) { event.accepted = true; playNav(); settingsbutton.focus = true; }
             }
             MouseArea {
+            id: homeMouse
                 anchors.fill: parent; hoverEnabled: settings.MouseHover == "Yes"
-                onEntered: homebutton.focus = true; onExited: homebutton.focus = false;
+                onEntered: { if (!homebutton.focus) playNavHover(homeMouse); homebutton.focus = true; } onExited: homebutton.focus = false;
                 onClicked: fullLibraryScreen();
             }
         }
@@ -992,12 +995,11 @@ id: root
             anchors { verticalCenter: parent.top; verticalCenterOffset: homeTopLine; horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: -navStep }
 
             onFocusChanged: {
-                if (focus) playNav();
                 if (focus) mainList.currentIndex = -1;
             }
             Keys.onDownPressed:  { playNav(); var r = mainList.navJump ? mainList.savedRow : 1; mainList.navJump = false; mainList.forceActiveFocus(); mainList.currentIndex = r; }
-            Keys.onLeftPressed:  homebutton.focus = true;
-            Keys.onRightPressed: achievementsbutton.focus = true;
+            Keys.onLeftPressed:  { playNav(); homebutton.focus = true; }
+            Keys.onRightPressed:  { playNav(); achievementsbutton.focus = true; }
             Keys.onPressed: {
                 if (api.keys.isAccept(event) && !event.isAutoRepeat) { event.accepted = true; discoverScreen(); }
                 if (api.keys.isCancel(event) && !event.isAutoRepeat) { event.accepted = true; if (mainList.navJump) { mainList.navJump = false; mainList.currentIndex = mainList.savedRow; } mainList.focus = true; }
@@ -1005,8 +1007,9 @@ id: root
                 if (api.keys.isPrevPage(event) && !event.isAutoRepeat) { event.accepted = true; playNav(); homebutton.focus = true; }
             }
             MouseArea {
+            id: discoverMouse
                 anchors.fill: parent; hoverEnabled: settings.MouseHover == "Yes"
-                onEntered: discoverbutton.focus = true; onExited: discoverbutton.focus = false;
+                onEntered: { if (!discoverbutton.focus) playNavHover(discoverMouse); discoverbutton.focus = true; } onExited: discoverbutton.focus = false;
                 onClicked: discoverScreen();
             }
         }
@@ -1020,12 +1023,11 @@ id: root
             anchors { verticalCenter: parent.top; verticalCenterOffset: homeTopLine; horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: 0 }
 
             onFocusChanged: {
-                if (focus) playNav();
                 if (focus) mainList.currentIndex = -1;
             }
             Keys.onDownPressed:  { playNav(); var r = mainList.navJump ? mainList.savedRow : 1; mainList.navJump = false; mainList.forceActiveFocus(); mainList.currentIndex = r; }
-            Keys.onLeftPressed:  discoverbutton.focus = true;
-            Keys.onRightPressed: searchbutton.focus = true;
+            Keys.onLeftPressed:  { playNav(); discoverbutton.focus = true; }
+            Keys.onRightPressed:  { playNav(); searchbutton.focus = true; }
             Keys.onPressed: {
                 if (api.keys.isAccept(event) && !event.isAutoRepeat) { event.accepted = true; achievementsScreen(); }
                 if (api.keys.isCancel(event) && !event.isAutoRepeat) { event.accepted = true; if (mainList.navJump) { mainList.navJump = false; mainList.currentIndex = mainList.savedRow; } mainList.focus = true; }
@@ -1033,8 +1035,9 @@ id: root
                 if (api.keys.isPrevPage(event) && !event.isAutoRepeat) { event.accepted = true; playNav(); discoverbutton.focus = true; }
             }
             MouseArea {
+            id: achievementsMouse
                 anchors.fill: parent; hoverEnabled: settings.MouseHover == "Yes"
-                onEntered: achievementsbutton.focus = true; onExited: achievementsbutton.focus = false;
+                onEntered: { if (!achievementsbutton.focus) playNavHover(achievementsMouse); achievementsbutton.focus = true; } onExited: achievementsbutton.focus = false;
                 onClicked: achievementsScreen();
             }
         }
@@ -1050,12 +1053,11 @@ id: root
             anchors { verticalCenter: parent.top; verticalCenterOffset: homeTopLine; horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: navStep }
 
             onFocusChanged: {
-                if (focus) playNav();
                 if (focus) mainList.currentIndex = -1;
             }
             Keys.onDownPressed:  { playNav(); var r = mainList.navJump ? mainList.savedRow : 1; mainList.navJump = false; mainList.forceActiveFocus(); mainList.currentIndex = r; }
-            Keys.onLeftPressed:  achievementsbutton.focus = true;
-            Keys.onRightPressed: settingsbutton.focus = true;
+            Keys.onLeftPressed:  { playNav(); achievementsbutton.focus = true; }
+            Keys.onRightPressed:  { playNav(); settingsbutton.focus = true; }
             Keys.onPressed: {
                 if (api.keys.isAccept(event) && !event.isAutoRepeat) { event.accepted = true; openLibrarySearch(); }
                 if (api.keys.isCancel(event) && !event.isAutoRepeat) { event.accepted = true; if (mainList.navJump) { mainList.navJump = false; mainList.currentIndex = mainList.savedRow; } mainList.focus = true; }
@@ -1063,8 +1065,9 @@ id: root
                 if (api.keys.isPrevPage(event) && !event.isAutoRepeat) { event.accepted = true; playNav(); achievementsbutton.focus = true; }
             }
             MouseArea {
+            id: searchMouse
                 anchors.fill: parent; hoverEnabled: settings.MouseHover == "Yes"
-                onEntered: searchbutton.focus = true; onExited: searchbutton.focus = false;
+                onEntered: { if (!searchbutton.focus) playNavHover(searchMouse); searchbutton.focus = true; } onExited: searchbutton.focus = false;
                 onClicked: openLibrarySearch();
             }
         }
@@ -1078,11 +1081,10 @@ id: root
             anchors { verticalCenter: parent.top; verticalCenterOffset: homeTopLine; horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: navStep * 2 }
 
             onFocusChanged: {
-                if (focus) playNav();
                 if (focus) mainList.currentIndex = -1;
             }
             Keys.onDownPressed:  { playNav(); var r = mainList.navJump ? mainList.savedRow : 1; mainList.navJump = false; mainList.forceActiveFocus(); mainList.currentIndex = r; }
-            Keys.onLeftPressed:  searchbutton.focus = true;
+            Keys.onLeftPressed:  { playNav(); searchbutton.focus = true; }
             Keys.onPressed: {
                 if (api.keys.isAccept(event) && !event.isAutoRepeat) { event.accepted = true; settingsScreen(); }
                 if (api.keys.isCancel(event) && !event.isAutoRepeat) { event.accepted = true; if (mainList.navJump) { mainList.navJump = false; mainList.currentIndex = mainList.savedRow; } mainList.focus = true; }
@@ -1090,8 +1092,9 @@ id: root
                 if (api.keys.isPrevPage(event) && !event.isAutoRepeat) { event.accepted = true; playNav(); searchbutton.focus = true; }
             }
             MouseArea {
+            id: settingsMouse
                 anchors.fill: parent; hoverEnabled: settings.MouseHover == "Yes"
-                onEntered: settingsbutton.focus = true; onExited: settingsbutton.focus = false;
+                onEntered: { if (!settingsbutton.focus) playNavHover(settingsMouse); settingsbutton.focus = true; } onExited: settingsbutton.focus = false;
                 onClicked: settingsScreen();
             }
         }
@@ -1590,7 +1593,7 @@ id: root
 
             onActivateSelected: storedHomeSecondaryIndex = currentIndex;
             onActivate: { if (!selected) { mainList.currentIndex = currentList.ObjectModel.index; } }
-            onListHighlighted: { playNav(); mainList.currentIndex = currentList.ObjectModel.index; }
+            onListHighlighted: mainList.currentIndex = currentList.ObjectModel.index      // (the tile played the click: hoverSelect)
             onCurrentIndexChanged: { if (selected) highlightedGame = search ? search.currentGame(currentIndex) : null; }
             onSelectedChanged: { if (selected) highlightedGame = search ? search.currentGame(currentIndex) : null; }
         }
@@ -1625,7 +1628,7 @@ id: root
 
             onActivateSelected: storedHomeSecondaryIndex = currentIndex;
             onActivate: { if (!selected) { mainList.currentIndex = currentList.ObjectModel.index; } }
-            onListHighlighted: { playNav(); mainList.currentIndex = currentList.ObjectModel.index; }
+            onListHighlighted: mainList.currentIndex = currentList.ObjectModel.index      // (the tile played the click: hoverSelect)
             onCurrentIndexChanged: { if (selected) highlightedGame = search ? search.currentGame(currentIndex) : null; }
             onSelectedChanged: { if (selected) highlightedGame = search ? search.currentGame(currentIndex) : null; }
         }
@@ -1660,7 +1663,7 @@ id: root
 
             onActivateSelected: storedHomeSecondaryIndex = currentIndex;
             onActivate: { if (!selected) { mainList.currentIndex = currentList.ObjectModel.index; } }
-            onListHighlighted: { playNav(); mainList.currentIndex = currentList.ObjectModel.index; }
+            onListHighlighted: mainList.currentIndex = currentList.ObjectModel.index      // (the tile played the click: hoverSelect)
             onCurrentIndexChanged: { if (selected) highlightedGame = search ? search.currentGame(currentIndex) : null; }
             onSelectedChanged: { if (selected) highlightedGame = search ? search.currentGame(currentIndex) : null; }
         }
@@ -1695,7 +1698,7 @@ id: root
 
             onActivateSelected: storedHomeSecondaryIndex = currentIndex;
             onActivate: { if (!selected) { mainList.currentIndex = currentList.ObjectModel.index; } }
-            onListHighlighted: { playNav(); mainList.currentIndex = currentList.ObjectModel.index; }
+            onListHighlighted: mainList.currentIndex = currentList.ObjectModel.index      // (the tile played the click: hoverSelect)
             onCurrentIndexChanged: { if (selected) highlightedGame = search ? search.currentGame(currentIndex) : null; }
             onSelectedChanged: { if (selected) highlightedGame = search ? search.currentGame(currentIndex) : null; }
         }
@@ -1730,7 +1733,7 @@ id: root
 
             onActivateSelected: storedHomeSecondaryIndex = currentIndex;
             onActivate: { if (!selected) { mainList.currentIndex = currentList.ObjectModel.index; } }
-            onListHighlighted: { playNav(); mainList.currentIndex = currentList.ObjectModel.index; }
+            onListHighlighted: mainList.currentIndex = currentList.ObjectModel.index      // (the tile played the click: hoverSelect)
             onCurrentIndexChanged: { if (selected) highlightedGame = search ? search.currentGame(currentIndex) : null; }
             onSelectedChanged: { if (selected) highlightedGame = search ? search.currentGame(currentIndex) : null; }
         }
@@ -1765,7 +1768,7 @@ id: root
 
             onActivateSelected: storedHomeSecondaryIndex = currentIndex;
             onActivate: { if (!selected) { mainList.currentIndex = currentList.ObjectModel.index; } }
-            onListHighlighted: { playNav(); mainList.currentIndex = currentList.ObjectModel.index; }
+            onListHighlighted: mainList.currentIndex = currentList.ObjectModel.index      // (the tile played the click: hoverSelect)
             onCurrentIndexChanged: { if (selected) highlightedGame = search ? search.currentGame(currentIndex) : null; }
             onSelectedChanged: { if (selected) highlightedGame = search ? search.currentGame(currentIndex) : null; }
         }
@@ -1939,7 +1942,7 @@ id: root
         }
 
         Keys.onUpPressed: {
-            if (currentIndex <= 1) { homebutton.focus = true; return; }
+            if (currentIndex <= 1) { playNav(); homebutton.focus = true; return; }
             // Work out where we're going first, then go there in ONE step.
             // (It used to step a row at a time past hidden rows, and only
             // switched to glide mode when leaving row 2.)
@@ -2684,7 +2687,9 @@ id: root
         mainList.positionViewAtBeginning();
         if (mainList.currentItem) mainList.currentItem.forceActiveFocus();
     }
-    function closeHomeSheet() { playBack(); homeSheet.open = false; sheetPage = ""; sheetGame = null; sheetTile = null; mainList.forceActiveFocus(); if (mainList.currentItem) mainList.currentItem.forceActiveFocus(); }
+    // quiet: the item that closed it has played its own sound (a pin's
+    // toggle, a launch's accept), so the sheet's back stays out.
+    function closeHomeSheet(quiet) { if (quiet !== true) playBack(); homeSheet.open = false; sheetPage = ""; sheetGame = null; sheetTile = null; mainList.forceActiveFocus(); if (mainList.currentItem) mainList.currentItem.forceActiveFocus(); }
     readonly property string sheetTitle: sheetPage === "groups" ? "Add to a group"
         : sheetGame ? sheetGame.title : (sheetTile && sheetTile.sys && sheetTile.coll) ? sheetTile.coll.name
         : (sheetTile && sheetTile.genre) ? (genreName !== "" ? genreLabel : "Random genre")
@@ -2736,17 +2741,17 @@ id: root
             return;                                            // stays open: tick more
         }
         if (it.act === "groups") { playAccept(); sheetPage = "groups"; homeSheet.pick = 0; return; }
-        if (it.act === "card")   { var g0 = g; homeSheet.open = false; sheetPage = ""; playAccept(); gameDetails(g0); return; }
+        if (it.act === "card")   { var g0 = g; homeSheet.open = false; sheetPage = ""; gameDetails(g0); return; }      // (it plays the accept)
         if (it.act === "open")   { homeSheet.open = false; sheetPage = ""; currentCollectionIndex = t.idx; collectionVisited = true; softwareScreen(); return; }
         if (it.act === "pin") {
             var key = g ? shelfId(g) : (t ? t.key : "");
             var res = toggleHomePin(key);
             if (res === "full") { playBack(); showToast("Home has " + homePinCap + " pins already"); return; }
             playToggle(); showToast(res === "added" ? "Added to Home" : "Removed from Home");
-            closeHomeSheet(); return;
+            closeHomeSheet(true); return;
         }
-        if (it.act === "hide") { playToggle(); setHomeHidden(shelfId(g), true); showToast("Removed from Jump back in"); closeHomeSheet(); return; }
-        if (it.act === "unpingroup") { playToggle(); toggleHomeGroup(sheetGroupKey); showToast("Removed from Home"); closeHomeSheet(); mainList.currentIndex = 1; return; }
+        if (it.act === "hide") { playToggle(); setHomeHidden(shelfId(g), true); showToast("Removed from Jump back in"); closeHomeSheet(true); return; }
+        if (it.act === "unpingroup") { playToggle(); toggleHomeGroup(sheetGroupKey); showToast("Removed from Home"); closeHomeSheet(true); mainList.currentIndex = 1; return; }
         if (it.act === "custom") { homeSheet.open = false; sheetPage = ""; settingsStartPage = "Home"; settingsScreen(); return; }
         var tf = t ? t.feed : null;
         // No toast: it rose over the promo row, a bubble the console's
@@ -2756,11 +2761,11 @@ id: root
         if (it.act === "feedread") { var cur = tf.current; homeSheet.open = false; sheetPage = ""; sheetGame = null; sheetTile = null; playAccept(); openNewsReader(cur); return; }
         if (it.act === "feedopen") { closeHomeSheet(); tf.open(); return; }
         if (it.act === "xboxapp")  {
-            var xa = xboxAppEntry(); closeHomeSheet();
+            var xa = xboxAppEntry(); closeHomeSheet(!!xa);      // (the launch plays the accept)
             if (xa) launchGame(xa); else if (platform.isWindows) { console.log("[cloud] open msxbox://"); Qt.openUrlExternally("msxbox://"); }
             return;
         }
-        if (it.act === "bxapp")    { var bx = betterXcloudEntry(); closeHomeSheet(); if (bx) launchGame(bx); return; }
+        if (it.act === "bxapp")    { var bx = betterXcloudEntry(); closeHomeSheet(!!bx); if (bx) launchGame(bx); return; }
         if (it.act === "feednext") { closeHomeSheet(); tf.refresh(true); showToast("Refreshing…"); return; }
     }
     OptionsSheet {

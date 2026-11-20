@@ -960,24 +960,26 @@ id: root
 
         // 4 nav buttons — centered in header
         Rectangle {
+        // (None of the three clicks from taking focus: code gives focus back
+        // to them too. The click is played where a press moves onto one.)
         id: gv_homebutton
             color: "transparent"
             NavPill { focused: gv_homebutton.focus; light: whiteBackground; icon: "../assets/images/icon_home.svg"; iconFilled: "../assets/images/icon_home_fill.svg" }
             width: vpx(32); height: vpx(32); radius: height / 2
             anchors { verticalCenter: parent.verticalCenter; horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: -vpx(48) }
 
-            onFocusChanged: if (focus) playNav();
             Keys.onDownPressed:  { event.accepted = true; content.focus = true; }
-            Keys.onRightPressed: gv_discoverbutton.focus = true;
+            Keys.onRightPressed: { playNav(); gv_discoverbutton.focus = true; }
             Keys.onPressed: {
                 if (api.keys.isAccept(event) && !event.isAutoRepeat) { event.accepted = true; showcaseScreen(); }
                 if (api.keys.isCancel(event) && !event.isAutoRepeat) { event.accepted = true; content.focus = true; }
-                if (api.keys.isNextPage(event) && !event.isAutoRepeat) { event.accepted = true; gv_discoverbutton.focus = true; }
-                if (api.keys.isPrevPage(event) && !event.isAutoRepeat) { event.accepted = true; gv_settingsbutton.focus = true; }
+                if (api.keys.isNextPage(event) && !event.isAutoRepeat) { event.accepted = true; playNav(); gv_discoverbutton.focus = true; }
+                if (api.keys.isPrevPage(event) && !event.isAutoRepeat) { event.accepted = true; playNav(); gv_settingsbutton.focus = true; }
             }
             MouseArea {
+            id: gv_homeMouse
                 anchors.fill: parent; hoverEnabled: settings.MouseHover == "Yes"
-                onEntered: gv_homebutton.focus = true; onExited: gv_homebutton.focus = false;
+                onEntered: { if (!gv_homebutton.focus) playNavHover(gv_homeMouse); gv_homebutton.focus = true; } onExited: gv_homebutton.focus = false;
                 onClicked: showcaseScreen();
             }
         }
@@ -989,19 +991,19 @@ id: root
             width: vpx(32); height: vpx(32); radius: height / 2
             anchors { verticalCenter: parent.verticalCenter; horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: vpx(0) }
 
-            onFocusChanged: if (focus) playNav();
             Keys.onDownPressed:  { event.accepted = true; content.focus = true; }
-            Keys.onLeftPressed:  gv_homebutton.focus = true;
-            Keys.onRightPressed: gv_settingsbutton.focus = true;
+            Keys.onLeftPressed:  { playNav(); gv_homebutton.focus = true; }
+            Keys.onRightPressed: { playNav(); gv_settingsbutton.focus = true; }
             Keys.onPressed: {
                 if (api.keys.isAccept(event) && !event.isAutoRepeat) { event.accepted = true; discoverScreen(); }
                 if (api.keys.isCancel(event) && !event.isAutoRepeat) { event.accepted = true; content.focus = true; }
-                if (api.keys.isNextPage(event) && !event.isAutoRepeat) { event.accepted = true; gv_settingsbutton.focus = true; }
-                if (api.keys.isPrevPage(event) && !event.isAutoRepeat) { event.accepted = true; gv_homebutton.focus = true; }
+                if (api.keys.isNextPage(event) && !event.isAutoRepeat) { event.accepted = true; playNav(); gv_settingsbutton.focus = true; }
+                if (api.keys.isPrevPage(event) && !event.isAutoRepeat) { event.accepted = true; playNav(); gv_homebutton.focus = true; }
             }
             MouseArea {
+            id: gv_discoverMouse
                 anchors.fill: parent; hoverEnabled: settings.MouseHover == "Yes"
-                onEntered: gv_discoverbutton.focus = true; onExited: gv_discoverbutton.focus = false;
+                onEntered: { if (!gv_discoverbutton.focus) playNavHover(gv_discoverMouse); gv_discoverbutton.focus = true; } onExited: gv_discoverbutton.focus = false;
                 onClicked: discoverScreen();
             }
         }
@@ -1014,18 +1016,18 @@ id: root
             width: vpx(32); height: vpx(32); radius: height / 2
             anchors { verticalCenter: parent.verticalCenter; horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: vpx(48) }
 
-            onFocusChanged: if (focus) playNav();
             Keys.onDownPressed:  { event.accepted = true; content.focus = true; }
-            Keys.onLeftPressed:  gv_discoverbutton.focus = true;
+            Keys.onLeftPressed:  { playNav(); gv_discoverbutton.focus = true; }
             Keys.onPressed: {
                 if (api.keys.isAccept(event) && !event.isAutoRepeat) { event.accepted = true; settingsScreen(); }
                 if (api.keys.isCancel(event) && !event.isAutoRepeat) { event.accepted = true; content.focus = true; }
-                if (api.keys.isNextPage(event) && !event.isAutoRepeat) { event.accepted = true; gv_homebutton.focus = true; }
-                if (api.keys.isPrevPage(event) && !event.isAutoRepeat) { event.accepted = true; gv_discoverbutton.focus = true; }
+                if (api.keys.isNextPage(event) && !event.isAutoRepeat) { event.accepted = true; playNav(); gv_homebutton.focus = true; }
+                if (api.keys.isPrevPage(event) && !event.isAutoRepeat) { event.accepted = true; playNav(); gv_discoverbutton.focus = true; }
             }
             MouseArea {
+            id: gv_settingsMouse
                 anchors.fill: parent; hoverEnabled: settings.MouseHover == "Yes"
-                onEntered: gv_settingsbutton.focus = true; onExited: gv_settingsbutton.focus = false;
+                onEntered: { if (!gv_settingsbutton.focus) playNavHover(gv_settingsMouse); gv_settingsbutton.focus = true; } onExited: gv_settingsbutton.focus = false;
                 onClicked: settingsScreen();
             }
         }
@@ -1316,7 +1318,7 @@ id: root
                 // Replace the current game without pushing a new gameviewscreen onto lastState
                 currentGame = search.currentGame(activeIndex);
             }
-            onListHighlighted: { playNav(); content.currentIndex = list1.ObjectModel.index; }
+            onListHighlighted: content.currentIndex = list1.ObjectModel.index      // (the tile played the click: hoverSelect)
         }
         // --- END: More by Publisher/Developer (More section only) ---
 
@@ -1359,7 +1361,7 @@ id: root
                 // Replace the current game without pushing a new gameviewscreen onto lastState
                 currentGame = search.currentGame(activeIndex);
             }
-            onListHighlighted: { playNav(); content.currentIndex = list2.ObjectModel.index; }
+            onListHighlighted: content.currentIndex = list2.ObjectModel.index      // (the tile played the click: hoverSelect)
         }
         // --- END: More by Genre (Option B: genre token controlled by setting) ---
         
@@ -1426,7 +1428,7 @@ id: root
         keyNavigationWraps: true
         Keys.onUpPressed: {
             if (currentIndex > 0) { playNav(); decrementCurrentIndex(); }
-            else { gv_homebutton.focus = true; }
+            else { playNav(); gv_homebutton.focus = true; }
         }
         Keys.onDownPressed: { playNav(); incrementCurrentIndex() }
     }
@@ -1526,7 +1528,7 @@ id: root
         // LB / RB — jump straight up to the nav bar from the content area
         if ((api.keys.isPrevPage(event) || api.keys.isNextPage(event)) && !event.isAutoRepeat) {
             event.accepted = true;
-            if (content.activeFocus && !mediaScreen.visible) { gv_homebutton.focus = true; }
+            if (content.activeFocus && !mediaScreen.visible) { playNav(); gv_homebutton.focus = true; }
         }
     }
 

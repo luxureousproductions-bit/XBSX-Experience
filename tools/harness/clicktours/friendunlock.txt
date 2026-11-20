@@ -1,0 +1,7 @@
+# Achievements > Social: A on a friend's unlock (needs the fake services). The
+# game's page opens the achievement itself once its list is in: no second accept.
+wait:9000 down wait:1500 up wait:1500 up wait:1500 right wait:1500 right wait:1500 enter wait:7000
+mark:toSocial e wait:1500  wait:2500
+mark:feed down wait:1500 
+mark:openUnlock enter wait:1500  wait:5000
+mark:back esc wait:1500 esc wait:1500  wait:2000

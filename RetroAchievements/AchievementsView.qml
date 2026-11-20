@@ -105,9 +105,11 @@ id: root
     readonly property bool onGameWelcome: raGameOpen && tabName === "Welcome"
     onTabNameChanged: { updateHelp(); loadLibraryIfNeeded(); }
     function tabIndex(name) { return raTabs.indexOf(name); }
-    function selectTab(i) {
+    // quiet: the press that asked for the tab has played its own sound (A
+    // on a Welcome button, B from Awards), so the tab's click stays out.
+    function selectTab(i, quiet) {
         if (i < 0 || i >= raTabs.length) return;
-        if (i !== raTab) { if (raGameOpen) raGameTab = raTabs[i]; else raOverviewTab = i; playNav(); }
+        if (i !== raTab) { if (raGameOpen) raGameTab = raTabs[i]; else raOverviewTab = i; if (!quiet) playNav(); }
     }
     function stepTab(d) {
         var i = (raTab >= tabCount ? 0 : raTab) + d;     // from Awards: as from Welcome
@@ -225,8 +227,8 @@ id: root
     // Gaming isn't a tab while a game is open: asking for it closes the game.
     function goTab(name) {
         if ((name === "Gaming" || name === "Search") && raGameOpen) { raGameOpen = false; raDetailsGame = null; }
-        if (name === "Search") { selectTab(tabIndex("Gaming")); gamingTab.startSearch(); return; }
-        selectTab(tabIndex(name));
+        if (name === "Search") { selectTab(tabIndex("Gaming"), true); gamingTab.startSearch(); return; }
+        selectTab(tabIndex(name), true);
     }
 
     // ── Welcome: the whole page, under the tabs ───────────────────────────
@@ -685,7 +687,7 @@ id: root
         if (raGameOpen && progressLoader.item) { progressLoader.item.goBack(); return; }
         // Social showing one friend's unlocks: everyone again.
         if (tabName === "Social" && !raGameOpen && socialTab.clearFriend()) return;
-        if (tabName === "Awards") { selectTab(tabIndex("Welcome")); playBack(); }
+        if (tabName === "Awards") { selectTab(tabIndex("Welcome"), true); playBack(); }
         else previousScreen();
     }
     Keys.onPressed: {

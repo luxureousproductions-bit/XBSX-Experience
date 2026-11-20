@@ -1,0 +1,5 @@
+# Full library: a tapped tile (selects), the same tile again (opens: the launch's
+# accept only; the harness then fails the launch, which is left out of the count).
+wait:9000 up wait:1500 enter wait:3500
+mark:libTileOther move:1174,565 wait:1500 click wait:1500 
+mark:libTileSame move:1174,565 wait:1500 click wait:1500  wait:4000

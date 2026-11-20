@@ -96,8 +96,7 @@ id: root
     function onAddCell() { return gamegrid.focus && gamegrid.extraCells > 0 && gamegrid.currentIndex === displayModel.count; }
     function detailsCurrent() {
         if (filterOpen || !currentGame) return;
-        playAccept();
-        gameDetails(currentGame);
+        gameDetails(currentGame);      // (it plays the accept)
     }
     // ── Fast-scroll detection ─────────────────────────────────────────────
     // Two cursor moves inside 180ms means the user is racing, not browsing.
@@ -406,7 +405,7 @@ id: root
     function goRail(i) {
         var it = railItems[i];
         if (!it || !it.live) return;
-        if (i === 6) { playAccept(); settingsScreen(); return; }
+        if (i === 6) { settingsScreen(); return; }      // (it plays the accept)
         var want = i === 0 ? "games" : i === 1 ? "apps" : i === 2 ? "groups" : i === 3 ? "history" : i === 5 ? "manage" : "library";
         playAccept();
         if (want === railPage) { groupKey = ""; if (pickGroup !== "") endPick(); settleEmpty(); return; }
@@ -528,7 +527,7 @@ id: root
             Qt.callLater(buildManage);
             return;
         }
-        if (it.g) { playAccept(); gameDetails(it.g); }
+        if (it.g) gameDetails(it.g);      // (it plays the accept)
     }
     function manageSecondary() {
         var key = manageRows[manageRow].key, it = manageList[manageIndex]; if (!it) return;
@@ -968,7 +967,7 @@ id: root
             return;
         }
         if (it.act === "groups" || it.act === "category") { openSheetPage(it.act); return; }
-        if (it.act === "card") { var g0 = currentGame; shelfOpen = false; sheetPage = ""; playAccept(); gameDetails(g0); return; }
+        if (it.act === "card") { var g0 = currentGame; shelfOpen = false; sheetPage = ""; gameDetails(g0); return; }      // (it plays the accept)
         if (it.act === "home" || it.act === "homesys") {
             var pk = it.act === "home" ? shelfId(currentGame) : ("sys:" + api.collections.get(systemIndex).shortName);
             var pr = toggleHomePin(pk);
@@ -1116,7 +1115,7 @@ id: root
         if (zone === "mlist") { manageAccept(); return; }
         if (zone === "empty") { goRail(4); return; }
         if (toolIndex === 0) openSort();
-        else if (toolIndex === 1) { playAccept(); discoverScreen(scopedColl); }
+        else if (toolIndex === 1) discoverScreen(scopedColl);      // (it plays the accept)
         else if (toolIndex === 2) { returnZone = "tools"; openFilters(); }
         else if (toolIndex === 3) { returnZone = "tools"; openViewPanel(); }
         else openSearch();
@@ -3466,7 +3465,7 @@ id: root
     function surpriseMe() {
         var n = displayModel.count;
         if (n <= 0) { playBack(); return; }
-        playAccept();
+        // (no sound here: the game it opens plays the accept, activateCurrent below)
         var pick = Math.floor(Math.random() * n);
         filterPage = ""; filterOpen = false;
         focusGames();

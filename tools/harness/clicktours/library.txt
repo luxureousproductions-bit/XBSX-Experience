@@ -1,0 +1,8 @@
+# Full library and the details page by keys: tiles, tabs, X (Game card), the
+# details buttons and bar. Every input: 1 sound.
+wait:9000
+mark:tolib up wait:1400 enter wait:1400  wait:3500
+mark:lib down wait:1400 down wait:1400 right wait:1400 right wait:1400 left wait:1400 up wait:1400 e wait:1400 e wait:1400 q wait:1400 q wait:1400 down wait:1400  i wait:1400  wait:2500
+mark:details right wait:1400 right wait:1400 left wait:1400 down wait:1400 down wait:1400 right wait:1400 left wait:1400 up wait:1400 up wait:1400 up wait:1400  right wait:1400 left wait:1400 down wait:1400 down wait:1400  esc wait:1400  wait:2000
+mark:lib2 right wait:1400 i wait:1400  wait:2500
+mark:details2 right wait:1400 left wait:1400 down wait:1400 up wait:1400 up wait:1400 left wait:1400 right wait:1400 down wait:1400  esc wait:1400 esc wait:1400  wait:2500

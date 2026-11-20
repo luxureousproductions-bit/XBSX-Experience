@@ -1,0 +1,17 @@
+# settings: {"Enable mouse hover":"Yes"}
+# hover
+# Mouse hover on: the pointer coming onto a top bar button, a Settings category
+# and tile clicks once; a click then plays its own sound. Every input: 0 or 1.
+wait:9000
+mark:hovDiscover move:872,108 wait:1500 
+mark:hovTrophy move:960,108 wait:1500 
+mark:hovSearch move:1048,108 wait:1500 
+mark:hovTile1 move:372,660 wait:1500 
+mark:hovTile2 move:568,660 wait:1500 
+mark:hovPromo move:740,880 wait:1500 
+mark:hovGear move:1136,108 wait:1500 
+mark:clickGear click wait:3500
+mark:hovRailSystem move:150,354 wait:1500 
+mark:hovRailDevices move:150,424 wait:1500 
+mark:hovPanel move:1230,265 wait:1500 
+mark:hovPanel2 move:777,420 wait:1500 

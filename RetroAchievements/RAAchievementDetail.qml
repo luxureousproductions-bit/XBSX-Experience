@@ -131,13 +131,13 @@ id: pop
     readonly property color trackColor: whiteBackground ? "#d6d6d6" : "#4a4a4a"
     readonly property color fillColor:  host ? host.light(host.cAccent, whiteBackground ? 0 : 0.2) : "white"
 
-    function open() {
+    function open(quiet) {
         inList = false; button = 0; showTips = false; panelFocus = false; tipIndex = 0;
         visible = true;
         forceActiveFocus();
         tracker.positionViewAtIndex(index, ListView.Center);
         tipTimer.restart();
-        playAccept();
+        if (quiet !== true) playAccept();
     }
     function close() { visible = false; playBack(); closed(); }
     function step(d) {

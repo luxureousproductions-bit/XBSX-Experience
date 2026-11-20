@@ -146,7 +146,8 @@ id: searchOverlay
     }
 
     function commitSearch() {
-        playAccept();
+        // (no sound here: the keyboard played the accept, for its Enter, Start,
+        // Y and a picked suggestion alike)
         runSearch();
         if (results.length > 0) {
             noMatch = false;
@@ -216,7 +217,7 @@ id: searchOverlay
         if (results.length === 0) return;
         var g = results[resultList.currentIndex];
         if (!g) return;
-        playAccept();
+        // (no sound here: the game opening plays the accept, theme.qml openGame)
         closeSearch();
         chosen(g);
     }
@@ -292,9 +293,9 @@ id: searchOverlay
     // Results
     ListView {
         id: resultList
-        // One hook covers d-pad steps, Left/Right page jumps and the
-        // LT/RT letter jumps, the same way the games list does it above.
-        onCurrentIndexChanged: if (searchOverlay.showingResults) playNav()
+        // (no click from currentIndex: the letter jump and a tapped row play
+        // their own sound, and a new search moves it too. D-pad steps and
+        // the Left/Right page jumps click in stepTo().)
         anchors {
             top: queryBox.bottom; topMargin: vpx(14)
             left: parent.left; leftMargin: vpx(60)
@@ -527,15 +528,17 @@ id: searchOverlay
         }
     }
 
+    // A move of mine in the results: the row, and its click.
+    function stepTo(i) { if (i === resultList.currentIndex) return; resultList.currentIndex = i; playNav(); }
     // Results list navigation. While typing, the keyboard has focus and
     // handles its own input, so these only run on the results page.
     Keys.onUpPressed: {
         event.accepted = true;
-        if (showingResults && resultList.currentIndex > 0) resultList.currentIndex--;
+        if (showingResults && resultList.currentIndex > 0) stepTo(resultList.currentIndex - 1);
     }
     Keys.onDownPressed: {
         event.accepted = true;
-        if (showingResults && resultList.currentIndex < results.length - 1) resultList.currentIndex++;
+        if (showingResults && resultList.currentIndex < results.length - 1) stepTo(resultList.currentIndex + 1);
     }
     // ── Fast travel through a long result list ───────────────────────
     // Left/Right page by 10; RT/LT jump to the next/previous letter group.
@@ -568,12 +571,12 @@ id: searchOverlay
     Keys.onLeftPressed: {
         event.accepted = true;
         if (!showingResults) return;
-        resultList.currentIndex = Math.max(0, resultList.currentIndex - 10);
+        stepTo(Math.max(0, resultList.currentIndex - 10));
     }
     Keys.onRightPressed: {
         event.accepted = true;
         if (!showingResults) return;
-        resultList.currentIndex = Math.min(results.length - 1, resultList.currentIndex + 10);
+        stepTo(Math.min(results.length - 1, resultList.currentIndex + 10));
     }
 
     // Clickable prompts: the search is modal, so it claims every button.

@@ -46,7 +46,7 @@ id: row
     savedIndex: (storedHomePrimaryIndex === myIndex) ? storedHomeSecondaryIndex : 0
     onActivateSelected: storedHomeSecondaryIndex = currentIndex
     onActivate: { if (!selected) mainList.currentIndex = myIndex; }
-    onListHighlighted: { playNav(); mainList.currentIndex = myIndex; }
+    onListHighlighted: mainList.currentIndex = myIndex      // (the tile played the click: hoverSelect)
     onCurrentIndexChanged: { if (selected) highlightedGame = search ? search.currentGame(currentIndex) : null; }
     onSelectedChanged: { if (selected) { sysTileBgActive = false; highlightedGame = search ? search.currentGame(currentIndex) : null; } }
 }

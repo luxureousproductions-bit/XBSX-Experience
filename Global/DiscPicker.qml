@@ -65,7 +65,7 @@ id: discPicker
     }
     function choose(i) {
         if (i < 0 || i >= discs.length) return;
-        playAccept();
+        // (no sound here: the launch that follows plays the accept, theme.qml discChosen)
         open = false;
         closed();
         chosen(i);

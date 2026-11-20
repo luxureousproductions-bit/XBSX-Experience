@@ -153,9 +153,9 @@ id: tab
         preferredHighlightBegin: vpx(14)
         preferredHighlightEnd: vpx(228)
         highlightRangeMode: GridView.ApplyRange
-        property bool navReady: false
-        Component.onCompleted: navReady = true
-        onCurrentIndexChanged: if (navReady && tab.activeFocus) playNav()
+        // (no click from currentIndex: rebuild() moves it too, when the awards
+        // arrive or the filter changes. The click is played where a key or a
+        // tap moves it: move() below.)
 
         Text {
             anchors { top: parent.top; topMargin: vpx(30); horizontalCenter: parent.horizontalCenter }
@@ -256,7 +256,7 @@ id: tab
                 onTapped: {
                     tab.railFocus = false;
                     if (cell.selected) tab.openTile(index);
-                    else { grid.currentIndex = index; tab.forceActiveFocus(); }
+                    else { if (tab.activeFocus) playNav(); grid.currentIndex = index; tab.forceActiveFocus(); }
                 }
             }
         }
@@ -277,29 +277,31 @@ id: tab
     }
 
     // ── Keys ─────────────────────────────────────────────────────────────
+    // A move of mine in the grid: the tile, and its click.
+    function move(i) { if (i === grid.currentIndex) return; grid.currentIndex = i; playNav(); }
     // Arrows are always accepted here, so the Recent list underneath never moves.
     Keys.onUpPressed: {
         event.accepted = true;
         if (railFocus) { if (railIndex > 0) { railIndex--; playNav(); } else exitUp(); }
-        else if (grid.currentIndex >= grid.cols) grid.currentIndex -= grid.cols;
+        else if (grid.currentIndex >= grid.cols) move(grid.currentIndex - grid.cols);
         else exitUp();
     }
     Keys.onDownPressed: {
         event.accepted = true;
         if (railFocus) { if (railIndex < railNames.length - 1) { railIndex++; playNav(); } }
-        else if (grid.currentIndex + grid.cols < tiles.length) grid.currentIndex += grid.cols;
-        else if (Math.floor(grid.currentIndex / grid.cols) < Math.floor((tiles.length - 1) / grid.cols)) grid.currentIndex = tiles.length - 1;
+        else if (grid.currentIndex + grid.cols < tiles.length) move(grid.currentIndex + grid.cols);
+        else if (Math.floor(grid.currentIndex / grid.cols) < Math.floor((tiles.length - 1) / grid.cols)) move(tiles.length - 1);
     }
     Keys.onLeftPressed: {
         event.accepted = true;
         if (railFocus) return;
         if (grid.currentIndex % grid.cols === 0 || tiles.length === 0) { railFocus = true; playNav(); }
-        else grid.currentIndex--;
+        else move(grid.currentIndex - 1);
     }
     Keys.onRightPressed: {
         event.accepted = true;
         if (railFocus) { if (tiles.length > 0) { railFocus = false; playNav(); } }
-        else if (grid.currentIndex % grid.cols < grid.cols - 1 && grid.currentIndex < tiles.length - 1) grid.currentIndex++;
+        else if (grid.currentIndex % grid.cols < grid.cols - 1 && grid.currentIndex < tiles.length - 1) move(grid.currentIndex + 1);
     }
     Keys.onPressed: {
         if (api.keys.isAccept(event) && !event.isAutoRepeat) {

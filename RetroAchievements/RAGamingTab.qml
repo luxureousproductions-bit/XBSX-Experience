@@ -87,7 +87,7 @@ id: tab
     // The source isn't set up: the list shows how (and A opens Settings).
     readonly property bool howTo: (source === "ra" && !raOn) || (source === "steam" && !steamOn) || (source === "xbox" && !xboxOn)
     function openSourceSettings() {
-        playAccept();
+        // (settingsScreen plays the accept)
         settingsStartPage = source === "steam" ? "Steam" : source === "xbox" ? "Xbox" : "Retro Achievements";
         settingsScreen();
     }
