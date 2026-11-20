@@ -12,7 +12,10 @@
 // hidden or 0 Gamerscore has no rank: listed last, with a dash. Your row is
 // in the accent. The rows look and move as RALeaderboardPanel's do.
 //
-// It takes no keys itself: the tab drives it (step, toTop, toMe, current).
+// It takes no keys itself: the tab drives it (step, skip, toTop, toBottom,
+// current). The theme's standard for a long list, from build 251: the
+// bumpers skip 10 rows (LB up, RB down, stopping at the ends), the triggers
+// go to the top (LT) and the bottom (RT). It shows no button prompts.
 
 import QtQuick 2.15
 
@@ -68,7 +71,14 @@ id: board
         moved = true; list.currentIndex = i; playNav(); return true;
     }
     function toTop() { if (listed && rows.length > 0) { moved = true; list.currentIndex = 0; list.positionViewAtBeginning(); playNav(); } }
-    function toMe()  { if (listed && myRow >= 0) { moved = true; list.currentIndex = myRow; playNav(); } }
+    function toBottom() { if (listed && rows.length > 0) { moved = true; list.currentIndex = rows.length - 1; list.positionViewAtEnd(); playNav(); } }
+    // d rows up (under 0) or down, stopping at the first / last row.
+    function skip(d) {
+        if (!listed || rows.length === 0) return;
+        var i = Math.max(0, Math.min(rows.length - 1, list.currentIndex + d));
+        if (i === list.currentIndex) return;
+        moved = true; list.currentIndex = i; playNav();
+    }
 
     readonly property color rowColor: whiteBackground ? "#ffffff" : "#353535"
     readonly property color cAccent: theme.accent

@@ -216,7 +216,7 @@ id: tab
     // is open, "boards" on a game's leaderboards, "games" on the game list.
     readonly property string helpState: profileCard.visible ? (profileCard.canOpen ? "playerOpen" : "player")
         : boardPanel.visible ? "board"
-        : gsOpen && !railFocus && gsBoard.listed ? (gsBoard.canOpen ? "gsOpen" : "gs")
+        : gsOpen && !railFocus ? "keyboard"      // the Gamerscore leaderboard shows no prompts (the page's state for none)
         : filterDlg.visible ? (filterDlg.col === filterDlg.applyCol ? "filtersApply" : "filters")
         : sortMenuOpen ? "menu" : searching ? "keyboard"
         : (railIndex === 1 && !railFocus) ? (lbLevel === 1 ? "boards" : "games") : ""
@@ -232,7 +232,7 @@ id: tab
         if (searching) return true;
         if (profileCard.visible) { if (b === "cancel") profileCard.close(); else if (b === "accept") profileCard.activate(); return true; }
         if (gsOpen && !railFocus) {
-            if (b === "accept") openGsProfile(); else if (b === "prevPage") gsBoard.toTop(); else if (b === "nextPage") gsBoard.toMe(); else return false;
+            if (b === "accept") openGsProfile(); else return false;
             return true;
         }
         if (boardPanel.visible) {
@@ -1080,16 +1080,22 @@ id: tab
         else if (railIndex === 0 && zone === 1 && toolIndex < toolCount - 1) { toolIndex++; playNav(); }
     }
     Keys.onPressed: {
+        // The Gamerscore leaderboard: LB / RB skip 10 rows up / down (holding
+        // repeats), LT the top, RT the bottom. None of them reaches the page
+        // from the board (LB / RB switch its tabs from the rail, as before).
+        if (gsOpen && !railFocus && !sortMenuOpen) {
+            var lb = api.keys.isPrevPage(event), rb = api.keys.isNextPage(event), lt = api.keys.isPageUp(event), rt = api.keys.isPageDown(event);
+            if (lb || rb || lt || rt) {
+                event.accepted = true;
+                if (lb) gsBoard.skip(-10); else if (rb) gsBoard.skip(10);
+                else if (!event.isAutoRepeat) { if (lt) gsBoard.toTop(); else gsBoard.toBottom(); }
+                return;
+            }
+        }
         if (event.isAutoRepeat) return;
         if (api.keys.isCancel(event)) {
             if (sortMenuOpen) { event.accepted = true; sortMenuOpen = false; playBack(); return; }
             if (!railFocus && railIndex === 1 && !gsMode && lbLevel === 1) { event.accepted = true; lbBack(); return; }
-            return;
-        }
-        // The Gamerscore leaderboard: LB the top, RB your row (as a leaderboard's top 100).
-        if (gsOpen && !railFocus && !sortMenuOpen && (api.keys.isPrevPage(event) || api.keys.isNextPage(event))) {
-            event.accepted = true;
-            if (api.keys.isPrevPage(event)) gsBoard.toTop(); else gsBoard.toMe();
             return;
         }
         if (sortMenuOpen && (api.keys.isPrevPage(event) || api.keys.isNextPage(event))) { event.accepted = true; return; }

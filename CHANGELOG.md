@@ -6,7 +6,25 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 250) · version 1.0
+## Unreleased — main (build 251) · version 1.0
+
+- **Gamerscore leaderboard: no button prompts; bumpers skip, triggers jump.**
+  - The board shows no prompts of its own any more: A Profile, LB Top and
+    RB You are gone (build 250's lines in AchievementsView, deleted; the
+    board reports the page's state for no prompts). The theme-wide Guide
+    prompt stays.
+  - Nothing jumps to your row any more (your row is still the one focused
+    when the board opens).
+  - LB skips 10 rows up and RB 10 rows down, stopping at the first / last
+    row; holding repeats. LT goes to the top of the list, RT to the bottom
+    (the unranked rows included). None of the four switches tabs from the
+    board; from the rail LB / RB still do. This is the theme's standard
+    for long lists from here on (bumpers skip 10, triggers top / bottom);
+    no other list is changed in this build.
+  - The focused row is still kept in sight when the header folds or
+    unfolds after a jump.
+
+## build 250
 
 - **An Xbox Gamerscore leaderboard, in Gaming.**
   - With the Xbox source chip picked, the rail's Leaderboards is "Gamerscore

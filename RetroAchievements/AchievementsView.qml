@@ -606,13 +606,6 @@ id: root
             localHelpModel.append({ name: "Close", button: "cancel" });
             return;
         }
-        // The Gamerscore leaderboard: A is shown on a friend's row only (yours opens nothing).
-        if (st === "gs" || st === "gsOpen") {
-            if (st === "gsOpen") localHelpModel.append({ name: "Profile", button: "accept", keep: true });
-            localHelpModel.append({ name: "Top", button: "prevPage" });
-            localHelpModel.append({ name: "You", button: "nextPage" });
-            return;
-        }
         if (st === "board") {
             localHelpModel.append({ name: "Top",   button: "prevPage" });
             localHelpModel.append({ name: "You",   button: "nextPage" });
