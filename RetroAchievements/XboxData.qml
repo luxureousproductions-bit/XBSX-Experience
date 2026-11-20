@@ -192,7 +192,18 @@ id: xbox
                 var pt = p.presenceTitleIds || [];
                 if (online) for (var q = 0; q < pt.length; q++) { var one = typeof pt[q] === "object" && pt[q] ? String(pt[q].titleId || pt[q].TitleId || "") : String(pt[q]); if (one !== "" && tids.indexOf(one) < 0) tids.push(one); }
                 var both = p.isFollowedByCaller === undefined && p.isFollowingCaller === undefined;
-                out.push({ id: String(p.xuid || ""), name: String(pick(p, "modernGamertag", "gamertag", "displayName")), avatar: String(p.displayPicRaw || ""),
+                // For a friend's profile (build 255), when the list carries them:
+                // their colour, real name, reputation and, in "detail", bio,
+                // location and how many follow / are followed. hasDetail says
+                // whether "detail" came filled (then nothing more is asked).
+                var dt = p.detail && typeof p.detail === "object" ? lowerKeys(p.detail) : null;
+                var pc = p.preferredColor && typeof p.preferredColor === "object" ? lowerKeys(p.preferredColor) : null;
+                if (!_loggedProfile) { _loggedProfile = true; console.log("[xbox] people[0] for profiles: detail " + (dt ? Object.keys(p.detail).join(",") : "empty") + "; preferredColor " + (pc ? JSON.stringify(p.preferredColor) : "empty") + "; realName " + (p.realName ? "filled" : "empty") + "; xboxOneRep " + (p.xboxOneRep || "empty")); }
+                var extra = { real: String(p.realName || ""), rep: String(p.xboxOneRep || ""), color: hexColor(pc ? pc.primaryColor : ""),
+                              hasDetail: dt !== null, bio: dt ? String(dt.bio || "") : "", location: dt ? String(dt.location || "") : "",
+                              followers: dt && dt.followerCount !== undefined && dt.followerCount !== null ? parseInt(dt.followerCount) || 0 : -1,
+                              following: dt && dt.followingCount !== undefined && dt.followingCount !== null ? parseInt(dt.followingCount) || 0 : -1 };
+                out.push({ id: String(p.xuid || ""), more: extra, name: String(pick(p, "modernGamertag", "gamertag", "displayName")), avatar: String(p.displayPicRaw || ""),
                            gs: parseInt(p.gamerScore) || 0, online: online, playing: online && game !== "", game: game, titleId: tid, titleIds: online ? tids : [],
                            text: String(p.presenceText || ""), fav: p.isFavorite === true, seen: seen,
                            iFollow: both || p.isFollowedByCaller === true, followsMe: p.isFollowingCaller === true,
@@ -271,6 +282,51 @@ id: xbox
     // { xuid: { at, titles: { titleId: [gs, total, last played (day number)] } } }
     // ("Xbox: friend titles 2"; build 216 kept every title of every friend
     // under "Xbox: friend titles": that key is dropped).
+    // ── A friend's account (their profile page) ──────────────────────────
+    // What the friends list doesn't carry for a profile: one OpenXBL read,
+    // "account/<xuid>" (the same read as your own, for them), once when
+    // their profile opens and kept a day ("Xbox: accounts", the 40 latest),
+    // so opening it again asks nothing. Not asked when the friends list
+    // already came with "detail" (bio, location) for them, with no OpenXBL
+    // key, or signed out. It counts against the hour's requests as every
+    // OpenXBL call does. A failed read, or a field that is private or
+    // empty: that field is simply not shown.
+    //   accounts[xuid] = { at, ok, real, bio, location, rep, color }
+    property var accounts: ({})
+    property int accountsRev: 0
+    property bool _accountsRead: false
+    property bool _loggedProfile: false
+    property bool _loggedAccount: false
+    readonly property int accountMs: 24 * 3600 * 1000
+    // "107c10" / "#107C10" -> "#107c10"; anything else (the profile setting
+    // can be the address of a colour file, which is not fetched) -> "".
+    function hexColor(v) { var m = /^#?([0-9a-fA-F]{6})$/.exec(String(v || "").trim()); return m ? "#" + m[1].toLowerCase() : ""; }
+    function readAccounts() { if (_accountsRead) return; _accountsRead = true; accounts = memGet("Xbox: accounts", {}) || {}; accountsRev++; }      // (what was kept; no request)
+    function accountOf(xuid) { var r = accountsRev; return accounts[String(xuid)] || null; }
+    function loadAccount(xuid) {
+        xuid = String(xuid || "");
+        if (!socialOn || xuid === "" || xuid === "0") return;
+        readAccounts();
+        var c = accountOf(xuid);
+        if (c && (c.loading || Date.now() - c.at < accountMs)) return;
+        var a = accounts; a[xuid] = { at: c ? c.at : 0, ok: c ? c.ok : false, loading: true, real: c ? c.real : "", bio: c ? c.bio : "", location: c ? c.location : "", rep: c ? c.rep : "", color: c ? c.color : "" };
+        accounts = a; accountsRev++;
+        oget("account/" + xuid, "account/<friend>", function(s, j, t) {
+            var u = j && (j.profileUsers || inner(j).profileUsers), v = {}, b = accounts;
+            u = u && u[0];
+            if (s === 429) { delete b[xuid]; accounts = b; accountsRev++; return; }      // (out of requests: asked again another time)
+            for (var i = 0; u && i < (u.settings || []).length; i++) v[u.settings[i].id] = u.settings[i].value;
+            if (u && !_loggedAccount) { _loggedAccount = true; console.log("[xbox] a friend's account: settings " + Object.keys(v).join(",") + "; PreferredColor " + String(v.PreferredColor || "empty").slice(0, 90)); }
+            b[xuid] = { at: Date.now(), ok: s === 200 && !!u, real: String(v.RealName || ""), bio: String(v.Bio || ""), location: String(v.Location || ""),
+                        rep: String(v.XboxOneRep || ""), color: hexColor(v.PreferredColor) };
+            // Kept a day; the 40 latest.
+            var keys = Object.keys(b).sort(function(x, y) { return b[y].at - b[x].at; }), keep = {};
+            for (var k = 0; k < keys.length && k < 40; k++) if (!b[keys[k]].loading) keep[keys[k]] = b[keys[k]];
+            accounts = b; accountsRev++;
+            memSet("Xbox: accounts", keep);
+        });
+    }
+
     property var friendTitles: ({})
     property int friendTitlesRev: 0
     property bool findBusy: false
@@ -521,9 +577,10 @@ id: xbox
     }
     function saveAuth() { memSet("Xbox: auth", auth); }
     function clearCache() {
-        ["Xbox: profile", "Xbox: profile at", "Xbox: titles", "Xbox: titles at", "Xbox: seen", "Xbox: art"].concat(achKeys).forEach(function(k) { if (api.memory.has(k)) api.memory.unset(k); });
+        ["Xbox: profile", "Xbox: profile at", "Xbox: titles", "Xbox: titles at", "Xbox: seen", "Xbox: art", "Xbox: accounts"].concat(achKeys).forEach(function(k) { if (api.memory.has(k)) api.memory.unset(k); });
         games = []; gamesRev++; overviewState = 0; overviewAt = 0; profileAt = 0; _ach = {};
         gamertag = ""; gamerpic = ""; gamerscore = -1; realName = "";
+        accounts = ({}); _accountsRead = true; accountsRev++;
     }
     // Sign out / clear: the stored sign-in, the OpenXBL key and every cached Xbox thing.
     function signOut() {

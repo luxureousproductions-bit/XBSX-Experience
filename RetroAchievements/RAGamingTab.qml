@@ -214,7 +214,7 @@ id: tab
     function lbBack() { lbLevel = 0; playBack(); }
     // For the page's help bar (AchievementsView): "board" while the top 100
     // is open, "boards" on a game's leaderboards, "games" on the game list.
-    readonly property string helpState: profileCard.visible ? (profileCard.canOpen ? "playerOpen" : "player")
+    readonly property string helpState: profileCard.shown ? "keyboard"       // (a profile shows no prompts: the page's state for none)
         : boardPanel.visible ? "board"
         : gsOpen && !railFocus ? "keyboard"      // the Gamerscore leaderboard shows no prompts (the page's state for none)
         : filterDlg.visible ? (filterDlg.col === filterDlg.applyCol ? "filtersApply" : "filters")
@@ -344,7 +344,7 @@ id: tab
     readonly property bool accentIsLight: (0.299 * cAccent.r + 0.587 * cAccent.g + 0.114 * cAccent.b) > 0.62
     readonly property bool popupOpen: boardPanel.visible || profileCard.visible || filterDlg.visible || searching
     // (back from a game a profile opened: the profile is still up, and takes the keys again)
-    onActiveFocusChanged: if (activeFocus && profileCard.visible) profileCard.forceActiveFocus(); else if (activeFocus && !popupOpen) list.forceActiveFocus()
+    onActiveFocusChanged: if (activeFocus && profileCard.shown) profileCard.forceActiveFocus(); else if (activeFocus && !popupOpen) list.forceActiveFocus()
 
     // ── Left rail ────────────────────────────────────────────────────────
     Item {
@@ -1013,6 +1013,7 @@ id: tab
     // A friend's profile from it: build 248's card, as Social has it.
     RAPlayerCard {
     id: profileCard
+        host: tab                               // (drawn over the whole page, shown with this tab)
         interactive: true
         onUnlockOpened: tab.profileUnlockOpened(item)
         onGameOpened: tab.profileGameOpened(game)

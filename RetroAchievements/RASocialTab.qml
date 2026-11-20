@@ -288,7 +288,8 @@ id: tab
     // For the page's prompts (AchievementsView): "player" while a card is
     // open ("playerOpen" on a row of it that opens something), "people" in
     // the content (A opens a card).
-    readonly property string helpState: sheet.open ? "menu" : playerCard.visible ? (playerCard.canOpen ? "playerOpen" : "player")
+    // (a profile is a page of its own with no prompts: "keyboard" is the page's state for none)
+    readonly property string helpState: sheet.open ? "menu" : playerCard.shown ? "keyboard"
                                         : viewItem !== null ? "player" : (!railFocus ? "people" : "")
     // A row of a profile was opened: an unlock (a feed item) or a game
     // ({ source, gameId, name }). The page opens it, and B there comes back
@@ -326,7 +327,7 @@ id: tab
         return false;
     }
     // (back from a game a profile opened: the profile is still up, and takes the keys again)
-    onActiveFocusChanged: if (activeFocus) (playerCard.visible ? playerCard : isFeed ? feedGrid : isDiscord ? dList : list).forceActiveFocus()
+    onActiveFocusChanged: if (activeFocus) (playerCard.shown ? playerCard : isFeed ? feedGrid : isDiscord ? dList : list).forceActiveFocus()
 
     // ── Header: the newest activity ──────────────────────────────────────
     Item {
@@ -1038,6 +1039,7 @@ id: tab
     // A person's profile, over the tab.
     RAPlayerCard {
     id: playerCard
+        host: tab                               // (drawn over the whole page, shown with this tab)
         interactive: true
         onUnlockOpened: tab.profileUnlockOpened(item)
         onGameOpened: tab.profileGameOpened(game)

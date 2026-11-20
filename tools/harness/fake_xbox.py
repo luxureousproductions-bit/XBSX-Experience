@@ -60,24 +60,30 @@ PROFILE = {"profileUsers": [{"id": XUID, "hostId": XUID, "settings": [
     "isSponsoredUser": False}]}
 
 # Friends (peoplehub people) and the activity feed, for Social.
-def person(xuid, tag, gs, online, title=None, tid=None, last="Home", fav=False, lasttid=None):
+def person(xuid, tag, gs, online, title=None, tid=None, last="Home", fav=False, lasttid=None, color=None, detail=None, real=""):
     return {"xuid": xuid, "isFavorite": fav, "isFollowingCaller": xuid[-1] != "5", "isFollowedByCaller": True, "isIdentityShared": False,
-            "addedDateTimeUtc": iso(NOW - 400 * 86400), "displayName": tag, "realName": "", "displayPicRaw": f"{BASE}/image?url=pic{xuid}&background=0xababab&mode=Padding&format=png",
+            "addedDateTimeUtc": iso(NOW - 400 * 86400), "displayName": tag, "realName": real, "displayPicRaw": f"{BASE}/image?url=pic{xuid}&background=0xababab&mode=Padding&format=png",
             "showUserAsAvatar": "1", "gamertag": tag, "gamerScore": str(gs), "modernGamertag": tag, "modernGamertagSuffix": "", "uniqueModernGamertag": tag,
             "xboxOneRep": "GoodPlayer", "presenceState": "Online" if online else "Offline",
             "presenceText": title if (online and title) else ("Online" if online else f"Last seen 2d ago: {last}"),
             "presenceDevices": None, "isBroadcasting": False, "isCloaked": None, "isQuarantined": False, "isXbox360Gamerpic": False,
             "lastSeenDateTimeUtc": None if online else iso(NOW - 2 * 86400), "suggestion": None, "recommendation": None, "search": None,
-            "titleHistory": None, "multiplayerSummary": None, "recentPlayer": None, "follower": None, "preferredColor": None,
+            "titleHistory": None, "multiplayerSummary": None, "recentPlayer": None, "follower": None,
+            # (a friend's profile, build 255) their colour and "detail", for those the list carries them for
+            "preferredColor": {"primaryColor": color, "secondaryColor": "102b14", "tertiaryColor": "155715"} if color else None,
             "presenceDetails": ([{"IsBroadcasting": False, "Device": "Scarlett", "DeviceSubType": None, "GameplayType": None, "PresenceText": "Home", "State": "Active", "TitleId": "750323071", "TitleType": None, "IsPrimary": False, "IsGame": False, "RichPresenceText": None},
                                  {"IsBroadcasting": False, "Device": "Scarlett", "DeviceSubType": None, "GameplayType": None, "PresenceText": title, "State": "Active", "TitleId": tid, "TitleType": None, "IsPrimary": True, "IsGame": True, "RichPresenceText": "In a race"}] if (online and title) else
                                 [{"IsBroadcasting": False, "Device": "XboxOne", "PresenceText": f"Last seen 2d ago: {last}", "State": "LastSeen", "TitleId": lasttid or "750323071", "IsPrimary": True, "IsGame": bool(lasttid), "RichPresenceText": None}]),
-            "titlePresence": None, "titleSummaries": None, "presenceTitleIds": [tid] if (online and title) else None, "detail": None, "communityManagerTitles": None,
+            "titlePresence": None, "titleSummaries": None, "presenceTitleIds": [tid] if (online and title) else None, "detail": detail, "communityManagerTitles": None,
             "socialManager": None, "broadcast": None, "avatar": None, "linkedAccounts": None, "colorTheme": "gamerpicblur", "preferredFlag": "", "preferredPlatforms": []}
 
 def _lazy_social():
     global PEOPLE, ACTIVITY
-    PEOPLE = [person("2533274800000111", "Marrowind", 18450, True, "Sky Rally 87", "1730000002", fav=True),
+    # Marrowind comes whole (colour, real name, detail): nothing more is asked
+    # for their profile. The others come without detail: account/<xuid> below.
+    PEOPLE = [person("2533274800000111", "Marrowind", 18450, True, "Sky Rally 87", "1730000002", fav=True, color="1073d6", real="Mara Windham",
+                     detail={"accountTier": "Gold", "bio": "Rally first, everything else second. Photo mode enthusiast.", "isVerified": False, "location": "Lisbon, Portugal",
+                             "tenure": "9", "watermarks": [], "blocked": False, "mute": False, "followerCount": 128, "followingCount": 64, "hasGamePass": True}),
               person("2533274800000112", "Tall Ghost 77", 92310, True, "Forza Horizon 9", "1999999999"),
               person("2533274800000113", "DanaK", 4120, True),
               person("2533274800000114", "OldBean", 51200, False, last="Night Signal X", lasttid="1730000001"),
@@ -269,6 +275,22 @@ class H(BaseHTTPRequestHandler):
             if key == LIMIT and rest != "account":
                 return self.send(429, {"error": "Too Many Requests", "message": "Rate limit exceeded"}, headers={"X-RateLimit-Remaining": "0", "X-RateLimit-Reset": "1260"})
             if rest == "account": return self.send(200, PROFILE, headers=hdr)
+            # account/<xuid>: one player's profile settings (a friend's profile page, build 255).
+            #   ...112 Tall Ghost 77  everything; PreferredColor as the address of a colour file
+            #   ...113 DanaK          PreferredColor as a hex colour; no real name
+            #   ...114 OldBean        500 (a failed read)
+            #   ...115 Lindqvist      private: every value empty
+            #   FAKE_XBOX_ACCOUNTFAIL=1: every one is 500
+            m = re.match(r"account/(\d+)$", rest)
+            if m:
+                x = m.group(1)
+                if os.environ.get("FAKE_XBOX_ACCOUNTFAIL") or x.endswith("114"): return self.send(500, {"error": "account down"}, headers=hdr)
+                vals = {"112": {"RealName": "Tara Ghostley", "Bio": "Night owl. Forza, Halo, and far too many indies.", "Location": "Leeds, UK", "XboxOneRep": "GoodPlayer",
+                                "PreferredColor": "https://dlassets-ssl.xboxlive.com/public/content/ppl/colors/00011.json", "AccountTier": "Gold"},
+                        "113": {"RealName": "", "Bio": "Clips or it didn't happen.", "Location": "", "XboxOneRep": "GoodPlayer", "PreferredColor": "e31123", "AccountTier": "Silver"}}.get(x[-3:], {})
+                tag = next((p["gamertag"] for p in PEOPLE if p["xuid"] == x), "Someone")
+                st = [{"id": "Gamertag", "value": tag}, {"id": "Gamerscore", "value": "1000"}] + [{"id": k, "value": vals.get(k, "")} for k in ("RealName", "Bio", "Location", "XboxOneRep", "PreferredColor", "AccountTier")]
+                return self.send(200, {"profileUsers": [{"id": x, "hostId": x, "settings": st, "isSponsoredUser": False}]}, headers=hdr)
             # The social routes, in the shapes a device's probe showed (build
             # 210: each inside {"content": ..., "code": 200}) and Xbox's
             # peoplehub / activity feed / userstats field names. Made-up people.

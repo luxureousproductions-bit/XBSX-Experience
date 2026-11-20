@@ -365,7 +365,9 @@ id: steam
                         out.push({ id: String(p.steamid), name: p.personaname || "", avatar: p.avatarmedium || p.avatar || "",
                                    state: p.personastate || 0, online: (p.personastate || 0) > 0,
                                    gameId: p.gameid ? String(p.gameid) : "", game: p.gameextrainfo || "",
-                                   lastSeen: (p.lastlogoff || 0) * 1000, priv: p.communityvisibilitystate !== 3 });
+                                   lastSeen: (p.lastlogoff || 0) * 1000, priv: p.communityvisibilitystate !== 3,
+                                   // (for a friend's profile, from this same answer: the large picture, and real name and country where they are public)
+                                   avatarFull: p.avatarfull || "", real: p.realname || "", country: p.loccountrycode || "" });
                     }
                     if (--left > 0) return;
                     if (out.length === 0 && bad !== "") { friendsState = 3; friendsNote = bad; return; }

@@ -6,7 +6,52 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 254) · version 1.0
+## Unreleased — main (build 255) · version 1.0
+
+- **A friend's profile is a full page in their colour, with tabs.**
+  - The small grey pop-up (RAPlayerCard, builds 248-254) is now a page over
+    the whole screen, after the console's friend profile: washed in the
+    person's colour, with Welcome, Social and Gaming tabs. It opens from
+    the same places (Social's Friends and Playing now, the Gamerscore
+    leaderboard, a game's Social tab) and B returns to the same row.
+  - Colour: Xbox's own (preferredColor, when the friends list carries it,
+    or the account read gives a colour), else one taken from their picture
+    (ArtColors, as Social's band), else your accent. A dark wash in dark
+    mode, a light one in light mode; the tabs sit on the colour's dark
+    shade in both. No picture is blurred or stretched; the avatar is never
+    drawn larger than it is.
+  - Welcome: picture with an online dot, Friend / Favorite, name, real
+    name, what they're doing, bio, location, the service's numbers, and on
+    the right the game they're in (A opens its Progress page). RA:
+    Hardcore points, Softcore points (apart), site rank, member since, the
+    motto. Xbox: Gamerscore, following and followers when the friends list
+    has them, reputation. Steam: real name and country when their profile
+    shows them (kept from the answer already read). Nothing sends or
+    changes anything.
+  - Social: Recent achievements, newest first, with art; A opens the
+    single achievement view with "<friend> unlocked this". Gaming:
+    Recently played with art; RA's games with progress; Xbox's from their
+    presence, with your own list's art, and their Gamerscore beside yours
+    where "Find friends who play" already has them; Steam has one line.
+    A tab with nothing to list says so in one line.
+  - Keys: LB / RB switch tabs; Down from the tab row goes into the tab, Up
+    from its first row goes back; A opens a row; B from what it opened
+    returns to the same tab and row. The page shows no button prompts (the
+    chevrons and "A Open" of build 248 are gone).
+  - Xbox: the friends list is read for more of what it already carries
+    (real name, reputation, colour, and "detail": bio, location, follower
+    counts), and says once in the log what came filled. One new request,
+    account/<xuid>, only for a friend whose entry came without "detail":
+    once when their profile opens, kept a day ("Xbox: accounts"), not
+    asked with no OpenXBL key or signed out, counted in the hour's
+    requests. A failed read or an empty field: the field is not shown. The
+    PreferredColor setting is used only when it is a colour, not the
+    address of a colour file (that file is not fetched).
+  - Harness: fake_xbox has a friend who comes whole, account/<xuid>
+    answers (a colour file's address, a hex colour, a failed read, a
+    private one) and FAKE_XBOX_ACCOUNTFAIL.
+
+## build 254
 
 - **Discord server widgets in Social (read-only).**
   - Social's rail has a "Discord" view after Live on Twitch, once a server
