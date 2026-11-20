@@ -390,6 +390,8 @@ id: root
         visible: root.anyOn && tabName === "Gaming"
         focus: visible && !root.tabsFocused && !root.tileFocused
         onExitUp: { if (root.tileAvailable) root.focusTile(); else root.focusTabs(); }
+        onProfileUnlockOpened: root.openFriendUnlock(item, "board")
+        onProfileGameOpened: root.openFriendGame(game, "board")
         onHelpStateChanged: root.updateHelp()
     }
 
@@ -473,11 +475,11 @@ id: root
     // A game on a friend's profile (Playing now, Recently played): its
     // Progress page, with B coming back to the profile as an unlock's does.
     // g: { source, gameId, name }.
-    function openFriendGame(g) {
+    function openFriendGame(g, from) {
         var id = parseInt(g.gameId) || 0, src = g.source === "steam" || g.source === "xbox" ? g.source : "ra";
         if (id <= 0) return;
         playAccept();
-        var st = friendStack.slice(); st.push({ from: "profile", entry: null, pageKey: src + ":" + id });
+        var st = friendStack.slice(); st.push({ from: from || "profile", entry: null, pageKey: src + ":" + id });
         friendStack = st; friendUnlock = null;
         console.log("[friend] a profile's game: " + src + ":" + id + " \"" + (g.name || "") + "\"");
         if (src === "steam") steamData.loadGame(id, g.name || "");
@@ -492,13 +494,15 @@ id: root
         playBack();
         if (top && top.from === "feed" && raGameOpen) { raGameTab = "Feed"; return; }
         friendStack = []; friendUnlock = null;
-        raGameOpen = false; raDetailsGame = null; raOverviewTab = 1;
+        // (from the Gamerscore leaderboard's profile, "board": back to Gaming, where it is still up; else Social)
+        raGameOpen = false; raDetailsGame = null; raOverviewTab = top && top.from === "board" ? 2 : 1;
     }
     // The view's "<friend>'s recent achievements": Social's feed, only theirs.
     function friendRecent() {
         var e = friendUnlock;
         friendStack = []; friendUnlock = null;
         raGameOpen = false; raDetailsGame = null; raOverviewTab = 1;
+        gamingTab.hideProfile();               // (it was a profile on the Gamerscore leaderboard: put away)
         if (e) socialTab.showFriend(e);
     }
     // A friend's sign-in pop-up was opened (theme.qml openFriendPopup):
@@ -600,6 +604,13 @@ id: root
         if (st === "playerOpen") {
             localHelpModel.append({ name: "Open", button: "accept", keep: true });
             localHelpModel.append({ name: "Close", button: "cancel" });
+            return;
+        }
+        // The Gamerscore leaderboard: A is shown on a friend's row only (yours opens nothing).
+        if (st === "gs" || st === "gsOpen") {
+            if (st === "gsOpen") localHelpModel.append({ name: "Profile", button: "accept", keep: true });
+            localHelpModel.append({ name: "Top", button: "prevPage" });
+            localHelpModel.append({ name: "You", button: "nextPage" });
             return;
         }
         if (st === "board") {

@@ -82,6 +82,16 @@ def _lazy_social():
               person("2533274800000113", "DanaK", 4120, True),
               person("2533274800000114", "OldBean", 51200, False, last="Night Signal X", lasttid="1730000001"),
               person("2533274800000115", "Lindqvist", 760, False)]
+    # FAKE_XBOX_BOARD=1: more friends, for the Gamerscore leaderboard (build 250;
+    # you have 3,345: player/summary below): one level with you, two level with each other, two
+    # with no score to show (0), enough to scroll.
+    if os.environ.get("FAKE_XBOX_BOARD"):
+        PEOPLE += [person("2533274800000121", "Even Steven", 3345, False), person("2533274800000122", "Twin A", 30000, True),
+                   person("2533274800000123", "Twin B", 30000, False), person("2533274800000124", "Hidden Hal", 0, False),
+                   person("2533274800000125", "Zero Zed", 0, True), person("2533274800000126", "Big Score", 310450, False),
+                   person("2533274800000127", "Kestrel", 64000, False), person("2533274800000128", "Juniper", 22500, False),
+                   person("2533274800000129", "Halberd", 12800, False), person("2533274800000130", "Quillon", 9100, False),
+                   person("2533274800000131", "Pavise", 2300, False)]
     # FAKE_FRIENDS=<n>: n friends in all (a device's list had 19).
     for k in range(len(PEOPLE), int(os.environ.get("FAKE_FRIENDS", "0"))):
         PEOPLE.append(person(str(2533274800000200 + k), f"Friend{k:02d}", 1000 * k, False))
@@ -268,7 +278,9 @@ class H(BaseHTTPRequestHandler):
                 # online and in a game (a friend signing in). With ":many",
                 # every offline friend is online (use FAKE_FRIENDS=12: the
                 # summary).
-                people = PEOPLE
+                # FAKE_XBOX_FRIENDSFAIL=1: the read fails; FAKE_XBOX_NOFRIENDS=1: nobody.
+                if os.environ.get("FAKE_XBOX_FRIENDSFAIL"): return self.send(500, {"error": "friends down"}, headers=hdr)
+                people = [] if os.environ.get("FAKE_XBOX_NOFRIENDS") else PEOPLE
                 si = os.environ.get("FAKE_XBOX_SIGNIN")
                 if si:
                     SIGNIN.setdefault("t0", time.time())

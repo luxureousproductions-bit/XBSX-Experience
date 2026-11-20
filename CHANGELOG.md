@@ -6,7 +6,37 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 249) · version 1.0
+## Unreleased — main (build 250) · version 1.0
+
+- **An Xbox Gamerscore leaderboard, in Gaming.**
+  - With the Xbox source chip picked, the rail's Leaderboards is "Gamerscore
+    leaderboard": you and your Xbox friends, highest Gamerscore first
+    (RAGamerscoreBoard, new). With All, RetroAchievements or Steam,
+    Leaderboards is as it was. With Xbox picked but not set up, the rail
+    has Achievements only (the list keeps its how-to).
+  - All-time Gamerscore: the console's board is monthly, and OpenXBL has no
+    monthly number. Equal scores share a rank (1, 1, 3). A hidden or 0
+    Gamerscore has no rank: listed last, with a dash. Your row is in the
+    accent and focused when the board opens. The heading says "All-time
+    Gamerscore", "You're #N of M" and how far the nearest higher score is.
+  - Rows look, focus and scroll as a leaderboard's top 100 does
+    (RALeaderboardPanel, untouched); LB the top, RB your row.
+  - A on a friend opens their build 248 profile: a second RAPlayerCard, in
+    the Gaming tab (the card itself is unchanged). Its rows open as on
+    Social; B from the achievement or game comes back to the profile, and
+    B again to the same row of the board. AchievementsView.friendBack has
+    one more origin, "board", which returns to Gaming; Social's routes are
+    as they were. A on your own row does nothing.
+  - No new request: the board reads xboxData.friends (loadFriends, kept 5
+    minutes, shared with Social and the sign-in pop-ups) and a profile
+    reads the activity feed as Social does (loadActivity, kept 5 minutes).
+  - One line in place of the list: no OpenXBL key ("Add an OpenXBL key in
+    Settings to see your friends' Gamerscore"), loading, a failed read
+    (Xbox's own note), no friends.
+  - Harness: fake_xbox FAKE_XBOX_BOARD (ties, hidden scores, enough to
+    scroll), FAKE_XBOX_NOFRIENDS, FAKE_XBOX_FRIENDSFAIL.
+
+## build 249
 
 - **Toasts stay up long enough to read (timing only).**
   - The hold now starts when the toast is fully open with its words in.

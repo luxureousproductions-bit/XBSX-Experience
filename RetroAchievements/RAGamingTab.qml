@@ -214,7 +214,9 @@ id: tab
     function lbBack() { lbLevel = 0; playBack(); }
     // For the page's help bar (AchievementsView): "board" while the top 100
     // is open, "boards" on a game's leaderboards, "games" on the game list.
-    readonly property string helpState: boardPanel.visible ? "board"
+    readonly property string helpState: profileCard.visible ? (profileCard.canOpen ? "playerOpen" : "player")
+        : boardPanel.visible ? "board"
+        : gsOpen && !railFocus && gsBoard.listed ? (gsBoard.canOpen ? "gsOpen" : "gs")
         : filterDlg.visible ? (filterDlg.col === filterDlg.applyCol ? "filtersApply" : "filters")
         : sortMenuOpen ? "menu" : searching ? "keyboard"
         : (railIndex === 1 && !railFocus) ? (lbLevel === 1 ? "boards" : "games") : ""
@@ -228,6 +230,11 @@ id: tab
             return true;
         }
         if (searching) return true;
+        if (profileCard.visible) { if (b === "cancel") profileCard.close(); else if (b === "accept") profileCard.activate(); return true; }
+        if (gsOpen && !railFocus) {
+            if (b === "accept") openGsProfile(); else if (b === "prevPage") gsBoard.toTop(); else if (b === "nextPage") gsBoard.toMe(); else return false;
+            return true;
+        }
         if (boardPanel.visible) {
             if (b === "cancel") boardPanel.close();
             return true;
@@ -291,7 +298,8 @@ id: tab
     // (or leaderboard); it unfolds again at the top.
     readonly property bool compactHeader: searching || query !== ""
         || (railIndex === 0 && zone === 2 && list.currentIndex > 0)
-        || (railIndex === 1 && (lbLevel === 1 ? lbBoardIndex > 0 : lbGameIndex > 0))
+        || (railIndex === 1 && !gsMode && (lbLevel === 1 ? lbBoardIndex > 0 : lbGameIndex > 0))
+        || (gsOpen && !railFocus && !gsBoard.atTop)
     // The keyboard's suggestions while searching: the first four matching
     // titles (what fits the strip), in the list's order.
     readonly property var suggestions: {
@@ -313,12 +321,30 @@ id: tab
         else if (toolIndex === 2) openFilters();
         else openSearch();
     }
-    readonly property var railNames: ["Achievements", "Leaderboards"]
+    // Xbox picked: Leaderboards is the Gamerscore leaderboard (RAGamerscoreBoard),
+    // and with Xbox not set up there is none (the list keeps its how-to).
+    readonly property bool gsMode: source === "xbox" && xboxOn
+    readonly property bool gsOpen: gsMode && railIndex === 1
+    readonly property var railNames: source === "xbox" ? (xboxOn ? ["Achievements", "Gamerscore leaderboard"] : ["Achievements"]) : ["Achievements", "Leaderboards"]
+    onRailNamesChanged: if (railIndex >= railNames.length) railIndex = 0
     property int railIndex: 0
+    onRailIndexChanged: if (gsOpen) gsBoard.place()
+    // A row of a friend's profile (opened from the board) was opened: the
+    // page opens it, and B there comes back to the profile (AchievementsView, "board").
+    signal profileUnlockOpened(var item)
+    signal profileGameOpened(var game)
+    function openGsProfile() {
+        var r = gsBoard.current;
+        if (!r || r.me) return;                 // (your own row opens nothing)
+        xboxData.loadActivity(false);           // their unlocks, as Social reads them (kept 5 minutes)
+        profileCard.open({ source: "xbox", id: r.id, user: r.name });
+    }
+    function hideProfile() { profileCard.hide(); }
     property bool railFocus: false
     readonly property bool accentIsLight: (0.299 * cAccent.r + 0.587 * cAccent.g + 0.114 * cAccent.b) > 0.62
-    readonly property bool popupOpen: boardPanel.visible || filterDlg.visible || searching
-    onActiveFocusChanged: if (activeFocus && !popupOpen) list.forceActiveFocus()
+    readonly property bool popupOpen: boardPanel.visible || profileCard.visible || filterDlg.visible || searching
+    // (back from a game a profile opened: the profile is still up, and takes the keys again)
+    onActiveFocusChanged: if (activeFocus && profileCard.visible) profileCard.forceActiveFocus(); else if (activeFocus && !popupOpen) list.forceActiveFocus()
 
     // ── Left rail ────────────────────────────────────────────────────────
     Item {
@@ -768,7 +794,7 @@ id: tab
     // ── Leaderboards ─────────────────────────────────────────────────────
     Item {
     id: lbView
-        visible: tab.railIndex === 1
+        visible: tab.railIndex === 1 && !tab.gsMode
         anchors { left: rail.right; leftMargin: vpx(46); right: parent.right; rightMargin: vpx(45); top: parent.top; bottom: parent.bottom }
 
         // Heading: what's listed, and on a game its art and title.
@@ -976,6 +1002,23 @@ id: tab
         }
     }
 
+    // ── The Gamerscore leaderboard (Xbox picked) ─────────────────────────
+    RAGamerscoreBoard {
+    id: gsBoard
+        visible: tab.gsOpen
+        anchors { left: rail.right; leftMargin: vpx(46); right: parent.right; rightMargin: vpx(45); top: parent.top; bottom: parent.bottom }
+        focused: tab.gsOpen && !tab.railFocus && tab.activeFocus
+        onTapped: { tab.railFocus = false; tab.forceActiveFocus(); tab.openGsProfile(); }
+    }
+    // A friend's profile from it: build 248's card, as Social has it.
+    RAPlayerCard {
+    id: profileCard
+        interactive: true
+        onUnlockOpened: tab.profileUnlockOpened(item)
+        onGameOpened: tab.profileGameOpened(game)
+        onClosed: { profileCard.focus = false; tab.forceActiveFocus(); }
+    }
+
     // A leaderboard's top 100.
     RALeaderboardPanel {
     id: boardPanel
@@ -1004,6 +1047,7 @@ id: tab
         event.accepted = true;
         if (sortMenuOpen) { if (sortMenuIndex > 0) { sortMenuIndex--; playNav(); } }
         else if (railFocus) { if (railIndex > 0) { railIndex--; playNav(); } else exitUp(); }
+        else if (gsOpen) { if (!gsBoard.step(-1) && gsBoard.atTop) exitUp(); }
         else if (railIndex === 1) { if ((lbLevel === 0 ? lbGameIndex : lbBoardIndex) > 0) lbStep(-1); else exitUp(); }
         else if (zone === 2) {
             if (list.currentIndex > 0 && !howTo) list.currentIndex--;
@@ -1015,6 +1059,7 @@ id: tab
         event.accepted = true;
         if (sortMenuOpen) { if (sortMenuIndex < sortNames.length - 1) { sortMenuIndex++; playNav(); } }
         else if (railFocus) { if (railIndex < railNames.length - 1) { railIndex++; playNav(); } }
+        else if (gsOpen) gsBoard.step(1);
         else if (railIndex === 1) lbStep(1);
         else if (zone === 0) { zone = 1; playNav(); }
         else if (zone === 1) { if (games.length > 0 || howTo) { zone = 2; playNav(); } }
@@ -1038,7 +1083,13 @@ id: tab
         if (event.isAutoRepeat) return;
         if (api.keys.isCancel(event)) {
             if (sortMenuOpen) { event.accepted = true; sortMenuOpen = false; playBack(); return; }
-            if (!railFocus && railIndex === 1 && lbLevel === 1) { event.accepted = true; lbBack(); return; }
+            if (!railFocus && railIndex === 1 && !gsMode && lbLevel === 1) { event.accepted = true; lbBack(); return; }
+            return;
+        }
+        // The Gamerscore leaderboard: LB the top, RB your row (as a leaderboard's top 100).
+        if (gsOpen && !railFocus && !sortMenuOpen && (api.keys.isPrevPage(event) || api.keys.isNextPage(event))) {
+            event.accepted = true;
+            if (api.keys.isPrevPage(event)) gsBoard.toTop(); else gsBoard.toMe();
             return;
         }
         if (sortMenuOpen && (api.keys.isPrevPage(event) || api.keys.isNextPage(event))) { event.accepted = true; return; }
@@ -1046,6 +1097,7 @@ id: tab
             event.accepted = true;
             if (sortMenuOpen) pickSort();
             else if (railFocus) { railFocus = false; playNav(); }
+            else if (gsOpen) openGsProfile();
             else if (railIndex === 1) { if (lbLevel === 0) openLbGame(); else openBoard(); }
             else if (zone === 0) { playAccept(); applyChip(chipIndex); }
             else if (zone === 1) pressTool();
