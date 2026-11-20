@@ -6,7 +6,22 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 251) · version 1.0
+## Unreleased — main (build 252) · version 1.0
+
+- **Welcome: the linked-profile logos, evened out.**
+  - RetroAchievements' logo is drawn lower: vpx(21) high (about vpx(38)
+    wide) in place of vpx(26) (about vpx(47) wide). At the round logos'
+    height its 1.8:1 lettermark covered twice their area. It is sized by
+    its shape (the height of a square logo over the root of its width to
+    height, never under four fifths), whole and in its own proportions,
+    scaled down from the file. Steam, Xbox, Twitch and Discord stay
+    vpx(26).
+  - The logos sit further apart: vpx(24) between them, from vpx(14). The
+    row starts where it did and is about vpx(31) longer with all five.
+  - In RAWelcomeTab only: SourceLogo, the logo files and every other place
+    they are drawn are as they were.
+
+## build 251
 
 - **Gamerscore leaderboard: no button prompts; bumpers skip, triggers jump.**
   - The board shows no prompts of its own any more: A Profile, LB Top and

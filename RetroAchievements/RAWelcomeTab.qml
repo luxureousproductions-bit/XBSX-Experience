@@ -203,7 +203,7 @@ id: tab
         // Shown, not focusable.
         Item { width: 1; height: vpx(18) }
         Row {
-            spacing: vpx(14)
+            spacing: vpx(24)                    // (build 251 and before: vpx(14), the logos sat close)
             Repeater {
                 model: [
                     { key: "ra",      name: "RetroAchievements", on: cheevosData.raUserName !== "" },
@@ -220,7 +220,19 @@ id: tab
                     width: hasFile ? fileLogo.width : nameChip.width
                     visible: modelData.on               // (a Row leaves no gap for a hidden one)
                     // (allowWide off: a mark with its wordmark, like Xbox's file, shows only its mark here, as on the card badges)
-                    SourceLogo { id: fileLogo; visible: parent.hasFile; key: modelData.key; size: vpx(26); allowWide: false; anchors.verticalCenter: parent.verticalCenter }
+                    // Sized by weight, not height alone: a logo wider than it is
+                    // tall (RA's lettermark, 1.8:1) at the round ones' height
+                    // covered twice their area and stood out, so it is drawn
+                    // lower, to about the area of a square one (26 / the root
+                    // of its shape; never under four fifths). Whole, in
+                    // its own shape, scaled down from the file. A square one,
+                    // and a mark cut from a wordmark (Xbox's), stay vpx(26).
+                    SourceLogo {
+                    id: fileLogo
+                        visible: parent.hasFile; key: modelData.key; allowWide: false
+                        size: Math.round(vpx(26) * (wide || aspect <= 1 ? 1 : Math.max(0.8, 1 / Math.sqrt(aspect))))
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
                     Rectangle {
                     id: nameChip
                         visible: !parent.hasFile
