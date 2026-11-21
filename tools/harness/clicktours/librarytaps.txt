@@ -1,0 +1,26 @@
+# Full library, taps (build 259). One sound per tap, and:
+# - the tap that opens the sort menu only opens it: nothing picked, order unchanged
+# - a tap on a menu row picks it and closes the menu (the first row lies over
+#   the sort box: the menu must not open again)
+# - a tapped rail entry runs that entry wherever the focus was: on the
+#   toolbar, in the games, and with the sort menu open (Play history has its
+#   own order, so the sort changes with that page by design)
+# after tapSortBox: want sortOpen=true; not sort=, sortOpen=false, railPage=
+# after tapSortRow1: want sort=sortBy/1, sortOpen=false; not sortOpen=true
+# after tapSortBoxAgain: want sortOpen=true; not sort=, sortOpen=false
+# after tapSortRow0: want sort=sortBy/0, sortOpen=false; not sortOpen=true
+# after railAppsFromToolbar: want railPage=apps; not sortOpen=, sort=, filterOpen=
+# after railHistoryFromGames: want railPage=history; not sortOpen=, filterOpen=
+# after railLibrary: want railPage=library; not sortOpen=, filterOpen=
+# after railGroupsSortOpen: want railPage=groups, sortOpen=false; not sort=
+wait:9000 up wait:1500 enter wait:3500
+mark:tapSortBox move:668,222 wait:1500 click wait:1500
+mark:tapSortRow1 move:668,297 wait:1500 click wait:1500
+mark:tapSortBoxAgain move:668,222 wait:1500 click wait:1500
+mark:tapSortRow0 move:668,234 wait:1500 click wait:1500
+mark:toToolbar move:668,222 wait:1500 click wait:1500 esc wait:1500
+mark:railAppsFromToolbar move:145,257 wait:1500 click wait:2500
+mark:railHistoryFromGames move:145,401 wait:1500 click wait:2500
+mark:railLibrary move:145,473 wait:1500 click wait:2500
+mark:openSort move:668,222 wait:1500 click wait:1500
+mark:railGroupsSortOpen move:145,329 wait:1500 click wait:2500

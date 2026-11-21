@@ -13,12 +13,15 @@
 # The Achievements tours need the fake services running first (fake_ra.py,
 # fake_steam.py, fake_xbox.py, fake_twitch.py, fake_discord.py, each in the
 # background). A tour file is xkeys tokens; a first line "# settings: {...}"
-# adds theme settings; "# hover" counts pointer moves as inputs.
+# adds theme settings; "# hover" counts pointer moves as inputs;
+# "# after <mark>: want a=b, c=d; not e=" checks what the inputs under that
+# mark did to Full library (statecheck.py).
 # Never press B (esc) on Home in a tour: that is Pegasus' own menu, and the
 # keys after it change Pegasus' settings.
 . "$(dirname "$0")/env.sh"
 L=$1; shift
 EXTRA=""; HOVER=""
+TOUR="$1"
 if [ -f "$1" ]; then
   EXTRA=$(sed -n 's/^# settings: {\(.*\)}$/,\1/p' "$1" | head -1)
   grep -q '^# hover' "$1" && HOVER=hover
@@ -45,6 +48,20 @@ for f in subprocess.check_output(["grep", "-rlE", r"sfx\w+\.play\(\)", H, "--inc
     t = open(f).read()
     t = re.sub(r"\b(sfx\w+)\.play\(\);", r'(sndLog("\1.play"), \1.play());', t)
     open(f, "w").write(t)
+# Full library says what a tap did to it: "[lib] <ms> <what>=<value>" (statecheck.py)
+p = H + "/ShowcaseView/AllGamesMenu.qml"; s = open(p).read()
+a = "FocusScope {\nid: root\n"
+assert s.count(a) == 1
+s = s.replace(a, a + '''    onSortOpenChanged:  console.log("[lib] " + Date.now() + " sortOpen=" + sortOpen)
+    onSortFieldChanged: console.log("[lib] " + Date.now() + " sort=" + sortField + "/" + sortDir)
+    onSortDirChanged:   console.log("[lib] " + Date.now() + " sort=" + sortField + "/" + sortDir)
+    onRailPageChanged:  console.log("[lib] " + Date.now() + " railPage=" + railPage)
+    onFilterOpenChanged: console.log("[lib] " + Date.now() + " filterOpen=" + filterOpen)
+''')
+open(p, "w").write(s)
 PY
 NETFIX=1 RES=1920x1080 timeout ${TMO:-500} bash "$T/androidrun.sh" "$L" fe "$J" $TOKENS >/dev/null 2>&1
-python3 -I "$T/clickcount.py" "$P/results/$L" v $HOVER
+python3 -I "$T/clickcount.py" "$P/results/$L" v $HOVER; RC=$?
+# "# after <mark>: ..." lines in the tour: what that tap must (and must not) have done
+if [ -f "$TOUR" ] && grep -q '^# after ' "$TOUR"; then python3 -I "$T/statecheck.py" "$P/results/$L" "$TOUR" || RC=1; fi
+exit $RC

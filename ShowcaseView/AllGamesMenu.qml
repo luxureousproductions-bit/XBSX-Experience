@@ -1120,6 +1120,15 @@ id: root
         else if (toolIndex === 3) { returnZone = "tools"; openViewPanel(); }
         else openSearch();
     }
+    // A tapped rail entry runs that entry, wherever the focus was.
+    // (chromeAccept acts on the focused zone: with the focus on the toolbar
+    // a rail tap opened Sort.) What it does is A on the rail, as above. An
+    // open sort menu closes quietly: the entry plays the tap's one sound.
+    function tapRail(i) {
+        if (sortOpen) sortOpen = false;
+        railCursor = i;
+        if (i === railIndex) { playAccept(); settleEmpty(); } else goRail(i);
+    }
     function openViewPanel() {
         playAccept(); listRow = 0; listPanelOpen = true; listPanel.forceActiveFocus();
     }
@@ -1140,6 +1149,7 @@ id: root
         return -1;
     }
     property bool sortOpen: false
+    property bool sortArmed: true           // false for the turn of the tap that opened the menu
     property int sortPick: 0
     function openSort() {
         playAccept();
@@ -1846,7 +1856,7 @@ id: root
                             color: railRow.ink; opacity: 0.75
                             font.family: bodyFont.name; font.pixelSize: fpx(15)
                         }
-                        TapHandler { enabled: modelData.live; onTapped: { root.railCursor = index; root.chromeAccept(); } }
+                        TapHandler { enabled: modelData.live; onTapped: root.tapRail(index) }
                     }
                 }
             }
@@ -2046,7 +2056,19 @@ id: root
                 color: theme.text; font.family: bodyFont.name; font.pixelSize: fpx(16)
             }
             RAIcon { anchors { right: parent.right; rightMargin: vpx(13); verticalCenter: parent.verticalCenter } source: "../assets/images/fluent/chevron_down.svg" }
-            TapHandler { onTapped: { root.focusChrome("tools"); root.toolIndex = 0; root.openSort(); } }
+            // The menu opens over this box, and a tap reaches every handler
+            // under it. Off while the menu is open: a tap on the menu's first
+            // row picked that sort and then opened the menu again from here.
+            // And the tap that opens the menu can't pick from it: its rows
+            // answer taps from the next turn on (sortArmed).
+            TapHandler {
+                enabled: !root.sortOpen
+                onTapped: {
+                    root.focusChrome("tools"); root.toolIndex = 0;
+                    root.sortArmed = false; root.openSort();
+                    Qt.callLater(function() { root.sortArmed = true; });
+                }
+            }
         }
         // Discover, for this system (or everything on All games). Hidden
         // while the search field is out, which takes the room.
@@ -2131,7 +2153,7 @@ id: root
             names: root.sortNames
             index: root.sortPick
             hasFocus: chrome.activeFocus
-            onPicked: root.pickSort(i)
+            onPicked: if (root.sortArmed) root.pickSort(i)
         }
     }
 

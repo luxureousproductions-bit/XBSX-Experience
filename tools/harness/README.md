@@ -253,3 +253,8 @@ hover. The Achievements tours need the fake services running. Never press B
 on Home in a tour: that opens Pegasus' own menu and the next keys change its
 settings. `python3 tools/navclick.py` is the quick check without Pegasus: no
 sound from a change handler anywhere in the theme.
+
+A tour can also say what its taps must have done to Full library (build 259):
+`# after <mark>: want railPage=apps; not sortOpen=` lines are checked by
+`statecheck.py` against what the harness copy logs (`[lib] ...`). See
+`clicktours/librarytaps.txt`.

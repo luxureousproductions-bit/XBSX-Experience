@@ -6,7 +6,14 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 258) · version 1.0
+## Unreleased — main (build 259) · version 1.0
+
+- **Full library: two taps that did the wrong thing.** Taps only; keys, sounds and the sort itself are as they were.
+  - **The sort box and its menu.** The menu opens over the sort box, and a tap reaches every tap handler under it. A tap on the menu's first row picked that sort and then, from the box underneath, opened the menu again (two accepts). The box now ignores taps while the menu is open. The other way round is closed off too: the tap that opens the menu can't pick from it (its rows answer from the next turn on), so opening never changes the order.
+  - **The rail.** A tapped rail entry moved the rail's cursor and then ran "A", which acts on wherever the focus is: with the focus on the toolbar it opened Sort, and in the games it did nothing. A tap now runs the entry that was tapped (the same thing A does on the rail), wherever the focus was. If the sort menu is open it closes quietly, so the tap still plays one sound.
+  - Harness: `tools/harness/clicktours/librarytaps.txt` taps the sort box, two menu rows and four rail entries from the toolbar, the games and with the menu open; `tools/harness/statecheck.py` checks what each tap did (menu open or not, sort order, rail page) and `clickrun.sh` counts its sounds.
+
+## build 258
 
 - **One sound per press, everywhere.** Build 257 fixed the first visit to Social and Gaming; this is the same fix across the theme, plus every place found where one press or tap played two sounds. Only sound triggers changed.
   - **Sounds the page played by itself** (no press behind them):
