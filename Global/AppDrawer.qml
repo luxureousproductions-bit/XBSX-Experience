@@ -23,7 +23,13 @@
 // The collection and the trigger are both supplied by the host, so nothing
 // here depends on knowing the Select key code yet.
 //
-// Controls: up/down move · A launch · B close · LB/RB jump a page.
+// Build 260: the Guide frame. The panel carries the Guide's five tabs along
+// its top (Profile & system, Home, People, Parties & chats, Game activity),
+// LB / RB move between them, and everything the drawer held (the category
+// strip, Home / My games & apps, the app list, the tiles along the foot)
+// is the Home tab. The other four are empty for now: a heading, nothing else.
+//
+// Controls: up/down move · A launch · B close · LB/RB change Guide tab.
 
 import QtQuick 2.15
 import QtQuick.Window 2.15
@@ -41,7 +47,9 @@ id: root
     // broken.
     property var collection: null
     property string title: "My games & apps"
-    property real panelWidth: vpx(400)
+    // About 28% of the screen, as the Xbox guide is (it was a fixed
+    // vpx(400), 31% at 16:9). Everything inside divides this width.
+    property real panelWidth: Math.round(width * 0.28)
     // Gap between the panel and the screen edges. The left is deliberately
     // wider than the top/bottom — the Xbox guide sits well in from the left
     // edge while hugging top and bottom, roughly a 3:1 ratio. A uniform inset
@@ -87,6 +95,33 @@ id: root
     readonly property int zoneActions: 3
 
     property int zone: zoneNav      // opens on Home, like the guide
+
+    // ── Guide tabs (build 260) ────────────────────────────────────────────
+    // The Guide's own tabs, along the top of the panel. Home is the drawer
+    // as it was; the others are empty shells until they get their content.
+    // Icons are ones the theme already has.
+    readonly property var guideTabs: [
+        { key: "profile",  label: "Profile & system", icon: "../assets/images/fluent/person.svg",           scale: 0.98 },
+        { key: "home",     label: "Home",             icon: "../assets/images/Xbox-logo2-tight.png",       scale: 1.0 },
+        { key: "people",   label: "People",           icon: "../assets/images/fluent/people_community.svg", scale: 1.08 },
+        { key: "parties",  label: "Parties & chats",  icon: "../assets/images/fluent/headset.svg",         scale: 0.98 },
+        { key: "activity", label: "Game activity",    icon: "../assets/images/fluent/trophy.svg",          scale: 1.0 }
+    ]
+    readonly property int guideHome: 1
+    property int guideTab: guideHome
+    readonly property bool onHome: guideTab === guideHome
+    readonly property real guideTabWidth: (panelWidth - tabStripInset * 2) / guideTabs.length
+    function switchGuide(i) {
+        if (i < 0 || i >= guideTabs.length || i === guideTab) return false;
+        guideTab = i;
+        return true;
+    }
+    // LB / RB, from anywhere in the panel. Wraps, as the category strip did.
+    function cycleGuide(step) {
+        var n = guideTabs.length;
+        switchGuide((guideTab + step + n) % n);
+        playNav();
+    }
     property int tabIndex: 0
     property int navIndex: 0
     property int actionIndex: 0
@@ -96,9 +131,11 @@ id: root
     // This toggle is the way back in.
     property bool showHiddenTab: false
 
+    // (Build 260: the Hidden tile left this row. Hidden apps are brought
+    // back from Full library › Manage › Hidden apps, through the same
+    // appLib.setHideMode this drawer's Hide panel uses. showHiddenTab and
+    // the Hidden category stay in the code, with nothing switching them on.)
     readonly property var actions: [
-        { act: "toggleHidden", icon: "../assets/images/icon_hidden.svg",   scale: 0.84,
-          on: root.showHiddenTab },
     ].concat(pcMode ? [] : [            // no Discover tile on Windows / Linux
         { act: "discover",     icon: "../assets/images/icon_discover.svg", scale: 0.80 }
     ]).concat([
@@ -272,6 +309,7 @@ id: root
         previousFocusItem = Window.activeFocusItem;
         // Always opens on Home rather than wherever it was left, so the first
         // press of Down is predictable.
+        guideTab = guideHome;
         zone = zoneNav;
         navIndex = 0;
         open = true;
@@ -430,7 +468,7 @@ id: root
         id: tabBar
 
             anchors { top: parent.top; left: parent.left; right: parent.right }
-            height: tabStrip.y + tabStrip.height + vpx(10)
+            height: guideStrip.y + guideStrip.height + vpx(10)
 
             // Two rectangles because a single one with a radius would round all
             // four corners — the lower squares off the bottom so only the
@@ -451,9 +489,9 @@ id: root
             // rule; away from the active tab the dark bar just meets the body.
             Rectangle {
                 anchors.bottom: parent.bottom
-                x: tabStrip.x + root.tabIndex * root.tabWidth
-                     + (root.tabWidth - width) / 2
-                width: root.tabWidth * 0.62
+                x: guideStrip.x + root.guideTab * root.guideTabWidth
+                     + (root.guideTabWidth - width) / 2
+                width: root.guideTabWidth * 0.62
                 height: vpx(5)
                 radius: height / 2
                 color: theme.accent
@@ -464,11 +502,11 @@ id: root
             }
         }
 
-        // ── Tab strip ─────────────────────────────────────────────────────
-        // Placeholders for now — edit root.tabs to change them. Each entry is
-        // just an icon plus an action, so wiring one up later is a one-liner.
+        // ── Guide tabs ────────────────────────────────────────────────────
+        // LB / RB or a tap. The active one is lit, with the accent under it
+        // (the bar's bottom edge, above); the others sit at half strength.
         Row {
-        id: tabStrip
+        id: guideStrip
 
             anchors {
                 top: parent.top; topMargin: vpx(14)
@@ -477,6 +515,65 @@ id: root
             }
             height: vpx(46)
             spacing: 0
+
+            Repeater {
+                model: root.guideTabs
+                delegate: Item {
+                    width: root.guideTabWidth; height: guideStrip.height
+                    readonly property bool active: root.guideTab === index
+                    Image {
+                        anchors.centerIn: parent
+                        width: vpx(30) * (modelData.scale !== undefined ? modelData.scale : 1)
+                        height: width
+                        source: modelData.icon
+                        sourceSize { width: Math.round(width * 2); height: Math.round(width * 2) }
+                        fillMode: Image.PreserveAspectFit
+                        smooth: true
+                        // White glyphs: the menu's ink on either background.
+                        layer.enabled: true
+                        layer.effect: ColorOverlay { color: root.ink }
+                        opacity: parent.active ? 1.0 : 0.5
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        onClicked: if (!root.quickOpen && root.switchGuide(index)) playNav()
+                    }
+                }
+            }
+        }
+
+        // The tab's name, under the bar.
+        Text {
+        id: guideHeading
+
+            anchors {
+                top: tabBar.bottom; topMargin: vpx(12)
+                left: parent.left; leftMargin: vpx(22)
+                right: parent.right; rightMargin: vpx(22)
+            }
+            text: root.guideTabs[root.guideTab].label
+            color: root.ink
+            font.family: titleFont.name
+            font.pixelSize: fpx(20)
+            font.bold: true
+            elide: Text.ElideRight
+        }
+
+        // ── Home: the category strip ──────────────────────────────────────
+        // What the app list shows (All, Favorites, Games ...). It was the
+        // top bar and moved with LB / RB; in the Guide frame it is Home's
+        // first row: Up from Home's rows reaches it, Left / Right change it.
+        Row {
+        id: tabStrip
+
+            anchors {
+                top: guideHeading.bottom; topMargin: vpx(6)
+                left: parent.left; leftMargin: root.tabStripInset
+                right: parent.right; rightMargin: root.tabStripInset
+            }
+            height: vpx(42)
+            spacing: 0
+            visible: root.onHome
 
             Repeater {
                 model: root.tabs
@@ -496,6 +593,14 @@ id: root
                         radius: vpx(6)
                         color: menuPal.tint
                     }
+                    // Which category is showing (the bar's accent marks the Guide tab).
+                    Rectangle {
+                        anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter }
+                        visible: parent.active
+                        width: parent.width * 0.44; height: vpx(3)
+                        radius: height / 2
+                        color: theme.accent
+                    }
 
                     Image {
                         anchors.centerIn: parent
@@ -505,7 +610,7 @@ id: root
                         // it looking like a dot.
                         // Per-tab scale: these are separate assets with
                         // different amounts of built-in padding.
-                        width: vpx(30) * (modelData.scale !== undefined ? modelData.scale : 1)
+                        width: vpx(26) * (modelData.scale !== undefined ? modelData.scale : 1)
                         height: width
                         source: modelData.icon !== undefined ? modelData.icon : ""
                         sourceSize { width: Math.round(width * 2); height: Math.round(width * 2) }
@@ -598,10 +703,11 @@ id: root
         id: navSection
 
             anchors {
-                top: tabBar.bottom; topMargin: vpx(12)
+                top: tabStrip.bottom; topMargin: vpx(6)
                 left: parent.left; right: parent.right
             }
             spacing: vpx(2)
+            visible: root.onHome
 
             Repeater {
                 model: root.navItems
@@ -690,6 +796,7 @@ id: root
             anchors { top: navSection.bottom; topMargin: vpx(10); left: parent.left; right: parent.right }
             height: vpx(1)
             color: root.colDivider
+            visible: root.onHome
         }
 
         // Empty state — most likely the system apps option isn't enabled yet,
@@ -700,7 +807,7 @@ id: root
                 left: parent.left; leftMargin: vpx(20)
                 right: parent.right; rightMargin: vpx(20)
             }
-            visible: root.appCount === 0
+            visible: root.appCount === 0 && root.onHome
             text: (root.activeCollections && root.activeCollections.length > 0)
                   ? (root.activeFilter === "all"
                      ? "No apps in the selected collections."
@@ -754,7 +861,7 @@ ListView {
                 left: parent.left; right: parent.right
                 bottom: actionBar.top; bottomMargin: vpx(8)
             }
-            visible: root.appCount > 0
+            visible: root.appCount > 0 && root.onHome
             clip: true
             // Kept resident while closed. Emptying the model on close saved a
             // dozen tiny decoded icons, but meant every open rebuilt all the
@@ -957,7 +1064,7 @@ ListView {
             anchors.fill: list
             view: list
             columns: 1
-            active: root.open && !root.quickOpen && list.visible
+            active: root.open && !root.quickOpen && list.visible && root.onHome
             onStepped: function(quiet) { root.zone = root.zoneApps; if (!quiet) playNav(); }
         }
 
@@ -977,8 +1084,9 @@ ListView {
             // square. No cap — capping them was what left them clustered in the
             // middle with dead space either side.
             readonly property real tileSize:
-                (width - spacing * (root.actions.length - 1)) / root.actions.length
+                (width - spacing * (root.actions.length - 1)) / Math.max(1, root.actions.length)
             height: tileSize
+            visible: root.onHome
             // Wider gaps shrink the tiles; this is the knob for their size now
             // that the row is width-locked.
             spacing: vpx(14)
@@ -1080,6 +1188,7 @@ ListView {
         spacing: vpx(12)
         // Fades in with the panel rather than popping.
         opacity: root.slide
+        visible: root.onHome        // (the category and its count: Home's)
 
         // Xbox button + the section you're in, with a live count.
         Row {
@@ -1584,6 +1693,7 @@ ListView {
             if (quickIndex > 0) { quickIndex--; playNav(); }
             return;
         }
+        if (!onHome) return;                 // an empty tab: nothing to move in
         if (zone === zoneActions) {
             if (appCount > 0) { zone = zoneApps; list.currentIndex = list.count - 1; }
             else { zone = zoneNav; navIndex = navItems.length - 1; }
@@ -1611,6 +1721,7 @@ ListView {
             if (quickIndex < quickActions.length - 1) { quickIndex++; playNav(); }
             return;
         }
+        if (!onHome) return;
         if (zone === zoneTabs) { zone = zoneNav; navIndex = 0; playNav(); return; }
         if (zone === zoneNav) {
             if (navIndex < navItems.length - 1) { navIndex++; playNav(); return; }
@@ -1627,14 +1738,15 @@ ListView {
         playNav();
     }
 
-    // Left/Right page through the app list, wrapping at both ends. They used to
-    // move the tab strip; that's on LB/RB now, matching the nav bar elsewhere.
+    // Left/Right page through the app list, wrapping at both ends, and move
+    // the category strip when the cursor is on it. LB/RB change Guide tab.
     Keys.onLeftPressed: {
         event.accepted = true;
         if (quickOpen) {
             if (hideOpen) { playBack(); closeHidePanel(); }      // back to the menu
             return;
         }
+        if (!onHome) return;
         if (zone === zoneTabs) { cycleTab(-1); return; }
         if (zone === zoneActions) {
             if (actionIndex > 0) { actionIndex--; playNav(); }
@@ -1653,6 +1765,7 @@ ListView {
             if (!hideOpen && qa && qa.sub === true) { playNav(); openHidePanel(); }
             return;
         }
+        if (!onHome) return;
         if (zone === zoneTabs) { cycleTab(1); return; }
         if (zone === zoneActions) {
             if (actionIndex < actions.length - 1) { actionIndex++; playNav(); }
@@ -1666,8 +1779,7 @@ ListView {
         playNav();
     }
 
-    // Cycles the tab strip from anywhere in the drawer, without having to walk
-    // the cursor up to it first.
+    // The category strip, with the cursor on it (Left / Right).
     function cycleTab(step) {
         var n = tabs.length;
         switchTab((tabIndex + step + n) % n);
@@ -1700,7 +1812,7 @@ ListView {
         // Start opens the quick menu on the highlighted app.
         // On another zone (nav, tabs, actions) Start is left to Pegasus.
         if (isQuickKey(event)) {
-            if (zone !== zoneApps || list.currentIndex < 0 || list.currentIndex >= filteredApps.length) return;
+            if (!onHome || zone !== zoneApps || list.currentIndex < 0 || list.currentIndex >= filteredApps.length) return;
             event.accepted = true;
             playToggle();
             openQuickMenu();
@@ -1709,6 +1821,7 @@ ListView {
 
         if (api.keys.isAccept(event)) {
             event.accepted = true;
+            if (!onHome) return;                 // an empty tab: nothing to press
             if (zone === zoneNav) triggerNav(navIndex);
             else if (zone === zoneApps) chooseCurrent();
             else if (zone === zoneActions) runAction(actionIndex);
@@ -1720,16 +1833,16 @@ ListView {
             closeDrawer();
             return;
         }
-        // LB/RB cycle the tab strip, mirroring how they move the system row
-        // elsewhere in the theme. Works from any zone.
+        // LB/RB change Guide tab, from any zone. Taken here, so they never
+        // reach the page under the Guide.
         if (api.keys.isPrevPage(event)) {                 // LB
             event.accepted = true;
-            cycleTab(-1);
+            cycleGuide(-1);
             return;
         }
         if (api.keys.isNextPage(event)) {                 // RB
             event.accepted = true;
-            cycleTab(1);
+            cycleGuide(1);
         }
     }
 }

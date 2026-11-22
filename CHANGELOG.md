@@ -6,7 +6,20 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 259) · version 1.0
+## Unreleased — main (build 260) · version 1.0
+
+- **The Guide frame, first pass.** The App drawer becomes the Guide's frame; what it held is the Home tab.
+  - **Frame:** the floating panel is now about 28% of the screen's width (it was a fixed size, 31% at 16:9), with the same gaps at the left, top and bottom, the same dimming and the same slide.
+  - **Tabs:** five along the top, with icons the theme already had: Profile & system, Home (the Xbox logo), People, Parties & chats, Game activity. The active one is lit with the accent under it, and its name is the heading under the bar.
+  - **LB / RB** change Guide tab from anywhere in the panel (they wrap), only while the Guide is open; the page underneath never sees them. A tab can also be tapped. The Guide always opens on Home.
+  - **Home** is the drawer as it was: the category strip (All, Favorites, Games ...), Home and My games & apps, the app list with More options and its Hide panel, and the tiles along the foot. One difference in how you reach things: the category strip used to be the top bar and moved with LB / RB; it is now Home's first row, reached with Up and changed with Left / Right (or a tap).
+  - **The other four tabs** are empty: a heading and nothing else. D-pad and A do nothing there; LB / RB and B work.
+  - **B** closes the Guide and gives focus back to where it was opened from, as before.
+  - **Hidden apps moved to Full library › Manage.** The Guide's Hidden tile (which showed a Hidden category) is gone from the foot of the panel. Manage has a new "Hidden apps" panel next to "Hidden games": the apps hidden from the Guide, with A to unhide. It reads and writes the same saved list through the same function as the Guide's Hide panel, so nothing stored changes, and hiding is still More options › Hide in the Guide.
+  - Light and Dark follow the shared menu palette, as the drawer did. No new setting, no new button hints.
+  - Harness: `tools/harness/clicktours/guide.txt` (one sound per press and tap in the Guide).
+
+## build 259
 
 - **Full library: two taps that did the wrong thing.** Taps only; keys, sounds and the sort itself are as they were.
   - **The sort box and its menu.** The menu opens over the sort box, and a tap reaches every tap handler under it. A tap on the menu's first row picked that sort and then, from the box underneath, opened the menu again (two accepts). The box now ignores taps while the menu is open. The other way round is closed off too: the tap that opens the menu can't pick from it (its rows answer from the next turn on), so opening never changes the order.

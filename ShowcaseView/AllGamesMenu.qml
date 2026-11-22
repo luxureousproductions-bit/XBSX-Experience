@@ -431,6 +431,9 @@ id: root
     // Customize games & apps opens the layout panel directly.
     readonly property var manageRows: [
         { key: "hidden",  sec: "Manage",   name: "Hidden games",              icon: "eye",     a: "Unhide" },
+        // Apps hidden from the Guide (build 260: this was the Guide's own
+        // Hidden tile). Unhide is appLib.setHideMode, the Guide's Hide panel's.
+        { key: "hiddenapps", sec: "Manage", name: "Hidden apps",              icon: "eye",     a: "Unhide" },
         { key: "noart",   sec: "Manage",   name: "Missing art",               icon: "img",     a: "Open" },
         { key: "ra",      sec: "Manage",   name: "RetroAchievements matched by hand", icon: "trophy", a: "Open" },
         { key: "groups",  sec: "Manage",   name: "Your groups",               icon: "groups",  a: "Rename", x: "Delete" },
@@ -477,7 +480,9 @@ id: root
     }
     // One pass for every count; the lists are built when a row is picked.
     function buildManage() {
-        var c = { hidden: 0, noart: 0, ra: 0, layouts: 0, groups: ownGroupNames().length, reset: 0 };
+        var c = { hidden: 0, hiddenapps: 0, noart: 0, ra: 0, layouts: 0, groups: ownGroupNames().length, reset: 0 };
+        var ai = appLib.appIndex;
+        for (var a = 0; a < ai.length; a++) if (appLib.isHidden(ai[a].pkg)) c.hiddenapps++;
         for (var i = 0; i < api.allGames.count; i++) {
             var g = api.allGames.get(i); if (!g) continue;
             if (manageMatch("hidden", g)) c.hidden++;
@@ -502,6 +507,12 @@ id: root
         } else if (key === "groups") {
             var own = ownGroupNames();
             for (i = 0; i < own.length; i++) out.push({ text: own[i], sub: (ownGroups[own[i]] || []).length + ((ownGroups[own[i]] || []).length === 1 ? " game" : " games"), group: own[i] });
+        } else if (key === "hiddenapps") {
+            var idx = appLib.appIndex;
+            for (i = 0; i < idx.length; i++)
+                if (appLib.isHidden(idx[i].pkg))
+                    out.push({ text: idx[i].title, pkg: idx[i].pkg,
+                               sub: appLib.isLibraryHidden(idx[i].pkg) ? "Hidden from the Guide and the library" : "Hidden from the Guide" });
         } else if (key === "reset") {
             out.push({ text: "Reset Progressing, Backlogged and Completed", sub: shelfCount("playing") + shelfCount("next") + shelfCount("done") + " games in them", reset: "shelf" });
             out.push({ text: "Reset your groups", sub: ownGroupNames().length + " groups", reset: "groups" });
@@ -518,6 +529,7 @@ id: root
     function manageAccept() {
         var key = manageRows[manageRow].key, it = manageList[manageIndex]; if (!it) return;
         if (key === "hidden")  { playAccept(); appLib.setHideMode(drawerKeyOf(it.g), "none"); Qt.callLater(buildManage); return; }
+        if (key === "hiddenapps") { playAccept(); appLib.setHideMode(it.pkg, "none"); Qt.callLater(buildManage); return; }
         if (key === "layouts") { playAccept(); settingsStore.set(it.sn + " - Use theme settings", "Yes"); listEpoch++; settingsEpoch++; Qt.callLater(buildManage); return; }
         if (key === "groups")  { renameFrom = it.group; openNameEntry(null); return; }
         if (key === "reset")   {
@@ -559,6 +571,8 @@ id: root
         onLibraryHiddenPkgsChanged: { root.hiddenEpoch++; rebuildHomeHide(); root.buildApps(); }
         onHiddenPkgsChanged: root.buildApps()
     }
+    // (Manage's own counts and lists are rebuilt by the action that changed
+    // them, manageAccept, and whenever the page opens.)
     function buildApps() {
         appsBuilt = true; appEpoch++;
         var cat = {}, list = [];
