@@ -6,7 +6,14 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 261) · version 1.0
+## Unreleased — main (build 262) · version 1.0
+
+- **Friend pop-ups: the Xbox data is no longer reloaded every 30 seconds for nothing.**
+  - Cause: while friend sign-in pop-ups are on, their 30-second check calls `reload()` on the Steam and Xbox data, to pick up a key or a sign-in typed in Settings. Steam's `reload()` does nothing unless its key or profile changed. Xbox's re-read and re-parsed the whole saved title history every time and handed it out as new, so the Gaming page, the Gamerscore leaderboard and the profile rebuilt from it every 30 seconds, changed or not (on the Gaming page the list was rebuilt under you).
+  - Fix: `XboxData.reloadIfChanged()`. It compares what is saved now (the sign-in method, the key and client ID, and the saved sign-in, profile and title history, as raw text, unparsed) with what the last reload read, and reloads only when something differs. The pop-ups' check calls that. `reload()` itself, and everything else that calls it, is unchanged.
+  - Pop-ups are otherwise untouched: timing, which ones show, sounds and looks.
+
+## build 261
 
 - **Settings › Guide Menu: the new Guide or the old App drawer.** For comparing the two. In Settings › Devices & connections › Apps & App drawer, under "App drawer blur". Saved like every other theme setting.
   - **XBSX(default):** build 260's Guide frame, with one change: the category strip (All, Favorites, Games, Emulators, System, Other) that build 260 put in Home's first row is gone. Home lists every app, and Up stops at Home's first row. Everything else in the frame is as it was.

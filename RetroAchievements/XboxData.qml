@@ -554,6 +554,30 @@ id: xbox
         if (useOpenxbl) { if (configured) Qt.callLater(function() { xbox.loadProfile(); }); }
         else if (signedIn) Qt.callLater(function() { xbox.ensureToken(function(ok) { if (ok) xbox.loadProfile(); }); });
     }
+    // What reload() reads, as saved: the sign-in method and the raw text of
+    // each saved thing (no parsing). Two of these being equal means a
+    // reload would bring back exactly what the last one did.
+    property string _reloadSig: ""
+    function savedSig() {
+        var parts = [String(settingsStore.get("Xbox sign-in", "OpenXBL"))];
+        ["Xbox client ID", "OpenXBL API key", "Xbox: auth", "Xbox: profile", "Xbox: titles", "Xbox: titles at"].forEach(function(k) {
+            if (!api.memory.has(k)) { parts.push("-"); return; }
+            var v = api.memory.get(k);
+            parts.push(typeof v === "string" ? v : JSON.stringify(v));
+        });
+        return parts.join("\u0001");
+    }
+    // The friend pop-ups ask every 30 seconds (RAFriendPopups checkDue), to
+    // pick up a key or a sign-in typed in Settings. reload() parses the
+    // whole saved title history and hands it out again as new, and the
+    // Gaming page, the Gamerscore leaderboard and the profile all rebuild
+    // from it, changed or not. So: only when what is saved has changed
+    // (as SteamData.reload does with its key and profile).
+    function reloadIfChanged() {
+        if (_reloadSig !== "" && savedSig() === _reloadSig) return false;
+        reload();
+        return true;
+    }
     function reload() {
         method = String(settingsStore.get("Xbox sign-in", "OpenXBL")) === "Microsoft" ? "Microsoft" : "OpenXBL";
         // IDs and keys are letters, digits and dashes: anything else a paste brings along goes.
@@ -575,6 +599,7 @@ id: xbox
             var old = t.length > 0 && t[0].hu === undefined;
             games = t; gamesRev++; overviewState = 2; overviewAt = old ? 0 : (Number(memGet("Xbox: titles at", 0)) || 0);
         }
+        _reloadSig = savedSig();        // (after the lines above: they can rewrite "Xbox: auth")
     }
     function saveAuth() { memSet("Xbox: auth", auth); }
     function clearCache() {

@@ -90,7 +90,7 @@ id: pops
     }
     function checkDue() {
         if (!active) return;
-        steamData.reload(); xboxData.reload();
+        steamData.reload(); xboxData.reloadIfChanged();      // (both skip when nothing saved has changed)
         if (xboxData.socialOn && due("xbox", xboxEvery)) { console.log("[popups] asking Xbox who is online"); xboxData.loadFriends(false); }
         if (steamData.configured && due("steam", steamEvery)) { console.log("[popups] asking Steam who is online"); steamData.loadFriends(false); }
     }
