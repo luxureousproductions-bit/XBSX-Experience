@@ -6,7 +6,17 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 260) · version 1.0
+## Unreleased — main (build 261) · version 1.0
+
+- **Settings › Guide Menu: the new Guide or the old App drawer.** For comparing the two. In Settings › Devices & connections › Apps & App drawer, under "App drawer blur". Saved like every other theme setting.
+  - **XBSX(default):** build 260's Guide frame, with one change: the category strip (All, Favorites, Games, Emulators, System, Other) that build 260 put in Home's first row is gone. Home lists every app, and Up stops at Home's first row. Everything else in the frame is as it was.
+  - **App drawer:** the drawer exactly as it was in build 259: the category strip as its top bar, LB / RB changing category, its size, icons and contents, and its Hidden tile at the foot. It is build 259's file, kept whole as `Global/AppDrawerClassic.qml` (identical apart from a four-line note at the top), so it cannot drift from what it was.
+  - Changing the setting rebuilds the panel (it is closed at that moment). Dimming, the open and close sounds, the slide and the focus coming back are the same code for both. Hidden apps, favorites, categories and launching are untouched: both panels read the same saved lists.
+  - Full library › Manage › Hidden apps is there in both modes.
+  - `theme.qml`: what the panel asks for (launch an app, go Home, Search ...) moved from handlers on the one AppDrawer to a Connections that serves whichever of the two is loaded. Same code, same order.
+  - Harness: `clicktours/appdrawer.txt` (the old drawer), `clicktours/guideswitch.txt` (switching both ways in Settings); `clicktours/guide.txt` updated for the missing strip.
+
+## build 260
 
 - **The Guide frame, first pass.** The App drawer becomes the Guide's frame; what it held is the Home tab.
   - **Frame:** the floating panel is now about 28% of the screen's width (it was a fixed size, 31% at 16:9), with the same gaps at the left, top and bottom, the same dimming and the same slide.

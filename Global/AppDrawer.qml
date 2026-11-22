@@ -25,9 +25,10 @@
 //
 // Build 260: the Guide frame. The panel carries the Guide's five tabs along
 // its top (Profile & system, Home, People, Parties & chats, Game activity),
-// LB / RB move between them, and everything the drawer held (the category
-// strip, Home / My games & apps, the app list, the tiles along the foot)
-// is the Home tab. The other four are empty for now: a heading, nothing else.
+// LB / RB move between them, and what the drawer held (Home / My games &
+// apps, the app list, the tiles along the foot) is the Home tab. Build 261
+// took the category strip out of it; the drawer as it was, strip and all,
+// is AppDrawerClassic.qml (Settings > Guide Menu > App drawer). The other four are empty for now: a heading, nothing else.
 //
 // Controls: up/down move · A launch · B close · LB/RB change Guide tab.
 
@@ -559,151 +560,17 @@ id: root
             elide: Text.ElideRight
         }
 
-        // ── Home: the category strip ──────────────────────────────────────
-        // What the app list shows (All, Favorites, Games ...). It was the
-        // top bar and moved with LB / RB; in the Guide frame it is Home's
-        // first row: Up from Home's rows reaches it, Left / Right change it.
-        Row {
-        id: tabStrip
-
-            anchors {
-                top: guideHeading.bottom; topMargin: vpx(6)
-                left: parent.left; leftMargin: root.tabStripInset
-                right: parent.right; rightMargin: root.tabStripInset
-            }
-            height: vpx(42)
-            spacing: 0
-            visible: root.onHome
-
-            Repeater {
-                model: root.tabs
-                delegate: Item {
-                    width: root.tabWidth; height: tabStrip.height
-                    // Which section is showing — stays lit wherever the cursor
-                    // is, so the strip always says where you are.
-                    readonly property bool active: root.tabIndex === index
-                    // Whether the cursor is actually on the strip. Drawn as a
-                    // backing plate so it reads differently from `active`.
-                    readonly property bool focused: active && root.zone === root.zoneTabs
-
-                    Rectangle {
-                        anchors.fill: parent
-                        anchors.margins: vpx(3)
-                        visible: parent.focused
-                        radius: vpx(6)
-                        color: menuPal.tint
-                    }
-                    // Which category is showing (the bar's accent marks the Guide tab).
-                    Rectangle {
-                        anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter }
-                        visible: parent.active
-                        width: parent.width * 0.44; height: vpx(3)
-                        radius: height / 2
-                        color: theme.accent
-                    }
-
-                    Image {
-                        anchors.centerIn: parent
-                        visible: modelData.icon !== undefined
-                        // Larger than the drawn placeholders: the logo has its
-                        // own internal padding, so matching their box size left
-                        // it looking like a dot.
-                        // Per-tab scale: these are separate assets with
-                        // different amounts of built-in padding.
-                        width: vpx(26) * (modelData.scale !== undefined ? modelData.scale : 1)
-                        height: width
-                        source: modelData.icon !== undefined ? modelData.icon : ""
-                        sourceSize { width: Math.round(width * 2); height: Math.round(width * 2) }
-                        fillMode: Image.PreserveAspectFit
-                        smooth: true
-                        // White glyphs: dark on the Light background.
-                        layer.enabled: root.lightMenu
-                        layer.effect: ColorOverlay { color: root.ink }
-                        opacity: parent.active ? 1.0 : 0.5
-                    }
-
-                    // Drawn placeholders. Deliberately plain — they're meant to
-                    // be replaced, and shapes make that obvious at a glance.
-                    Item {
-                        anchors.centerIn: parent
-                        visible: modelData.shape !== undefined
-                        width: vpx(22); height: vpx(22)
-                        opacity: parent.active ? 1.0 : 0.5
-
-                        Rectangle {
-                            anchors.fill: parent
-                            visible: modelData.shape === "circle"
-                            radius: width / 2
-                            color: "transparent"
-                            border.width: vpx(2)
-                            border.color: root.ink
-                        }
-                        Rectangle {
-                            anchors.fill: parent
-                            visible: modelData.shape === "square"
-                            radius: vpx(4)
-                            color: "transparent"
-                            border.width: vpx(2)
-                            border.color: root.ink
-                        }
-                        Grid {
-                            anchors.centerIn: parent
-                            visible: modelData.shape === "grid"
-                            columns: 2
-                            spacing: vpx(4)
-                            Repeater {
-                                model: 4
-                                Rectangle {
-                                    width: vpx(9); height: vpx(9)
-                                    radius: vpx(2)
-                                    color: root.ink
-                                }
-                            }
-                        }
-                        Rectangle {
-                            anchors.centerIn: parent
-                            visible: modelData.shape === "diamond"
-                            width: vpx(15); height: vpx(15)
-                            radius: vpx(2)
-                            rotation: 45
-                            color: "transparent"
-                            border.width: vpx(2)
-                            border.color: root.ink
-                        }
-                        Rectangle {
-                            anchors.centerIn: parent
-                            visible: modelData.shape === "bar"
-                            width: vpx(20); height: vpx(6)
-                            radius: vpx(3)
-                            color: root.ink
-                        }
-                        // Triangle stand-in built from a rotated square, since
-                        // Rectangle can't do triangles and Canvas doesn't render
-                        // in this build.
-                        Rectangle {
-                            anchors.centerIn: parent
-                            visible: modelData.shape === "tri"
-                            width: vpx(14); height: vpx(14)
-                            radius: vpx(2)
-                            rotation: 45
-                            color: root.ink
-                        }
-                    }
-                    MouseArea {
-                        anchors.fill: parent
-                        onClicked: { root.zone = root.zoneTabs; root.switchTab(index); }
-                    }
-                }
-            }
-        }
-
+        // (Build 261: the category strip that sat here, All / Favorites /
+        // Games ..., is gone from the Guide. Home lists every app. The
+        // strip, with LB / RB on it, is the App drawer's: AppDrawerClassic.qml,
+        // Settings > Guide Menu.)
 
         // ── Home / My games & apps ────────────────────────────────────────
         Column {
         id: navSection
 
             anchors {
-                top: tabStrip.bottom; topMargin: vpx(6)
+                top: guideHeading.bottom; topMargin: vpx(8)
                 left: parent.left; right: parent.right
             }
             spacing: vpx(2)
@@ -1707,9 +1574,8 @@ ListView {
             return;
         }
         if (zone === zoneNav) {
-            if (navIndex > 0) navIndex--;
-            else zone = zoneTabs;
-            playNav();
+            // (Home's first row is the top: the category strip above it is gone)
+            if (navIndex > 0) { navIndex--; playNav(); }
             return;
         }
         // Already at the top.
@@ -1738,8 +1604,8 @@ ListView {
         playNav();
     }
 
-    // Left/Right page through the app list, wrapping at both ends, and move
-    // the category strip when the cursor is on it. LB/RB change Guide tab.
+    // Left/Right page through the app list, wrapping at both ends. LB/RB
+    // change Guide tab. (zoneTabs is never entered now: no category strip.)
     Keys.onLeftPressed: {
         event.accepted = true;
         if (quickOpen) {

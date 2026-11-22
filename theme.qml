@@ -610,6 +610,7 @@ id: root
         "Hide logo when thumbnail video plays":      "Yes",
         "High Quality Mode":                         "No",
         "App drawer blur":                           "No",
+        "Guide Menu":                                "XBSX(default)",
         "Launch screen delay":                       "2.5",
         "More by Genre Display":                     "Full",
         "Number of columns":                         "3",
@@ -968,6 +969,9 @@ id: root
     // Blurred screen behind the app drawer: its own setting now (Settings ›
     // General › App drawer blur), off by default — the Xbox guide doesn't
     // blur. Base mode blurs a half-size snapshot, High Quality a full one.
+    // Settings > Guide Menu: the Guide frame (XBSX, the default) or the App
+    // drawer as it was before it (build 259), for comparing the two.
+    readonly property bool guideClassic: { var e = settingsEpoch; return settingsStore.get("Guide Menu", "XBSX(default)") === "App drawer"; }
     readonly property bool hqDrawerBlur: { var e = settingsEpoch; return settingsStore.get("App drawer blur", "No") === "Yes"; }
     readonly property real drawerBlurRes: hqMode ? 1 : 0.5
     readonly property int  hqDrawerSlideMs: hqMode ? 320  : 220   // drawer slide duration
@@ -3482,15 +3486,25 @@ id: root
         anchors.fill: parent
         z: 500
         active: false
-        sourceComponent: appDrawerComponent
+        // Settings > Guide Menu. Changing it rebuilds the panel (it is closed
+        // then: the setting lives in Settings, under it).
+        sourceComponent: guideClassic ? appDrawerClassicComponent : appDrawerComponent
     }
 
     Component {
     id: appDrawerComponent
+    AppDrawer        { lib: appLib; title: "My games & apps" }
+    }
+    Component {
+    id: appDrawerClassicComponent
+    AppDrawerClassic { lib: appLib; title: "My games & apps" }
+    }
 
-    AppDrawer {
-        lib: appLib
-        title: "My games & apps"
+    // What either panel asks for. (These were handlers on the one AppDrawer;
+    // a Connections serves whichever of the two is loaded.)
+    Connections {
+        target: appDrawerLoader.item
+        ignoreUnknownSignals: true
 
         // Reuses the Discover launch path, which deliberately does NOT push
         // onto lastState — so coming back from an app returns to the screen
@@ -3548,7 +3562,6 @@ id: root
             root.state = "";
             root.state = s;
         }
-    }
     }
 
     // Disc picker for multi-disc games, shown before the launch splash (see

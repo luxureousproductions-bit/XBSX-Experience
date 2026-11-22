@@ -1,0 +1,16 @@
+# settings: {"Guide Menu":"App drawer"}
+# Settings > Guide Menu > App drawer (build 261): the drawer as it was before
+# the Guide frame. One sound per press and tap: opening, D-pad, LB / RB on
+# the category strip from anywhere, the strip by Up then Left / Right, a
+# tapped category (0, as it always was), More options and the Hide panel, B.
+wait:9000 right wait:1200
+mark:open tab wait:2500
+mark:dpad down wait:1200 down wait:1200 down wait:1200 up wait:1200
+mark:bumpers e wait:1200 e wait:1200 q wait:1200 q wait:1200
+mark:strip up wait:1200 up wait:1200 up wait:1200 right wait:1200 left wait:1200 down wait:1200
+mark:tapCategory move:273,86 wait:1200 click wait:1200
+mark:tapCategoryAll move:110,86 wait:1200 click wait:1200
+mark:moreOptions down wait:1200 down wait:1200 down wait:1200 m wait:1200 down wait:1200 enter wait:1200 esc wait:1200 esc wait:1200
+mark:close esc wait:2000
+mark:pageAfter right wait:1200
+mark:reopen tab wait:2500 esc wait:2000

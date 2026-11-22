@@ -505,6 +505,11 @@ id: root
             label: "App drawer blur"
             setting: "No,Yes"
         }
+        ListElement {
+            settingName: "Guide Menu"
+            label: "Guide Menu"
+            setting: "XBSX(default),App drawer"
+        }
 
         // Windows / Linux only: the row isn't in the Android list at all, so
         // nothing about it (navigation, the explanation) exists there.
@@ -1106,6 +1111,13 @@ id: root
                  + "\n"
                  + "Theme reload recommended";
         }
+        if (name === "Guide Menu") {
+            return "What the Guide button opens\n"
+                 + "\n"
+                 + "XBSX(default): the Guide frame, with its tabs along the top\n"
+                 + "\n"
+                 + "App drawer: the drawer as it was before the Guide frame, with its category strip along the top";
+        }
         if (name === "App drawer blur") {
             return "Blurs the screen behind the App Drawer while it's open\n"
                  + "\n"
@@ -1618,6 +1630,7 @@ id: root
             || name === "UI Scale"
             || name === "High Quality Mode"
             || name === "App drawer blur"
+            || name === "Guide Menu"
             || name === "Launch screen delay"
             || name === "Hide button help"
             || name === "Xbox Logo"
