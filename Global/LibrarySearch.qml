@@ -413,8 +413,7 @@ id: searchOverlay
             // the same title appearing on multiple systems.
             Image {
                 id: sysBadge
-                // (a system's number, switch2's "2", goes to its right: room for it)
-                anchors { right: parent.right; rightMargin: vpx(10) + (sysMark.label !== "" ? vpx(18) : 0); verticalCenter: parent.verticalCenter }
+                anchors { right: parent.right; rightMargin: vpx(10); verticalCenter: parent.verticalCenter }
                 height: vpx(46)
                 width: vpx(116)
                 fillMode: Image.PreserveAspectFit
@@ -427,11 +426,6 @@ id: searchOverlay
                 opacity: 0.85
                 source: (modelData && modelData.collections.count > 0)
                         ? systemLogoSource(modelData.collections.get(0)) : ""
-            }
-            SystemMark {
-                id: sysMark
-                target: sysBadge
-                label: (modelData && modelData.collections.count > 0) ? systemMark(modelData.collections.get(0)) : ""
             }
 
             MouseArea {

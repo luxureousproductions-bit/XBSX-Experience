@@ -6,7 +6,14 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 264) · version 1.0
+## Unreleased — main (build 265) · version 1.0
+
+- **Switch 2: its own logo and badge files; build 263's text "2" is gone.**
+  - `assets/images/logospng/switch2.png` (640×141) and `assets/images/sysbadge/switch2.png` (200×160, the 2x size the badges are moving to), made by `tools/make_switch2.py` from the Switch logo already in the repo and Montserrat Bold (the font is not in the repo). A collection whose short name is `switch2` picks them up by name, as every system does: no mapping was needed. The badge is drawn at the same height as the other badges.
+  - Build 263's fallback is reverted in full: `Global/SystemMark.qml` is deleted, and `systemArtName()` / `systemMark()` and the lines that used them are out of `theme.qml`, the badge, the tiles, Full library, Home, Discover, the details page and library search. Those files are as they were before build 263.
+  - The original Switch logo and badge, and all other artwork, are untouched.
+
+## build 264
 
 - **Keyboard: the caret starts after the text that is already there.**
   - Cause: the theme's keyboard keeps its own insertion point (`caret` in `Global/VirtualKeyboard.qml`), which started at 0 and was never moved when the keyboard opened on a field that already had text. Typing went in at the front ("ab" + c gave "cab").

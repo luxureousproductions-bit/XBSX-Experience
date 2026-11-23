@@ -166,7 +166,6 @@ id: root
                 ListView.onReused: resetForReuse()
                 systemBadge: (root.badges && gameData) ? systemBadgeSource(gameData) : ""
                 systemLogo: (root.badges && gameData) ? tileSystemLogo(gameData) : ""
-                systemMark: (root.badges && gameData) ? gameSystemMark(gameData) : ""
                 playVideo: root.previewOn && gameData ? gameData.assets.videoList.length > 0 : false
                 hideLogoOnVideo: root.hideLogoOnVideo
                 titleMode: root.titleMode

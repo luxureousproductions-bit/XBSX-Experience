@@ -259,7 +259,6 @@ id: root
             horizontalAlignment: Image.AlignLeft
             anchors.leftMargin: globalMargin
         }
-        SystemMark { target: systemLogo; label: systemLogo.shortName !== "" ? systemMark(currentGame.collections.get(0)) : "" }
 
         // Fallback: collection name as text when logo image is unavailable
         Text {

@@ -17,7 +17,6 @@ id: badge
 
     property string source: ""       // the badge plate
     property string fallback: ""     // the plain logo, if there is no plate
-    property string mark: ""         // a number beside it (switch2: "2"), SystemMark.qml
     // On focus the badge fades out of the bottom-left corner and in at the
     // top-left, leaving the corner to the name bar. Two copies of the same
     // (cached) plate, cross-faded; no layout animates.
@@ -42,7 +41,6 @@ id: badge
         asynchronous: true; cache: true; smooth: true
     }
     Image {
-    id: plateTop
         anchors { left: parent.left; leftMargin: vpx(6); top: parent.top; topMargin: vpx(6) }
         height: plate.height; width: plate.width
         source: badge.atTop || opacity > 0 ? badge.source : ""
@@ -54,10 +52,6 @@ id: badge
         sourceSize.height: Math.round(badge.badgeH * 2)
         asynchronous: true; cache: true; smooth: true
     }
-
-    // (the bottom plate's, and the top copy's: each follows its own fade)
-    SystemMark { target: plate; label: badge.mark; plate: true }
-    SystemMark { target: plateTop; label: badge.mark; plate: true }
 
     // Fallback: the logo over a dark corner.
     Rectangle {
@@ -84,5 +78,4 @@ id: badge
         sourceSize.height: Math.round(badge.badgeH * 1.4)
         asynchronous: true; cache: true; smooth: true
     }
-    SystemMark { target: logo; label: badge.mark }
 }

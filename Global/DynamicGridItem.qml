@@ -81,7 +81,6 @@ id: root
     // Empty everywhere else, and then nothing is built for it.
     property string systemLogo: ""
     property string systemBadge: ""
-    property string systemMark: ""       // a number beside the badge (switch2: "2")
     // The game's shelf list (Full library): a small chip, top right.
     property string shelfLabel: ""
 
@@ -457,7 +456,7 @@ id: root
             active: root.systemLogo !== ""
             anchors.fill: parent
             z: 21
-            sourceComponent: Component { SystemBadge { source: root.systemBadge; fallback: root.systemLogo; mark: root.systemMark; atTop: root.selected; reduceMotion: root.reduceMotion } }
+            sourceComponent: Component { SystemBadge { source: root.systemBadge; fallback: root.systemLogo; atTop: root.selected; reduceMotion: root.reduceMotion } }
         }
 
         Loader {

@@ -125,25 +125,7 @@ id: root
     function systemLogoSource(coll) {
         if (!coll) return "";
         if (coll.assets && coll.assets.logo) return coll.assets.logo;
-        return "../assets/images/logospng/" + systemArtName(coll.shortName) + ".png";
-    }
-    // Build 263: switch2 has no logo or badge of its own. It shows Switch's,
-    // with a "2" drawn beside them as text (Global/SystemMark.qml).
-    // systemArtName: whose artwork a short name uses. systemMark: the text
-    // that goes beside it ("" for every other system, and for a collection
-    // with a logo of its own set in Pegasus).
-    function systemArtName(shortName) {
-        var n = Utils.processPlatformName(shortName);
-        return n === "switch2" ? "switch" : n;
-    }
-    function systemMark(coll) {
-        if (!coll || (coll.assets && coll.assets.logo)) return "";
-        return Utils.processPlatformName(coll.shortName) === "switch2" ? "2" : "";
-    }
-    // (a game's: its first collection's, as its badge and logo are)
-    function gameSystemMark(g) {
-        if (!g || (!onDesktop && isAppEntry(g)) || !g.collections || g.collections.count < 1) return "";
-        return systemMark(g.collections.get(0));
+        return "../assets/images/logospng/" + Utils.processPlatformName(coll.shortName) + ".png";
     }
     function hasGenre(g, want) {
         var gl = g ? g.genreList : null;
@@ -1804,7 +1786,7 @@ id: root
         if (!onDesktop && isAppEntry(g)) return "../assets/images/sysbadge/cat_" + (hasGenre(g, "emulator") ? "emulator" : isPegasusImport(g) ? "app" : "game") + ".png";
         if (!g.collections || g.collections.count < 1) return "";
         var c = g.collections.get(0);
-        return (c && c.shortName) ? "../assets/images/sysbadge/" + systemArtName(c.shortName) + ".png" : "";
+        return (c && c.shortName) ? "../assets/images/sysbadge/" + Utils.processPlatformName(c.shortName) + ".png" : "";
     }
     function tileSystemLogo(g) {
         if (!g) return "";
