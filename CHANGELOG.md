@@ -6,7 +6,14 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 263) · version 1.0
+## Unreleased — main (build 264) · version 1.0
+
+- **Keyboard: the caret starts after the text that is already there.**
+  - Cause: the theme's keyboard keeps its own insertion point (`caret` in `Global/VirtualKeyboard.qml`), which started at 0 and was never moved when the keyboard opened on a field that already had text. Typing went in at the front ("ab" + c gave "cab").
+  - Fix, in the keyboard itself, so every place that uses it gets it: the caret goes to the end of the text when the keyboard is built and whenever it takes focus. An empty field starts at 0, as before. Layout, keys, look, controls and sounds are untouched.
+  - Covers: Settings (every text setting, the hex code for a custom accent, and Search settings), Full library (search, and naming or renaming a group), library search, Achievements › Gaming search, a game's Progress search, and the RetroAchievements match picker's search.
+
+## build 263
 
 - **Switch 2: Switch's logo and badge, with a "2" beside them.** No new artwork and no image changed.
   - A collection whose short name is `switch2` (any case) has no logo or badge file of its own. It now shows the existing Switch logo (`assets/images/logospng/switch.png`) and badge (`assets/images/sysbadge/switch.png`) with a "2" drawn next to each as text: white and bold like the wordmark, sized from the logo's or badge's painted height, standing on the wordmark's baseline (beside a badge: centred, with a soft dark edge since it lies over artwork).

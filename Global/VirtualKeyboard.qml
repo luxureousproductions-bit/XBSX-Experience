@@ -107,6 +107,13 @@ id: root
     // always appending.
     property int caret: 0
     onTextChanged: if (caret > text.length) caret = text.length
+    // Build 264: the keyboard opens with the caret after the text that is
+    // already there (it started at 0, so typing went in front of it). Twice
+    // over, for the two ways it is used: built on demand (a Loader: the text
+    // is bound by the time this completes) and kept and given focus (Settings,
+    // library search). An empty field is 0 either way, as before.
+    Component.onCompleted: caret = text.length
+    onActiveFocusChanged: if (activeFocus) caret = text.length
 
     // ── Pages ─────────────────────────────────────────────────────────────
     // The LT key cycles letters -> symbols -> accents. Xbox itself only has
