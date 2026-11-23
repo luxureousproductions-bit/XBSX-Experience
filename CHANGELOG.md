@@ -6,7 +6,11 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 269) · version 1.0
+## Unreleased — main (build 270) · version 1.0
+
+- **System badge `neogeo`: a wide badge with the real NEO GEO wordmark.** It is 384×160 like the other wide badges (it was a compact 200×160 with the name in the bold face), so the wordmark from the logo has room to read, and it matches `neogeocd`. Recipe replaced as supplied in `tools/make_sysbadges.py`; only `neogeo.png` changed, same filename and path.
+
+## build 269
 
 - **System badges: six recipe fixes after the batch 2 check.** Recipes replaced as supplied in `tools/make_sysbadges.py`; 7 badge files changed, everything else is byte-identical.
   - `nes`: the small registered-mark sign inside the oval is dropped.

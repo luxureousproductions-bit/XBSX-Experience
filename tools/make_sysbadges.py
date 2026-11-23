@@ -714,7 +714,7 @@ BATCH = {
     'n64': dict(shape='compact', kind='mark', layers=[((0, 0, 0.23, 1), ('cutdark', 0.2))]),
     'n64dd': dict(shape='wide', kind='mark', layers=[((0, 0.22, 1, 1), 'light'), ((0.915, 0.86, 1, 1), 'none')]),
     'nds': dict(shape='wide', kind='mark', layers=[((0.66, 0, 1, 1), 'alpha')]),
-    'neogeo': dict(shape='compact', kind='name', text='NEO GEO'),
+    'neogeo': dict(shape='wide', kind='mark', layers=[((0.3, 0, 1, 0.62), 'dark')]),
     'neogeocd': dict(shape='wide', kind='mark', layers=[('full', 'alpha')]),
     'nes': dict(shape='wide', kind='mark', layers=[((0, 0, 1, 0.6), 'sat'), ((0.86, 0.14, 0.91, 0.25), 'none')]),
     'ngp': dict(shape='wide', kind='mark', layers=[('full', 'alpha')]),
