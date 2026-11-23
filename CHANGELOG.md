@@ -6,7 +6,17 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 265) · version 1.0
+## Unreleased — main (build 266) · version 1.0
+
+- **System badges, batch 1 of the move to one style: 48 badges redrawn as a white mark on a black plate.**
+  - The style is the plate of the Switch 2 badge: black, corner radius 22, a 3 px inner stroke of white at 14%, no gradient or gloss. Compact badges are 200×160 and wide ones 384×160, exactly twice the old files, so `Global/SystemBadge.qml` (which sizes a badge by height and takes the width from the file's shape) shows them at the size it always did. It was not changed.
+  - `tools/make_sysbadges.py` now writes only the names in its `BATCH` table, in the new style; the other 92 badge files are not opened or written. The old builder stays in the file as `main_old()` until the remaining badges move over.
+  - Every mark is taken from the system's own logo in `assets/images/logospng/` by a rule (everything opaque, the light part, the coloured part, a hue), cut to the part that names the system, made white and scaled once. Nothing is drawn by hand. Taglines and small print are cut away ("Play System", "Fantasy Console", "Nintendo", "TIGER", "HARTUNG", "Microsoft", "Entertainment System", "NEC", "Mattel Electronics", "PlayStation 2", "PlayStation Portable", the sideways SEGA and GENESIS).
+  - Text set by the script in Segoe Pro Display Bold: 2600 / 5200 / 7800 under the Atari Fuji, I / II / III after CAPCOM, COLOR under NEOGEO POCKET, ZX SPECTRUM under the Sinclair mark.
+  - Where the logo could not be made one colour and still read, the badge is the system's name in the same face: `atari800` (ATARI 800), `megadrive` (MEGA DRIVE), `model2` (MODEL 2), `model3` (MODEL 3), `vectrex` (VECTREX), `nec turbografx-cd` (TURBOGRAFX-CD).
+  - Aliases are identical files: `cps1-alt` = `cps1`, `cps2-alt` = `cps2`, `cps3-alt` = `cps3`, `pc98-alt` = `pc98`, and `switch` = `switch-alt` = `switch-alt2` (the whole Joy-Con icon, no longer clipped). `switch2.png` is untouched.
+
+## build 265
 
 - **Switch 2: its own logo and badge files; build 263's text "2" is gone.**
   - `assets/images/logospng/switch2.png` (640×141) and `assets/images/sysbadge/switch2.png` (200×160, the 2x size the badges are moving to), made by `tools/make_switch2.py` from the Switch logo already in the repo and Montserrat Bold (the font is not in the repo). A collection whose short name is `switch2` picks them up by name, as every system does: no mapping was needed. The badge is drawn at the same height as the other badges.

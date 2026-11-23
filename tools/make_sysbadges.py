@@ -552,7 +552,302 @@ EXTRA = {
 }
 
 
+# ══════════════════════════════════════════════════════════════════════════
+# The GAME PASS style (build 266 on). One look for every badge: a black plate
+# with a faint inner stroke and the system's mark in plain white, the plate of
+# sysbadge/switch2.png (tools/make_switch2.py).
+#
+# Badges move over in batches. Only the names in BATCH are written; every
+# other badge file is left exactly as it is, until its batch.
+#
+# Nothing is drawn by hand here. A mark is a MASK taken from the system's own
+# logo (assets/images/logospng/<name>.png) by one of a few mechanical rules,
+# cut to the part that says which system it is, made one colour, and scaled.
+# The only things this script draws itself are the plate and plain text in
+# the theme's bold face: a model number or suffix, or, where the logo cannot
+# be made one colour and still read, the system's name (kind 'name').
+#
+#   plate     black #000000, radius 22, 3 px inner stroke white at 14%
+#   sizes     compact 200 x 160, wide 384 x 160 (2x the old files: same
+#             aspect, so SystemBadge.qml shows them at the size it always did)
+#   mark      white, at most 102 px tall (64%), 24 px clear at the sides
+#   strokes   thinner than 5 px are thickened (the mask is grown a pixel at a
+#             time until an opening by 5 px keeps almost all of it)
+#
+# A recipe:  name: dict(shape=..., kind=..., ...)
+#   shape   'compact' | 'wide'
+#   kind    'mark'  the mask of the logo                     (layers=...)
+#           'stack' the mask above, text below, compact      (layers, text)
+#           'side'  the mask, then text to its right         (layers, text)
+#           'under' the mask, then smaller text under it     (layers, text)
+#           'name'  the system's name in the bold face       (text)
+#           'same'  a copy of another badge of this batch    (of=...)
+#   layers  [(box, rule), ...]: box is 'full' or (x0, y0, x1, y1) as
+#           fractions of the alpha-trimmed logo; everything outside every
+#           box is dropped (small print, taglines). rule says which pixels
+#           of the box are the mark:
+#             'alpha'       everything opaque (a silhouette)
+#             'light'       opaque and light  (luma > t, default 0.55)
+#             'dark'        opaque and dark   (luma < t, default 0.40)
+#             'cutdark'     everything opaque, minus the dark pixels: a
+#                           filled shape whose dark details become cut-outs
+#             ('hue', a, b) opaque, saturated, hue between a and b degrees
+#             'sat'         opaque and coloured (saturation > t, default 0.45)
+#             'none'        nothing: clears the box (a registered-mark sign)
+#           a rule may be (rule, t) to move its threshold
+#   src     another logospng/<name>.png to take the mask from
+#   grow    the most the mask may be thickened, px (default 3)
+#   close   fill gaps in the mask up to this many source pixels wide (an
+#           inline or a slit that would be thinner than 5 px on the badge)
+NEW_SIZES = {'compact': (200, 160), 'wide': (384, 160)}
+NEW_RADIUS, NEW_STROKE, NEW_STROKE_A = 22, 3, 36          # 36/255 = 14%
+NEW_MARK_H, NEW_SIDE = 102, 24
+NEW_MIN = 5                                               # thinnest line, px
+NEW_SS = 4
+NEW_FONT = os.path.join(ROOT, 'assets', 'fonts', 'SegoeProDisplay-Bold.ttf')
+
+FUJI = (0.0, 0.0, 0.28, 1.0)                              # the Fuji, without ATARI and the sideways number
+CAPCOM = [((0.0, 0.0, 1.0, 0.66), ('hue', 35, 62))]       # the yellow letters, no "Play System" pill
+CAPCOM_N = [((0.0, 0.14, 1.0, 0.70), ('hue', 35, 62))]
+JOYCON = [((0.0, 0.0, 0.215, 1.0), 'alpha')]              # the Joy-Con icon of the Switch logo, whole
+
+BATCH = {
+    # glows, gradients, chrome
+    'atarixe':     dict(shape='wide', kind='mark', layers=[('full', 'alpha')]),
+    'atarilynx':   dict(shape='wide', kind='mark', layers=[((0.09, 0.0, 1.0, 1.0), ('sat', 0.55))]),
+    'love':        dict(shape='wide', kind='mark', layers=[('full', 'alpha'), ((0.945, 0.78, 1.0, 1.0), 'none')]),
+    'mame':        dict(shape='wide', kind='mark', layers=[((0.0, 0.0, 1.0, 0.70), 'alpha')]),
+    'vectrex':     dict(shape='wide', kind='name', text='VECTREX'),
+    'arcade':      dict(shape='wide', kind='mark', layers=[('full', ('hue', 25, 60))]),
+    'daphne':      dict(shape='wide', kind='mark', layers=[('full', 'alpha')]),
+    'gamate':      dict(shape='wide', kind='mark', layers=[('full', 'alpha')]),
+    'megadrive':   dict(shape='wide', kind='name', text='MEGA DRIVE'),
+    'segacd':      dict(shape='wide', kind='mark', layers=[((0.02, 0.12, 0.945, 0.88), ('light', 0.45))]),      # without the hairline frame
+    'model2':      dict(shape='wide', kind='name', text='MODEL 2'),
+    'model3':      dict(shape='wide', kind='name', text='MODEL 3'),
+    'xbox':        dict(shape='wide', kind='mark', layers=[((0.0, 0.0, 0.965, 1.0), 'alpha')]),
+    'sega32xalt':  dict(shape='wide', kind='mark', layers=[('full', 'sat')]),
+    'cps':         dict(shape='wide', kind='mark', layers=CAPCOM),
+    'cps1':        dict(shape='wide', kind='side', layers=CAPCOM_N, text='I'),
+    'cps2':        dict(shape='wide', kind='side', layers=CAPCOM_N, text='II'),
+    'cps3':        dict(shape='wide', kind='side', layers=CAPCOM_N, text='III'),
+    'cps1-alt':    dict(shape='wide', kind='same', of='cps1'),
+    'cps2-alt':    dict(shape='wide', kind='same', of='cps2'),
+    'cps3-alt':    dict(shape='wide', kind='same', of='cps3'),
+    # small print
+    'pico8':       dict(shape='wide', kind='mark', layers=[((0.0, 0.0, 1.0, 0.79), 'alpha')]),
+    'zxspectrum':  dict(shape='wide', kind='under', layers=[((0.0, 0.0, 1.0, 0.62), 'alpha')], text='ZX SPECTRUM'),
+    'fds':         dict(shape='wide', kind='mark', layers=[((0.0, 0.42, 1.0, 1.0), 'cutdark')]),
+    'gamecom':     dict(shape='wide', kind='mark', layers=[((0.0, 0.37, 1.0, 1.0), 'dark')]),
+    'gmaster':     dict(shape='wide', kind='mark', layers=[((0.0, 0.27, 1.0, 1.0), 'alpha')]),
+    'windows3x':   dict(shape='wide', kind='mark', layers=[((0.19, 0.0, 0.37, 1.0), 'sat'), ((0.37, 0.50, 1.0, 1.0), 'alpha')], grow=1),
+    'windows9x':   dict(shape='wide', kind='mark', layers=[((0.0, 0.26, 1.0, 1.0), 'alpha'), ((0.30, 0.0, 1.0, 0.26), 'alpha')]),
+    'snesna':      dict(shape='wide', kind='mark', layers=[((0.0, 0.0, 1.0, 0.70), 'alpha')]),
+    'ngpc':        dict(shape='wide', kind='under', layers=[((0.0, 0.0, 1.0, 0.80), 'alpha')], text='COLOR', grow=1),
+    'pc98':        dict(shape='wide', kind='mark', layers=[((0.0, 0.38, 1.0, 1.0), 'alpha')]),
+    'pc98-alt':    dict(shape='wide', kind='same', of='pc98'),
+    'pc-fx':       dict(shape='wide', kind='mark', layers=[((0.0, 0.0, 0.27, 1.0), 'alpha'), ((0.27, 0.0, 1.0, 0.72), 'alpha')]),
+    'sega32x':     dict(shape='wide', kind='mark', layers=[((0.0, 0.0, 0.905, 1.0), 'sat')]),
+    'atari2600':   dict(shape='compact', kind='stack', layers=[(FUJI, 'alpha')], text='2600'),
+    'atari5200':   dict(shape='compact', kind='stack', layers=[(FUJI, 'alpha')], text='5200'),
+    'atari7800':   dict(shape='compact', kind='stack', layers=[(FUJI, 'alpha')], text='7800'),
+    # low contrast
+    'nec turbografx-cd': dict(shape='wide', kind='name', text='TURBOGRAFX-CD'),
+    'pcenginecd':  dict(shape='wide', kind='mark', layers=[((0.145, 0.0, 1.0, 1.0), 'light')]),
+    'ps2':         dict(shape='wide', kind='mark', layers=[((0.0, 0.0, 1.0, 0.58), 'alpha')]),
+    'atari800':    dict(shape='wide', kind='name', text='ATARI 800'),
+    'coco':        dict(shape='wide', kind='mark', layers=[('full', 'alpha')]),
+    'videopac':    dict(shape='wide', kind='mark', layers=[('full', 'alpha')]),
+    'intellivision': dict(shape='wide', kind='mark', layers=[((0.0, 0.05, 0.60, 0.67), 'alpha'), ((0.60, 0.14, 0.975, 0.67), 'alpha')]),
+    'psp':         dict(shape='wide', kind='mark', layers=[((0.0, 0.0, 1.0, 0.57), 'alpha')]),
+    # the Switch family: the whole Joy-Con icon, as on sysbadge/switch2.png
+    'switch':      dict(shape='compact', kind='mark', layers=JOYCON, src='switch'),
+    'switch-alt':  dict(shape='compact', kind='same', of='switch'),
+    'switch-alt2': dict(shape='compact', kind='same', of='switch'),
+}
+
+
+def new_plate(size):
+    """The plate of tools/make_switch2.py: drawn 4x, LANCZOS down."""
+    W, Hh = size
+    S = NEW_SS
+    box = (0, 0, W * S - 1, Hh * S - 1)
+    p = Image.new('RGBA', (W * S, Hh * S), (0, 0, 0, 0))
+    ImageDraw.Draw(p).rounded_rectangle(box, NEW_RADIUS * S, fill=(0, 0, 0, 255))
+    e = Image.new('RGBA', p.size, (0, 0, 0, 0))
+    ImageDraw.Draw(e).rounded_rectangle(box, NEW_RADIUS * S, outline=(255, 255, 255, NEW_STROKE_A), width=NEW_STROKE * S)
+    p.alpha_composite(e)
+    return p.resize((W, Hh), Image.LANCZOS)
+
+
+def rule_mask(im, rule):
+    """The pixels of `im` (RGBA) that are the mark, as an 'L' mask."""
+    t = None
+    if isinstance(rule, tuple) and rule[0] != 'hue':
+        rule, t = rule
+    r, g, b, a = im.split()
+    op = a.point(lambda v: 255 if v > 96 else 0)
+    if rule == 'none':
+        return Image.new('L', im.size, 0)
+    if rule == 'alpha':
+        return op
+    y = Image.merge('RGB', (r, g, b)).convert('L')
+    if rule == 'light':
+        k = int(255 * (0.55 if t is None else t))
+        return ImageChops.multiply(op, y.point(lambda v: 255 if v > k else 0))
+    if rule in ('dark', 'cutdark'):
+        k = int(255 * (0.40 if t is None else t))
+        dark = ImageChops.multiply(op, y.point(lambda v: 255 if v < k else 0))
+        return dark if rule == 'dark' else ImageChops.subtract(op, dark)
+    if rule == 'sat':
+        k = int(255 * (0.45 if t is None else t))
+        h, s, v = Image.merge('RGB', (r, g, b)).convert('HSV').split()
+        return ImageChops.multiply(op, ImageChops.multiply(s.point(lambda x: 255 if x > k else 0), v.point(lambda x: 255 if x > 90 else 0)))
+    if rule[0] == 'hue':
+        lo, hi = rule[1] / 360.0 * 255, rule[2] / 360.0 * 255
+        h, s, v = Image.merge('RGB', (r, g, b)).convert('HSV').split()
+        m = ImageChops.multiply(h.point(lambda x: 255 if lo <= x <= hi else 0), s.point(lambda x: 255 if x > 110 else 0))
+        m = ImageChops.multiply(m, v.point(lambda x: 255 if x > 110 else 0))
+        return ImageChops.multiply(op, m)
+    raise ValueError(rule)
+
+
+def logo_mask(name, layers, close=0):
+    """The mark of logospng/<name>.png as one 'L' mask, trimmed."""
+    logo = trim(Image.open(os.path.join(SRC, name + '.png')).convert('RGBA'))
+    w, h = logo.size
+    out = Image.new('L', (w, h), 0)
+    for box, rule in layers:
+        x0, y0, x1, y1 = (0, 0, 1, 1) if box == 'full' else box
+        bx = (int(x0 * w), int(y0 * h), int(x1 * w), int(y1 * h))
+        out.paste(rule_mask(logo.crop(bx), rule), bx[:2])
+    if close:
+        k = close * 2 + 1
+        pad = Image.new('L', (w + 2 * k, h + 2 * k), 0)
+        pad.paste(out, (k, k))
+        out = pad.filter(ImageFilter.MaxFilter(k)).filter(ImageFilter.MinFilter(k))
+    bb = out.getbbox()
+    return out.crop(bb) if bb else out
+
+
+def thin_share(m):
+    """How much of a mask an opening by NEW_MIN px takes away (0..1)."""
+    k = NEW_MIN if NEW_MIN % 2 else NEW_MIN + 1
+    hard = m.point(lambda v: 255 if v > 127 else 0)
+    opened = hard.filter(ImageFilter.MinFilter(k)).filter(ImageFilter.MaxFilter(k))
+    total = sum(hard.histogram()[255:])
+    return 1.0 if total == 0 else 1.0 - sum(ImageChops.multiply(hard, opened).histogram()[255:]) / float(total)
+
+
+def fit_mask(m, box_w, box_h, most=3):
+    """Scale a mask ONCE to fit the box: 4x with LANCZOS, cut hard, box down
+    (clean edges whether the source was larger or smaller), then thicken
+    while lines thinner than NEW_MIN remain. Returns (mask, grown px)."""
+    sc = min(box_w / m.width, box_h / m.height)
+    w, h = max(1, round(m.width * sc)), max(1, round(m.height * sc))
+    big = m.resize((w * NEW_SS, h * NEW_SS), Image.LANCZOS).point(lambda v: 255 if v > 127 else 0)
+    grown = 0
+    out = big.resize((w, h), Image.BOX)
+    while thin_share(out) > 0.06 and grown < most:
+        grown += 1
+        big = big.filter(ImageFilter.MaxFilter(NEW_SS * 2 + 1))     # one output pixel all round
+        out = big.resize((w, h), Image.BOX)
+    return out, grown
+
+
+def text_mask(text, cap_h, max_w=None, track=0):
+    """Plain text in the bold face, its capitals `cap_h` px tall."""
+    f = ImageFont.truetype(NEW_FONT, 400)
+    def draw(px, tr):
+        f2 = ImageFont.truetype(NEW_FONT, px)
+        w = sum(f2.getlength(c) for c in text) + tr * (len(text) - 1)
+        im = Image.new('L', (int(w) + px, px * 2), 0)
+        d = ImageDraw.Draw(im)
+        x = px // 4
+        for c in text:
+            d.text((x, px // 3), c, font=f2, fill=255)
+            x += f2.getlength(c) + tr
+        return im.crop(im.getbbox())
+    cap = f.getbbox('H')
+    px = max(8, round(cap_h * 400.0 / (cap[3] - cap[1])))
+    im = draw(px, track)
+    while max_w and im.width > max_w and px > 8:
+        px -= 1
+        im = draw(px, track)
+    return im
+
+
+def white(m):
+    o = Image.new('RGBA', m.size, (255, 255, 255, 0))
+    o.putalpha(m)
+    return o
+
+
+def build_new(name, r, done):
+    """One badge in the new style. Returns (image, note)."""
+    if r['kind'] == 'same':
+        return done[r['of']][0].copy(), 'same as ' + r['of']
+    W, Hh = NEW_SIZES[r['shape']]
+    bw, bh = W - 2 * NEW_SIDE, NEW_MARK_H
+    badge = new_plate((W, Hh))
+    note = ''
+    if r['kind'] == 'name':
+        t = text_mask(r['text'], 46, bw, track=2)
+        mark = white(t)
+        note = 'NAME'
+    else:
+        src = logo_mask(r.get('src', name), r['layers'], r.get('close', 0))
+        mg = r.get('grow', 3)
+        if r['kind'] == 'mark':
+            m, g = fit_mask(src, bw, bh, mg)
+            mark = white(m)
+        elif r['kind'] == 'stack':                      # mask above, number below (compact)
+            th = 36
+            t = text_mask(r['text'], th, bw)
+            m, g = fit_mask(src, bw, bh - t.height - 10, mg)
+            mark = Image.new('RGBA', (max(m.width, t.width), m.height + 10 + t.height), (255, 255, 255, 0))
+            mark.alpha_composite(white(m), ((mark.width - m.width) // 2, 0))
+            mark.alpha_composite(white(t), ((mark.width - t.width) // 2, m.height + 10))
+        elif r['kind'] == 'side':                       # mask, then a suffix as tall as the mask
+            m, g = fit_mask(src, bw, bh, mg)
+            t = text_mask(r['text'], m.height)
+            gap = max(10, round(m.height * 0.50))
+            while m.width + gap + t.width > bw:
+                m, g = fit_mask(src, bw, m.height - 1, mg)
+                t = text_mask(r['text'], m.height)
+                gap = max(10, round(m.height * 0.50))
+            mark = Image.new('RGBA', (m.width + gap + t.width, m.height), (255, 255, 255, 0))
+            mark.alpha_composite(white(m), (0, 0))
+            mark.alpha_composite(white(t), (m.width + gap, 0))
+        elif r['kind'] == 'under':                      # mask, then a suffix under it (30% of the mark)
+            th = 31
+            t = text_mask(r['text'], th, bw, track=10)
+            m, g = fit_mask(src, bw, bh - t.height - 12, mg)
+            mark = Image.new('RGBA', (max(m.width, t.width), m.height + 12 + t.height), (255, 255, 255, 0))
+            mark.alpha_composite(white(m), ((mark.width - m.width) // 2, 0))
+            mark.alpha_composite(white(t), ((mark.width - t.width) // 2, m.height + 12))
+        else:
+            raise ValueError(r['kind'])
+        note = ('grown %d px' % g) if g else ''
+    badge.alpha_composite(mark, ((W - mark.width) // 2, (Hh - mark.height) // 2))
+    return badge, note
+
+
 def main():
+    """Build 266 on: writes the badges of BATCH, in the new style. Nothing
+    else in assets/images/sysbadge is opened or written."""
+    done = {}
+    for n in sorted(BATCH, key=lambda k: BATCH[k]['kind'] == 'same'):
+        done[n] = build_new(n, BATCH[n], done)
+    for n in sorted(done):
+        im, note = done[n]
+        assert os.path.exists(os.path.join(OUT, n + '.png')), 'no such badge: ' + n      # (never adds a file)
+        im.save(os.path.join(OUT, n + '.png'), optimize=True)
+        print('%-20s %dx%d  %s' % (n, im.width, im.height, note))
+    print('wrote', len(done), 'badges in the new style; the other', len(os.listdir(OUT)) - len(done), 'are untouched')
+
+
+def main_old():
     os.makedirs(OUT, exist_ok=True)
     names = sorted(f[:-4] for f in os.listdir(SRC) if f.lower().endswith('.png'))
     bad = []
