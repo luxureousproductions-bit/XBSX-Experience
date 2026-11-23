@@ -612,10 +612,11 @@ FUJI = (0.0, 0.0, 0.28, 1.0)                              # the Fuji, without AT
 CAPCOM = [((0.0, 0.0, 1.0, 0.66), ('hue', 35, 62))]       # the yellow letters, no "Play System" pill
 CAPCOM_N = [((0.0, 0.14, 1.0, 0.70), ('hue', 35, 62))]
 JOYCON = [((0.0, 0.0, 0.215, 1.0), 'alpha')]              # the Joy-Con icon of the Switch logo, whole
+SNESDOTS = [((0.0, 0.0, 0.2, 1.0), 'sat')]
 
 BATCH = {
     # glows, gradients, chrome
-    'atarixe':     dict(shape='wide', kind='mark', layers=[('full', 'alpha')]),
+    'atarixe':     dict(shape='wide', kind='name', text='ATARI XE SYSTEM'),
     'atarilynx':   dict(shape='wide', kind='mark', layers=[((0.09, 0.0, 1.0, 1.0), ('sat', 0.55))]),
     'love':        dict(shape='wide', kind='mark', layers=[('full', 'alpha'), ((0.945, 0.78, 1.0, 1.0), 'none')]),
     'mame':        dict(shape='wide', kind='mark', layers=[((0.0, 0.0, 1.0, 0.70), 'alpha')]),
@@ -666,6 +667,98 @@ BATCH = {
     'switch':      dict(shape='compact', kind='mark', layers=JOYCON, src='switch'),
     'switch-alt':  dict(shape='compact', kind='same', of='switch'),
     'switch-alt2': dict(shape='compact', kind='same', of='switch'),
+    # batch 2 (build 268): every remaining badge
+    '3do': dict(shape='wide', kind='mark', layers=[((0.012, 0.03, 0.99, 0.97), ('light', 0.9))]),
+    '3ds': dict(shape='wide', kind='mark', layers=[((0.565, 0, 1, 1), 'alpha')]),
+    'adam': dict(shape='wide', kind='mark', layers=[('full', 'alpha')]),
+    'amiga': dict(shape='wide', kind='mark', layers=[('full', 'alpha')]),
+    'amstradcpc': dict(shape='wide', kind='mark', layers=[('full', 'alpha')]),
+    'android': dict(shape='compact', kind='mark', layers=[((0.76, 0, 1, 1), 'alpha')]),
+    'androidapps': dict(shape='compact', kind='same', of='android'),
+    'androidgames': dict(shape='wide', kind='mark', layers=[('full', 'alpha')]),
+    'apple2': dict(shape='compact', kind='mark', layers=[((0, 0, 0.2, 1), 'alpha')]),
+    'atarijaguar': dict(shape='wide', kind='mark', layers=[((0, 0, 1, 0.75), 'sat')]),
+    'atarijaguarcd': dict(shape='wide', kind='mark', layers=[('full', 'sat')]),
+    'atarist': dict(shape='wide', kind='mark', layers=[('full', 'alpha')]),
+    'atomiswave': dict(shape='compact', kind='mark', layers=[((0, 0, 0.17, 1), ('sat', 0.3))]),
+    'c64': dict(shape='wide', kind='side', layers=[((0, 0, 0.1, 1), 'light')], text='64'),
+    'cat_app': dict(shape='wide', kind='mark', layers=[('full', 'alpha')], src='android'),
+    'cat_emulator': dict(shape='compact', kind='mark', layers=[('full', 'alpha')], src='svg:icon_emulator.svg'),
+    'cat_game': dict(shape='compact', kind='mark', layers=[('full', 'alpha')], src='svg:icon_games.svg'),
+    'cave': dict(shape='compact', kind='name', text='CAVE'),
+    'cave-alt': dict(shape='compact', kind='same', of='cave'),
+    'colecovision': dict(shape='wide', kind='mark', layers=[('full', 'cutdark')]),
+    'dragon32': dict(shape='wide', kind='mark', layers=[((0, 0, 0.25, 1), 'sat'), ((0.25, 0, 0.78, 0.82), ('sat', 0.3)), ((0.78, 0, 1, 0.82), 'light')]),
+    'dreamcast': dict(shape='compact', kind='mark', layers=[((0, 0, 0.17, 1), 'alpha')]),
+    'dreamcast2': dict(shape='compact', kind='same', of='dreamcast'),
+    'epic': dict(shape='compact', kind='mark', layers=[((0, 0, 1, 0.40), 'cutdark'), ((0, 0.40, 1, 0.58), 'alpha'), ((0, 0.58, 1, 0.78), ('light', 0.7))]),
+    'fba': dict(shape='compact', kind='stack', layers=[((0, 0, 0.30, 1), 'alpha')], text='FBA'),
+    'fbneo': dict(shape='compact', kind='stack', layers=[((0, 0, 0.30, 1), 'alpha')], text='FBNEO'),
+    'futurepinball': dict(shape='wide', kind='mark', layers=[('full', 'alpha')]),
+    'gameandwatch': dict(shape='compact', kind='mark', layers=[('full', 'dark')]),
+    'gamegear': dict(shape='wide', kind='mark', layers=[('full', 'alpha')]),
+    'gb': dict(shape='wide', kind='mark', layers=[('full', 'alpha'), ((0.93, 0.8, 1, 1), 'none')]),
+    'gba': dict(shape='wide', kind='mark', layers=[('full', 'light')]),
+    'gbc': dict(shape='wide', kind='mark', layers=[('full', 'alpha')]),
+    'gc': dict(shape='compact', kind='mark', layers=[((0, 0, 0.2, 1), 'alpha')]),
+    'gc-alt': dict(shape='compact', kind='same', of='gc'),
+    'genesis': dict(shape='wide', kind='name', text='GENESIS'),
+    'gog': dict(shape='compact', kind='mark', layers=[('full', 'alpha')]),
+    'kodi': dict(shape='wide', kind='mark', layers=[('full', 'alpha'), ((0.97, 0.18, 1, 0.32), 'none')]),
+    'macintosh': dict(shape='wide', kind='mark', layers=[('full', 'alpha')]),
+    'mastersystem': dict(shape='wide', kind='mark', layers=[((0, 0, 1, 0.5), ('hue', 190, 250)), ((0, 0.5, 1, 1), 'sat')]),
+    'megadrivejp': dict(shape='compact', kind='mark', layers=[((0, 0, 1, 0.76), 'sat')]),
+    'msx': dict(shape='wide', kind='mark', layers=[((0, 0, 1, 0.62), 'light')]),
+    'msx1': dict(shape='wide', kind='mark', layers=[('full', 'light')]),
+    'msx2': dict(shape='wide', kind='mark', layers=[((0, 0, 0.62, 1), 'light'), ((0.62, 0, 1, 1), 'alpha')]),
+    'n64': dict(shape='compact', kind='mark', layers=[((0, 0, 0.23, 1), ('sat', 0.6))]),
+    'n64dd': dict(shape='wide', kind='mark', layers=[((0, 0.22, 1, 1), 'light'), ((0.915, 0.86, 1, 1), 'none')]),
+    'nds': dict(shape='wide', kind='mark', layers=[((0.66, 0, 1, 1), 'alpha')]),
+    'neogeo': dict(shape='compact', kind='mark', layers=[((0.3, 0, 1, 0.62), 'dark')]),
+    'neogeocd': dict(shape='wide', kind='mark', layers=[('full', 'alpha')]),
+    'nes': dict(shape='wide', kind='mark', layers=[((0, 0, 1, 0.6), 'sat')]),
+    'ngp': dict(shape='wide', kind='mark', layers=[('full', 'alpha')]),
+    'odyssey2': dict(shape='wide', kind='mark', layers=[('full', 'sat')]),
+    'pc': dict(shape='wide', kind='mark', layers=[('full', 'alpha')]),
+    'pcapps': dict(shape='wide', kind='mark', layers=[('full', 'alpha')]),
+    'pcengine': dict(shape='wide', kind='name', text='PC ENGINE'),
+    'pegasus': dict(shape='compact', kind='mark', layers=[('full', 'alpha')]),
+    'ports': dict(shape='wide', kind='mark', layers=[('full', 'alpha')]),
+    'ps3': dict(shape='wide', kind='mark', layers=[((0, 0, 1, 0.62), 'alpha')]),
+    'ps4': dict(shape='wide', kind='mark', layers=[((0, 0, 0.93, 1), 'alpha')]),
+    'psvita': dict(shape='wide', kind='mark', layers=[('full', 'alpha')]),
+    'vita': dict(shape='wide', kind='same', of='psvita'),
+    'psx': dict(shape='compact', kind='mark', layers=[((0, 0, 0.22, 1), 'alpha')]),
+    'residualvm': dict(shape='wide', kind='mark', layers=[('full', 'cutdark')]),
+    'retropie': dict(shape='compact', kind='mark', layers=[((0, 0, 0.2, 1), 'alpha')]),
+    'saturn': dict(shape='compact', kind='mark', layers=[((0, 0, 0.2, 1), ('cutdark', 0.25))], src='saturn2'),
+    'saturn2': dict(shape='compact', kind='same', of='saturn'),
+    'saturnjp': dict(shape='compact', kind='same', of='saturn'),
+    'scummvm': dict(shape='wide', kind='name', text='SCUMMVM'),
+    'scummvm-alt': dict(shape='wide', kind='same', of='scummvm'),
+    'sfc': dict(shape='wide', kind='side', layers=SNESDOTS, src='snes', text='SFC'),
+    'snes': dict(shape='wide', kind='side', layers=SNESDOTS, text='SNES'),
+    'sg-1000': dict(shape='wide', kind='mark', layers=[('full', 'alpha'), ((0.725, 0, 0.78, 0.12), 'none')]),
+    'sg1000': dict(shape='wide', kind='same', of='sg-1000'),
+    'sgb': dict(shape='wide', kind='mark', layers=[('full', 'alpha'), ((0.92, 0.9, 1, 1), 'none')]),
+    'steam': dict(shape='wide', kind='mark', layers=[('full', 'alpha')]),
+    'supergrafx': dict(shape='wide', kind='mark', layers=[((0.2, 0, 1, 1), 'alpha')]),
+    'tg16': dict(shape='compact', kind='mark', layers=[((0.84, 0, 1, 1), 'cutdark')]),
+    'turbografx16': dict(shape='compact', kind='same', of='tg16'),
+    'turbografx16_1': dict(shape='compact', kind='same', of='tg16'),
+    'turbografxcd': dict(shape='compact', kind='mark', layers=[((0.86, 0, 1, 1), 'cutdark')]),
+    'virtualboy': dict(shape='wide', kind='mark', layers=[('full', 'alpha'), ((0.95, 0.89, 1, 1), 'none')]),
+    'wii': dict(shape='wide', kind='mark', layers=[((0, 0, 0.92, 1), 'alpha')]),
+    'wiiu': dict(shape='wide', kind='mark', layers=[('full', 'alpha'), ((0.95, 0, 1, 0.1), 'none')]),
+    'wiiware': dict(shape='wide', kind='mark', layers=[('full', 'alpha')]),
+    'windows': dict(shape='compact', kind='mark', layers=[((0, 0, 0.22, 1), 'alpha')]),
+    'wonderswan': dict(shape='wide', kind='mark', layers=[((0.25, 0, 1, 1), 'alpha')]),
+    'wonderswancolor': dict(shape='wide', kind='mark', layers=[('full', 'alpha')]),
+    'x68000': dict(shape='wide', kind='mark', layers=[((0, 0.36, 1, 1), 'alpha')], close=4),
+    'xbox2': dict(shape='compact', kind='mark', layers=[((0, 0, 0.3, 1), 'alpha')]),
+    'xbox360': dict(shape='wide', kind='side', layers=[((0, 0, 0.31, 1), 'alpha')], src='xboxone', text='360'),
+    'xboxone': dict(shape='compact', kind='mark', layers=[((0, 0, 0.31, 1), 'alpha')]),
+    'zmachine': dict(shape='wide', kind='mark', layers=[((0, 0, 0.94, 1), 'alpha')]),
 }
 
 
@@ -716,6 +809,10 @@ def rule_mask(im, rule):
 
 def logo_mask(name, layers, close=0):
     """The mark of logospng/<name>.png as one 'L' mask, trimmed."""
+    if name.startswith('svg:'):
+        m = rule_mask(trim(_raster_builtin(os.path.join(SVGDIR, name[4:]), SVG_PX)), 'alpha')
+        bb = m.getbbox()
+        return m.crop(bb) if bb else m
     logo = trim(Image.open(os.path.join(SRC, name + '.png')).convert('RGBA'))
     w, h = logo.size
     out = Image.new('L', (w, h), 0)

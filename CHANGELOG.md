@@ -6,7 +6,15 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 267) · version 1.0
+## Unreleased — main (build 268) · version 1.0
+
+- **System badges, batch 2 (the last): every remaining badge is now in the white-on-black plate style.** 92 badge files changed: the 91 that were still in the old style, plus `atarixe`, which becomes plain text (ATARI XE SYSTEM) like the other name badges. The other 47 batch 1 badges and `switch2.png` are byte-identical.
+  - `tools/make_sysbadges.py`: 91 new `BATCH` recipes (supplied by the user, entered as written), so every badge except `switch2` is now in `BATCH`. `logo_mask()` can take a mark from one of the theme's own SVG glyphs (`src='svg:<file>'`, used by `cat_emulator` and `cat_game`), always through the built-in rasteriser so every machine gets the same pixels. The old-style code path is left in place, unused.
+  - Name badges in this batch: `cave` / `cave-alt` (CAVE), `genesis` (GENESIS), `pcengine` (PC ENGINE), `scummvm` / `scummvm-alt` (SCUMMVM), `atarixe` (ATARI XE SYSTEM).
+  - Aliases are identical files: `androidapps` = `android`, `dreamcast2` = `dreamcast`, `gc-alt` = `gc`, `saturn2` = `saturnjp` = `saturn`, `sg1000` = `sg-1000`, `turbografx16` = `turbografx16_1` = `tg16`, `vita` = `psvita`.
+  - No logo, SVG, QML, layout or settings change. Canvas sizes are the same 200×160 and 384×160, so `Global/SystemBadge.qml` shows them at the size it always did.
+
+## build 267
 
 - **System badges, batch 1: five fixes from the badge-by-badge check.** Only these five files and `tools/make_sysbadges.py` changed.
   - `sega32xalt` is now the same file as `sega32x` (same system); the spaced GENESIS bar is gone.
