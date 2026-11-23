@@ -6,7 +6,17 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 268) · version 1.0
+## Unreleased — main (build 269) · version 1.0
+
+- **System badges: six recipe fixes after the batch 2 check.** Recipes replaced as supplied in `tools/make_sysbadges.py`; 7 badge files changed, everything else is byte-identical.
+  - `nes`: the small registered-mark sign inside the oval is dropped.
+  - `neogeo`: the name in the bold face (NEO GEO); the logo's letters ran together at badge size.
+  - `saturn` (and its identical aliases `saturn2`, `saturnjp`): the dotted hairline across the planet is closed.
+  - `n64`: the mark is cut by darkness instead of colour, so the hairline edges inside the shape are gone.
+  - `atomiswave`: the mark comes from the whole logo instead of its left edge.
+  - `gba`: the recipe now allows 2 px of thickening, but the script's thin-line test stops after 1 px as before, so `gba.png` did not change.
+
+## build 268
 
 - **System badges, batch 2 (the last): every remaining badge is now in the white-on-black plate style.** 92 badge files changed: the 91 that were still in the old style, plus `atarixe`, which becomes plain text (ATARI XE SYSTEM) like the other name badges. The other 47 batch 1 badges and `switch2.png` are byte-identical.
   - `tools/make_sysbadges.py`: 91 new `BATCH` recipes (supplied by the user, entered as written), so every badge except `switch2` is now in `BATCH`. `logo_mask()` can take a mark from one of the theme's own SVG glyphs (`src='svg:<file>'`, used by `cat_emulator` and `cat_game`), always through the built-in rasteriser so every machine gets the same pixels. The old-style code path is left in place, unused.
