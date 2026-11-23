@@ -6,7 +6,15 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 270) · version 1.0
+## Unreleased — main (build 271) · version 1.0
+
+- **System badges are now text only: every badge is the system's name, no logos.** All 140 files in `assets/images/sysbadge/` (the 139 system badges and `switch2.png`) are rewritten; same filenames and paths, nothing added, removed or renamed.
+  - The look: white Montserrat ExtraBold capitals on a black plate at 55%, corner radius 22, a faint 3 px white edge. Every badge is 160 px tall and 200 to 384 px wide (the plate hugs the text), one or two lines.
+  - `tools/make_textbadges.py` (supplied by the user, saved as written) makes them from a name table inside the script. The font is not in the repo; the script's header says where it comes from and its checksum. This run printed `140 badges, pixel digest 807728db7ef3dc6c6240ec276a32be3e6c44205e3402ebecaf1c2d0d2ab7b128`, the expected value.
+  - `tools/make_sysbadges.py` gets one comment line saying it is superseded; nothing else in it changed.
+  - No QML change: `Global/SystemBadge.qml` sizes a badge by height and takes the width from the file's shape, and these shapes stay inside the range the logo badges used.
+
+## build 270
 
 - **System badge `neogeo`: a wide badge with the real NEO GEO wordmark.** It is 384×160 like the other wide badges (it was a compact 200×160 with the name in the bold face), so the wordmark from the logo has room to read, and it matches `neogeocd`. Recipe replaced as supplied in `tools/make_sysbadges.py`; only `neogeo.png` changed, same filename and path.
 

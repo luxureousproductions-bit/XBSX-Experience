@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Superseded by tools/make_textbadges.py (build 271): running this would bring back the old logo badges.
 """
 make_sysbadges.py - build small "system badges" for the Full library tiles.
 
