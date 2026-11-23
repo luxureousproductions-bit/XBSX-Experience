@@ -1413,6 +1413,7 @@ id: root
                         // A game's logo over fanart / a screenshot (box art
                         // carries its own title); a system's logo always.
                         Image {
+                        id: tileLogo
                             anchors.fill: parent
                             anchors.margins: tile.isSys ? parent.width * 0.12 : vpx(10)
                             anchors.bottomMargin: tile.isSys ? parent.width * 0.12 : (tile.big ? vpx(32) : vpx(10))
@@ -1424,13 +1425,14 @@ id: root
                             visible: source != ""
                             opacity: tile.isSys ? (tile.selected ? 1 : 0.85) : 1
                         }
+                        SystemMark { target: tileLogo; label: tile.isSys ? systemMark(tile.coll) : "" }
                         // The system badge (Settings › Home › System badges on Home; off
                         // by default, as the console's tiles carry none).
                         Loader {
                             active: homeBadges && !tile.isSys && tile.game !== null
                             anchors.fill: parent
                             z: 20
-                            sourceComponent: Component { SystemBadge { source: systemBadgeSource(tile.game); fallback: tileSystemLogo(tile.game); atTop: tile.selected; reduceMotion: false } }
+                            sourceComponent: Component { SystemBadge { source: systemBadgeSource(tile.game); fallback: tileSystemLogo(tile.game); mark: gameSystemMark(tile.game); atTop: tile.selected; reduceMotion: false } }
                         }
                         // Pinned to Home: the console's tab in the corner.
                         Loader {

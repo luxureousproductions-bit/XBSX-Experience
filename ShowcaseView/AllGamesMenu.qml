@@ -1225,7 +1225,11 @@ id: root
         if (scoped || !g.collections || g.collections.count < 1) return "";
         var c = g.collections.get(0);
         if (!c || !c.shortName) return "";
-        return "../assets/images/sysbadge/" + Utils.processPlatformName(c.shortName) + ".png";
+        return "../assets/images/sysbadge/" + systemArtName(c.shortName) + ".png";
+    }
+    function tileSystemMark(g) {
+        if (gridBoxArt || scoped || !g) return "";
+        return gameSystemMark(g);
     }
     function appCatOf(g) { var e = appEpoch; return appCat[shelfId(g)]; }
 
@@ -1982,6 +1986,7 @@ id: root
             sourceSize.height: Math.round(height * 2)
             asynchronous: true; cache: true; smooth: true
         }
+        SystemMark { target: titleLogo; label: scoped ? systemMark(scopedColl) : "" }
         Text {
             visible: scoped && (titleLogo.status === Image.Error || titleLogo.source == "")
             anchors { left: parent.left; verticalCenter: parent.verticalCenter }
@@ -3032,6 +3037,7 @@ id: root
                 showLogo: tileLogo === "Yes"
                 systemLogo: root.tileSystemLogo(gameData)
                 systemBadge: root.tileSystemBadge(gameData)
+                systemMark: root.tileSystemMark(gameData)
                 shelfLabel: root.shelfLabelOf(gameData)
                 playVideo: gameData ? (gameData.assets.videoList.length
                            && lvVideo !== "No") : false

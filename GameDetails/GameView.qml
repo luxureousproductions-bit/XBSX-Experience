@@ -926,6 +926,7 @@ id: root
                 onClicked: previousScreen();
             }
         }
+        SystemMark { target: platformlogo; label: systemMark(game.collections.get(0)) }
 
         // Platform title
         Text {

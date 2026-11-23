@@ -6,7 +6,15 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 262) · version 1.0
+## Unreleased — main (build 263) · version 1.0
+
+- **Switch 2: Switch's logo and badge, with a "2" beside them.** No new artwork and no image changed.
+  - A collection whose short name is `switch2` (any case) has no logo or badge file of its own. It now shows the existing Switch logo (`assets/images/logospng/switch.png`) and badge (`assets/images/sysbadge/switch.png`) with a "2" drawn next to each as text: white and bold like the wordmark, sized from the logo's or badge's painted height, standing on the wordmark's baseline (beside a badge: centred, with a soft dark edge since it lies over artwork).
+  - Everywhere the logo or badge is shown: the system's tab title in Full library, tile badges in All games and on Home, the details page, Discover, a system tile on Home, and the logo on a search result.
+  - `Global/SystemMark.qml` (new) draws the digit; `theme.qml` `systemArtName()` says whose artwork a short name uses and `systemMark()` what goes beside it. Both answer nothing for every other system, so Switch and all the rest are exactly as they were. A switch2 collection given a logo of its own in Pegasus shows that logo, with no "2" added.
+  - Not covered: there is no Switch 2 background image or year/maker entry (none was asked for).
+
+## build 262
 
 - **Friend pop-ups: the Xbox data is no longer reloaded every 30 seconds for nothing.**
   - Cause: while friend sign-in pop-ups are on, their 30-second check calls `reload()` on the Steam and Xbox data, to pick up a key or a sign-in typed in Settings. Steam's `reload()` does nothing unless its key or profile changed. Xbox's re-read and re-parsed the whole saved title history every time and handed it out as new, so the Gaming page, the Gamerscore leaderboard and the profile rebuilt from it every 30 seconds, changed or not (on the Gaming page the list was rebuilt under you).
