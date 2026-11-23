@@ -6,7 +6,16 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 266) · version 1.0
+## Unreleased — main (build 267) · version 1.0
+
+- **System badges, batch 1: five fixes from the badge-by-badge check.** Only these five files and `tools/make_sysbadges.py` changed.
+  - `sega32xalt` is now the same file as `sega32x` (same system); the spaced GENESIS bar is gone.
+  - `ngpc`: COLOR is set tight instead of letter-spaced, and the NEOGEO POCKET mark now fills the badge's full width (336 px, was 259) with its strokes thickened by a pixel. The three small rays over the P figure are left out so the mark can be that wide.
+  - `nec turbografx-cd`: the TurboGrafx wordmark of the TurboGrafx family (from `logospng/turbografxcd.png`, without its roundel) in white, then CD in the bold face, as tall as the wordmark.
+  - `atari800`: the Fuji over 800, the same layout, sizes and canvas as 2600 / 5200 / 7800. Its own logo is only 141×20, so the Fuji is the family's, from `logospng/atari2600.png`.
+  - `zxspectrum`: ZX SPECTRUM is larger and set tighter; its stems are 7 px. The Sinclair mark is unchanged.
+
+## build 266
 
 - **System badges, batch 1 of the move to one style: 48 badges redrawn as a white mark on a black plate.**
   - The style is the plate of the Switch 2 badge: black, corner radius 22, a 3 px inner stroke of white at 14%, no gradient or gloss. Compact badges are 200×160 and wide ones 384×160, exactly twice the old files, so `Global/SystemBadge.qml` (which sizes a badge by height and takes the width from the file's shape) shows them at the size it always did. It was not changed.

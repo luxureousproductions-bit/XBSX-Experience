@@ -595,6 +595,8 @@ EXTRA = {
 #             'sat'         opaque and coloured (saturation > t, default 0.45)
 #             'none'        nothing: clears the box (a registered-mark sign)
 #           a rule may be (rule, t) to move its threshold
+#   cap, track, gap   'under' only: the text's cap height, its letter
+#           spacing and the space above it, px (31, 10, 12)
 #   src     another logospng/<name>.png to take the mask from
 #   grow    the most the mask may be thickened, px (default 3)
 #   close   fill gaps in the mask up to this many source pixels wide (an
@@ -626,7 +628,7 @@ BATCH = {
     'model2':      dict(shape='wide', kind='name', text='MODEL 2'),
     'model3':      dict(shape='wide', kind='name', text='MODEL 3'),
     'xbox':        dict(shape='wide', kind='mark', layers=[((0.0, 0.0, 0.965, 1.0), 'alpha')]),
-    'sega32xalt':  dict(shape='wide', kind='mark', layers=[('full', 'sat')]),
+    'sega32xalt':  dict(shape='wide', kind='same', of='sega32x'),             # same system: no GENESIS bar
     'cps':         dict(shape='wide', kind='mark', layers=CAPCOM),
     'cps1':        dict(shape='wide', kind='side', layers=CAPCOM_N, text='I'),
     'cps2':        dict(shape='wide', kind='side', layers=CAPCOM_N, text='II'),
@@ -636,14 +638,14 @@ BATCH = {
     'cps3-alt':    dict(shape='wide', kind='same', of='cps3'),
     # small print
     'pico8':       dict(shape='wide', kind='mark', layers=[((0.0, 0.0, 1.0, 0.79), 'alpha')]),
-    'zxspectrum':  dict(shape='wide', kind='under', layers=[((0.0, 0.0, 1.0, 0.62), 'alpha')], text='ZX SPECTRUM'),
+    'zxspectrum':  dict(shape='wide', kind='under', layers=[((0.0, 0.0, 1.0, 0.62), 'alpha')], text='ZX SPECTRUM', cap=36, track=3),
     'fds':         dict(shape='wide', kind='mark', layers=[((0.0, 0.42, 1.0, 1.0), 'cutdark')]),
     'gamecom':     dict(shape='wide', kind='mark', layers=[((0.0, 0.37, 1.0, 1.0), 'dark')]),
     'gmaster':     dict(shape='wide', kind='mark', layers=[((0.0, 0.27, 1.0, 1.0), 'alpha')]),
     'windows3x':   dict(shape='wide', kind='mark', layers=[((0.19, 0.0, 0.37, 1.0), 'sat'), ((0.37, 0.50, 1.0, 1.0), 'alpha')], grow=1),
     'windows9x':   dict(shape='wide', kind='mark', layers=[((0.0, 0.26, 1.0, 1.0), 'alpha'), ((0.30, 0.0, 1.0, 0.26), 'alpha')]),
     'snesna':      dict(shape='wide', kind='mark', layers=[((0.0, 0.0, 1.0, 0.70), 'alpha')]),
-    'ngpc':        dict(shape='wide', kind='under', layers=[((0.0, 0.0, 1.0, 0.80), 'alpha')], text='COLOR', grow=1),
+    'ngpc':        dict(shape='wide', kind='under', layers=[((0.0, 0.225, 1.0, 0.80), 'alpha'), ((0.57, 0.0, 0.63, 0.275), 'none')], text='COLOR', cap=31, track=3, gap=9, grow=1),   # without the three rays over the P
     'pc98':        dict(shape='wide', kind='mark', layers=[((0.0, 0.38, 1.0, 1.0), 'alpha')]),
     'pc98-alt':    dict(shape='wide', kind='same', of='pc98'),
     'pc-fx':       dict(shape='wide', kind='mark', layers=[((0.0, 0.0, 0.27, 1.0), 'alpha'), ((0.27, 0.0, 1.0, 0.72), 'alpha')]),
@@ -652,10 +654,10 @@ BATCH = {
     'atari5200':   dict(shape='compact', kind='stack', layers=[(FUJI, 'alpha')], text='5200'),
     'atari7800':   dict(shape='compact', kind='stack', layers=[(FUJI, 'alpha')], text='7800'),
     # low contrast
-    'nec turbografx-cd': dict(shape='wide', kind='name', text='TURBOGRAFX-CD'),
+    'nec turbografx-cd': dict(shape='wide', kind='side', layers=[((0.0, 0.0, 0.825, 1.0), 'alpha')], text='CD', src='turbografxcd'),   # the family's wordmark, without the roundel
     'pcenginecd':  dict(shape='wide', kind='mark', layers=[((0.145, 0.0, 1.0, 1.0), 'light')]),
     'ps2':         dict(shape='wide', kind='mark', layers=[((0.0, 0.0, 1.0, 0.58), 'alpha')]),
-    'atari800':    dict(shape='wide', kind='name', text='ATARI 800'),
+    'atari800':    dict(shape='compact', kind='stack', layers=[(FUJI, 'alpha')], text='800', src='atari2600'),   # its own logo is 141 x 20: the family's Fuji
     'coco':        dict(shape='wide', kind='mark', layers=[('full', 'alpha')]),
     'videopac':    dict(shape='wide', kind='mark', layers=[('full', 'alpha')]),
     'intellivision': dict(shape='wide', kind='mark', layers=[((0.0, 0.05, 0.60, 0.67), 'alpha'), ((0.60, 0.14, 0.975, 0.67), 'alpha')]),
@@ -820,12 +822,12 @@ def build_new(name, r, done):
             mark.alpha_composite(white(m), (0, 0))
             mark.alpha_composite(white(t), (m.width + gap, 0))
         elif r['kind'] == 'under':                      # mask, then a suffix under it (30% of the mark)
-            th = 31
-            t = text_mask(r['text'], th, bw, track=10)
-            m, g = fit_mask(src, bw, bh - t.height - 12, mg)
-            mark = Image.new('RGBA', (max(m.width, t.width), m.height + 12 + t.height), (255, 255, 255, 0))
+            gp = r.get('gap', 12)
+            t = text_mask(r['text'], r.get('cap', 31), bw, track=r.get('track', 10))
+            m, g = fit_mask(src, bw, bh - t.height - gp, mg)
+            mark = Image.new('RGBA', (max(m.width, t.width), m.height + gp + t.height), (255, 255, 255, 0))
             mark.alpha_composite(white(m), ((mark.width - m.width) // 2, 0))
-            mark.alpha_composite(white(t), ((mark.width - t.width) // 2, m.height + 12))
+            mark.alpha_composite(white(t), ((mark.width - t.width) // 2, m.height + gp))
         else:
             raise ValueError(r['kind'])
         note = ('grown %d px' % g) if g else ''
