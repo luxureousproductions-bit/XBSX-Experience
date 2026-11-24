@@ -6,7 +6,14 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 274) · version 1.0
+## Unreleased — main (build 275) · version 1.0
+
+- **Game page button bar: the Xbox focus halo on the highlighted button.** Only the button under the cursor has it; resting buttons are the plain dark plates of build 274. From the plate outward: a thin dark line hugging the plate, a bright ring about 3 px thick in a lighter tint of the accent colour, then a soft accent glow. The plate keeps its solid accent fill and white icon or text, and the corners follow the plate's small radius, on the wide buttons and the square ones alike, in Dark and in Light.
+  - The glow is the theme's own Tile Halo (`Global/AccentHalo.qml`), so it uses the accent colour, fades in over 180 ms as that component does everywhere else (no new animation was written), and is hidden when Settings › Tiles › Frame glow is off. The dark line and the ring show either way.
+  - One file: `GameDetails/Button.qml`. No change to actions, order, icons, labels or layout.
+- **Future idea, not built:** the pin control on this bar (today the Favorite button, with the pin icon) is to become the icon Xbox uses and to work differently, for example pinning the game to Home. The behaviour is not decided; no code or icon changed for it.
+
+## build 274
 
 - **Game page: the button row is now an Xbox-style button bar (first pass).**
   - Order: a wide **PLAY** (OPEN for Android apps and emulators; it does what Play game / Open did), then the icon buttons **Favorite**, **RetroAchievements**, **Steam trophies**, **Manual**, then a wide **GAME DETAILS**, which opens the details page exactly as the old Details button did.

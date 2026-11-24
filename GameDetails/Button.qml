@@ -15,6 +15,7 @@
 // along with this program. If not, see <http://www.gnu.org/licenses/>.
 
 import QtQuick 2.15
+import "../Global"
 
 FocusScope {
 id: root
@@ -54,6 +55,30 @@ id: root
         // icon or text reads on, over art and over the light page alike.
         color: selected ? theme.accent : (whiteBackground ? Qt.rgba(0, 0, 0, 0.5) : Qt.rgba(0.2, 0.2, 0.2, 0.85))
         radius: vpx(4)
+
+        // The Xbox focus look, on the highlighted button only (build 275):
+        // from the plate outward, a thin dark line, a bright ring in a
+        // lighter tint of the accent, then a soft accent glow. All of it sits
+        // BEHIND the plate (z -1) and outside its edge. The glow is the
+        // theme's own Tile Halo (Global/AccentHalo.qml): it fades in as that
+        // component always does and follows the Tile Halo setting.
+        Item {
+        id: focusFrame
+            readonly property real gap: Math.max(2, vpx(2))
+            readonly property real ring: Math.max(2, vpx(3))
+            z: -1
+            visible: root.selected
+            anchors { fill: parent; margins: -(gap + ring) }
+            AccentHalo { active: root.selected; targetRadius: frameRing.radius }
+            Rectangle {
+            id: frameRing
+                anchors.fill: parent
+                radius: container.radius + focusFrame.gap + focusFrame.ring
+                color: "#0b0b0b"                                   // shows only in the gap
+                border.width: focusFrame.ring
+                border.color: Qt.lighter(theme.accent, 1.55)
+            }
+        }
         
         Image {
         id: buttonicon
