@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """make_textbadges.py - XBSX system badges, all text, Game Pass style.
-White Montserrat ExtraBold (wght 800) caps on a black 55% rounded plate.
+White Montserrat SemiBold (wght 600, layout measured at 800) caps on a black 55% rounded plate.
 Plate 160 px tall, radius 22, faint 3 px white edge at alpha 36, width hugs
 the text from 200 to 384 px. '/' in a name = line break. Pillow only.
 Font (not committed, SIL OFL): https://github.com/google/fonts/raw/main/ofl/montserrat/Montserrat%5Bwght%5D.ttf
@@ -16,6 +16,7 @@ FONT = sys.argv[1]
 H, RADIUS, EDGE, EDGE_A, PLATE_A = 160, 22, 3, 36, 140
 MINW, MAXW, PADX, SS = 200, 384, 24, 4
 CAP1, CAP2, GAP, TRACK = 0.40, 0.29, 0.10, 0.03
+WGHT, LAYOUT_WGHT = 600, 800
 
 TABLE = """
 3do=3DO
@@ -162,12 +163,13 @@ zxspectrum=ZX/SPECTRUM
 NAMES = dict(l.split('=', 1) for l in TABLE.strip().splitlines())
 
 _fc = {}
-def font(px):
-    if px not in _fc:
+def font(px, w=LAYOUT_WGHT):
+    k = (px, w)
+    if k not in _fc:
         f = ImageFont.truetype(FONT, px)
-        f.set_variation_by_axes([800])
-        _fc[px] = f
-    return _fc[px]
+        f.set_variation_by_axes([w])
+        _fc[k] = f
+    return _fc[k]
 
 _b = font(1000).getbbox('H')
 CAP = (_b[3] - _b[1]) / 1000.0
@@ -201,11 +203,12 @@ def make(text):
     d = ImageDraw.Draw(txt)
     g = GAP * H * SS
     y = (Hs - (len(lines) * capp + (len(lines) - 1) * g)) / 2 + capp
+    fd = font(px, WGHT)
     for l in lines:
-        x = (Ws - lw(l, f, px)) / 2
+        x = (Ws - lw(l, fd, px)) / 2
         for c in l:
-            d.text((x, y), c, font=f, fill=(255, 255, 255, 255), anchor='ls')
-            x += f.getlength(c) + TRACK * px
+            d.text((x, y), c, font=fd, fill=(255, 255, 255, 255), anchor='ls')
+            x += fd.getlength(c) + TRACK * px
         y += capp + g
     return Image.alpha_composite(im, txt).resize((W, H), Image.LANCZOS)
 

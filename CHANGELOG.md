@@ -6,7 +6,11 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 271) · version 1.0
+## Unreleased — main (build 272) · version 1.0
+
+- **System badges: the lettering is lighter (Montserrat SemiBold, weight 600, instead of ExtraBold 800).** `tools/make_textbadges.py` still measures text size and plate width at weight 800, so every one of the 140 badges keeps its exact width and height; only the drawn letters changed. Labels, plate, opacity, spacing and QML are untouched. This run printed `140 badges, pixel digest 349b76a50eb6e396dfdb75eff7be0dae40ca786aee1f6f15a240ba00a47003bd`, the expected value.
+
+## build 271
 
 - **System badges are now text only: every badge is the system's name, no logos.** All 140 files in `assets/images/sysbadge/` (the 139 system badges and `switch2.png`) are rewritten; same filenames and paths, nothing added, removed or renamed.
   - The look: white Montserrat ExtraBold capitals on a black plate at 55%, corner radius 22, a faint 3 px white edge. Every badge is 160 px tall and 200 to 384 px wide (the plate hugs the text), one or two lines.
