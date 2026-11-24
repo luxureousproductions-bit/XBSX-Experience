@@ -1064,15 +1064,18 @@ id: root
     ObjectModel {
     id: menuModel
 
+        // The bar, as on the Xbox game page (build 274): a wide PLAY, the icon
+        // buttons (their names show only while highlighted), a wide GAME
+        // DETAILS. There is no Back button: B backs out.
         Button { 
         id: button1 
 
             text: {
-                if (!game || game.genreList.length === 0) return "Play game";
+                if (!game || game.genreList.length === 0) return "PLAY";
                 var g = game.genreList[0];
                 var sepM = g.match(/^(.*?)\s*[\/,]\s*(.+)$/);
                 var lower = (sepM ? sepM[1] : g).trim().toLowerCase();
-                return (lower === "application" || lower === "emulator") ? "Open" : "Play game";
+                return (lower === "application" || lower === "emulator") ? "OPEN" : "PLAY";
             }
             iconVisible: {
                 if (!game || game.genreList.length === 0) return true;
@@ -1081,6 +1084,7 @@ id: root
                 var low2 = (m2 ? m2[1] : g2).trim().toLowerCase();
                 return !(low2 === "application" || low2 === "emulator");
             }
+            minWidth: vpx(230)
             height: parent.height
             selected: ListView.isCurrentItem && menu.activeFocus
             onHighlighted: { menu.currentIndex = ObjectModel.index; content.currentIndex = 0; }
@@ -1094,44 +1098,25 @@ id: root
         }
 
         Button { 
-        id: button2 
+        id: button3 
 
-            icon: "../assets/images/icon_details.svg"
+            property string buttonText: game && game.favorite ? "Unfavorite" : "Add favorite"
+            label: buttonText
+            icon: favIcon
+            iconPadding: vpx(22)
             height: parent.height
             selected: ListView.isCurrentItem && menu.activeFocus
             onHighlighted: { menu.currentIndex = ObjectModel.index; content.currentIndex = 0; }
             onActivated: 
                 if (selected) {
                     playToggle();
-                    showDetails();
+                    game.favorite = !game.favorite;
                 } else {
                     playNav();
                     menu.currentIndex = ObjectModel.index;
                 }
         }
-
-        Button {
-        id: buttonManual
-
-            // Only when this game has a manual. Hidden, a negative width
-            // cancels the row spacing so no gap is left behind; the menu's
-            // left/right handlers skip it.
-            visible: manualPath !== ""
-            width: visible ? height : -menu.spacing
-            icon: "../assets/images/icon_manual.svg"
-            iconPadding: vpx(22)
-            height: parent.height
-            selected: ListView.isCurrentItem && menu.activeFocus
-            onHighlighted: { menu.currentIndex = ObjectModel.index; content.currentIndex = 0; }
-            onActivated:
-                if (selected) {
-                    showManual();
-                } else {
-                    playNav();
-                    menu.currentIndex = ObjectModel.index;
-                }
-        }
-
+        
         Button {
         id: button5
 
@@ -1140,6 +1125,7 @@ id: root
             visible: raGameId > 0
             width: visible ? height : -menu.spacing
             icon: "../assets/images/trophy.svg"
+            label: "RetroAchievements"
             iconPadding: vpx(22)
             height: parent.height
             selected: ListView.isCurrentItem && menu.activeFocus
@@ -1162,6 +1148,7 @@ id: root
             visible: steamAppId > 0
             width: visible ? height : -menu.spacing
             icon: "../assets/images/fluent/steam.svg"
+            label: "Steam trophies"
             iconPadding: vpx(24)
             height: parent.height
             selected: ListView.isCurrentItem && menu.activeFocus
@@ -1176,39 +1163,46 @@ id: root
                 }
         }
 
-        Button { 
-        id: button3 
+        Button {
+        id: buttonManual
 
-            property string buttonText: game && game.favorite ? "Unfavorite" : "Add favorite"
-            //text: buttonText
-            icon: favIcon
+            // Only when this game has a manual. Hidden, a negative width
+            // cancels the row spacing so no gap is left behind; the menu's
+            // left/right handlers skip it.
+            visible: manualPath !== ""
+            width: visible ? height : -menu.spacing
+            icon: "../assets/images/icon_manual.svg"
+            label: "Manual"
             iconPadding: vpx(22)
+            height: parent.height
+            selected: ListView.isCurrentItem && menu.activeFocus
+            onHighlighted: { menu.currentIndex = ObjectModel.index; content.currentIndex = 0; }
+            onActivated:
+                if (selected) {
+                    showManual();
+                } else {
+                    playNav();
+                    menu.currentIndex = ObjectModel.index;
+                }
+        }
+
+        Button { 
+        id: button2 
+
+            // Wide, last in the bar. For now it opens the details page this
+            // row's Details button always opened.
+            text: "GAME DETAILS"
+            iconVisible: false
+            minWidth: vpx(230)
             height: parent.height
             selected: ListView.isCurrentItem && menu.activeFocus
             onHighlighted: { menu.currentIndex = ObjectModel.index; content.currentIndex = 0; }
             onActivated: 
                 if (selected) {
                     playToggle();
-                    game.favorite = !game.favorite;
+                    showDetails();
                 } else {
                     playNav();
-                    menu.currentIndex = ObjectModel.index;
-                }
-        }
-        
-        Button { 
-        id: button4
-
-            //text: "Back"
-            icon: "../assets/images/icon_back.svg"
-            height: parent.height
-            selected: ListView.isCurrentItem && menu.activeFocus
-            onHighlighted: { menu.currentIndex = ObjectModel.index; content.currentIndex = 0; }
-            onActivated: 
-                if (selected) 
-                    previousScreen();
-                else {
-                    playNav(); 
                     menu.currentIndex = ObjectModel.index;
                 }
         }

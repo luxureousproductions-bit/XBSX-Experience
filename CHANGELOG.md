@@ -6,7 +6,17 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 273) · version 1.0
+## Unreleased — main (build 274) · version 1.0
+
+- **Game page: the button row is now an Xbox-style button bar (first pass).**
+  - Order: a wide **PLAY** (OPEN for Android apps and emulators; it does what Play game / Open did), then the icon buttons **Favorite**, **RetroAchievements**, **Steam trophies**, **Manual**, then a wide **GAME DETAILS**, which opens the details page exactly as the old Details button did.
+  - An icon button's name shows under it only while that button is highlighted ("Add favorite" / "Unfavorite", "RetroAchievements", "Steam trophies", "Manual"). Each icon button does what it did and shows only when it did: Manual with a manual, RetroAchievements and Steam when the game has them.
+  - The on-screen Back button is gone. B backs out as before.
+  - The look: plates with a small corner radius instead of pills. The highlighted one is the accent colour as before; the others are a dark see-through plate with a white icon or text, in Dark and in Light.
+  - Left / Right, wrap-around, skipping hidden buttons, tap and click are the same code as before. No new pages, cards, transitions or animations (the label has none).
+  - Files: `GameDetails/GameView.qml` (the button list only), `GameDetails/Button.qml` (used only by this row), and the harness tour `tools/harness/clicktours/details.txt` (its two tap positions moved with the buttons).
+
+## build 273
 
 - **My games & apps, left rail: only one row is lit while the rail has focus.** Moving the cursor down from Full library onto Manage or Settings left the grey current-page plate and its accent edge on Full library, next to the accent plate on the cursor's row, so two rows looked focused. Root cause: Manage and Settings do not open their page on highlight, so the page marker stays on the row above while the cursor moves on, and the marker was drawn whether or not the rail had focus. The marker now shows only while focus is away from the rail (in the grid, list or tools); on the rail, the cursor's row alone is highlighted. One styling condition in `ShowcaseView/AllGamesMenu.qml`; rail navigation, pages, touch, colours and sizes are untouched.
 
