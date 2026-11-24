@@ -6,7 +6,11 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 272) · version 1.0
+## Unreleased — main (build 273) · version 1.0
+
+- **My games & apps, left rail: only one row is lit while the rail has focus.** Moving the cursor down from Full library onto Manage or Settings left the grey current-page plate and its accent edge on Full library, next to the accent plate on the cursor's row, so two rows looked focused. Root cause: Manage and Settings do not open their page on highlight, so the page marker stays on the row above while the cursor moves on, and the marker was drawn whether or not the rail had focus. The marker now shows only while focus is away from the rail (in the grid, list or tools); on the rail, the cursor's row alone is highlighted. One styling condition in `ShowcaseView/AllGamesMenu.qml`; rail navigation, pages, touch, colours and sizes are untouched.
+
+## build 272
 
 - **System badges: the lettering is lighter (Montserrat SemiBold, weight 600, instead of ExtraBold 800).** `tools/make_textbadges.py` still measures text size and plate width at weight 800, so every one of the 140 badges keeps its exact width and height; only the drawn letters changed. Labels, plate, opacity, spacing and QML are untouched. This run printed `140 badges, pixel digest 349b76a50eb6e396dfdb75eff7be0dae40ca786aee1f6f15a240ba00a47003bd`, the expected value.
 

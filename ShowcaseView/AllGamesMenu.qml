@@ -1836,7 +1836,9 @@ id: root
                     }
                     Rectangle {
                     id: railRow
-                        readonly property bool on: index === root.railIndex
+                        // The current-page marker shows only while focus is away
+                        // from the rail: on the rail, the cursor's row alone is lit.
+                        readonly property bool on: index === root.railIndex && !(root.zone === "rail" && chrome.activeFocus)
                         readonly property bool hot: index === root.railCursor && root.zone === "rail" && chrome.activeFocus
                         readonly property color ink: hot ? (root.accentIsLight ? "#111111" : "white") : theme.text
                         anchors.bottom: parent.bottom; anchors.bottomMargin: vpx(4)
