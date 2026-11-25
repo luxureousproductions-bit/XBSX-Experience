@@ -35,6 +35,86 @@ id: root
     property bool canPlayVideo: settings.VideoPreview === "Yes"
     property real detailsOpacity: (settings.DetailsDefault === "Yes") ? 1 : 0
     property bool blurBG: settings.GameBlurBackground === "Yes"
+
+    // ── The game card (build 277) ───────────────────────────────────────
+    // Header (logo or title, rating), ONE middle row, the button bar. The
+    // row has two views that swap in place: the normal view (box art, Your
+    // game stats) and the details view (box art, trailer, description,
+    // screenshots). GAME DETAILS on the bar switches to the details view;
+    // there the same button reads moreDetailsLabel and opens the details
+    // page this button always opened. Every visit starts in the normal view.
+    property bool detailsView: false
+    readonly property string moreDetailsLabel: "MORE DETAILS"      // the wide button's text in the details view
+    // The card's data follows the game only while this page is on screen:
+    // the page stays loaded with `game` following the Home cursor, and the
+    // card's pictures must not load on every Home move.
+    readonly property var cardGame: extrasWanted ? game : null
+    readonly property real cardRowH: vpx(287)
+
+    function playTimeText(sec) {
+        sec = Math.floor(sec || 0);
+        if (sec <= 0) return "";
+        var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60);
+        if (h > 0) return h + " h " + m + " min";
+        return m > 0 ? m + " min" : "Under a minute";
+    }
+    function lastPlayedText(g) {            // as Global/GameInfo.qml writes it
+        if (!g || !g.lastPlayed || isNaN(g.lastPlayed.getTime())) return "Never";
+        var d = g.lastPlayed;
+        return ("0" + (d.getMonth() + 1)).slice(-2) + "/" + ("0" + d.getDate()).slice(-2) + "/" + d.getFullYear();
+    }
+    // The rating as the details page writes it (Global/GameInfo.qml); "" when the game has none.
+    readonly property string ratingText: {
+        if (!cardGame || !(cardGame.rating > 0)) return "";
+        var r = Math.round(cardGame.rating * 100) / 10;
+        return String(iamsteam ? r * 5 : r);
+    }
+    // RetroAchievements progress, only from what is already held: the RA
+    // library list, once it has been loaded this session. No request is made.
+    readonly property var raProgress: {
+        if (!cardGame || raGameId <= 0 || !cheevosData.libraryLoaded) return null;
+        var lib = cheevosData.raLibrary;
+        for (var i = 0; i < lib.count; i++) {
+            var row = lib.get(i);
+            if (row.GameID === raGameId) return row.MaxPossible > 0 ? { got: row.NumAwarded, of: row.MaxPossible } : null;
+        }
+        return null;
+    }
+    // Steam progress, from the Steam overview already read (the Steam button's own match).
+    readonly property var steamProgress: {
+        var r = steamData.gamesRev;
+        if (!cardGame || steamAppId <= 0) return null;
+        var g = steamData.gameOf(steamAppId);
+        return g && g.total > 0 ? { got: g.unlocked, of: g.total } : null;
+    }
+    // Details view: the trailer (only when the game has a video this build can play) and up to four screenshots.
+    readonly property string cardVideo: cardGame && !videoUnsupported && cardGame.assets.videoList.length > 0 ? String(cardGame.assets.videoList[0]) : ""
+    readonly property var cardShots: {
+        var out = [];
+        if (cardGame) for (var i = 0; i < cardGame.assets.screenshotList.length && out.length < 4; i++) out.push(String(cardGame.assets.screenshotList[i]));
+        return out;
+    }
+    readonly property string cardDescription: cardGame ? (cardGame.description || cardGame.summary || "") : ""
+    readonly property var cardTags: {
+        var out = [];
+        if (!cardGame) return out;
+        for (var i = 0; i < cardGame.genreList.length && out.length < 3; i++) if (cardGame.genreList[i]) out.push(cardGame.genreList[i]);
+        if (cardGame.players === 1) out.push("Single player");
+        else if (cardGame.players > 1) out.push("1-" + cardGame.players + " players");
+        return out;
+    }
+    // A trailer or screenshot tile opens the page's full-screen viewer on that
+    // item. The viewer shows the page's media list (Settings choose what is in
+    // it); a picture that list leaves out is shown from the card's own list.
+    property var viewerList: mediaList
+    function openCardMedia(url) {
+        var i = mediaList.indexOf(url);
+        if (i >= 0) { viewerList = mediaList; showMedia(i); return; }
+        var own = (cardVideo !== "" ? [cardVideo] : []).concat(cardShots);
+        i = own.indexOf(url);
+        if (i < 0) return;
+        viewerList = own; showMedia(i);
+    }
     // One-way latch: true once the details panel has been opened for the first
     // time (or immediately when "Default to full details" is enabled). Used to
     // defer instantiation of the boxart image and GameInfo until they are needed.
@@ -124,6 +204,8 @@ id: root
     function reset() {
         content.currentIndex = 0;
         menu.currentIndex = 0;
+        detailsView = false;
+        cardRow.toStart();
         screenshot.opacity = 1;
         mediaScreen.opacity = 0;
         manualScreen.opacity = 0;
@@ -167,7 +249,8 @@ id: root
     function closeMedia() {
         playBack();
         mediaScreen.opacity = 0;
-        content.focus = true;
+        // Back to the card's tile it was opened from (the viewer opens only from there).
+        if (cardRow.visible) cardRow.focus = true; else content.focus = true;
         currentHelpbarModel = gameviewHelpModel;
     }
 
@@ -584,12 +667,15 @@ id: root
     Image {
     id: logo
 
-        anchors { 
-            top: parent.top; //topMargin: vpx(70)
+        // The card's header (build 277): the clear logo at header size, left
+        // aligned over the middle row. It used to fill the left of the page.
+        anchors {
+            top: header.bottom; topMargin: vpx(8)
             left: parent.left; leftMargin: vpx(70)
         }
-        width: vpx(500)
-        height: vpx(450) + header.height
+        width: vpx(420)
+        height: vpx(96)
+        horizontalAlignment: Image.AlignLeft
         source: settings.GameLogo === "Show" && game ? Utils.logo(game) : ""
         sourceSize { width: hrpx(512); height: hrpx(512) }
         fillMode: Image.PreserveAspectFit
@@ -634,21 +720,40 @@ id: root
         anchors {
             top:    logo.top;
             left:   logo.left;//    leftMargin: globalMargin
-            right:  parent.right;
+            right:  parent.right; rightMargin: vpx(240)
             bottom: logo.bottom
         }
         
         color: theme.text
         font.family: titleFont.name
-        font.pixelSize: fpx(80)
+        font.pixelSize: fpx(44)
+        maximumLineCount: 2
         font.bold: true
         horizontalAlignment: Text.AlignHLeft
         verticalAlignment: Text.AlignVCenter
         elide: Text.ElideRight
         wrapMode: Text.WordWrap
         lineHeight: 0.8
-        visible: logo.source === "" || settings.GameLogo === "Text only"
+        // (A url never === "": games with no logo used to get no title at all.)
+        visible: String(logo.source) === "" || logo.status === Image.Error || settings.GameLogo === "Text only"
         opacity: logoAtTop ? 1 : 0
+        z: logoAtTop ? 10 : -10
+    }
+
+    // The header's rating block: the rating the details page shows, when the game has one.
+    Rectangle {
+        visible: ratingText !== "" && logoAtTop
+        z: 10
+        anchors { right: parent.right; rightMargin: vpx(70); verticalCenter: logo.verticalCenter }
+        width: ratingCol.width + vpx(28); height: vpx(64); radius: vpx(6)
+        color: whiteBackground ? Qt.rgba(0, 0, 0, 0.5) : Qt.rgba(0.2, 0.2, 0.2, 0.85)
+        Column {
+        id: ratingCol
+            anchors.centerIn: parent
+            spacing: vpx(1)
+            Text { text: ratingText; anchors.horizontalCenter: parent.horizontalCenter; color: "white"; font.family: titleFont.name; font.pixelSize: fpx(26); font.bold: true }
+            Text { text: "RATING"; anchors.horizontalCenter: parent.horizontalCenter; color: "white"; opacity: 0.75; font.family: subtitleFont.name; font.pixelSize: fpx(11); font.bold: true }
+        }
     }
 
     // Gradient – plain Rectangle avoids the shader-compilation stall on first
@@ -877,6 +982,8 @@ id: root
     ObjectModel {
     id: menuModel
 
+        // (Each button's onHighlighted also takes focus back to the bar: with
+        // the card's row above it, a tap can arrive while that row has focus.)
         // The bar, as on the Xbox game page (build 274): a wide PLAY, the icon
         // buttons (their names show only while highlighted), a wide GAME
         // DETAILS. There is no Back button: B backs out.
@@ -900,7 +1007,7 @@ id: root
             minWidth: vpx(230)
             height: parent.height
             selected: ListView.isCurrentItem && menu.activeFocus
-            onHighlighted: { menu.currentIndex = ObjectModel.index; content.currentIndex = 0; }
+            onHighlighted: { menu.currentIndex = ObjectModel.index; content.currentIndex = 0; content.focus = true; }
             onActivated: 
                 if (selected) {
                     launchGame(game);
@@ -919,7 +1026,7 @@ id: root
             iconPadding: vpx(22)
             height: parent.height
             selected: ListView.isCurrentItem && menu.activeFocus
-            onHighlighted: { menu.currentIndex = ObjectModel.index; content.currentIndex = 0; }
+            onHighlighted: { menu.currentIndex = ObjectModel.index; content.currentIndex = 0; content.focus = true; }
             onActivated: 
                 if (selected) {
                     playToggle();
@@ -942,7 +1049,7 @@ id: root
             iconPadding: vpx(22)
             height: parent.height
             selected: ListView.isCurrentItem && menu.activeFocus
-            onHighlighted: { menu.currentIndex = ObjectModel.index; content.currentIndex = 0; }
+            onHighlighted: { menu.currentIndex = ObjectModel.index; content.currentIndex = 0; content.focus = true; }
             onActivated:
                 if (selected) {
                     playAccept();
@@ -965,7 +1072,7 @@ id: root
             iconPadding: vpx(24)
             height: parent.height
             selected: ListView.isCurrentItem && menu.activeFocus
-            onHighlighted: { menu.currentIndex = ObjectModel.index; content.currentIndex = 0; }
+            onHighlighted: { menu.currentIndex = ObjectModel.index; content.currentIndex = 0; content.focus = true; }
             onActivated:
                 if (selected) {
                     playAccept();
@@ -989,7 +1096,7 @@ id: root
             iconPadding: vpx(22)
             height: parent.height
             selected: ListView.isCurrentItem && menu.activeFocus
-            onHighlighted: { menu.currentIndex = ObjectModel.index; content.currentIndex = 0; }
+            onHighlighted: { menu.currentIndex = ObjectModel.index; content.currentIndex = 0; content.focus = true; }
             onActivated:
                 if (selected) {
                     showManual();
@@ -1002,18 +1109,21 @@ id: root
         Button { 
         id: button2 
 
-            // Wide, last in the bar. For now it opens the details page this
-            // row's Details button always opened.
-            text: "GAME DETAILS"
+            // Wide, last in the bar. In the normal view it swaps the card's
+            // middle row to the details view, in place. There it reads
+            // moreDetailsLabel and opens (and closes) the details page this
+            // button always opened.
+            text: detailsView ? moreDetailsLabel : "GAME DETAILS"
             iconVisible: false
             minWidth: vpx(230)
             height: parent.height
             selected: ListView.isCurrentItem && menu.activeFocus
-            onHighlighted: { menu.currentIndex = ObjectModel.index; content.currentIndex = 0; }
+            onHighlighted: { menu.currentIndex = ObjectModel.index; content.currentIndex = 0; content.focus = true; }
             onActivated: 
                 if (selected) {
                     playToggle();
-                    showDetails();
+                    if (!detailsView) { detailsView = true; cardRow.toStart(); }
+                    else showDetails();
                 } else {
                     playNav();
                     menu.currentIndex = ObjectModel.index;
@@ -1083,6 +1193,7 @@ id: root
         }
     }
 
+
     ListView {
     id: content
 
@@ -1110,10 +1221,319 @@ id: root
             }
         }
         keyNavigationWraps: true
-        // The bar is the only row (build 276): Up and Down have nowhere to
-        // go, so they do nothing and make no sound.
-        Keys.onUpPressed: { event.accepted = true; }
+        // Up goes to the card's middle row (not while the details page covers
+        // it). Down has nowhere to go: nothing, and no sound.
+        Keys.onUpPressed: { event.accepted = true; if (cardRow.visible) { playNav(); cardRow.enter(); } }
         Keys.onDownPressed: { event.accepted = true; }
+    }
+
+    // ── The card's middle row ───────────────────────────────────────────
+    // One horizontal list. Which items show depends on the view; an item
+    // that is not shown, or has nothing to show, takes no space and is
+    // skipped by the cursor (the bar's own trick). The list starts at the
+    // page margin and may scroll to the screen's left edge, so in the
+    // details view Right slides the box art off and Left brings it back.
+    ObjectModel {
+    id: cardModel
+
+        // Box art, drawn as the details page draws it: same source, same
+        // setting, aspect kept, nothing cropped or stretched.
+        Item {
+        id: cardBox
+            readonly property bool shown: cardBoxImg.status === Image.Ready
+            readonly property bool selected: cardRow.activeFocus && ListView.isCurrentItem
+            visible: shown
+            height: cardRowH
+            width: shown ? Math.min(vpx(420), Math.round(cardRowH * cardBoxImg.implicitWidth / Math.max(1, cardBoxImg.implicitHeight))) : -cardRow.spacing
+            CardFocus { active: cardBox.selected; targetRadius: 0 }
+            Rectangle { anchors.fill: parent; color: "#0b0b0b"; visible: cardBox.selected }     // (opaque under the art while framed)
+            Image {
+            id: cardBoxImg
+                anchors.fill: parent
+                source: cardGame ? Utils.boxArt(cardGame, settings.BoxArtStyle) : ""
+                sourceSize { width: hrpx(512); height: hrpx(512) }
+                fillMode: Image.PreserveAspectFit
+                asynchronous: true
+                smooth: true
+            }
+            MouseArea {
+            id: cardBoxMouse
+                anchors.fill: parent; hoverEnabled: settings.MouseHover == "Yes"
+                onEntered: cardRow.hoverTo(cardBox.ObjectModel.index, cardBoxMouse)
+                onClicked: cardRow.tapTo(cardBox.ObjectModel.index)
+            }
+        }
+
+        // Normal view: Your game stats. Only what the theme already holds;
+        // a line with no data is left out.
+        Rectangle {
+        id: cardStats
+            readonly property bool shown: !detailsView
+            readonly property bool selected: cardRow.activeFocus && ListView.isCurrentItem
+            visible: shown
+            height: cardRowH
+            width: shown ? vpx(320) : -cardRow.spacing
+            radius: vpx(6)
+            color: selected ? (whiteBackground ? "#3a3a3a" : "#2b2b2b") : (whiteBackground ? Qt.rgba(0, 0, 0, 0.5) : Qt.rgba(0.2, 0.2, 0.2, 0.85))
+            CardFocus { active: cardStats.selected; targetRadius: cardStats.radius }
+            Column {
+                anchors { fill: parent; margins: vpx(16) }
+                spacing: vpx(12)
+                Text { text: "Your game stats"; color: "white"; font.family: titleFont.name; font.pixelSize: fpx(14); font.bold: true }
+                Column {
+                    visible: playTimeText(cardGame ? cardGame.playTime : 0) !== ""
+                    spacing: vpx(1)
+                    Text { text: "Time played"; color: "white"; opacity: 0.7; font.family: subtitleFont.name; font.pixelSize: fpx(12) }
+                    Text { text: playTimeText(cardGame ? cardGame.playTime : 0); color: "white"; font.family: titleFont.name; font.pixelSize: fpx(24); font.bold: true }
+                }
+                Column {
+                    spacing: vpx(1)
+                    Text { text: "Last played"; color: "white"; opacity: 0.7; font.family: subtitleFont.name; font.pixelSize: fpx(12) }
+                    Text { text: lastPlayedText(cardGame); color: "white"; font.family: titleFont.name; font.pixelSize: fpx(16); font.bold: true }
+                }
+                Repeater {
+                    model: [ { name: "RetroAchievements", p: raProgress }, { name: "Steam", p: steamProgress } ]
+                    Column {
+                        visible: !!modelData.p
+                        width: parent.width
+                        spacing: vpx(5)
+                        Item {
+                            width: parent.width; height: progName.height
+                            Text { id: progName; text: modelData.name; color: "white"; opacity: 0.7; font.family: subtitleFont.name; font.pixelSize: fpx(12) }
+                            Text { anchors.right: parent.right; text: modelData.p ? modelData.p.got + " / " + modelData.p.of : ""; color: "white"; font.family: subtitleFont.name; font.pixelSize: fpx(12); font.bold: true }
+                        }
+                        Rectangle {
+                            width: parent.width; height: vpx(5); radius: height / 2; color: Qt.rgba(1, 1, 1, 0.18)
+                            Rectangle { height: parent.height; radius: parent.radius; color: theme.accent
+                                        width: modelData.p ? parent.width * Math.min(1, modelData.p.got / modelData.p.of) : 0 }
+                        }
+                    }
+                }
+            }
+            MouseArea {
+            id: cardStatsMouse
+                anchors.fill: parent; hoverEnabled: settings.MouseHover == "Yes"
+                onEntered: cardRow.hoverTo(cardStats.ObjectModel.index, cardStatsMouse)
+                onClicked: cardRow.tapTo(cardStats.ObjectModel.index)
+            }
+        }
+
+        // Details view: the trailer, only when the game has a video. A opens
+        // it in the page's full-screen viewer, where videos play today.
+        Rectangle {
+        id: cardTrailer
+            readonly property bool shown: detailsView && cardVideo !== ""
+            readonly property bool selected: cardRow.activeFocus && ListView.isCurrentItem
+            visible: shown
+            height: cardRowH
+            width: shown ? Math.round(cardRowH * 16 / 9) : -cardRow.spacing
+            color: "#0b0b0b"
+            CardFocus { active: cardTrailer.selected; targetRadius: 0 }
+            Image {
+                anchors.fill: parent
+                source: cardTrailer.shown && cardGame ? (cardShots.length > 0 ? cardShots[0] : (cardGame.assets.background || "")) : ""
+                sourceSize { width: hrpx(640); height: hrpx(360) }
+                fillMode: Image.PreserveAspectCrop
+                asynchronous: true
+            }
+            Rectangle {
+                anchors.centerIn: parent
+                width: vpx(64); height: width; radius: width / 2
+                color: Qt.rgba(0, 0, 0, 0.6)
+                Image {
+                    anchors.centerIn: parent; anchors.horizontalCenterOffset: vpx(2)
+                    width: vpx(26); height: width
+                    source: "../assets/images/icon_play.svg"
+                    sourceSize { width: hrpx(64); height: hrpx(64) }
+                    asynchronous: true
+                }
+            }
+            function activate() { openCardMedia(cardVideo); }
+            MouseArea {
+            id: cardTrailerMouse
+                anchors.fill: parent; hoverEnabled: settings.MouseHover == "Yes"
+                onEntered: cardRow.hoverTo(cardTrailer.ObjectModel.index, cardTrailerMouse)
+                onClicked: cardRow.tapTo(cardTrailer.ObjectModel.index)
+            }
+        }
+
+        // Details view: the description, cut off where the panel ends, with
+        // the game's genre and players as tags under it. A game with no
+        // description has no panel.
+        Rectangle {
+        id: cardDesc
+            readonly property bool shown: detailsView && cardDescription !== ""
+            readonly property bool selected: cardRow.activeFocus && ListView.isCurrentItem
+            visible: shown
+            height: cardRowH
+            width: shown ? vpx(380) : -cardRow.spacing
+            radius: vpx(6)
+            color: selected ? (whiteBackground ? "#3a3a3a" : "#2b2b2b") : (whiteBackground ? Qt.rgba(0, 0, 0, 0.5) : Qt.rgba(0.2, 0.2, 0.2, 0.85))
+            CardFocus { active: cardDesc.selected; targetRadius: cardDesc.radius }
+            Text {
+            id: cardDescHead
+                anchors { top: parent.top; left: parent.left; margins: vpx(16) }
+                text: "Description"; color: "white"; font.family: titleFont.name; font.pixelSize: fpx(14); font.bold: true
+            }
+            Text {
+                visible: cardDescription !== ""
+                anchors { top: cardDescHead.bottom; topMargin: vpx(10); left: parent.left; right: parent.right; leftMargin: vpx(16); rightMargin: vpx(16)
+                          bottom: cardTagRow.visible ? cardTagRow.top : parent.bottom; bottomMargin: vpx(12) }
+                text: cardDescription
+                color: "white"; font.family: subtitleFont.name; font.pixelSize: fpx(14)
+                wrapMode: Text.WordWrap; elide: Text.ElideRight; clip: true
+                maximumLineCount: Math.max(1, Math.floor(height / (font.pixelSize * 1.35)))
+            }
+            Row {
+            id: cardTagRow
+                visible: cardTags.length > 0
+                anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: vpx(16) }
+                height: vpx(26); spacing: vpx(8); clip: true
+                Repeater {
+                    model: cardTags
+                    Rectangle {
+                        height: vpx(26); width: tagText.width + vpx(18); radius: vpx(4)
+                        color: Qt.rgba(1, 1, 1, 0.16)
+                        Text { id: tagText; anchors.centerIn: parent; text: modelData; color: "white"; font.family: subtitleFont.name; font.pixelSize: fpx(12); font.bold: true }
+                    }
+                }
+            }
+            MouseArea {
+            id: cardDescMouse
+                anchors.fill: parent; hoverEnabled: settings.MouseHover == "Yes"
+                onEntered: cardRow.hoverTo(cardDesc.ObjectModel.index, cardDescMouse)
+                onClicked: cardRow.tapTo(cardDesc.ObjectModel.index)
+            }
+        }
+
+        // Details view: up to four screenshots. One fills the row's height,
+        // two stack, three or four make the 2 x 2 grid. A opens a screenshot
+        // in the full-screen viewer.
+        Item {
+        id: cardGrid
+            readonly property bool shown: detailsView && cardShots.length > 0
+            readonly property bool selected: cardRow.activeFocus && ListView.isCurrentItem
+            readonly property int cols: cardShots.length >= 3 ? 2 : 1
+            readonly property int rows: Math.ceil(cardShots.length / cols)
+            readonly property real gapPx: vpx(10)
+            readonly property real tileH: rows > 1 ? (cardRowH - gapPx) / 2 : cardRowH
+            readonly property real tileW: Math.round(tileH * 16 / 9)
+            property int cell: 0
+            visible: shown
+            height: cardRowH
+            width: shown ? cols * tileW + (cols - 1) * gapPx : -cardRow.spacing
+            function activate() { if (cell < cardShots.length) openCardMedia(cardShots[cell]); }
+            // Inside the grid the d-pad moves between its tiles first. True when it moved.
+            function step(dx, dy) {
+                var c = cell % cols + dx, r = Math.floor(cell / cols) + dy;
+                if (c < 0 || c >= cols || r < 0 || r >= rows) return false;
+                var n = r * cols + c;
+                if (n >= cardShots.length) return false;
+                cell = n; return true;
+            }
+            Repeater {
+                model: cardGrid.shown ? cardShots : []
+                Rectangle {
+                id: shotTile
+                    readonly property bool selected: cardGrid.selected && cardGrid.cell === index
+                    x: (index % cardGrid.cols) * (cardGrid.tileW + cardGrid.gapPx)
+                    y: Math.floor(index / cardGrid.cols) * (cardGrid.tileH + cardGrid.gapPx)
+                    width: cardGrid.tileW; height: cardGrid.tileH
+                    color: "#0b0b0b"
+                    z: selected ? 2 : 1
+                    CardFocus { active: shotTile.selected; targetRadius: 0 }
+                    Image {
+                        anchors.fill: parent
+                        source: modelData
+                        sourceSize { width: hrpx(640); height: hrpx(360) }
+                        fillMode: Image.PreserveAspectCrop
+                        asynchronous: true
+                    }
+                    MouseArea {
+                    id: shotMouse
+                        anchors.fill: parent; hoverEnabled: settings.MouseHover == "Yes"
+                        onEntered: cardRow.hoverTo(cardGrid.ObjectModel.index, shotMouse, index)
+                        onClicked: cardRow.tapTo(cardGrid.ObjectModel.index, index)
+                    }
+                }
+            }
+        }
+    }
+
+    // (Declared after the bar's list on purpose: that list's empty header
+    // lies over this row and would take its taps.)
+    ListView {
+    id: cardRow
+
+        // Hidden while the details page, the manual or the viewer covers the card.
+        visible: detailsOpacity === 0 && !manualScreen.visible
+        anchors { left: parent.left; right: parent.right; top: logo.bottom; topMargin: vpx(14) }
+        height: cardRowH
+        leftMargin: vpx(70); rightMargin: vpx(70)
+        orientation: ListView.Horizontal
+        spacing: vpx(14)
+        model: cardModel
+        interactive: false
+        highlightMoveDuration: 150
+        preferredHighlightBegin: vpx(70); preferredHighlightEnd: width - vpx(70)
+        highlightRangeMode: ListView.ApplyRange
+
+        function isOn(i) { var it = cardModel.get(i); return !!it && it.shown; }
+        function toStart() { currentIndex = 0; cardGrid.cell = 0; positionViewAtBeginning(); }
+        // Focus arrives from the bar: on the item the cursor was last on, or the first one showing.
+        function enter() {
+            if (!isOn(currentIndex)) { for (var i = 0; i < count; i++) if (isOn(i)) { currentIndex = i; break; } }
+            focus = true;
+        }
+        function move(d) {
+            for (var i = currentIndex + d; i >= 0 && i < count; i += d)
+                if (isOn(i)) { currentIndex = i; if (currentItem === cardGrid) cardGrid.cell = d > 0 ? 0 : Math.min(cardShots.length - 1, cardGrid.cols - 1); return true; }
+            return false;
+        }
+        // Pointer: moving onto an item highlights it (one click, as on the
+        // bar); a tap or click on the highlighted item is A on it.
+        function hoverTo(i, area, cell) {
+            var was = activeFocus && currentIndex === i && (cell === undefined || cardGrid.cell === cell);
+            if (!was) playNavHover(area);
+            currentIndex = i; if (cell !== undefined) cardGrid.cell = cell;
+            focus = true;
+        }
+        function tapTo(i, cell) {
+            var was = activeFocus && currentIndex === i && (cell === undefined || cardGrid.cell === cell);
+            if (was) { if (currentItem && currentItem.activate) currentItem.activate(); return; }
+            playNav();
+            currentIndex = i; if (cell !== undefined) cardGrid.cell = cell;
+            focus = true;
+        }
+
+        Keys.onLeftPressed: {
+            event.accepted = true;
+            if (currentItem === cardGrid && cardGrid.step(-1, 0)) { playNav(); return; }
+            if (move(-1)) playNav();
+        }
+        Keys.onRightPressed: {
+            event.accepted = true;
+            if (currentItem === cardGrid && cardGrid.step(1, 0)) { playNav(); return; }
+            if (move(1)) playNav();
+        }
+        Keys.onUpPressed: {
+            event.accepted = true;
+            if (currentItem === cardGrid && cardGrid.step(0, -1)) playNav();
+        }
+        Keys.onDownPressed: {
+            event.accepted = true;
+            playNav();
+            if (currentItem === cardGrid && cardGrid.step(0, 1)) return;
+            content.focus = true;
+        }
+        Keys.onPressed: {
+            // A: the trailer and the screenshots open in the viewer. The box
+            // art, the stats and the description have nothing to open yet.
+            if (api.keys.isAccept(event) && !event.isAutoRepeat) {
+                event.accepted = true;
+                if (currentItem && currentItem.activate) currentItem.activate();
+            }
+        }
     }
 
     // Touch/click blocker — while the fullscreen media viewer is open, absorb
@@ -1144,7 +1564,7 @@ id: root
         // key), so don't advertise it. Restored when the overlay closes.
         onVisibleChanged: hideAppsPrompt = visible
 
-        mediaModel: mediaList;
+        mediaModel: viewerList;
         mediaIndex: 0
         onClose: closeMedia();
     }
@@ -1232,6 +1652,12 @@ id: root
             content.currentIndex = 0;
             content.focus = true;
             menu.currentIndex = 0;
+            // Every visit starts in the normal view, the details page shut
+            // (unless it was asked for: "Default to full details", or the
+            // one-shot flag from a details shortcut).
+            detailsView = false;
+            cardRow.toStart();
+            detailsOpacity = (wantFullDetails || settings.DetailsDefault === "Yes") ? 1 : 0;
         } else {
             screenshot.opacity = 1;
             toggleVideo(false);

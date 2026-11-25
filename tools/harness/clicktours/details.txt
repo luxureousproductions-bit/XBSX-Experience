@@ -1,10 +1,22 @@
-# A game's page: tapped bar buttons (hover off) and the d-pad on the bar.
-# Every input: 1 sound, except Up, Down, LB and RB on the bar: 0 (build 276:
-# the bar is the only row, and the page has no top bar of its own).
+# A game's page (the game card): the bar, the card's middle row in both views,
+# the swap, the viewer, taps. Every input: 1 sound, except where nothing can
+# happen: 0 (Down, LB, RB on the bar; Up, A or a tap on the box art or a
+# panel; Right past the last item). A tap on a tile is A on it, as on the bar.
 wait:9000 up wait:1500 enter wait:3500 down wait:1500 down wait:1500
-mark:toDetails i wait:2500
-mark:detBtn2 move:727,825 wait:1500 click wait:1500 
-mark:detBtn2again move:727,825 wait:1500 click wait:1500 
-mark:detBtn3 move:502,825 wait:1500 click wait:1500 
-mark:keys left wait:1500 right wait:1500 right wait:1500
-mark:deadKeys up wait:1500 down wait:1500 e wait:1500 q wait:1500  wait:3000
+mark:toCard i wait:2500
+mark:bar right wait:1500 left wait:1500
+mark:barDead down wait:1500 e wait:1500 q wait:1500
+mark:rowNormal up wait:1500 right wait:1500
+mark:rowNormalDead right wait:1500 up wait:1500 enter wait:1500
+mark:toBar down wait:1500
+mark:swap right wait:1500 right wait:1500 enter wait:2500
+mark:rowDetails up wait:1500 right wait:1500 right wait:1500 right wait:1500 right wait:1500
+mark:viewer enter wait:2500 esc wait:2500
+mark:rowBack left wait:1500 left wait:1500 left wait:1500 left wait:1500
+mark:toBar2 down wait:1500
+mark:tapTrailer move:830,500 wait:1500 click wait:2500
+mark:tapViewerShut click wait:2500
+mark:tapBoxDead move:265,500 wait:1500 click wait:1500 click wait:1500
+mark:tapFav move:502,825 wait:1500 click wait:1500 
+mark:tapMoreDetails move:727,825 wait:1500 click wait:2500 
+mark:tapMoreDetailsAgain move:727,825 wait:1500 click wait:2500  wait:3000

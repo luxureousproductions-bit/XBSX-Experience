@@ -6,7 +6,21 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 276) · version 1.0
+## Unreleased — main (build 277) · version 1.0
+
+- **Game page: the Xbox game card. GAME DETAILS swaps the card's middle row in place.**
+  - **Layout**, top to bottom: the header (the game's clear logo at header size, or its title as text when the Game logo setting is "Text only" or the game has no logo; a rating block on the right when the game has a rating), ONE middle row, the button bar. The background is as before.
+  - **Normal view** (every visit starts here, PLAY highlighted): the box art, drawn as the details page draws it (same picture, same Box art style setting, aspect kept, nothing cropped or stretched), then **Your game stats**: time played (Pegasus' play time, when above zero), last played (the date, or "Never"), a RetroAchievements line with a bar (when the game is matched AND your RA library has already been loaded this session; no request is made for it), a Steam line with a bar (when the Steam button's own match has counts). A line with no data is left out.
+  - **GAME DETAILS** no longer opens a page: the header, the box art and the bar stay put and the panels are replaced at once (no slide, no fade). **Details view**: the box art; a 16:9 trailer tile with a play icon, only when the game has a video (A opens it in the page's full-screen viewer, where videos play); **Description** (cut off where the panel ends, with tags under it from the game's genres and players), only when the game has a description; up to four screenshots (one fills the row's height, two stack, three or four make the 2 × 2 grid; A opens one in the viewer). The row is wider than the screen: Right scrolls it so the box art slides off to the left, Left brings it back.
+  - In the details view the wide button reads **MORE DETAILS** (one string, `moreDetailsLabel` in `GameDetails/GameView.qml`) and opens, and closes, the details page GAME DETAILS used to open.
+  - **Controller:** Up from the bar goes to the middle row, Down comes back. Left / Right move along the row (and inside the screenshot grid, with Up / Down). The box art, the stats and the description can be highlighted but A does nothing on them yet. B leaves the page from either view and from the row; in the viewer it closes the viewer and returns to the tile.
+  - **Touch / mouse:** a tap on a tile is A on it, as on the bar (trailer and screenshots open; a second tap in the viewer closes it). A tap on a bar button works whichever part had focus.
+  - The focus look on the row is the bar's (dark line, bright accent ring, the Tile Halo glow), from the new `GameDetails/CardFocus.qml`. One sound per press, none where a press does nothing.
+  - Also fixed on the way: a game with no clear logo showed no title at all on this page (the check compared a url with ""); it now shows its title as text.
+  - Reopening the page also shuts the details page if it was left open (unless "Default to full details" is on).
+  - Files: `GameDetails/GameView.qml`, `GameDetails/CardFocus.qml` (new), `tools/harness/clicktours/details.txt`. The bar's buttons, order, icons, labels, halo and actions are unchanged (each button now also takes focus back to the bar when tapped).
+
+## build 276
 
 - **Game page, step 1 of the Xbox game card: the page ends at the button bar.** Two things are removed, as decided for the card (the card itself is the next build).
   - **The page's own top bar is gone**: the Home / Discover / Settings buttons in the middle of the header, their labels, Up from the bar and LB / RB jumping to them. The system logo (top left, tap to go back) and the clock / battery / wifi cluster stay.
