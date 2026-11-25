@@ -49,38 +49,6 @@ id: root
         }
     }
     
-    // --- BEGIN: More section – merged Publisher/Developer list (Option 5) ---
-    // publisher/developer/currentTitle are set imperatively in the debounce timer
-    // (filterDebounce), followed by an explicit rebuild() call.
-    ListPublisherDeveloper {
-        id: publisherCollection
-        max: 20
-    }
-    // --- END: More section – merged Publisher/Developer list (Option 5) ---
-
-    // --- BEGIN: More section – Recommended Games fallback ---
-    // Shown in place of the Publisher/Developer list when that list is empty.
-    // Only affects the "More" section of the Game Details page.
-    ListRecommended {
-        id: recommendedCollection
-        max: 20
-        omitApplication: omitAppsLive
-        omitEmulator: omitEmulatorsLive
-        // Same app/emulator sets as the Home rows, so Pegasus imports are
-        // hidden here too (genre tags alone can't see them).
-        hideTitles: homeHideTitles
-    }
-    // --- END: More section – Recommended Games fallback ---
-
-    // --- BEGIN: More section – main-genre list (Option B: JS array) ---
-    // genre/currentTitle are set imperatively in the debounce timer, then
-    // rebuild() fires a single JS pass matching only the main genre (left of "/").
-    ListGenreExpanded {
-        id: genreCollection
-        max: 20
-    }
-    // --- END: More section – main-genre list (Option B: JS array) ---
-
     // Combine the video and the screenshot arrays into one
     function mediaArray() {
         let mediaList = [];
@@ -156,16 +124,10 @@ id: root
     function reset() {
         content.currentIndex = 0;
         menu.currentIndex = 0;
-        media.savedIndex = 0;
-        list1.savedIndex = 0;
-        list2.savedIndex = 0;
         screenshot.opacity = 1;
         mediaScreen.opacity = 0;
         manualScreen.opacity = 0;
         toggleVideo(true);
-        // Defer the "More" list filter updates (Options 1 & 2) so the expensive
-        // ExpressionFilter scans don't block the navigation transition.
-        filterDebounce.restart();
     }
 
     // Show/hide the details overlay
@@ -473,58 +435,6 @@ id: root
         }
     }
 
-    // Options B & 5: Debounce timer for the "More" list filter inputs.
-    // Fires 200 ms after a game change so all scans run after the navigation
-    // transition has rendered.
-    // Both genre and publisher/developer lists are rebuilt via a single JS pass
-    // each (rebuild()) instead of reactive ExpressionFilters.
-    // Option 2: recommendedCollection.refresh() is only called when the
-    // publisher/developer list comes up empty (avoiding the scan entirely
-    // when it's not needed).
-    Timer {
-    id: filterDebounce
-
-        interval: 200
-        onTriggered: {
-            var title = game ? game.title : "";
-
-            // Option 5: publisher/developer
-            publisherCollection.publisher    = game && game.publisher ? game.publisher : "";
-            publisherCollection.developer    = game && game.developer ? game.developer : "";
-            publisherCollection.currentTitle = title;
-            publisherCollection.rebuild();
-            // Refresh the recommended fallback only when the publisher/developer
-            // list has no results (Option 2: skip the scan when not needed).
-            if (publisherCollection.games.length === 0) {
-                recommendedCollection.active = true;   // arm the proxy only when actually shown
-                recommendedCollection.refresh();
-            }
-
-            // Option B: genre – extract the correct genre token based on the
-            // "More by Genre Display" setting, then trigger a rebuild.
-            var genreStr  = game && game.genreList.length > 0 ? game.genreList[0] : "";
-            var sepMatch  = genreStr.match(/^(.*?)\s*[\/,]\s*(.+)$/);
-            var mainGenre = sepMatch ? sepMatch[1].trim() : genreStr;
-            var subGenre  = sepMatch ? sepMatch[2].trim() : mainGenre;
-            var modeStr   = settings.MoreByGenreDisplay || "Main Genre";
-            var genreTarget, genreMatchMode;
-            if (modeStr === "Sub Genre") {
-                genreTarget    = subGenre;
-                genreMatchMode = "sub";
-            } else if (modeStr === "Full") {
-                genreTarget    = genreStr;
-                genreMatchMode = "full";
-            } else {
-                genreTarget    = mainGenre;
-                genreMatchMode = "main";
-            }
-            genreCollection.genre        = genreTarget;
-            genreCollection.matchMode    = genreMatchMode;
-            genreCollection.currentTitle = title;
-            genreCollection.rebuild();
-        }
-    }
-
     // NOTE: Video Preview
     // High Quality Mode kill switch for the sharpen below. Lives here, not in
     // the Component: a Component can't declare properties (that's what failed
@@ -769,7 +679,10 @@ id: root
     //   HQ:   band, bottom fade AND the art all ease at the Showcase
     //         crossfade's pace (hqFanartFadeMs, InOutQuad); the art fades
     //         in place under a cover rather than sliding.
-    readonly property bool scrolledPast: content.currentIndex >= list1.ObjectModel.index
+    // (Build 276: the rows under the bar are gone, so the page never scrolls
+    // past its first screen. The two flags stay, false, for the chrome that
+    // reads them.)
+    readonly property bool scrolledPast: false
     readonly property bool artAway:      content.currentIndex > 1
     readonly property int  chromeFadeMs: hqMode ? hqFanartFadeMs : 350
     readonly property int  chromeEasing: hqMode ? Easing.InOutQuad : Easing.Linear
@@ -958,107 +871,7 @@ id: root
         }
         z: 10
 
-        // 4 nav buttons — centered in header
-        Rectangle {
-        // (None of the three clicks from taking focus: code gives focus back
-        // to them too. The click is played where a press moves onto one.)
-        id: gv_homebutton
-            color: "transparent"
-            NavPill { focused: gv_homebutton.focus; light: whiteBackground; icon: "../assets/images/icon_home.svg"; iconFilled: "../assets/images/icon_home_fill.svg" }
-            width: vpx(32); height: vpx(32); radius: height / 2
-            anchors { verticalCenter: parent.verticalCenter; horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: -vpx(48) }
-
-            Keys.onDownPressed:  { event.accepted = true; content.focus = true; }
-            Keys.onRightPressed: { playNav(); gv_discoverbutton.focus = true; }
-            Keys.onPressed: {
-                if (api.keys.isAccept(event) && !event.isAutoRepeat) { event.accepted = true; showcaseScreen(); }
-                if (api.keys.isCancel(event) && !event.isAutoRepeat) { event.accepted = true; content.focus = true; }
-                if (api.keys.isNextPage(event) && !event.isAutoRepeat) { event.accepted = true; playNav(); gv_discoverbutton.focus = true; }
-                if (api.keys.isPrevPage(event) && !event.isAutoRepeat) { event.accepted = true; playNav(); gv_settingsbutton.focus = true; }
-            }
-            MouseArea {
-            id: gv_homeMouse
-                anchors.fill: parent; hoverEnabled: settings.MouseHover == "Yes"
-                onEntered: { if (!gv_homebutton.focus) playNavHover(gv_homeMouse); gv_homebutton.focus = true; } onExited: gv_homebutton.focus = false;
-                onClicked: showcaseScreen();
-            }
-        }
-
-        Rectangle {
-        id: gv_discoverbutton
-            color: "transparent"
-            NavPill { focused: gv_discoverbutton.focus; light: whiteBackground; icon: "../assets/images/icon_discover.svg" }
-            width: vpx(32); height: vpx(32); radius: height / 2
-            anchors { verticalCenter: parent.verticalCenter; horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: vpx(0) }
-
-            Keys.onDownPressed:  { event.accepted = true; content.focus = true; }
-            Keys.onLeftPressed:  { playNav(); gv_homebutton.focus = true; }
-            Keys.onRightPressed: { playNav(); gv_settingsbutton.focus = true; }
-            Keys.onPressed: {
-                if (api.keys.isAccept(event) && !event.isAutoRepeat) { event.accepted = true; discoverScreen(); }
-                if (api.keys.isCancel(event) && !event.isAutoRepeat) { event.accepted = true; content.focus = true; }
-                if (api.keys.isNextPage(event) && !event.isAutoRepeat) { event.accepted = true; playNav(); gv_settingsbutton.focus = true; }
-                if (api.keys.isPrevPage(event) && !event.isAutoRepeat) { event.accepted = true; playNav(); gv_homebutton.focus = true; }
-            }
-            MouseArea {
-            id: gv_discoverMouse
-                anchors.fill: parent; hoverEnabled: settings.MouseHover == "Yes"
-                onEntered: { if (!gv_discoverbutton.focus) playNavHover(gv_discoverMouse); gv_discoverbutton.focus = true; } onExited: gv_discoverbutton.focus = false;
-                onClicked: discoverScreen();
-            }
-        }
-
-
-        Rectangle {
-        id: gv_settingsbutton
-            color: "transparent"
-            NavPill { focused: gv_settingsbutton.focus; light: whiteBackground; icon: "../assets/images/settingsicon.svg"; iconFilled: "../assets/images/settingsicon_fill.svg" }
-            width: vpx(32); height: vpx(32); radius: height / 2
-            anchors { verticalCenter: parent.verticalCenter; horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: vpx(48) }
-
-            Keys.onDownPressed:  { event.accepted = true; content.focus = true; }
-            Keys.onLeftPressed:  { playNav(); gv_discoverbutton.focus = true; }
-            Keys.onPressed: {
-                if (api.keys.isAccept(event) && !event.isAutoRepeat) { event.accepted = true; settingsScreen(); }
-                if (api.keys.isCancel(event) && !event.isAutoRepeat) { event.accepted = true; content.focus = true; }
-                if (api.keys.isNextPage(event) && !event.isAutoRepeat) { event.accepted = true; playNav(); gv_homebutton.focus = true; }
-                if (api.keys.isPrevPage(event) && !event.isAutoRepeat) { event.accepted = true; playNav(); gv_discoverbutton.focus = true; }
-            }
-            MouseArea {
-            id: gv_settingsMouse
-                anchors.fill: parent; hoverEnabled: settings.MouseHover == "Yes"
-                onEntered: { if (!gv_settingsbutton.focus) playNavHover(gv_settingsMouse); gv_settingsbutton.focus = true; } onExited: gv_settingsbutton.focus = false;
-                onClicked: settingsScreen();
-            }
-        }
-
-        // Nav button labels — shown only when the button is highlighted
-        Text {
-            text: "Home"
-            anchors { top: gv_homebutton.bottom; topMargin: vpx(8); horizontalCenter: gv_homebutton.horizontalCenter }
-            color: whiteBackground ? "black" : "white"; style: whiteBackground ? Text.Normal : Text.Outline; styleColor: Qt.rgba(0,0,0,0.7)
-            font.family: titleFont.name; font.pixelSize: fpx(11); font.bold: true
-            opacity: gv_homebutton.focus ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: 120 } }
-        }
-        Text {
-            text: "Discover"
-            anchors { top: gv_discoverbutton.bottom; topMargin: vpx(8); horizontalCenter: gv_discoverbutton.horizontalCenter }
-            color: whiteBackground ? "black" : "white"; style: whiteBackground ? Text.Normal : Text.Outline; styleColor: Qt.rgba(0,0,0,0.7)
-            font.family: titleFont.name; font.pixelSize: fpx(11); font.bold: true
-            opacity: gv_discoverbutton.focus ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: 120 } }
-        }
-        Text {
-            text: "Settings"
-            anchors { top: gv_settingsbutton.bottom; topMargin: vpx(8); horizontalCenter: gv_settingsbutton.horizontalCenter }
-            color: whiteBackground ? "black" : "white"; style: whiteBackground ? Text.Normal : Text.Outline; styleColor: Qt.rgba(0,0,0,0.7)
-            font.family: titleFont.name; font.pixelSize: fpx(11); font.bold: true
-            opacity: gv_settingsbutton.focus ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: 120 } }
-        }
     }
-
 
     // Game menu
     ObjectModel {
@@ -1236,129 +1049,6 @@ id: root
             }
         }
 
-        HorizontalCollection {
-        id: media
-            ownScreen: "gameviewscreen"
-
-            width: root.width - vpx(70) - globalMargin
-            height: ((root.width - globalMargin * 2) / 6.0) + vpx(60)
-            title: "Media"
-            model: mediaList
-            delegate: MediaItem {
-            id: mediadelegate
-
-                width: (root.width - globalMargin * 2) / 6.0
-                height: width
-                selected: ListView.isCurrentItem && media.ListView.isCurrentItem
-                mediaItem: modelData
-                systemShortName: collectionShortName   // Disc / UMD / Game Card label
-
-                onHighlighted: {
-                    playNav(); 
-                    media.currentIndex = index;
-                    content.currentIndex = media.ObjectModel.index;
-                }
-
-                onActivated: {
-                if (selected)
-                    showMedia(index);
-                else
-                {
-                    playNav(); 
-                    media.currentIndex = index;
-                    content.currentIndex = media.ObjectModel.index;
-                }
-            }
-            }
-            
-        }
-
-        // --- BEGIN: More by Publisher/Developer (More section only) ---
-        // Falls back to "More Recommended Games" when no publisher/developer results exist.
-        HorizontalCollection {
-        id: list1
-            ownScreen: "gameviewscreen"
-            // "More like this" rows have their own preview settings
-            // (Settings > Previews & sound); they used to follow Home's.
-            previewOn:       gatePreview(liveSetting("Details rows video preview")) === "Yes"
-            previewSound:    gateSound(liveSetting("Details rows video audio")) === "Yes"
-            hideLogoOnVideo: liveSetting("Details rows hide logo on video") === "Yes"
-
-            property bool selected: ListView.isCurrentItem
-            focus: selected
-            width: root.width - vpx(70) - globalMargin
-            height: itemHeight + vpx(60)
-            itemWidth: (root.width - globalMargin * 2) / 3.0
-            itemHeight: itemWidth * 0.68
-
-            // Show recommended games when there are no publisher/developer results
-            title: {
-                if (!game) return "";
-                if (publisherCollection.games.length === 0)
-                    return "Picked For You";
-                var pub = game.publisher || "";
-                var dev = game.developer || "";
-                var g = game.genreList.length > 0 ? game.genreList[0] : "";
-                var sepM = g.match(/^(.*?)\s*[\/,]\s*(.+)$/);
-                var lower = (sepM ? sepM[1] : g).trim().toLowerCase();
-                var prefix = (lower === "application" || lower === "emulator") ? "More by " : "More games by ";
-                if (pub && dev && pub.toLowerCase() !== dev.toLowerCase())
-                    return prefix + pub + " / " + dev;
-                return prefix + (pub || dev);
-            }
-            // Switch to the recommended fallback when publisher/developer list is empty
-            search: publisherCollection.games.length > 0 ? publisherCollection : recommendedCollection
-            onActivate: {
-                // Replace the current game without pushing a new gameviewscreen onto lastState
-                currentGame = search.currentGame(activeIndex);
-            }
-            onListHighlighted: content.currentIndex = list1.ObjectModel.index      // (the tile played the click: hoverSelect)
-        }
-        // --- END: More by Publisher/Developer (More section only) ---
-
-        // --- BEGIN: More by Genre (Option B: genre token controlled by setting) ---
-        HorizontalCollection {
-        id: list2
-            ownScreen: "gameviewscreen"
-            // "More like this" rows have their own preview settings
-            // (Settings > Previews & sound); they used to follow Home's.
-            previewOn:       gatePreview(liveSetting("Details rows video preview")) === "Yes"
-            previewSound:    gateSound(liveSetting("Details rows video audio")) === "Yes"
-            hideLogoOnVideo: liveSetting("Details rows hide logo on video") === "Yes"
-
-            property bool selected: ListView.isCurrentItem
-            focus: selected
-            width: root.width - vpx(70) - globalMargin
-            height: itemHeight + vpx(60)
-            itemWidth: (root.width - globalMargin * 2) / 5.0
-            itemHeight: itemWidth / 0.66
-
-            title: {
-                if (!game || game.genreList.length === 0) return "              ";
-                var g  = game.genreList[0];
-                var sepM = g.match(/^(.*?)\s*[\/,]\s*(.+)$/);
-                var mainGenre = sepM ? sepM[1].trim() : g;
-                var lower = mainGenre.toLowerCase();
-                // Special labels are always based on the main genre.
-                if (lower === "application") return "More Applications";
-                if (lower === "emulator") return "More Emulators";
-                var modeStr = settings.MoreByGenreDisplay || "Main Genre";
-                if (modeStr === "Sub Genre") {
-                    var displayGenre = sepM ? sepM[2].trim() : mainGenre;
-                    return "More " + displayGenre + " Games";
-                }
-                if (modeStr === "Full") return "More " + g + " Games";
-                return "More " + mainGenre + " Games";
-            }
-            search: genreCollection
-            onActivate: {
-                // Replace the current game without pushing a new gameviewscreen onto lastState
-                currentGame = search.currentGame(activeIndex);
-            }
-            onListHighlighted: content.currentIndex = list2.ObjectModel.index      // (the tile played the click: hoverSelect)
-        }
-        // --- END: More by Genre (Option B: genre token controlled by setting) ---
-        
     }
 
     // Depth under the header band (Platform page has the same): a few
@@ -1420,11 +1110,10 @@ id: root
             }
         }
         keyNavigationWraps: true
-        Keys.onUpPressed: {
-            if (currentIndex > 0) { playNav(); decrementCurrentIndex(); }
-            else { playNav(); gv_homebutton.focus = true; }
-        }
-        Keys.onDownPressed: { playNav(); incrementCurrentIndex() }
+        // The bar is the only row (build 276): Up and Down have nowhere to
+        // go, so they do nothing and make no sound.
+        Keys.onUpPressed: { event.accepted = true; }
+        Keys.onDownPressed: { event.accepted = true; }
     }
 
     // Touch/click blocker — while the fullscreen media viewer is open, absorb
@@ -1456,7 +1145,7 @@ id: root
         onVisibleChanged: hideAppsPrompt = visible
 
         mediaModel: mediaList;
-        mediaIndex: media.currentIndex != -1 ? media.currentIndex : 0
+        mediaIndex: 0
         onClose: closeMedia();
     }
 
@@ -1481,12 +1170,6 @@ id: root
     function helpAction(button) {
         if (button === "details") { if (game) { playAccept(); game.favorite = !game.favorite; } return true; }
         if (button === "filters") { settingsScreen(); return true; }
-        if (button === "accept") {
-            if (gv_homebutton.activeFocus)          showcaseScreen();
-            else if (gv_discoverbutton.activeFocus) discoverScreen();
-            else if (gv_settingsbutton.activeFocus) settingsScreen();
-            return true;
-        }
         return false;
     }
 
@@ -1518,11 +1201,6 @@ id: root
         if (api.keys.isFilters(event) && !event.isAutoRepeat) {
             event.accepted = true;
             settingsScreen();
-        }
-        // LB / RB — jump straight up to the nav bar from the content area
-        if ((api.keys.isPrevPage(event) || api.keys.isNextPage(event)) && !event.isAutoRepeat) {
-            event.accepted = true;
-            if (content.activeFocus && !mediaScreen.visible) { playNav(); gv_homebutton.focus = true; }
         }
     }
 

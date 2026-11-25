@@ -6,7 +6,16 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 275) · version 1.0
+## Unreleased — main (build 276) · version 1.0
+
+- **Game page, step 1 of the Xbox game card: the page ends at the button bar.** Two things are removed, as decided for the card (the card itself is the next build).
+  - **The page's own top bar is gone**: the Home / Discover / Settings buttons in the middle of the header, their labels, Up from the bar and LB / RB jumping to them. The system logo (top left, tap to go back) and the clock / battery / wifi cluster stay.
+  - **The rows under the bar are gone**: Media, "More games by …" / "Picked For You", and "More … Games", with the three game lists and the timer that filled them (they scanned the library on every game change).
+  - On the bar, Up, Down, LB and RB now do nothing and make no sound. Left / Right, A, B, X (favorite), Start (Settings) and touch are unchanged.
+  - Not removed, only unused for now: the full-screen media viewer (the card's details view opens it again in the next build), and the settings that fed the removed rows (the Media row's picture types, "More by genre" display, the "Details rows" preview settings).
+  - Files: `GameDetails/GameView.qml`, and the harness tour `tools/harness/clicktours/details.txt` (its top-bar steps removed).
+
+## build 275
 
 - **Game page button bar: the Xbox focus halo on the highlighted button.** Only the button under the cursor has it; resting buttons are the plain dark plates of build 274. From the plate outward: a thin dark line hugging the plate, a bright ring about 3 px thick in a lighter tint of the accent colour, then a soft accent glow. The plate keeps its solid accent fill and white icon or text, and the corners follow the plate's small radius, on the wide buttons and the square ones alike, in Dark and in Light.
   - The glow is the theme's own Tile Halo (`Global/AccentHalo.qml`), so it uses the accent colour, fades in over 180 ms as that component does everywhere else (no new animation was written), and is hidden when Settings › Tiles › Frame glow is off. The dark line and the ring show either way.
