@@ -127,6 +127,11 @@ id: root
         if (cardGame.genreList.length > 0 && cardGame.genreList[0]) a.push(cardGame.genreList[0]);
         return a.join("  \u2022  ");
     }
+    // The review score as stars (build 297), next to the genre. Pegasus'
+    // game.rating is 0 to 1 (the metadata's "rating: 82%" arrives as 0.82;
+    // the old details page showed it x10, as 8.2), so 0 to 5 stars is x5.
+    // No rating (Pegasus reports 0): no stars at all.
+    readonly property real cardStars: cardGame && cardGame.rating > 0 ? Math.min(1, cardGame.rating) * 5 : 0
     // The card itself is in front: no details page, manual or viewer over
     // it. The theme's prompt bar is hidden then (theme.qml), as on Xbox.
     readonly property bool cardInFront: !manualScreen.visible && !mediaScreen.visible
@@ -716,7 +721,8 @@ id: root
     Text {
     id: gamesubtitle
         anchors { left: gametitle.left; top: gametitle.bottom; topMargin: c1080(4) }
-        width: gametitle.width
+        // Leaves room for the stars after it.
+        width: Math.min(implicitWidth, gametitle.width - (cardStarRow.visible ? cardStarRow.width + c1080(14) : 0))
         visible: cardSubtitle !== ""
         text: cardSubtitle
         color: theme.text
@@ -724,6 +730,21 @@ id: root
         font.family: subtitleFont.name
         font.pixelSize: f1080(21)
         elide: Text.ElideRight
+        z: logoAtTop ? 10 : -10
+    }
+
+    StarRating {
+    id: cardStarRow
+        visible: cardStars > 0
+        anchors { left: gamesubtitle.visible ? gamesubtitle.right : gametitle.left; leftMargin: gamesubtitle.visible ? c1080(14) : 0
+                  verticalCenter: gamesubtitle.visible ? gamesubtitle.verticalCenter : undefined
+                  top: gamesubtitle.visible ? undefined : gametitle.bottom; topMargin: gamesubtitle.visible ? 0 : c1080(8) }
+        width: implicitWidth; height: implicitHeight
+        value: cardStars
+        starSize: c1080(18)
+        gap: c1080(4)
+        color: theme.text
+        opacity: logoAtTop ? 0.7 : 0
         z: logoAtTop ? 10 : -10
     }
 
