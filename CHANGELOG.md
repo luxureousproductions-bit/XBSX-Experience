@@ -6,7 +6,12 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 295) · version 1.0
+## Unreleased — main (build 296) · version 1.0
+
+- **The stats panel's heading is "Your game stats" again for every game**, RetroAchievements games included (build 293's "Achievements" heading is dropped).
+  - Files: `GameDetails/GameView.qml`.
+
+## build 295
 
 - **Stats panel (normal view): two achievement tiles, no text.** Build 293's three-row list of recent unlocks (badge, name, time ago, and the "Recent achievements" label), whose text E saw overlapping on his Odin, is replaced by your two newest unlocks as two wide 16:9 tiles side by side along the panel's bottom, as Xbox shows them. No names, no times, no label. Each badge keeps its square shape, fitted inside its tile. A game with one unlock shows one tile and leaves the other spot empty; none: no tiles. (Same data as 293: the game's own RA list, loaded once per game per session.)
   - Files: `GameDetails/GameView.qml`.

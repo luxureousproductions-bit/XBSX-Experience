@@ -1127,8 +1127,7 @@ id: root
             Column {
                 anchors { fill: parent; leftMargin: panelPad; rightMargin: panelPad; topMargin: panelTop; bottomMargin: panelPad }
                 spacing: c1080(18)
-                // A RetroAchievements game: the console's achievements panel's heading.
-                Text { text: raGameId > 0 ? "Achievements" : "Your game stats"; color: "white"; font.family: titleFont.name; font.pixelSize: f1080(20); font.bold: true }
+                Text { text: "Your game stats"; color: "white"; font.family: titleFont.name; font.pixelSize: f1080(20); font.bold: true }
                 Column {
                     visible: playTimeText(cardGame ? cardGame.playTime : 0) !== ""
                     spacing: vpx(1)
