@@ -1107,18 +1107,8 @@ id: root
                 asynchronous: true
                 smooth: true
             }
-            // The system's badge (assets/images/sysbadge), in the bottom-left
-            // corner of the art as drawn (inside any space the fit leaves).
-            Item {
-                x: (parent.width - cardBoxImg.paintedWidth) / 2
-                y: (parent.height - cardBoxImg.paintedHeight) / 2
-                width: cardBoxImg.paintedWidth; height: cardBoxImg.paintedHeight
-                SystemBadge {
-                    anchors.fill: parent
-                    source: cardGame ? systemBadgeSource(cardGame) : ""
-                    fallback: cardGame ? tileSystemLogo(cardGame) : ""
-                }
-            }
+            // (No system badge on the card's box art, build 298: where the
+            // system logo goes, if anywhere, waits on how the ESRB block looks.)
             MouseArea {
             id: cardBoxMouse
                 anchors.fill: parent; hoverEnabled: settings.MouseHover == "Yes"

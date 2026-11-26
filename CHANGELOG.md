@@ -6,7 +6,12 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 297) · version 1.0
+## Unreleased — main (build 298) · version 1.0
+
+- **No system logo badge on the card's box art** (both views). It isn't placed anywhere else yet: E wants to see how the ESRB block sits and looks first. The ESRB block doesn't move. Tiles elsewhere (Home, Library, the developer grid) keep their badges.
+  - Files: `GameDetails/GameView.qml`.
+
+## build 297
 
 - **Star rating next to the genre.** The card's grey developer / genre line is followed by five stars with partial fills showing the game's review score (the number the old details page showed, e.g. 8.2). Source, checked in the code: Pegasus' `game.rating`, a value from 0 to 1 — the metadata's `rating: 82%` arrives as 0.82, and the old page showed it ×10 (8.2). Stars = rating × 5, so 0.82 is 4.1 stars and 0.90 is 4.5 (four full, one half). A game with no rating (Pegasus reports 0) shows no stars at all, never a default. The stars are drawn (`GameDetails/StarRating.qml`, a Canvas), not a font glyph, in the line's colour; the unfilled part of a star is the same colour, faint. When the developer / genre line is too long, it now ends early ("…") to leave the stars their room. The ESRB block is unchanged.
   - Note: the old page multiplied a Steam game's score by another 5; Pegasus gives Steam games the same 0–1 rating, so the card treats every game the same.
