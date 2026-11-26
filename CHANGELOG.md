@@ -6,7 +6,12 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 281) · version 1.0
+## Unreleased — main (build 282) · version 1.0
+
+- **Fix for build 281: the repo's scope check failed** (`tools/scopecheck.py`: TOTAL 2). The full description box declared a property named `fill`, the same name as `anchors.fill` used by the boxes inside it. Renamed to `boxFill`; nothing on screen changes. Build 281 was pushed before the check was read; this restores it to 0.
+  - Files: `GameDetails/GameView.qml`.
+
+## build 281
 
 - **Game card round 2, step 4: the middle row's panels, the art grid, the chips, the full description.**
   - **Normal view**, left to right: box art, **Your game stats** (unchanged), **More from <developer>** (the add-ons spot), **Box art** (the captures spot).

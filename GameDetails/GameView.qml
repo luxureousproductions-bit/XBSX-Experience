@@ -1593,7 +1593,7 @@ id: root
         readonly property real mainW: c1080(1000)
         readonly property real sideW: c1080(440)
         readonly property real gap: cardGap
-        readonly property color fill: whiteBackground ? Qt.rgba(0.16, 0.16, 0.16, 0.96) : Qt.rgba(0.17, 0.17, 0.17, 0.96)
+        readonly property color boxFill: whiteBackground ? Qt.rgba(0.16, 0.16, 0.16, 0.96) : Qt.rgba(0.17, 0.17, 0.17, 0.96)
         function scrollTo(y) {
             var t = Math.max(0, Math.min(descFlick.contentHeight - descFlick.height, y));
             if (Math.abs(t - descFlick.contentY) < 1) return;
@@ -1624,7 +1624,7 @@ id: root
             Rectangle {
             id: descMain
                 width: descBox.mainW; height: parent.height
-                radius: panelRadius; color: descBox.fill
+                radius: panelRadius; color: descBox.boxFill
                 CardFocus { active: descOpen; targetRadius: descMain.radius }
                 Text {
                 id: descMainHead
@@ -1655,7 +1655,7 @@ id: root
                 spacing: descBox.gap
                 Rectangle {
                     width: parent.width; height: c1080(170)
-                    radius: panelRadius; color: descBox.fill
+                    radius: panelRadius; color: descBox.boxFill
                     Column {
                         anchors { fill: parent; margins: c1080(28) }
                         spacing: c1080(14)
@@ -1665,7 +1665,7 @@ id: root
                 }
                 Rectangle {
                     width: parent.width; height: descBox.boxH - c1080(170) - descBox.gap
-                    radius: panelRadius; color: descBox.fill
+                    radius: panelRadius; color: descBox.boxFill
                     Column {
                         anchors { fill: parent; margins: c1080(28) }
                         spacing: c1080(14)
