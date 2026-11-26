@@ -6,7 +6,12 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 294) · version 1.0
+## Unreleased — main (build 295) · version 1.0
+
+- **Stats panel (normal view): two achievement tiles, no text.** Build 293's three-row list of recent unlocks (badge, name, time ago, and the "Recent achievements" label), whose text E saw overlapping on his Odin, is replaced by your two newest unlocks as two wide 16:9 tiles side by side along the panel's bottom, as Xbox shows them. No names, no times, no label. Each badge keeps its square shape, fitted inside its tile. A game with one unlock shows one tile and leaves the other spot empty; none: no tiles. (Same data as 293: the game's own RA list, loaded once per game per session.)
+  - Files: `GameDetails/GameView.qml`.
+
+## build 294
 
 - **Description panel chips are never cut short** (E's Odin photo, Bugs Bunny Crazy Castle: "Platfo...", "Kemco", "Single ..."). The chips sit in one row under the text. When they all fit, all show. When not, as many whole chips as fit show, in their order (genres, publisher, developer, players), followed by a "+N" chip that counts every chip left out (the real count, worked out from the text widths). If only one whole chip fits with the "+N", that one shows with it; if none does, the "+N" alone. Chips are pills with fully rounded ends, as on Xbox. (Build 284's "each chip at most a quarter of the row" cap, which did the cutting, is gone.)
   - Files: `GameDetails/GameView.qml`.

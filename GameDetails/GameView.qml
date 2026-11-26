@@ -1159,33 +1159,30 @@ id: root
                     }
                 }
             }
-            // The bottom half: your newest unlocks, up to three, newest first.
-            Column {
+            // The bottom half (build 295): your two newest unlocks as two wide
+            // (16:9) tiles side by side, as Xbox shows them, with no text. The
+            // badge keeps its shape inside its tile. Fewer than two unlocks:
+            // only those, the rest of the row left empty.
+            Row {
+            id: recentTiles
+                readonly property real tileW: (width - spacing) / 2
                 visible: !!raCard && raCard.recent.length > 0
-                anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: panelPad; rightMargin: panelPad; bottomMargin: panelPad + c1080(6) }
-                spacing: c1080(14)
-                Text { text: "Recent achievements"; color: "white"; opacity: 0.7; font.family: subtitleFont.name; font.pixelSize: f1080(20) }
+                anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: panelPad }
+                height: Math.round(tileW * 9 / 16)
+                spacing: c1080(12)
                 Repeater {
-                    model: raCard ? raCard.recent : []
-                    Item {
-                        width: parent.width; height: c1080(64)
-                        Rectangle {
-                        id: recentBadge
-                            width: parent.height; height: width; radius: c1080(4)
-                            color: Qt.rgba(1, 1, 1, 0.08)
-                            Image {
-                                anchors.fill: parent
-                                source: modelData.badge
-                                sourceSize { width: hrpx(64); height: hrpx(64) }
-                                fillMode: Image.PreserveAspectFit
-                                asynchronous: true
-                            }
-                        }
-                        Column {
-                            anchors { left: recentBadge.right; leftMargin: c1080(14); right: parent.right; verticalCenter: parent.verticalCenter }
-                            spacing: c1080(2)
-                            Text { width: parent.width; text: modelData.title; elide: Text.ElideRight; color: "white"; font.family: subtitleFont.name; font.pixelSize: f1080(20) }
-                            Text { text: cheevosData.timeAgo(modelData.when); color: "white"; opacity: 0.7; font.family: subtitleFont.name; font.pixelSize: f1080(17) }
+                    model: raCard ? raCard.recent.slice(0, 2) : []
+                    Rectangle {
+                        width: recentTiles.tileW; height: recentTiles.height
+                        radius: c1080(4)
+                        color: Qt.rgba(1, 1, 1, 0.08)
+                        clip: true
+                        Image {
+                            anchors.fill: parent
+                            source: modelData.badge
+                            sourceSize { width: hrpx(128); height: hrpx(128) }
+                            fillMode: Image.PreserveAspectFit
+                            asynchronous: true
                         }
                     }
                 }
