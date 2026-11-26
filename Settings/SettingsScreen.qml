@@ -78,11 +78,6 @@ id: root
             setting: "Yes,No"
         }
         ListElement {
-            settingName: "Favorited Tile Accent"
-            label: "Favorite tile accent"
-            setting: "Yes,No"
-        }
-        ListElement {
             settingName: "Game Counter"
             label: "Show game count"
             setting: "Yes,No"
@@ -1184,9 +1179,6 @@ id: root
         if (name === "Tile Halo") {
             return "The soft glow just outside the highlighted tile's frame, everywhere tiles appear";
         }
-        if (name === "Favorited Tile Accent") {
-            return "Marks favorited games with a colored edge on their tile, so they stand out while you scroll";
-        }
         if (name === "Game Counter") {
             return "Shows the live game count at the top of the Library";
         }
@@ -1585,7 +1577,6 @@ id: root
             || name === "Always show titles"
             || name === "System tile titles"
             || name === "Tile Halo"
-            || name === "Favorited Tile Accent"
             || name === "Game Counter"
             || name === "Frame counter"
             || name === "Allow video thumbnails"

@@ -49,7 +49,7 @@ id: root
             return leftEdge + buttonlabel.contentWidth + buttonMargin;
         }
         Behavior on width { NumberAnimation { duration: 100 } }
-        height: vpx(50)
+        height: root.height > 0 ? root.height : vpx(50)
         // A bar of plates, as on the Xbox game page: the highlighted one is
         // the accent colour, the others a dark see-through plate the white
         // icon or text reads on, over art and over the light page alike.
@@ -134,14 +134,35 @@ id: root
         }
     }
 
-    // The icon button's name, under it, only while it is highlighted. Its
-    // colours are those of the top bar's labels on this page.
-    Text {
+    // The icon button's name, as the console's tooltip (build 284): a black
+    // rounded box above the button, white text, a notch pointing down at
+    // the button's centre. Only while it is highlighted.
+    Item {
+    id: tooltip
         visible: root.label !== "" && root.selected
-        text: root.label
-        anchors { top: container.bottom; topMargin: vpx(6); horizontalCenter: container.horizontalCenter }
-        color: whiteBackground ? "black" : "white"; style: whiteBackground ? Text.Normal : Text.Outline; styleColor: Qt.rgba(0,0,0,0.7)
-        font.family: titleFont.name; font.pixelSize: fpx(12); font.bold: true
+        z: 20
+        width: tipBox.width; height: tipBox.height
+        anchors { bottom: container.top; bottomMargin: vpx(14); horizontalCenter: container.horizontalCenter }
+        Rectangle {
+        id: tipNotch
+            width: vpx(10); height: width
+            rotation: 45
+            color: "#000000"
+            anchors { horizontalCenter: parent.horizontalCenter; verticalCenter: parent.bottom }
+        }
+        Rectangle {
+        id: tipBox
+            width: tipText.implicitWidth + vpx(16); height: tipText.implicitHeight + vpx(10)
+            radius: vpx(3)
+            color: "#000000"
+            Text {
+            id: tipText
+                anchors.centerIn: parent
+                text: root.label
+                color: "white"
+                font.family: subtitleFont.name; font.pixelSize: fpx(14)
+            }
+        }
     }
 
     // Input handling

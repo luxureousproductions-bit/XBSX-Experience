@@ -6,7 +6,18 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 283) · version 1.0
+## Unreleased — main (build 284) · version 1.0
+
+- **Game card: sizes from E's side-by-side with the Xbox (Kakarot frame, 1920 × 1080); Xbox tooltips on the bar; Favorite leaves the card; Manage's labels.**
+  - **Sizes** (1080p pixels, scaled to the screen), all measured on the Kakarot frame: left margin 80; title regular weight, capitals about 43 px tall starting near y 112 (54 px font), grey line under it 21 px; ESRB box x 820, y 177 to 255, text to 1313, rating name 16 px bold, descriptors and interactive 18 px (20 on Xbox; 18 keeps the usual descriptor line on one line in the theme's font); middle row y 305 to 838 (533 tall; the box art is that tall, width from its shape); Your game stats 426 wide, the add-ons spot (More from …) 501, the captures spot (Box art) 461, 17 apart; panel text 15 in from the left, heading 20 px bold, labels and values 25 px; bar y 870 to 968 (98 tall), PLAY 354 wide, icon buttons 98 square with about a 32 px icon, GAME DETAILS 259 wide, 16 apart. The Description panel (details view) takes the add-ons width (501; not measured).
+  - **Tooltips** (every icon button, E's choice): the name in a black rounded box above the highlighted button, white text, a notch pointing down at its centre. It replaces the small label under the button. The bar now draws above the middle row so the tooltip shows over it.
+  - **Club button**: tooltip "Go to official club"; still opens the game's Welcome page. Its icon is E's to supply: the button uses `assets/images/club.svg` (else `assets/images/club.png`) as soon as that file is there, and the people icon until then. (The theme doesn't draw the Xbox club glyph itself.)
+  - **Favorite** leaves the card (E): the bar button and the card's X shortcut are gone. Saved favorites are untouched: they are still the **Favorites** group (My games & apps › Groups, and Manage › Move to a group, where it can be ticked), and still the Guide's Favorites. The favorites **frame on tiles** is removed with its setting; the small pin on a favorite's tile name bar stays.
+  - **Removed setting**: "Favorited Tile Accent" (Personalization › Favorite tile accent); its saved value is dropped once on start-up. `Global/FavoriteFrame.qml` is now unused, left in place.
+  - **Manage**: "Add to Home" / "Remove from Home" now read **Pin to Home** / **Unpin from Home**, with the pin icon (`fluent/pin.svg`); "Add to a group" reads **Move to a group** (the sheet's title too). Both use the same Home pins and groups as before. The groups page ticks and unticks: it adds the game to a group without taking it out of the others (groups can share a game), so it is not a move.
+  - Files: `GameDetails/GameView.qml`, `GameDetails/Button.qml`, `Global/DynamicGridItem.qml`, `Global/BoxArtGridItem.qml`, `theme.qml`, `Settings/SettingsScreen.qml`, `tools/harness/clicktours/details.txt`.
+
+## build 283
 
 - **Game card: the old details page is gone; GAME DETAILS toggles the two views; RA progress shows without visiting the hub first.**
   - **GAME DETAILS** swaps the middle row to the details view as before, and now swaps it back too; it reads GAME DETAILS in both views (E's choice). **MORE DETAILS** and the old full-page details panel it opened are removed, with `Global/GameInfo.qml` (only that panel used it) and the theme's one-shot "open with full details" flag (`forceFullDetails` / `gameDetailsFull`, which nothing called). B leaves the card from either view.

@@ -28,7 +28,6 @@ FocusScope {
 id: root
 
     property var game: api.allGames.get(0)
-    property string favIcon: game && game.favorite ? "../assets/images/icon_unheart.svg" : "../assets/images/icon_heart.svg"
     property string collectionName: game ? game.collections.get(0).name : ""
     property string collectionShortName: game ? game.collections.get(0).shortName : ""
     property bool iamsteam: game ? (collectionShortName == "steam") : false
@@ -54,18 +53,27 @@ id: root
     // Approximate; CHANGELOG 279 says where each one comes from.
     function c1080(n) { return vpx(n / 1.5); }
     function f1080(n) { return fpx(n / 1.5); }
-    readonly property real cardMargin:   c1080(105)   // left edge of title, box art and bar
-    readonly property real titleTop:     c1080(180)   // the title's top, level with the ESRB box
+    readonly property real cardMargin:   c1080(80)    // left edge of title, box art and bar
+    readonly property real titleY:       c1080(92)    // the title's line box; its capitals start at about 112
     readonly property real esrbX:        c1080(820)   // the ESRB box's left edge
-    readonly property real esrbRight:    c1080(1310)  // where the ESRB text ends
-    readonly property real esrbH:        c1080(80)    // the ESRB box: 180 to 260 from the top
-    readonly property real barBottom:    c1080(96)    // the button bar's bottom edge, up from the screen's
-    readonly property real barH:         c1080(75)    // a button's height
-    readonly property real rowToBar:     c1080(40)    // the middle row's bottom to the bar's top
-    readonly property real cardRowH:     c1080(430)   // the middle row: the box art's height (about 300 x 430)
-    readonly property real panelW:       c1080(400)   // a normal-view panel
-    readonly property real descW:        c1080(520)   // the details view's Description panel
-    readonly property real cardGap:      c1080(20)    // between the row's items, and inside the screenshot grid
+    readonly property real esrbY:        c1080(177)   // the ESRB box's top
+    readonly property real esrbRight:    c1080(1313)  // where the ESRB text ends
+    readonly property real esrbH:        c1080(78)    // the ESRB box: 177 to 255
+    readonly property real barBottom:    c1080(112)   // the button bar's bottom edge (968), up from the screen's
+    readonly property real barH:         c1080(98)    // a button's height: 870 to 968
+    readonly property real playW:        c1080(354)   // PLAY: 80 to 434
+    readonly property real detailsBtnW:  c1080(259)   // GAME DETAILS: 906 to 1165
+    readonly property real barGap:       c1080(16)    // between buttons
+    readonly property real iconPad:      c1080(66)    // an icon button's icon: about 32 px on a 98 px button
+    readonly property real rowToBar:     c1080(32)    // the middle row's bottom (838) to the bar's top (870)
+    readonly property real cardRowH:     c1080(533)   // the middle row: 305 to 838, the box art's height
+    readonly property real statsW:       c1080(426)   // Your game stats: 452 to 878
+    readonly property real devW:         c1080(501)   // the add-ons spot (More from ...): 895 to 1396
+    readonly property real artsW:        c1080(461)   // the captures spot (Box art): 1413 to 1874
+    readonly property real descW:        c1080(501)   // the details view's Description panel (not measured: the add-ons width)
+    readonly property real cardGap:      c1080(17)    // between the row's items, and inside the screenshot grid
+    readonly property real panelPad:     c1080(15)    // a panel's text from its left edge (466 - 452)
+    readonly property real panelTop:     c1080(22)    // a panel's heading from its top
     readonly property real panelRadius:  c1080(8)
 
     function playTimeText(sec) {
@@ -583,13 +591,13 @@ id: root
     // and the clear logo over the row.)
     Text {
     id: gametitle
-        x: cardMargin; y: titleTop
+        x: cardMargin; y: titleY
         width: esrbX - cardMargin - c1080(40)
         text: game ? game.title : ""
         color: theme.text
         font.family: titleFont.name
-        font.pixelSize: f1080(48)
-        font.bold: true
+        font.pixelSize: f1080(54)       // capitals about 43 px tall, regular weight, as on Xbox
+        font.bold: false
         maximumLineCount: 2
         wrapMode: Text.WordWrap
         elide: Text.ElideRight
@@ -599,14 +607,14 @@ id: root
     }
     Text {
     id: gamesubtitle
-        anchors { left: gametitle.left; top: gametitle.bottom; topMargin: c1080(8) }
+        anchors { left: gametitle.left; top: gametitle.bottom; topMargin: c1080(4) }
         width: gametitle.width
         visible: cardSubtitle !== ""
         text: cardSubtitle
         color: theme.text
         opacity: logoAtTop ? 0.7 : 0
         font.family: subtitleFont.name
-        font.pixelSize: f1080(22)
+        font.pixelSize: f1080(21)
         elide: Text.ElideRight
         z: logoAtTop ? 10 : -10
     }
@@ -617,7 +625,7 @@ id: root
     id: esrbBlock
         visible: esrb !== "" && logoAtTop
         z: 10
-        x: esrbX; y: titleTop
+        x: esrbX; y: esrbY
         width: esrbRight - esrbX
         height: Math.max(esrbH, esrbText.height)
         Image {
@@ -632,12 +640,12 @@ id: root
         Column {
         id: esrbText
             anchors { left: esrbImg.right; leftMargin: esrbImg.width > 0 ? c1080(16) : 0; right: parent.right }
-            spacing: c1080(5)
+            spacing: c1080(4)
             Text {
                 width: parent.width
                 text: esrbNames[esrb] || ""
                 color: theme.text
-                font.family: subtitleFont.name; font.pixelSize: f1080(18); font.bold: true
+                font.family: subtitleFont.name; font.pixelSize: f1080(16); font.bold: true
                 elide: Text.ElideRight
             }
             Text {
@@ -645,7 +653,7 @@ id: root
                 visible: esrbDescriptors !== ""
                 text: esrbDescriptors
                 color: theme.text; opacity: 0.85
-                font.family: subtitleFont.name; font.pixelSize: f1080(17)
+                font.family: subtitleFont.name; font.pixelSize: f1080(18)
                 wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
             }
             Rectangle {
@@ -658,7 +666,7 @@ id: root
                 visible: esrbInteractive !== ""
                 text: esrbInteractive
                 color: theme.text; opacity: 0.85
-                font.family: subtitleFont.name; font.pixelSize: f1080(17)
+                font.family: subtitleFont.name; font.pixelSize: f1080(18)
                 elide: Text.ElideRight
             }
         }
@@ -749,7 +757,8 @@ id: root
                 var low2 = (m2 ? m2[1] : g2).trim().toLowerCase();
                 return !(low2 === "application" || low2 === "emulator");
             }
-            minWidth: vpx(230)
+            minWidth: playW
+            iconPadding: c1080(60)
             height: parent.height
             selected: ListView.isCurrentItem && menu.activeFocus
             onHighlighted: { menu.currentIndex = ObjectModel.index; content.currentIndex = 0; content.focus = true; }
@@ -762,26 +771,6 @@ id: root
                 }
         }
 
-        Button { 
-        id: button3 
-
-            property string buttonText: game && game.favorite ? "Unfavorite" : "Add favorite"
-            label: buttonText
-            icon: favIcon
-            iconPadding: vpx(22)
-            height: parent.height
-            selected: ListView.isCurrentItem && menu.activeFocus
-            onHighlighted: { menu.currentIndex = ObjectModel.index; content.currentIndex = 0; content.focus = true; }
-            onActivated: 
-                if (selected) {
-                    playToggle();
-                    game.favorite = !game.favorite;
-                } else {
-                    playNav();
-                    menu.currentIndex = ObjectModel.index;
-                }
-        }
-        
         Button {
         id: buttonClub
 
@@ -791,9 +780,13 @@ id: root
             // with neither (what goes here then is still open).
             visible: raGameId > 0 || steamAppId > 0
             width: visible ? height : -menu.spacing
-            icon: "../assets/images/fluent/people_community.svg"
-            label: "Achievements"
-            iconPadding: vpx(22)
+            // E's Xbox club icon, when its file is in place
+            // (assets/images/club.svg, else club.png); till then the people icon.
+            icon: clubIconProbe.status === Image.Ready ? clubIconProbe.source
+                : clubIconProbePng.status === Image.Ready ? clubIconProbePng.source
+                : "../assets/images/fluent/people_community.svg"
+            label: "Go to official club"
+            iconPadding: iconPad
             height: parent.height
             selected: ListView.isCurrentItem && menu.activeFocus
             onHighlighted: { menu.currentIndex = ObjectModel.index; content.currentIndex = 0; content.focus = true; }
@@ -819,7 +812,7 @@ id: root
             width: visible ? height : -menu.spacing
             icon: "../assets/images/trophy.svg"
             label: "RetroAchievements"
-            iconPadding: vpx(22)
+            iconPadding: iconPad
             height: parent.height
             selected: ListView.isCurrentItem && menu.activeFocus
             onHighlighted: { menu.currentIndex = ObjectModel.index; content.currentIndex = 0; content.focus = true; }
@@ -843,7 +836,7 @@ id: root
             width: visible ? height : -menu.spacing
             icon: "../assets/images/icon_manual.svg"
             label: "Manual"
-            iconPadding: vpx(22)
+            iconPadding: iconPad
             height: parent.height
             selected: ListView.isCurrentItem && menu.activeFocus
             onHighlighted: { menu.currentIndex = ObjectModel.index; content.currentIndex = 0; content.focus = true; }
@@ -864,7 +857,7 @@ id: root
             width: height
             icon: "../assets/images/fluent/manage.svg"
             label: "Manage"
-            iconPadding: vpx(22)
+            iconPadding: iconPad
             height: parent.height
             selected: ListView.isCurrentItem && menu.activeFocus
             onHighlighted: { menu.currentIndex = ObjectModel.index; content.currentIndex = 0; content.focus = true; }
@@ -884,7 +877,7 @@ id: root
             // normal view and the details view, in place, both ways.
             text: "GAME DETAILS"
             iconVisible: false
-            minWidth: vpx(230)
+            minWidth: detailsBtnW
             height: parent.height
             selected: ListView.isCurrentItem && menu.activeFocus
             onHighlighted: { menu.currentIndex = ObjectModel.index; content.currentIndex = 0; content.focus = true; }
@@ -914,7 +907,7 @@ id: root
             height: barH
             model: menuModel
             orientation: ListView.Horizontal
-            spacing: vpx(10)
+            spacing: barGap
             keyNavigationWraps: true
             // Hidden buttons (Manual, Achievements) are skipped; a loop, since
             // both can be hidden side by side.
@@ -942,6 +935,8 @@ id: root
             bottom: parent.bottom; bottomMargin: barBottom
         }
         height: barH
+        // Above the middle row: an icon button's tooltip rises over it.
+        z: 3
         model: extrasModel
         focus: true
         spacing: vpx(30)
@@ -1015,24 +1010,24 @@ id: root
             readonly property bool selected: cardRow.activeFocus && ListView.isCurrentItem
             visible: shown
             height: cardRowH
-            width: shown ? panelW : -cardRow.spacing
+            width: shown ? statsW : -cardRow.spacing
             radius: panelRadius
             color: selected ? (whiteBackground ? "#3a3a3a" : "#2b2b2b") : (whiteBackground ? Qt.rgba(0, 0, 0, 0.5) : Qt.rgba(0.2, 0.2, 0.2, 0.85))
             CardFocus { active: cardStats.selected; targetRadius: cardStats.radius }
             Column {
-                anchors { fill: parent; margins: vpx(16) }
-                spacing: vpx(12)
-                Text { text: "Your game stats"; color: "white"; font.family: titleFont.name; font.pixelSize: fpx(14); font.bold: true }
+                anchors { fill: parent; leftMargin: panelPad; rightMargin: panelPad; topMargin: panelTop; bottomMargin: panelPad }
+                spacing: c1080(18)
+                Text { text: "Your game stats"; color: "white"; font.family: titleFont.name; font.pixelSize: f1080(20); font.bold: true }
                 Column {
                     visible: playTimeText(cardGame ? cardGame.playTime : 0) !== ""
                     spacing: vpx(1)
-                    Text { text: "Time played"; color: "white"; opacity: 0.7; font.family: subtitleFont.name; font.pixelSize: fpx(12) }
-                    Text { text: playTimeText(cardGame ? cardGame.playTime : 0); color: "white"; font.family: titleFont.name; font.pixelSize: fpx(24); font.bold: true }
+                    Text { text: "Time played"; color: "white"; opacity: 0.7; font.family: subtitleFont.name; font.pixelSize: f1080(25) }
+                    Text { text: playTimeText(cardGame ? cardGame.playTime : 0); color: "white"; font.family: subtitleFont.name; font.pixelSize: f1080(25) }
                 }
                 Column {
                     spacing: vpx(1)
-                    Text { text: "Last played"; color: "white"; opacity: 0.7; font.family: subtitleFont.name; font.pixelSize: fpx(12) }
-                    Text { text: lastPlayedText(cardGame); color: "white"; font.family: titleFont.name; font.pixelSize: fpx(16); font.bold: true }
+                    Text { text: "Last played"; color: "white"; opacity: 0.7; font.family: subtitleFont.name; font.pixelSize: f1080(25) }
+                    Text { text: lastPlayedText(cardGame); color: "white"; font.family: subtitleFont.name; font.pixelSize: f1080(25) }
                 }
                 Repeater {
                     model: [ { name: "RetroAchievements", p: raProgress }, { name: "Steam", p: steamProgress } ]
@@ -1042,8 +1037,8 @@ id: root
                         spacing: vpx(5)
                         Item {
                             width: parent.width; height: progName.height
-                            Text { id: progName; text: modelData.name; color: "white"; opacity: 0.7; font.family: subtitleFont.name; font.pixelSize: fpx(12) }
-                            Text { anchors.right: parent.right; text: modelData.p ? modelData.p.got + " / " + modelData.p.of : ""; color: "white"; font.family: subtitleFont.name; font.pixelSize: fpx(12); font.bold: true }
+                            Text { id: progName; text: modelData.name; color: "white"; opacity: 0.7; font.family: subtitleFont.name; font.pixelSize: f1080(25) }
+                            Text { anchors.right: parent.right; text: modelData.p ? modelData.p.got + " / " + modelData.p.of : ""; color: "white"; font.family: subtitleFont.name; font.pixelSize: f1080(25) }
                         }
                         Rectangle {
                             width: parent.width; height: vpx(5); radius: height / 2; color: Qt.rgba(1, 1, 1, 0.18)
@@ -1070,19 +1065,19 @@ id: root
             readonly property bool selected: cardRow.activeFocus && ListView.isCurrentItem
             visible: shown
             height: cardRowH
-            width: shown ? panelW : -cardRow.spacing
+            width: shown ? devW : -cardRow.spacing
             radius: panelRadius
             color: selected ? (whiteBackground ? "#3a3a3a" : "#2b2b2b") : (whiteBackground ? Qt.rgba(0, 0, 0, 0.5) : Qt.rgba(0.2, 0.2, 0.2, 0.85))
             CardFocus { active: cardDevPanel.selected; targetRadius: cardDevPanel.radius }
             Text {
             id: devHead
-                anchors { top: parent.top; left: parent.left; right: parent.right; margins: vpx(16) }
+                anchors { top: parent.top; topMargin: panelTop; left: parent.left; leftMargin: panelPad; right: parent.right; rightMargin: panelPad }
                 text: "More from " + cardDev
-                color: "white"; font.family: titleFont.name; font.pixelSize: fpx(14); font.bold: true
+                color: "white"; font.family: titleFont.name; font.pixelSize: f1080(20); font.bold: true
                 elide: Text.ElideRight
             }
             Grid {
-                anchors { top: devHead.bottom; topMargin: vpx(10); left: parent.left; right: parent.right; bottom: parent.bottom; margins: vpx(16) }
+                anchors { top: devHead.bottom; topMargin: c1080(16); left: parent.left; right: parent.right; bottom: parent.bottom; margins: panelPad }
                 columns: 2; spacing: vpx(8)
                 readonly property real cellW: (width - spacing) / 2
                 readonly property real cellH: (height - spacing) / 2
@@ -1119,18 +1114,18 @@ id: root
             readonly property bool selected: cardRow.activeFocus && ListView.isCurrentItem
             visible: shown
             height: cardRowH
-            width: shown ? panelW : -cardRow.spacing
+            width: shown ? artsW : -cardRow.spacing
             radius: panelRadius
             color: selected ? (whiteBackground ? "#3a3a3a" : "#2b2b2b") : (whiteBackground ? Qt.rgba(0, 0, 0, 0.5) : Qt.rgba(0.2, 0.2, 0.2, 0.85))
             CardFocus { active: cardArtsPanel.selected; targetRadius: cardArtsPanel.radius }
             Text {
             id: artsHead
-                anchors { top: parent.top; left: parent.left; right: parent.right; margins: vpx(16) }
+                anchors { top: parent.top; topMargin: panelTop; left: parent.left; leftMargin: panelPad; right: parent.right; rightMargin: panelPad }
                 text: "Box art"
-                color: "white"; font.family: titleFont.name; font.pixelSize: fpx(14); font.bold: true
+                color: "white"; font.family: titleFont.name; font.pixelSize: f1080(20); font.bold: true
             }
             Grid {
-                anchors { top: artsHead.bottom; topMargin: vpx(10); left: parent.left; right: parent.right; bottom: parent.bottom; margins: vpx(16) }
+                anchors { top: artsHead.bottom; topMargin: c1080(16); left: parent.left; right: parent.right; bottom: parent.bottom; margins: panelPad }
                 columns: 2; spacing: vpx(8)
                 readonly property real cellW: (width - spacing) / 2
                 readonly property real cellH: (height - spacing) / 2
@@ -1219,8 +1214,8 @@ id: root
             CardFocus { active: cardDesc.selected; targetRadius: cardDesc.radius }
             Text {
             id: cardDescHead
-                anchors { top: parent.top; left: parent.left; margins: vpx(16) }
-                text: "Description"; color: "white"; font.family: titleFont.name; font.pixelSize: fpx(14); font.bold: true
+                anchors { top: parent.top; topMargin: panelTop; left: parent.left; leftMargin: panelPad }
+                text: "Description"; color: "white"; font.family: titleFont.name; font.pixelSize: f1080(20); font.bold: true
             }
             Text {
                 visible: cardDescription !== ""
@@ -1239,9 +1234,9 @@ id: root
                 Repeater {
                     model: cardChipsShown
                     Rectangle {
-                        height: vpx(26); width: Math.min(tagText.implicitWidth, vpx(150)) + vpx(18); radius: vpx(4)
+                        height: vpx(26); width: tagText.width + vpx(18); radius: vpx(4)
                         color: Qt.rgba(0.55, 0.55, 0.55, 0.45)          // grey, as the console's
-                        Text { id: tagText; anchors.centerIn: parent; width: Math.min(implicitWidth, vpx(150)); elide: Text.ElideRight; text: modelData; color: "white"; font.family: subtitleFont.name; font.pixelSize: fpx(12); font.bold: true }
+                        Text { id: tagText; anchors.centerIn: parent; width: Math.min(implicitWidth, (cardTagRow.width - 3 * cardTagRow.spacing) / 4 - vpx(18)); elide: Text.ElideRight; text: modelData; color: "white"; font.family: subtitleFont.name; font.pixelSize: fpx(12); font.bold: true }
                     }
                 }
             }
@@ -1307,8 +1302,8 @@ id: root
         }
     }
 
-    // (Declared after the bar's list on purpose: that list's empty header
-    // lies over this row and would take its taps.)
+    // (The bar's list sits above this row in z, for its tooltips; it covers
+    // only the bar, so the row keeps its taps.)
     ListView {
     id: cardRow
 
@@ -1462,12 +1457,6 @@ id: root
             else
                 previousScreen();
         }
-        // Toggle Favorite
-        if (api.keys.isDetails(event) && !event.isAutoRepeat) {
-            event.accepted = true;
-            playAccept();
-            game.favorite = !game.favorite;
-        }
         // Settings
         if (api.keys.isFilters(event) && !event.isAutoRepeat) {
             event.accepted = true;
@@ -1595,6 +1584,10 @@ id: root
         }
     }
 
+    // The club icon's files, probed once (not drawn): see buttonClub.
+    Image { id: clubIconProbe; visible: false; asynchronous: true; source: "../assets/images/club.svg"; sourceSize: Qt.size(64, 64) }
+    Image { id: clubIconProbePng; visible: false; asynchronous: true; source: clubIconProbe.status === Image.Error ? "../assets/images/club.png" : ""; sourceSize: Qt.size(64, 64) }
+
     // ── Manage (build 280) ───────────────────────────────────────────────
     // The theme's More options sheet (Global/OptionsSheet.qml, as on Home):
     // Add to Home / Remove from Home, Add to a group (a page of the groups,
@@ -1615,9 +1608,9 @@ id: root
             return a;
         }
         var pinned = homePinned(shelfId(g)), full = !pinned && homePins.length >= homePinCap;
-        a.push({ act: "pin", text: pinned ? "Remove from Home" : full ? "Add to Home (Home has " + homePinCap + " pins)" : "Add to Home",
-                 icon: "../assets/images/fluent/" + (pinned ? "subtract_circle.svg" : "home_add.svg") });
-        a.push({ act: "groups", text: "Add to a group", icon: "../assets/images/fluent/add.svg", sub: true });
+        a.push({ act: "pin", text: pinned ? "Unpin from Home" : full ? "Pin to Home (Home has " + homePinCap + " pins)" : "Pin to Home",
+                 icon: "../assets/images/fluent/pin.svg" });
+        a.push({ act: "groups", text: "Move to a group", icon: "../assets/images/fluent/add.svg", sub: true });
         if (steamAppId > 0) a.push({ act: "steam", text: "Steam trophies", icon: "../assets/images/fluent/steam.svg", rule: true });
         return a;
     }
@@ -1646,7 +1639,7 @@ id: root
     id: manageSheet
         z: 40
         items: root.manageItems
-        title: root.managePage === "groups" ? "Add to a group" : (game ? game.title : "")
+        title: root.managePage === "groups" ? "Move to a group" : (game ? game.title : "")
         subtitle: root.managePage !== "" && game ? game.title : ""
         onPicked: root.pickManage(item)
         onBack: { if (root.managePage !== "") { playBack(); root.managePage = ""; pick = 1; } else root.closeManage(); }
@@ -1664,10 +1657,6 @@ id: root
         ListElement {
             name: "Settings"
             button: "filters"
-        }
-        ListElement {
-            name: "Toggle Favorite"
-            button: "details"
         }
         ListElement {
             name: "Select"

@@ -567,7 +567,6 @@ id: root
         "Custom Background":                         "Yes",
         "Discover video audio":                      "Yes",
         "Dynamic Background":                        "No",
-        "Favorited Tile Accent":                     "Yes",
         "Game Background":                           "Fanart",
         "Grid Thumbnail":                            "Square",
         "Hide Android System Tile":                  "Yes",
@@ -665,7 +664,6 @@ id: root
             ShowScanlines:                 settingsStore.get("Show scanlines", "No"),
             LaunchScreenDelay:             settingsStore.get("Launch screen delay", "2.5"),
             UiScale:                       settingsStore.get("UI Scale", "Small"),
-            FavoritedTileAccent:           settingsStore.get("Favorited Tile Accent", "Yes"),
             ShowcaseBackgroundArt:          settingsStore.get("Showcase Background Art", "Yes"),
             RandomizeSystemTileFanart:      settingsStore.get("Randomize System Tile Fanart", "No"),
             CustomBackground:               settingsStore.get("Custom Background", "Yes"),
@@ -2831,7 +2829,9 @@ id: root
          // build 279: the card's header is the game's title, always
          "Game Logo",
          // build 283: the card's old details page is gone
-         "Default to full details"].forEach(function(k) {
+         "Default to full details",
+         // build 284: favorites wear no frame on tiles any more
+         "Favorited Tile Accent"].forEach(function(k) {
             if (api.memory.has(k)) api.memory.unset(k);
             if (api.memory.has(k + "Index")) api.memory.unset(k + "Index");
         });

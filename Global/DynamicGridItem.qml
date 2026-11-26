@@ -225,10 +225,6 @@ id: root
         mipmap: false
         visible: false
     }
-    // Favorites wear the favorite frame (FavoriteFrame, further down: outlines
-    // only, so a video preview playing behind the tile still shows). Built
-    // only for favorites.
-    readonly property bool favFrame: gameData && gameData.favorite && settings.FavoritedTileAccent !== "No"
 
     Item 
     {
@@ -502,13 +498,6 @@ id: root
             opacity: 0.1
         }
         
-    }
-
-    // The favorite frame: lit border, glow ring, sparkles.
-    Loader {
-        active: root.favFrame
-        anchors.fill: container
-        sourceComponent: Component { FavoriteFrame { radius: root.artRadius } }
     }
 
     Loader {
