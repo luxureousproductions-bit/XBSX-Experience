@@ -6,7 +6,12 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 287) · version 1.0
+## Unreleased — main (build 288) · version 1.0
+
+- **More from <developer>: every game of theirs.** A on the panel opens a page of all the developer's other games in the library — the panel's own rule (developer exactly as written, any case; the game itself left out) — titled "More from <developer>" where the card's title sits. The card's header, bar and row hide. Tiles are the Full library's tiles (its tile art, logo on tile, tiles per row and ratio; a Box Art / 3D Box choice there shows the wide tile here), with the system badge, no previews. D-pad moves (nothing past an edge, no sound), LB / RB ten rows, LT / RT the first / last game; pointer: hover highlights, a tap on the highlighted game opens it. A on a game opens that game's card; B on that card comes back to the grid, on that game (any depth). B on the grid goes back to the card on the More from panel. Local library only. The exact Xbox look of this page comes later from E's reference; the big box art still has no action.
+  - Files: `GameDetails/GameView.qml`.
+
+## build 287
 
 - **Box art panel**: the dark tile behind each thumbnail is gone (the art itself is unchanged; the "+n" badge stays). A (or a tap on the focused panel) opens the existing full-screen viewer on the first of the game's arts; Left / Right step through all of them, B goes back to the panel.
 - **Your game stats panel**: A opens the existing achievements page — RetroAchievements Progress when the game is matched, else the Steam game's Progress; a game matched to neither: nothing, and no sound. B there comes back to the card (which, as on every visit, starts on PLAY).

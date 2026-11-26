@@ -318,6 +318,7 @@ id: root
         cardRow.toStart();
         manageSheet.open = false; managePage = "";
         descOpen = false;
+        devOpen = false;
         screenshot.opacity = 1;
         mediaScreen.opacity = 0;
         manualScreen.opacity = 0;
@@ -339,7 +340,12 @@ id: root
         currentHelpbarModel = gameviewHelpModel;
     }
 
-    onGameChanged: { reset(); scheduleExtras(); }
+    onGameChanged: {
+        reset(); scheduleExtras();
+        // A change of game the developer grid didn't make (Home, a search,
+        // the next visit): its way back starts over.
+        if (!devStepping && devStack.length > 0) devStack = [];
+    }
 
     // Pre-computed media list for this game; used by both the strip and the full-screen viewer.
     // Binding to `game` means it is computed once per game change instead of twice.
@@ -583,7 +589,7 @@ id: root
 
     // Top state used by the title block: off while the manual reader or
     // the viewer covers the card.
-    property bool logoAtTop: content.atYBeginning && content.currentIndex === 0 && !manualScreen.visible && !mediaScreen.visible && !descOpen
+    property bool logoAtTop: content.atYBeginning && content.currentIndex === 0 && !manualScreen.visible && !mediaScreen.visible && !descOpen && !devOpen
 
     // ── The card's header (build 279): the game's title, large, top left,
     // with the grey developer / genre line under it, and the ESRB block to
@@ -934,8 +940,8 @@ id: root
             bottom: parent.bottom; bottomMargin: barBottom
         }
         height: barH
-        // Hidden under the full description, as on Xbox.
-        visible: !descOpen
+        // Hidden under the full description and the developer's games, as on Xbox.
+        visible: !descOpen && !devOpen
         // Above the middle row: an icon button's tooltip rises over it.
         z: 3
         model: extrasModel
@@ -1064,12 +1070,13 @@ id: root
         }
 
         // Normal view, the add-ons spot: More from <developer>, up to four
-        // other games of theirs in the library. None: no panel. A does
-        // nothing yet (as on the other panels).
+        // other games of theirs in the library. None: no panel. A opens all
+        // of them in a grid (devGrid).
         Rectangle {
         id: cardDevPanel
             readonly property bool shown: !detailsView && devGames.count > 0
             readonly property bool selected: cardRow.activeFocus && ListView.isCurrentItem
+            function activate() { openDevGrid(); }
             visible: shown
             height: cardRowH
             width: shown ? devW : -cardRow.spacing
@@ -1316,7 +1323,7 @@ id: root
     id: cardRow
 
         // Hidden while the manual or the full description covers the card.
-        visible: !manualScreen.visible && !descOpen
+        visible: !manualScreen.visible && !descOpen && !devOpen
         anchors { left: parent.left; right: parent.right; bottom: content.top; bottomMargin: rowToBar }
         height: cardRowH
         leftMargin: cardMargin; rightMargin: cardMargin
@@ -1445,15 +1452,17 @@ id: root
     function mouseBack() {
         if (manageSheet.open)     { closeManage(); return; }
         if (descOpen)             { closeDescription(); return; }
+        if (devOpen)              { closeDevGrid(); return; }
         if (mediaScreen.visible)  { closeMedia(); return; }
         if (manualScreen.visible) { closeManual(); return; }
         if (!content.activeFocus) { content.focus = true; return; }
+        if (devBack()) return;
         previousScreen();
     }
 
     Keys.onPressed: {
         // Manage is open: its own keys only (X, Start and the rest stay out).
-        if (manageSheet.open || descOpen) { event.accepted = true; return; }
+        if (manageSheet.open || descOpen || devOpen) { event.accepted = true; return; }
         // Back
         if (api.keys.isCancel(event) && !event.isAutoRepeat) {
             event.accepted = true;
@@ -1461,7 +1470,7 @@ id: root
                 closeMedia();
             else if (manualScreen.visible)
                 closeManual();
-            else
+            else if (!devBack())
                 previousScreen();
         }
         // Settings
@@ -1626,6 +1635,113 @@ id: root
                         }
                     }
                 }
+            }
+        }
+    }
+
+    // ── More from <developer>: every game of theirs (build 288) ─────────
+    // A on the More from panel: a page of all the developer's other games in
+    // the library (devGames: the panel's own exact-match rule), as tiles in
+    // the Full library's tile art, logo, columns and ratio. The card's header,
+    // bar and row hide. D-pad moves (nothing past an edge), LB / RB ten rows,
+    // LT / RT the first / last game. A on a game opens its card; B on that
+    // card comes back here, on that game. B here goes back to the card, on
+    // the More from panel. Only games in the library.
+    property bool devOpen: false
+    // The cards opened from the grid, so B can come back: { game, index }.
+    property var devStack: []
+    property bool devStepping: false
+    function openDevGrid() {
+        playAccept();
+        devGrid.currentIndex = 0; devGrid.positionViewAtBeginning();
+        devOpen = true; devGrid.forceActiveFocus();
+    }
+    function closeDevGrid() { playBack(); devOpen = false; cardRow.currentIndex = cardDevPanel.ObjectModel.index; cardRow.focus = true; }
+    function openDevGame(i) {
+        var g = devGame(i);
+        if (!g) return;
+        var s = devStack.slice(); s.push({ game: game, index: i }); devStack = s;
+        devStepping = true; gameDetails(g); devStepping = false;
+        content.focus = true;
+    }
+    // B on a card opened from the grid: back to the grid it came from.
+    function devBack() {
+        if (devStack.length === 0) return false;
+        var s = devStack.slice(), e = s.pop(); devStack = s;
+        playBack();
+        devStepping = true; currentGame = e.game; devStepping = false;
+        devOpen = true; devGrid.forceActiveFocus();
+        Qt.callLater(function() {
+            devGrid.currentIndex = Math.min(e.index, devGrid.count - 1);
+            devGrid.positionViewAtIndex(devGrid.currentIndex, GridView.Contain);
+        });
+        return true;
+    }
+    readonly property string devTileStyle: { var e = settingsEpoch; return settingsStore.get("AllGames Tile Style", settings.AllGamesTileStyle); }
+    readonly property int devColumns: { var e = settingsEpoch; return parseInt(settingsStore.get("AllGames Items per row", settings.AllGamesColumns)) || 5; }
+    readonly property real devRatio: { var e = settingsEpoch; return parseFloat(settingsStore.get("AllGames Tile Ratio", settings.AllGamesTileRatio)) || 0.66; }
+    FocusScope {
+    id: devBox
+        anchors.fill: parent
+        visible: devOpen
+        z: 38
+        MouseArea { anchors.fill: parent; onWheel: wheel.accepted = true }
+        Text {
+        id: devTitle
+            x: cardMargin; y: titleY
+            width: parent.width - 2 * cardMargin
+            text: "More from " + cardDev
+            color: theme.text
+            font.family: titleFont.name; font.pixelSize: f1080(54); font.bold: false
+            elide: Text.ElideRight
+        }
+        GridView {
+        id: devGrid
+            anchors { top: devTitle.bottom; topMargin: c1080(40); left: parent.left; leftMargin: cardMargin; right: parent.right; rightMargin: cardMargin; bottom: parent.bottom }
+            focus: true
+            clip: true
+            interactive: true
+            boundsBehavior: Flickable.StopAtBounds
+            model: devOpen ? devGames : null
+            cellWidth: width / devColumns
+            cellHeight: devTileStyle === "Tall" ? cellWidth / devRatio : devTileStyle === "Square" ? cellWidth : cellWidth * devRatio
+            highlightMoveDuration: 150
+            preferredHighlightBegin: 0; preferredHighlightEnd: height - cellHeight * 0.3
+            highlightRangeMode: GridView.ApplyRange
+            delegate: DynamicGridItem {
+                width: devGrid.cellWidth
+                height: devGrid.cellHeight
+                gameData: devGame(index)
+                selected: index === devGrid.currentIndex && devGrid.activeFocus
+                artMode: { var e = settingsEpoch; return settingsStore.get("AllGames Tile Art", settings.AllGamesTileArt); }
+                showLogo: { var e = settingsEpoch; return settingsStore.get("AllGames Tile Logo", settings.AllGamesTileLogo) === "Yes"; }
+                systemLogo: tileSystemLogo(gameData)
+                systemBadge: systemBadgeSource(gameData)
+                playVideo: false
+                onActivated: {
+                    if (selected) openDevGame(index);
+                    else { devGrid.currentIndex = index; devGrid.forceActiveFocus(); }
+                }
+                onHighlighted: if (!selected) { devGrid.currentIndex = index; devGrid.forceActiveFocus(); }
+            }
+            function stepTo(i) {
+                i = Math.max(0, Math.min(count - 1, i));
+                if (i === currentIndex) return;
+                currentIndex = i; playNav();
+            }
+            Keys.onUpPressed:    { event.accepted = true; if (currentIndex - devColumns >= 0) stepTo(currentIndex - devColumns); }
+            Keys.onDownPressed:  { event.accepted = true; if (currentIndex + devColumns < count) stepTo(currentIndex + devColumns); }
+            Keys.onLeftPressed:  { event.accepted = true; if (currentIndex % devColumns > 0) stepTo(currentIndex - 1); }
+            Keys.onRightPressed: { event.accepted = true; if (currentIndex % devColumns < devColumns - 1) stepTo(currentIndex + 1); }
+            Keys.onPressed: {
+                if (event.isAutoRepeat && !api.keys.isPrevPage(event) && !api.keys.isNextPage(event)) { event.accepted = true; return; }
+                event.accepted = true;
+                if (api.keys.isCancel(event))        closeDevGrid();
+                else if (api.keys.isAccept(event))   openDevGame(currentIndex);
+                else if (api.keys.isPrevPage(event)) stepTo(currentIndex - 10 * devColumns);
+                else if (api.keys.isNextPage(event)) stepTo(currentIndex + 10 * devColumns);
+                else if (api.keys.isPageUp(event))   stepTo(0);
+                else if (api.keys.isPageDown(event)) stepTo(count - 1);
             }
         }
     }
