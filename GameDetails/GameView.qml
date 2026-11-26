@@ -1004,11 +1004,17 @@ id: root
         }
 
         // Normal view: Your game stats. Only what the theme already holds;
-        // a line with no data is left out.
+        // a line with no data is left out. A opens the game's achievements
+        // page (RetroAchievements Progress when matched, else Steam's); a
+        // game matched to neither: nothing, and no sound.
         Rectangle {
         id: cardStats
             readonly property bool shown: !detailsView
             readonly property bool selected: cardRow.activeFocus && ListView.isCurrentItem
+            function activate() {
+                if (raGameId > 0)        { playAccept(); raEntryScreen(); }
+                else if (steamAppId > 0) { playAccept(); steamEntryScreen(steamAppId); }
+            }
             visible: shown
             height: cardRowH
             width: shown ? statsW : -cardRow.spacing
@@ -1108,11 +1114,13 @@ id: root
 
         // Normal view, the captures spot: Box art, the game's box arts, logo
         // and other art (cardBoxArts): four show, the fourth with "+n" when
-        // there are more. None: no panel. A does nothing yet.
+        // there are more. None: no panel. A opens the full-screen viewer on
+        // the first of them; it steps through all of them.
         Rectangle {
         id: cardArtsPanel
             readonly property bool shown: !detailsView && cardBoxArts.length > 0
             readonly property bool selected: cardRow.activeFocus && ListView.isCurrentItem
+            function activate() { viewerList = cardBoxArts; showMedia(0); }
             visible: shown
             height: cardRowH
             width: shown ? artsW : -cardRow.spacing
@@ -1134,7 +1142,6 @@ id: root
                     model: cardArtsPanel.shown ? Math.min(4, cardBoxArts.length) : 0
                     Item {
                         width: parent.cellW; height: parent.cellH
-                        Rectangle { anchors.fill: parent; radius: vpx(4); color: Qt.rgba(0, 0, 0, 0.35) }
                         Image {
                             anchors.fill: parent; anchors.margins: vpx(4)
                             source: cardBoxArts[index]
@@ -1370,8 +1377,7 @@ id: root
             content.focus = true;
         }
         Keys.onPressed: {
-            // A: the trailer and the screenshots open in the viewer. The box
-            // art, the stats and the description have nothing to open yet.
+            // A: the item's own action (activate()); the big box art has none yet.
             if (api.keys.isAccept(event) && !event.isAutoRepeat) {
                 event.accepted = true;
                 if (currentItem && currentItem.activate) currentItem.activate();

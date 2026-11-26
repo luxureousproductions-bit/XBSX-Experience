@@ -6,7 +6,13 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 286) · version 1.0
+## Unreleased — main (build 287) · version 1.0
+
+- **Box art panel**: the dark tile behind each thumbnail is gone (the art itself is unchanged; the "+n" badge stays). A (or a tap on the focused panel) opens the existing full-screen viewer on the first of the game's arts; Left / Right step through all of them, B goes back to the panel.
+- **Your game stats panel**: A opens the existing achievements page — RetroAchievements Progress when the game is matched, else the Steam game's Progress; a game matched to neither: nothing, and no sound. B there comes back to the card (which, as on every visit, starts on PLAY).
+  - Files: `GameDetails/GameView.qml`.
+
+## build 286
 
 - **Full description: the Xbox layout** (A on the Description panel). The title, subtitle, ESRB block, the bar and the middle row hide; three panels of one height sit in a row, measured off E's 1920×1080 footage: Description (x 146–1311, y 120–959), Player modes (20 px on, 420 wide) and Details (20 px on, 420 wide, running off the right edge; publisher, developer, release date, last played, in place of the console's Accessibility). Headings top left. Each panel takes focus whole (accent outline and glow); Left / Right move between them (one sound; nothing at the ends) and the row slides so the focused panel shows. On Description, Up / Down scroll the text, LB / RB a page, LT / RT top / bottom. B, the mouse back button or a tap outside the panels goes back to the card on its Description panel. Pointer: moving onto a panel focuses it, as on the card's row. The dark scrim behind the old box is gone. Panels 2 and 3 were measured off blurry footage, so their sizes are approximate.
   - Files: `GameDetails/GameView.qml`.
