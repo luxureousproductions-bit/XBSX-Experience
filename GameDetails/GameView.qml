@@ -798,13 +798,8 @@ id: root
                 var lower = (sepM ? sepM[1] : g).trim().toLowerCase();
                 return (lower === "application" || lower === "emulator") ? "OPEN" : "PLAY";
             }
-            iconVisible: {
-                if (!game || game.genreList.length === 0) return true;
-                var g2 = game.genreList[0];
-                var m2 = g2.match(/^(.*?)\s*[\/,]\s*(.+)$/);
-                var low2 = (m2 ? m2[1] : g2).trim().toLowerCase();
-                return !(low2 === "application" || low2 === "emulator");
-            }
+            // No play glyph (build 292): the word alone, centred, as on Xbox.
+            iconVisible: false
             minWidth: playW
             iconPadding: c1080(60)
             height: parent.height

@@ -6,7 +6,12 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 291) · version 1.0
+## Unreleased — main (build 292) · version 1.0
+
+- **PLAY without the triangle**: the bar's PLAY button shows the word alone, centred on the button (OPEN for apps and emulators, as before). Width, height and focus look unchanged.
+  - Files: `GameDetails/GameView.qml`.
+
+## build 291
 
 - **Fix: the card's controls showed on top of the media viewer** (E's Odin, GTA III – The Definitive Edition: a screenshot open, with the box art, PLAY, the icon buttons and GAME DETAILS drawn over it). Cause: build 284 raised the button bar above the rest of the page (z 3, so an icon button's tooltip can rise over the row), and that put it above the viewer too; the row (box art, panels) and the header were left visible under the viewer and showed through it. Now, while the viewer is open (box art, screenshots, the trailer), the bar, the middle row and the header are hidden; closing it brings them back as they were, with the focus on the tile the viewer was opened from. Moving inside the viewer is unchanged.
   - Files: `GameDetails/GameView.qml`.
