@@ -234,7 +234,29 @@ id: root
         add(playersText(g));
         return out;
     }
-    readonly property var cardChipsShown: cardChips.length <= 3 ? cardChips : cardChips.slice(0, 3).concat(["+" + (cardChips.length - 3)])
+    // Which chips show (build 294): only whole chips, in the one row under
+    // the text; when not all fit, as many as fit with room left for a "+N"
+    // chip that counts every chip left out. A chip is never cut short.
+    readonly property real chipPad: vpx(9)          // text to a pill's end
+    readonly property real chipGap: vpx(8)
+    FontMetrics { id: chipMetrics; font.family: subtitleFont.name; font.pixelSize: fpx(12); font.bold: true }
+    function chipW(t) { return Math.ceil(chipMetrics.advanceWidth(t)) + 2 * chipPad; }
+    function chipsFor(room) {
+        var n = cardChips.length, w = [], i, used = 0;
+        if (n === 0 || room <= 0) return [];
+        for (i = 0; i < n; i++) w.push(chipW(cardChips[i]));
+        var all = 0;
+        for (i = 0; i < n; i++) all += w[i] + (i > 0 ? chipGap : 0);
+        if (all <= room) return cardChips.slice();
+        // k whole chips and "+(n - k)" after them, k as large as fits.
+        var k = 0;
+        for (i = 0; i < n; i++) {
+            var next = used + w[i] + chipGap;               // chip i and the gap before "+"
+            if (next + chipW("+" + (n - i - 1)) > room) break;
+            used = next; k = i + 1;
+        }
+        return cardChips.slice(0, k).concat(["+" + (n - k)]);
+    }
     function playersText(g) {
         if (!g) return "";
         if (g.players > 1) return "1-" + g.players + " players";
@@ -1321,7 +1343,7 @@ id: root
         }
 
         // Details view: the description, cut off where the panel ends, with
-        // chips under it (cardChipsShown). A game with no description has no
+        // chips under it (chipsFor()). A game with no description has no
         // panel. A opens the full description (descBox).
         Rectangle {
         id: cardDesc
@@ -1350,15 +1372,16 @@ id: root
             }
             Row {
             id: cardTagRow
-                visible: cardChipsShown.length > 0
+                readonly property var chips: chipsFor(width)
+                visible: chips.length > 0
                 anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: vpx(16) }
-                height: vpx(26); spacing: vpx(8); clip: true
+                height: vpx(26); spacing: chipGap; clip: true
                 Repeater {
-                    model: cardChipsShown
+                    model: cardTagRow.chips
                     Rectangle {
-                        height: vpx(26); width: tagText.width + vpx(18); radius: vpx(4)
+                        height: vpx(26); width: chipW(modelData); radius: height / 2      // pills, as the console's
                         color: Qt.rgba(0.55, 0.55, 0.55, 0.45)          // grey, as the console's
-                        Text { id: tagText; anchors.centerIn: parent; width: Math.min(implicitWidth, (cardTagRow.width - 3 * cardTagRow.spacing) / 4 - vpx(18)); elide: Text.ElideRight; text: modelData; color: "white"; font.family: subtitleFont.name; font.pixelSize: fpx(12); font.bold: true }
+                        Text { id: tagText; anchors.centerIn: parent; text: modelData; color: "white"; font.family: subtitleFont.name; font.pixelSize: fpx(12); font.bold: true }
                     }
                 }
             }
