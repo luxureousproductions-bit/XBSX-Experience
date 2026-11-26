@@ -6,7 +6,12 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 290) · version 1.0
+## Unreleased — main (build 291) · version 1.0
+
+- **Fix: the card's controls showed on top of the media viewer** (E's Odin, GTA III – The Definitive Edition: a screenshot open, with the box art, PLAY, the icon buttons and GAME DETAILS drawn over it). Cause: build 284 raised the button bar above the rest of the page (z 3, so an icon button's tooltip can rise over the row), and that put it above the viewer too; the row (box art, panels) and the header were left visible under the viewer and showed through it. Now, while the viewer is open (box art, screenshots, the trailer), the bar, the middle row and the header are hidden; closing it brings them back as they were, with the focus on the tile the viewer was opened from. Moving inside the viewer is unchanged.
+  - Files: `GameDetails/GameView.qml`.
+
+## build 290
 
 - **The game card is a panel over the dimmed dashboard** (replaces build 279's art over the whole page; Kakarot footage 0:36–0:58, both views). The card's art now fills a panel whose top edge is 80 px from the top of a 1080p screen and whose bottom edge is at 1000, flush with the left and right edges (80/1080 of the screen's height on any screen, so the Odin's 1080p matches). Behind it, showing in the two 80 px strips: Home's background as Home shows it at that moment (its art, else its custom background, over the page colour), dimmed — Home's own 0.25 dim plus 0.5 more, 0.625 black in all. The clock / battery / Wi-Fi cluster no longer shows on the game page (the dashboard header is hidden on Xbox). The card's measurements from build 284 are screen positions and all fall inside the panel (title at 92, bar bottom at 968), so they don't move. The full description and the developer grid sit inside the panel too; the screenshot viewer and the manual stay full screen.
   - Files: `GameDetails/GameView.qml`, `theme.qml` (`homeBgArt`: Home's on-screen background art).

@@ -325,12 +325,22 @@ id: root
         devOpen = false;
         screenshot.opacity = 1;
         mediaScreen.opacity = 0;
+        mediaOpen = false;
         manualScreen.opacity = 0;
     }
 
     // Show/hide the media view
+    // While the viewer is open the card's controls are hidden (build 291):
+    // the bar sits above the rest of the page in z (build 284, for its
+    // tooltips), so it was drawn over the viewer, and the row and the
+    // header showed through it. Closing brings them back, with the focus
+    // where it was.
+    property bool mediaOpen: false
+    property bool mediaFromRow: true
     function showMedia(index) {
         playAccept();
+        mediaFromRow = !content.activeFocus;
+        mediaOpen = true;
         mediaScreen.mediaIndex = index;
         mediaScreen.focus = true;
         mediaScreen.opacity = 1;
@@ -339,8 +349,9 @@ id: root
     function closeMedia() {
         playBack();
         mediaScreen.opacity = 0;
+        mediaOpen = false;
         // Back to the card's tile it was opened from (the viewer opens only from there).
-        if (cardRow.visible) cardRow.focus = true; else content.focus = true;
+        if (mediaFromRow) cardRow.focus = true; else content.focus = true;
         currentHelpbarModel = gameviewHelpModel;
     }
 
@@ -620,7 +631,7 @@ id: root
 
     // Top state used by the title block: off while the manual reader or
     // the viewer covers the card.
-    property bool logoAtTop: content.atYBeginning && content.currentIndex === 0 && !manualScreen.visible && !mediaScreen.visible && !descOpen && !devOpen
+    property bool logoAtTop: content.atYBeginning && content.currentIndex === 0 && !manualScreen.visible && !mediaScreen.visible && !mediaOpen && !descOpen && !devOpen
 
     // ── The card's header (build 279): the game's title, large, top left,
     // with the grey developer / genre line under it, and the ESRB block to
@@ -972,7 +983,7 @@ id: root
         }
         height: barH
         // Hidden under the full description and the developer's games, as on Xbox.
-        visible: !descOpen && !devOpen
+        visible: !descOpen && !devOpen && !mediaOpen
         // Above the middle row: an icon button's tooltip rises over it.
         z: 3
         model: extrasModel
@@ -1354,7 +1365,7 @@ id: root
     id: cardRow
 
         // Hidden while the manual or the full description covers the card.
-        visible: !manualScreen.visible && !descOpen && !devOpen
+        visible: !manualScreen.visible && !descOpen && !devOpen && !mediaOpen
         anchors { left: parent.left; right: parent.right; bottom: content.top; bottomMargin: rowToBar }
         height: cardRowH
         leftMargin: cardMargin; rightMargin: cardMargin
