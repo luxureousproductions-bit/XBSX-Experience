@@ -780,11 +780,10 @@ id: root
             // with neither (what goes here then is still open).
             visible: raGameId > 0 || steamAppId > 0
             width: visible ? height : -menu.spacing
-            // E's Xbox club icon, when its file is in place
-            // (assets/images/club.svg, else club.png); till then the people icon.
-            icon: clubIconProbe.status === Image.Ready ? clubIconProbe.source
-                : clubIconProbePng.status === Image.Ready ? clubIconProbePng.source
-                : "../assets/images/fluent/people_community.svg"
+            // The people icon until E's Xbox club icon is supplied; it is
+            // wired in when the file is in the repo (the asset check wants
+            // every named file to exist).
+            icon: "../assets/images/fluent/people_community.svg"
             label: "Go to official club"
             iconPadding: iconPad
             height: parent.height
@@ -1583,10 +1582,6 @@ id: root
             }
         }
     }
-
-    // The club icon's files, probed once (not drawn): see buttonClub.
-    Image { id: clubIconProbe; visible: false; asynchronous: true; source: "../assets/images/club.svg"; sourceSize: Qt.size(64, 64) }
-    Image { id: clubIconProbePng; visible: false; asynchronous: true; source: clubIconProbe.status === Image.Error ? "../assets/images/club.png" : ""; sourceSize: Qt.size(64, 64) }
 
     // ── Manage (build 280) ───────────────────────────────────────────────
     // The theme's More options sheet (Global/OptionsSheet.qml, as on Home):
