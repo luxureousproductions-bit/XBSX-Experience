@@ -1526,7 +1526,9 @@ id: root
             if (i < 0 || i > 2 || i === panel) return false;
             panel = i; return true;
         }
-        function hoverTo(i, area) { if (panel !== i) { playNavHover(area); panel = i; } }
+        // Only a pointer that moved: the row slides under a still pointer,
+        // and that must not move the focus (or click).
+        function hoverTo(i, area) { if (panel !== i && pointerMoved()) { playNavHover(area); panel = i; } }
         function tapTo(i) { if (panel !== i) { playNav(); panel = i; } }
         function scrollTo(y) {
             var t = Math.max(0, Math.min(descFlick.contentHeight - descFlick.height, y));

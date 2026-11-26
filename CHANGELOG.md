@@ -6,7 +6,13 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 288) · version 1.0
+## Unreleased — main (build 289) · version 1.0
+
+- **Full description: a still pointer no longer moves the focus.** With mouse hover on, the row of panels slid under a pointer that wasn't moving, which counted as hovering the panel now under it. Hover now needs the pointer to have moved (as the tiles do).
+- **The game page's sound tour** (`tools/harness/clicktours/details.txt`) covers builds 286–288: the stats panel's A with no match (no sound), the developer grid (open, moves, an edge, LT / RT, a game's card and back, closing), the Box art viewer, the description's three panels (Left / Right, the ends) — and its description step now really opens the description: since the art grid has two columns, one Left from the viewer landed on another screenshot and reopened the viewer.
+  - Files: `GameDetails/GameView.qml`, `tools/harness/clicktours/details.txt`.
+
+## build 288
 
 - **More from <developer>: every game of theirs.** A on the panel opens a page of all the developer's other games in the library — the panel's own rule (developer exactly as written, any case; the game itself left out) — titled "More from <developer>" where the card's title sits. The card's header, bar and row hide. Tiles are the Full library's tiles (its tile art, logo on tile, tiles per row and ratio; a Box Art / 3D Box choice there shows the wide tile here), with the system badge, no previews. D-pad moves (nothing past an edge, no sound), LB / RB ten rows, LT / RT the first / last game; pointer: hover highlights, a tap on the highlighted game opens it. A on a game opens that game's card; B on that card comes back to the grid, on that game (any depth). B on the grid goes back to the card on the More from panel. Local library only. The exact Xbox look of this page comes later from E's reference; the big box art still has no action.
   - Files: `GameDetails/GameView.qml`.
