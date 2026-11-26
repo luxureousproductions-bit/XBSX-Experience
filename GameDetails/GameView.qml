@@ -583,7 +583,7 @@ id: root
 
     // Top state used by the title block: off while the manual reader or
     // the viewer covers the card.
-    property bool logoAtTop: content.atYBeginning && content.currentIndex === 0 && !manualScreen.visible && !mediaScreen.visible
+    property bool logoAtTop: content.atYBeginning && content.currentIndex === 0 && !manualScreen.visible && !mediaScreen.visible && !descOpen
 
     // ── The card's header (build 279): the game's title, large, top left,
     // with the grey developer / genre line under it, and the ESRB block to
@@ -934,6 +934,8 @@ id: root
             bottom: parent.bottom; bottomMargin: barBottom
         }
         height: barH
+        // Hidden under the full description, as on Xbox.
+        visible: !descOpen
         // Above the middle row: an icon button's tooltip rises over it.
         z: 3
         model: extrasModel
@@ -1306,8 +1308,8 @@ id: root
     ListView {
     id: cardRow
 
-        // Hidden while the manual or the viewer covers the card.
-        visible: !manualScreen.visible
+        // Hidden while the manual or the full description covers the card.
+        visible: !manualScreen.visible && !descOpen
         anchors { left: parent.left; right: parent.right; bottom: content.top; bottomMargin: rowToBar }
         height: cardRowH
         leftMargin: cardMargin; rightMargin: cardMargin
@@ -1463,15 +1465,21 @@ id: root
         }
     }
 
-    // ── The full description (build 281) ─────────────────────────────────
-    // A on the Description panel: the whole text in a large box, with a
-    // smaller Player modes box to its right and, under it, Details (in
-    // place of the console's Accessibility box): publisher, developer,
-    // release date and last played, each only when the game has it.
-    // Up / Down scroll, LB / RB a page, LT / RT to the top / bottom. B (or a
-    // tap outside) closes it. Over the card, which stays as it was.
+    // ── The full description (builds 281, 286) ───────────────────────────
+    // A on the Description panel. The Xbox layout (measured off E's 1920 x
+    // 1080 footage): the header, the bar and the row hide, and three panels
+    // of one height sit in a row: Description (x 146 to 1311, y 120 to 959),
+    // Player modes (20 px on, about 420 wide) and Details (in place of the
+    // console's Accessibility: publisher, developer, release date and last
+    // played), which runs off the right edge until it is focused. Each panel
+    // takes focus whole; Left / Right move between them and the row slides.
+    // On Description, Up / Down scroll its text, LB / RB a page, LT / RT to
+    // the top / bottom. B (or a tap outside the panels) goes back to the
+    // card, on its Description panel.
     property bool descOpen: false
-    function openDescription() { playAccept(); descFlick.contentY = 0; descOpen = true; descBox.forceActiveFocus(); }
+    function openDescription() {
+        playAccept(); descFlick.contentY = 0; descBox.panel = 0; descOpen = true; descBox.forceActiveFocus();
+    }
     function closeDescription() { playBack(); descOpen = false; cardRow.focus = true; }
     readonly property var descDetails: {
         var g = cardGame, a = [];
@@ -1487,53 +1495,73 @@ id: root
         anchors.fill: parent
         visible: descOpen
         z: 38
-        readonly property real boxH: c1080(640)
-        readonly property real mainW: c1080(1000)
-        readonly property real sideW: c1080(440)
-        readonly property real gap: cardGap
-        readonly property color boxFill: whiteBackground ? Qt.rgba(0.16, 0.16, 0.16, 0.96) : Qt.rgba(0.17, 0.17, 0.17, 0.96)
+        property int panel: 0                         // 0 Description, 1 Player modes, 2 Details
+        readonly property real rowTop: c1080(120)
+        readonly property real boxH: c1080(839)
+        readonly property real rowLeft: c1080(146)
+        readonly property real mainW: c1080(1165)
+        readonly property real sideW: c1080(420)
+        readonly property real gap: c1080(20)
+        readonly property color boxFill: whiteBackground ? Qt.rgba(0, 0, 0, 0.5) : Qt.rgba(0.2, 0.2, 0.2, 0.85)
+        readonly property color boxFillOn: whiteBackground ? "#3a3a3a" : "#2b2b2b"
+        // The row slides so the focused panel's right edge keeps the left margin's width from the screen edge.
+        function panelRight(i) { return rowLeft + mainW + i * (gap + sideW); }
+        readonly property real slide: Math.max(0, panelRight(panel) + rowLeft - width)
+        function go(i) {
+            if (i < 0 || i > 2 || i === panel) return false;
+            panel = i; return true;
+        }
+        function hoverTo(i, area) { if (panel !== i) { playNavHover(area); panel = i; } }
+        function tapTo(i) { if (panel !== i) { playNav(); panel = i; } }
         function scrollTo(y) {
             var t = Math.max(0, Math.min(descFlick.contentHeight - descFlick.height, y));
             if (Math.abs(t - descFlick.contentY) < 1) return;
             descFlick.contentY = t; playNav();
         }
-        readonly property real lineStep: fpx(15) * 1.35 * 2
-        Keys.onUpPressed:   { event.accepted = true; scrollTo(descFlick.contentY - lineStep); }
-        Keys.onDownPressed: { event.accepted = true; scrollTo(descFlick.contentY + lineStep); }
-        Keys.onLeftPressed:  event.accepted = true
-        Keys.onRightPressed: event.accepted = true
+        readonly property real lineStep: descFull.font.pixelSize * 1.2 * 2
+        Keys.onUpPressed:    { event.accepted = true; if (panel === 0) scrollTo(descFlick.contentY - lineStep); }
+        Keys.onDownPressed:  { event.accepted = true; if (panel === 0) scrollTo(descFlick.contentY + lineStep); }
+        Keys.onLeftPressed:  { event.accepted = true; if (go(panel - 1)) playNav(); }
+        Keys.onRightPressed: { event.accepted = true; if (go(panel + 1)) playNav(); }
         Keys.onPressed: {
             if (event.isAutoRepeat && !api.keys.isPrevPage(event) && !api.keys.isNextPage(event)) { event.accepted = true; return; }
             event.accepted = true;
-            if (api.keys.isCancel(event)) closeDescription();
-            else if (api.keys.isPrevPage(event)) scrollTo(descFlick.contentY - descFlick.height * 0.9);
+            if (api.keys.isCancel(event)) { closeDescription(); return; }
+            if (panel !== 0) return;
+            if (api.keys.isPrevPage(event))      scrollTo(descFlick.contentY - descFlick.height * 0.9);
             else if (api.keys.isNextPage(event)) scrollTo(descFlick.contentY + descFlick.height * 0.9);
             else if (api.keys.isPageUp(event))   scrollTo(0);
             else if (api.keys.isPageDown(event)) scrollTo(descFlick.contentHeight);
         }
-        Rectangle {
-            anchors.fill: parent; color: "#000000"; opacity: 0.6
-            MouseArea { anchors.fill: parent; onClicked: closeDescription(); onWheel: wheel.accepted = true }
-        }
+        // A tap outside the panels goes back to the card; the wheel stops here.
+        MouseArea { anchors.fill: parent; onClicked: closeDescription(); onWheel: wheel.accepted = true }
         Item {
-            width: descBox.mainW + descBox.gap + descBox.sideW; height: descBox.boxH
-            anchors.centerIn: parent
-            MouseArea { anchors.fill: parent }            // (a tap inside stays inside)
+        id: descRow
+            x: descBox.rowLeft - descBox.slide; y: descBox.rowTop
+            Behavior on x { NumberAnimation { duration: 150; easing.type: Easing.OutQuad } }
+            width: descBox.panelRight(2) - descBox.rowLeft; height: descBox.boxH
+
             Rectangle {
             id: descMain
                 width: descBox.mainW; height: parent.height
-                radius: panelRadius; color: descBox.boxFill
-                CardFocus { active: descOpen; targetRadius: descMain.radius }
+                radius: panelRadius; color: descBox.panel === 0 ? descBox.boxFillOn : descBox.boxFill
+                CardFocus { active: descOpen && descBox.panel === 0; targetRadius: descMain.radius }
+                MouseArea {
+                id: descMainMouse
+                    anchors.fill: parent; hoverEnabled: settings.MouseHover == "Yes"
+                    onEntered: descBox.hoverTo(0, descMainMouse)
+                    onClicked: descBox.tapTo(0)
+                }
                 Text {
                 id: descMainHead
-                    anchors { top: parent.top; left: parent.left; margins: c1080(28) }
+                    anchors { top: parent.top; topMargin: panelTop; left: parent.left; leftMargin: panelPad }
                     text: "Description"; color: "white"
-                    font.family: titleFont.name; font.pixelSize: f1080(26); font.bold: true
+                    font.family: titleFont.name; font.pixelSize: f1080(20); font.bold: true
                 }
                 Flickable {
                 id: descFlick
                     anchors { top: descMainHead.bottom; topMargin: c1080(16); left: parent.left; right: parent.right; bottom: parent.bottom
-                              leftMargin: c1080(28); rightMargin: c1080(28); bottomMargin: c1080(28) }
+                              leftMargin: panelPad; rightMargin: panelPad; bottomMargin: panelPad }
                     clip: true
                     contentHeight: descFull.height
                     boundsBehavior: Flickable.StopAtBounds
@@ -1542,40 +1570,53 @@ id: root
                         width: descFlick.width
                         text: cardDescription
                         color: "white"; wrapMode: Text.WordWrap
-                        font.family: subtitleFont.name; font.pixelSize: f1080(22)
+                        font.family: subtitleFont.name; font.pixelSize: f1080(25)
                         lineHeight: 1.2
                     }
                 }
             }
-            Column {
+            Rectangle {
+            id: descModes
                 x: descBox.mainW + descBox.gap
-                width: descBox.sideW
-                spacing: descBox.gap
-                Rectangle {
-                    width: parent.width; height: c1080(170)
-                    radius: panelRadius; color: descBox.boxFill
-                    Column {
-                        anchors { fill: parent; margins: c1080(28) }
-                        spacing: c1080(14)
-                        Text { text: "Player modes"; color: "white"; font.family: titleFont.name; font.pixelSize: f1080(22); font.bold: true }
-                        Text { text: playersText(cardGame); color: "white"; font.family: subtitleFont.name; font.pixelSize: f1080(20) }
-                    }
+                width: descBox.sideW; height: parent.height
+                radius: panelRadius; color: descBox.panel === 1 ? descBox.boxFillOn : descBox.boxFill
+                CardFocus { active: descOpen && descBox.panel === 1; targetRadius: descModes.radius }
+                MouseArea {
+                id: descModesMouse
+                    anchors.fill: parent; hoverEnabled: settings.MouseHover == "Yes"
+                    onEntered: descBox.hoverTo(1, descModesMouse)
+                    onClicked: descBox.tapTo(1)
                 }
-                Rectangle {
-                    width: parent.width; height: descBox.boxH - c1080(170) - descBox.gap
-                    radius: panelRadius; color: descBox.boxFill
-                    Column {
-                        anchors { fill: parent; margins: c1080(28) }
-                        spacing: c1080(14)
-                        Text { text: "Details"; color: "white"; font.family: titleFont.name; font.pixelSize: f1080(22); font.bold: true }
-                        Repeater {
-                            model: descDetails
-                            Column {
-                                width: parent.width
-                                spacing: c1080(2)
-                                Text { text: modelData.k; color: "white"; opacity: 0.7; font.family: subtitleFont.name; font.pixelSize: f1080(17) }
-                                Text { width: parent.width; text: modelData.v; color: "white"; elide: Text.ElideRight; font.family: subtitleFont.name; font.pixelSize: f1080(20); font.bold: true }
-                            }
+                Column {
+                    anchors { fill: parent; leftMargin: panelPad; rightMargin: panelPad; topMargin: panelTop; bottomMargin: panelPad }
+                    spacing: c1080(18)
+                    Text { text: "Player modes"; color: "white"; font.family: titleFont.name; font.pixelSize: f1080(20); font.bold: true }
+                    Text { width: parent.width; text: playersText(cardGame); color: "white"; wrapMode: Text.WordWrap; font.family: subtitleFont.name; font.pixelSize: f1080(25) }
+                }
+            }
+            Rectangle {
+            id: descInfo
+                x: descBox.mainW + 2 * descBox.gap + descBox.sideW
+                width: descBox.sideW; height: parent.height
+                radius: panelRadius; color: descBox.panel === 2 ? descBox.boxFillOn : descBox.boxFill
+                CardFocus { active: descOpen && descBox.panel === 2; targetRadius: descInfo.radius }
+                MouseArea {
+                id: descInfoMouse
+                    anchors.fill: parent; hoverEnabled: settings.MouseHover == "Yes"
+                    onEntered: descBox.hoverTo(2, descInfoMouse)
+                    onClicked: descBox.tapTo(2)
+                }
+                Column {
+                    anchors { fill: parent; leftMargin: panelPad; rightMargin: panelPad; topMargin: panelTop; bottomMargin: panelPad }
+                    spacing: c1080(18)
+                    Text { text: "Details"; color: "white"; font.family: titleFont.name; font.pixelSize: f1080(20); font.bold: true }
+                    Repeater {
+                        model: descDetails
+                        Column {
+                            width: parent.width
+                            spacing: vpx(1)
+                            Text { text: modelData.k; color: "white"; opacity: 0.7; font.family: subtitleFont.name; font.pixelSize: f1080(25) }
+                            Text { width: parent.width; text: modelData.v; color: "white"; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight; font.family: subtitleFont.name; font.pixelSize: f1080(25) }
                         }
                     }
                 }
