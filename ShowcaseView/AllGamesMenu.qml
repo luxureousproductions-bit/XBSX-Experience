@@ -1724,34 +1724,7 @@ id: root
         restoreSelection();   // restore the tile we were on (if the model is ready)
     }
 
-    // ── 1. The last row dissolves under the help bar ──────────────────────
-    // A fade in the page color over the bottom of the grid, beneath the
-    // prompts, so the cut-off row melts away instead of being chopped by
-    // "Apps" and "Launch" sitting on tile art.
-    Rectangle {
-        anchors { left: railPane.right; right: parent.right; bottom: parent.bottom }
-        height: helpMargin + vpx(120)
-        z: 6
-        opacity: gridFadeOpacity    // part of "Background dimming": Off = no fade
-        visible: opacity > 0
-        gradient: Gradient {
-            // Eased: several stops so the fade starts imperceptibly and only
-            // becomes solid under the prompts themselves.
-            GradientStop { position: 0.0;  color: mainA(0.0)  }
-            GradientStop { position: 0.25; color: mainA(0.12) }
-            GradientStop { position: 0.5;  color: mainA(0.45) }
-            GradientStop { position: 0.75; color: mainA(0.85) }
-            GradientStop { position: 1.0;  color: theme.main }
-        }
-    }
 
-    // ── Content surface ───────────────────────────────────────────────────
-    // The page sits on the dimmed surface (Background dimming). Flat
-    // rectangles: no texture, no shader. z: -1 keeps it under everything.
-    Rectangle {
-        anchors.fill: parent
-        color: "#000000"; opacity: gridDimOpacity * surfaceShade; visible: opacity > 0; z: -1
-    }
 
     // ── Layout ────────────────────────────────────────────────────────────
     readonly property real railW: vpx(280)
@@ -1954,7 +1927,6 @@ id: root
         // Groups and the Games page's systems have no toolbar: just the title.
         height: groupsGrid ? pageTitle.y + pageTitle.height + vpx(6) : toolRow.y + toolRow.height + vpx(3)
         color: theme.main
-        Rectangle { anchors.fill: parent; color: "#000000"; opacity: gridDimOpacity * surfaceShade; visible: opacity > 0 }
     }
 
     // ── Title and tabs ────────────────────────────────────────────────────

@@ -103,7 +103,9 @@ id: page
     // The video may play: Settings › Video previews on, the device not hot,
     // this screen in front and no earlier failure of the player.
     readonly property bool videoOk: previewsMaster && !videoUnsupported && playbackOwner === "achievementsscreen" && page.visible
-    readonly property bool soundOk: settings.AllowVideoPreviewAudio !== "No"
+    // (Its sound follows the media viewer's: Settings › Previews › Media viewer.
+    // It followed the Game details background preview's, removed in build 278.)
+    readonly property bool soundOk: settings.MediaViewerAudio !== "No"
 
     readonly property color cardColor: whiteBackground ? "#ffffff" : "#303030"
 

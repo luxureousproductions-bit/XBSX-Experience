@@ -32,7 +32,6 @@ id: root
     property string collectionName: game ? game.collections.get(0).name : ""
     property string collectionShortName: game ? game.collections.get(0).shortName : ""
     property bool iamsteam: game ? (collectionShortName == "steam") : false
-    property bool canPlayVideo: settings.VideoPreview === "Yes"
     property real detailsOpacity: (settings.DetailsDefault === "Yes") ? 1 : 0
     property bool blurBG: settings.GameBlurBackground === "Yes"
 
@@ -209,7 +208,6 @@ id: root
         screenshot.opacity = 1;
         mediaScreen.opacity = 0;
         manualScreen.opacity = 0;
-        toggleVideo(true);
     }
 
     // Show/hide the details overlay
@@ -222,19 +220,16 @@ id: root
         if (wantFullDetails) {
             detailsEverShown = true;
             detailsOpacity = 1;
-            toggleVideo(false);
         }
     }
 
     function showDetails() {
         if (detailsOpacity === 1) {
-            toggleVideo(true);
             detailsOpacity = 0;
         }
         else {
             detailsEverShown = true;
             detailsOpacity = 1;
-            toggleVideo(false);
         }
     }
 
@@ -423,9 +418,6 @@ id: root
     function showManual() {
         if (manualPath === "") return;
         playAccept();
-        // The preview only stops when leaving the top row, and the Manual
-        // button is on the top row, so stop it here
-        toggleVideo(false);
         manualScreen.open(manualPath, game.title);
         manualScreen.focus = true;
         manualScreen.opacity = 1;
@@ -436,156 +428,9 @@ id: root
         manualScreen.opacity = 0;
         content.focus = true;
         currentHelpbarModel = gameviewHelpModel;
-        // Back on the top row with details closed: preview resumes as usual
-        if (content.currentIndex === 0 && detailsOpacity === 0)
-            toggleVideo(true);
     }
 
     anchors.fill: parent
-
-    // Video
-    // Show/hide the video
-    function toggleVideo(toggle) {
-      if (!toggle)
-      {
-        // Turn off video. Cancel the two start-up timers NOW, not when
-        // stopvideo fires a second later: if the list left row 0 while the
-        // video was still spinning up, videoDelay / fadescreenshot would
-        // otherwise still fire and put screenshot.opacity back to 0 - which is
-        // why the art went missing on the Media row when scrolling right as
-        // the preview began.
-        videoDelay.stop();
-        fadescreenshot.stop();
-        screenshot.opacity = 1;
-        stopvideo.restart();
-      } else {
-        stopvideo.stop();
-        // Turn on video
-        if (canPlayVideo)
-            videoDelay.restart();
-      }
-    }
-
-    // Timer to show the video
-    Timer {
-    id: videoDelay
-
-        interval: 2000
-        onTriggered: {
-            if (game && game.assets.videos.length && canPlayVideo) {
-                videoPreviewLoader.sourceComponent = videoPreviewWrapper;
-                fadescreenshot.begin();
-            }
-        }
-    }
-
-    // NOTE: Next fade out the bg so there is a smooth transition into the video
-    Timer {
-    id: fadescreenshot
-
-        interval: 1000
-        // Fades the picture only once the video is really showing frames. It
-        // used to fade after a fixed second whether or not the video had
-        // started, so a video that never plays (no codecs on Windows) left a
-        // black screen. Re-checks every half second for ~5s, then gives up
-        // and keeps the picture.
-        property int tries: 0
-        onTriggered: {
-            var w = videoPreviewLoader.item;
-            if (!w || w.failed) { tries = 0; return; }
-            if (w.framesFlowing) {
-                tries = 0;
-                // The blur layer's opacity is bound to screenshot.opacity, so
-                // this one write fades both.
-                screenshot.opacity = 0;
-                return;
-            }
-            if (tries < 10) { tries += 1; interval = 500; restart(); }
-            else tries = 0;
-        }
-        // Every new start begins with the full first second and no retries.
-        function begin() { tries = 0; interval = 1000; restart(); }
-    }
-
-    Timer {
-    id: stopvideo
-
-        interval: 1000
-        onTriggered: {
-            videoPreviewLoader.sourceComponent = undefined;
-            videoDelay.stop();
-            fadescreenshot.stop();
-        }
-    }
-
-    // NOTE: Video Preview
-    // High Quality Mode kill switch for the sharpen below. Lives here, not in
-    // the Component: a Component can't declare properties (that's what failed
-    // to load). See the DEVICE CHECK note by the Loader.
-    property bool gameViewSharpen: true
-
-    Component {
-    id: videoPreviewWrapper
-
-      Item {
-        anchors.fill: parent
-        // Read by fadescreenshot: frames actually on screen / playback failed.
-        readonly property bool framesFlowing: videocomponent.playbackState === MediaPlayer.PlayingState
-                                              && videocomponent.position > 0
-        readonly property bool failed: videocomponent.error !== MediaPlayer.NoError
-
-        Video {
-        id: videocomponent
-            // Stop before the player is destroyed (screen change, row rebuild, or
-            // Pegasus unloading the theme to launch a game): destroying a playing
-            // video is what the Windows media backend crashes on.
-            Component.onDestruction: stop()
-            onErrorChanged: reportVideoError(videocomponent)   // logged; see videoUnsupported in theme.qml
-
-            property bool videoExists: game ? game.assets.videos.length : false
-            // Cleared off-screen, same reason as the other players.
-            source: (videoExists && playbackOwner === "gameviewscreen")
-                    ? game.assets.videos[0] : ""
-            anchors.fill: parent
-            fillMode: VideoOutput.PreserveAspectCrop
-            // Also muted at once under the manual: toggleVideo(false) only
-            // unloads the player after its 1 s fade
-            muted: settings.AllowVideoPreviewAudio === "No"
-                   || playbackOwner !== "gameviewscreen"
-                   || manualScreen.visible
-            loops: MediaPlayer.Infinite
-            autoPlay: true
-            //onPlaying: videocomponent.seek(5000)
-        }
-
-        // High Quality Mode: sharpen over the Game View video. Same fail-safe
-        // Loader as Discover — with HQ off none of this exists.
-        //
-        // DEVICE CHECK NEEDED: this video is PreserveAspectCrop, and capturing
-        // a cropped VideoOutput through an FBO has been seen to lose the crop
-        // on this stack (pillarbox bars appear — see the note in
-        // ItemHighlight). If bars show with HQ on, set gameViewSharpen to
-        // false at the top of this file; the proper fix is then to crop via
-        // the effect's geometry rather than the VideoOutput.
-        Loader {
-            anchors.fill: videocomponent
-            active: hqMode && gameViewSharpen
-            sourceComponent: VideoSharpen {
-                source: videocomponent
-                amount: 0.5
-            }
-        }
-      }
-
-    }
-
-    // Video
-    Loader {
-    id: videoPreviewLoader
-
-        asynchronous: true
-        anchors { fill: parent }
-    }
 
     // Background
     Image {
@@ -809,18 +654,6 @@ id: root
         }
     }
 
-    // Background dimming - same "Grid background dimming" level as the
-    // Platform page. Declared HERE, above the art, the HQ cover, the gradient
-    // and the overlay (all of which are the page's backdrop in one state or
-    // another) and below the details panel, header and content. Rides on the
-    // backdrop's opacity so it lifts with it when the video plays, and hands
-    // off to the details panel's own dim layer while that is showing.
-    Rectangle {
-        anchors.fill: parent
-        color: "#000000"
-        opacity: gridDimOpacity * screenshot.opacity * (1 - detailsScreen.opacity)
-        visible: opacity > 0
-    }
 
     
 
@@ -853,15 +686,6 @@ id: root
                         anchors.fill: parent
                         color: theme.main
                         opacity: 0.7
-                    }
-                    // Background dimming sits ABOVE the wash and below the
-                    // text: the wash is 70% page color, so the page-level dim
-                    // under it is all but invisible while details are up.
-                    Rectangle {
-                        anchors.fill: parent
-                        color: "#000000"
-                        opacity: gridDimOpacity
-                        visible: opacity > 0
                     }
 
                     Item {
@@ -1161,37 +985,6 @@ id: root
 
     }
 
-    // Depth under the header band (Platform page has the same): a few
-    // pixels of soft darkening so the band sits ON the content. Only with
-    // the band up, and only when dimming is on, as on the Platform page.
-    Rectangle {
-        anchors { top: header.bottom; left: parent.left; right: parent.right }
-        height: vpx(14)
-        z: 9
-        opacity: ((scrolledPast && gridDimOpacity > 0) ? 1 : 0) * viewerGate
-        Behavior on opacity { NumberAnimation { duration: chromeFadeMs; easing.type: chromeEasing } }
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, 0.35) }
-            GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.0) }
-        }
-    }
-
-    // The last row dissolves under the help bar, as on the Platform page.
-    // Only once scrolled: at the top the Media row is meant to peek in.
-    Rectangle {
-        anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-        height: helpMargin + vpx(120)
-        z: 6
-        opacity: (scrolledPast ? 1 : 0) * viewerGate * gridFadeOpacity   // z:6 would otherwise paint over the viewer; scaled by Background dimming
-        Behavior on opacity { NumberAnimation { duration: chromeFadeMs; easing.type: chromeEasing } }
-        gradient: Gradient {
-            GradientStop { position: 0.0;  color: mainA(0.0)  }
-            GradientStop { position: 0.25; color: mainA(0.12) }
-            GradientStop { position: 0.5;  color: mainA(0.45) }
-            GradientStop { position: 0.75; color: mainA(0.85) }
-            GradientStop { position: 1.0;  color: theme.main }
-        }
-    }
 
 
     ListView {
@@ -1213,13 +1006,6 @@ id: root
         displayMarginEnd: 150
         // ObjectModel always instantiates all items regardless of cacheBuffer,
         // so no cacheBuffer is needed here.
-        onCurrentIndexChanged: { 
-            if (content.currentIndex === 0) {
-                toggleVideo(true); 
-            } else {
-                toggleVideo(false);
-            }
-        }
         keyNavigationWraps: true
         // Up goes to the card's middle row (not while the details page covers
         // it). Down has nowhere to go: nothing, and no sound.
@@ -1660,7 +1446,6 @@ id: root
             detailsOpacity = (wantFullDetails || settings.DetailsDefault === "Yes") ? 1 : 0;
         } else {
             screenshot.opacity = 1;
-            toggleVideo(false);
         }
     }
 

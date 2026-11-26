@@ -1623,17 +1623,4 @@ id: root
         onColChanged: root.updateHelp()
     }
 
-    // The last card dissolves under the help bar (same fade as the grids).
-    Rectangle {
-        anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-        height: helpMargin + vpx(40)
-        z: 1
-        opacity: gridFadeOpacity
-        visible: opacity > 0
-        gradient: Gradient {
-            GradientStop { position: 0.0;  color: mainA(0.0)  }
-            GradientStop { position: 0.5;  color: mainA(0.6) }
-            GradientStop { position: 1.0;  color: theme.main }
-        }
-    }
 }

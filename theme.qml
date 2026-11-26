@@ -410,33 +410,6 @@ id: root
         onTriggered: rebuildHomeHide()
     }
 
-    // ── Grid background dimming ───────────────────────────────────────────
-    // A translucent black layer between the background and the tiles on the
-    // Platform page and the All Games grid, so the grid reads as a surface
-    // sitting on the art rather than mixed into it. One flat rectangle:
-    // no texture, no shader, no per-tile cost.
-    readonly property real gridDimOpacity: {
-        switch (settings.GridDimming) {
-        case "Light":  return 0.18;
-        case "Medium": return 0.30;
-        case "Strong": return 0.45;
-        default:       return 0.0;     // Off
-        }
-    }
-
-    // The bottom fade (last row dissolving under the button prompts) has its
-    // own setting, "Bottom fade", with the same four levels: Off removes it,
-    // Strong is the full fade, Light and Medium sit in between. Multiplied
-    // into each page's fade rectangle.
-    readonly property real gridFadeOpacity: {
-        switch (settings.GridFade) {
-        case "Light":  return 0.5;
-        case "Medium": return 0.75;
-        case "Strong": return 1.0;
-        default:       return 0.0;     // Off
-        }
-    }
-
     // A setting read live: re-evaluates whenever any setting is saved.
     function liveSetting(key) { var e = settingsEpoch; return settingsStore.get(key); }
 
@@ -562,14 +535,9 @@ id: root
         "Systems video audio":                       "Yes",
         "Systems Grid hide logo on video":           "Yes",
         "Systems List hide on video":                "None",
-        // ── Game details "More like this" rows: their own previews ──
-        "Details rows video preview":                previewDefault,
-        "Details rows video audio":                  "Yes",
-        "Details rows hide logo on video":           "Yes",
         "3D Box":                                    "Yes",
         "All games menu video audio":                "Yes",
         "Allow video thumbnails":                    previewDefault,
-        "Bottom fade":                               "Strong",
         "RA game art":                               "Fanart + logo",
         "Progress header":                           "Game art",
         "Discord: post achievements":                "No",
@@ -601,7 +569,6 @@ id: root
         "Dynamic Background":                        "No",
         "Favorited Tile Accent":                     "Yes",
         "Game Background":                           "Fanart",
-        "Game details video preview audio":          "Yes",
         "Grid Thumbnail":                            "Square",
         "Hide Android System Tile":                  "Yes",
         "PC games in App Drawer":                    "No",
@@ -612,7 +579,6 @@ id: root
         "App drawer blur":                           "No",
         "Guide Menu":                                "XBSX(default)",
         "Launch screen delay":                       "2.5",
-        "More by Genre Display":                     "Full",
         "Number of columns":                         "3",
         "Number of games showcased":                 "20",
         "Omit genre: Application from Showcase":     "No",
@@ -656,7 +622,6 @@ id: root
         "Grid Game Logo":                            "Yes",
         "Grid Ratio":                                "0.66",
         "Grid art":                                  "Fanart",
-        "Grid background dimming":                   "Light",
         "Hero box art":                              "Fanart",
         "Hide button help":                          "No",
         "LB/RB Function":                            "Cycle Platforms",
@@ -681,7 +646,6 @@ id: root
         "Tile Halo":                                 "Yes",
         "Title Screen":                              "Yes",
         "Video":                                     "Yes",
-        "Video preview":                             previewDefault,
     })
 
     property var settings: {
@@ -693,7 +657,6 @@ id: root
             GameBackground:                settingsStore.get("Game Background", "Fanart"),
             GameLogo:                      settingsStore.get("Game Logo", "Show"),
             GameBlurBackground:            settingsStore.get("Blur Background", "No"),
-            VideoPreview:                  gatePreview(settingsStore.get("Video preview")),
             AllowThumbVideo:               gatePreview(settingsStore.get("Allow video thumbnails")),
             AllowThumbVideoAudio:          gateSound(settingsStore.get("Video thumbnail audio", "Yes")),
             HideLogo:                      settingsStore.get("Hide logo when thumbnail video plays", "Yes"),
@@ -702,7 +665,6 @@ id: root
             ColorLayout:                   (api.memory.has("Color Layout") && api.memory.get("Color Layout") !== "Gradient") ? api.memory.get("Color Layout") : "Xbox Green",
             MouseHover:                    settingsStore.get("Enable mouse hover"),
             AlwaysShowTitles:              settingsStore.get("Always show titles"),
-            AllowVideoPreviewAudio:        gateSound(settingsStore.get("Game details video preview audio", "Yes")),
             ShowScanlines:                 settingsStore.get("Show scanlines", "No"),
             DetailsDefault:                settingsStore.get("Default to full details", "No"),
             LaunchScreenDelay:             settingsStore.get("Launch screen delay", "2.5"),
@@ -762,7 +724,6 @@ id: root
             ScreenshotFallback:            settingsStore.get("Screenshot Fallback", "No"),
             HideAndroidSystemTile:         settingsStore.get("Hide Android System Tile", "Yes"),
             HideAndroidGamesSystemTile:    settingsStore.get("Hide Android Games System Tile", "No"),
-            MoreByGenreDisplay:            settingsStore.get("More by Genre Display", "Full"),
             AllowDiscoverVideoAudio:         previewSoundMaster ? settingsStore.get("Discover video audio", "Yes") : "No",
             // A video opened full screen from Game details' media row: like Discover,
             // it always plays; only its sound is a choice (and the sound master).
@@ -777,8 +738,6 @@ id: root
             AllGamesTileLogo:              settingsStore.get("AllGames Tile Logo", "Yes"),
             AllGamesColumns:               settingsStore.get("AllGames Items per row", "5"),
             SystemTileTitles:              settingsStore.get("System tile titles", "On focus"),
-            GridDimming:                   settingsStore.get("Grid background dimming", "Light"),
-            GridFade:                      settingsStore.get("Bottom fade", "Strong"),
             AllGamesVideoAudio:              gateSound(settingsStore.get("All games menu video audio", "Yes")),
             ShowWifi:                      settingsStore.get("Show WiFi Indicator", "Yes"),
             ShowBattery:                   settingsStore.get("Show Battery Percentage", "Battery Only"),
@@ -1914,9 +1873,6 @@ id: root
         copyIf("All games menu video audio", "Systems video audio",   yn);
         copyIf("Hide logo when thumbnail video plays", "AllGames Grid hide logo on video", yn);
         copyIf("Hide logo when thumbnail video plays", "Systems Grid hide logo on video",  yn);
-        copyIf("Hide logo when thumbnail video plays", "Details rows hide logo on video",  yn);
-        copyIf("Allow video thumbnails", "Details rows video preview", yn);
-        copyIf("Video thumbnail audio",  "Details rows video audio",   yn);
         // The list's two hide rows become one choice.
         var hb = st.get("AllGames Hide box art on video", "No") === "Yes";
         var hl = st.get("AllGames Hide logo on video", "No") === "Yes";
@@ -2100,9 +2056,9 @@ id: root
     // so they faded to black on every background (only visible on Light).
     readonly property color mainRgb: theme.main
     function mainA(a) { return Qt.rgba(mainRgb.r, mainRgb.g, mainRgb.b, a); }
-    // The black "depth" layers (Background dimming, the list column) at
-    // full strength on Dark; on Light the same black turns #F2F2F2 into a
-    // muddy mid-grey, so they're kept to 40% there.
+    // The black "depth" layer (the list column) at full strength on Dark;
+    // on Light the same black turns #F2F2F2 into a muddy mid-grey, so it's
+    // kept to 40% there.
     readonly property real surfaceShade: whiteBackground ? 0.4 : 1.0
 
     // ── White-background contrast flags ───────────────────────────────────
@@ -2875,6 +2831,15 @@ id: root
         // Saved values are dropped once so they can't linger in the file.
         ["Tile frame", "Animate highlight", "Featured Box", "Pins to collection",
          "Featured Box Content", "Featured collection", "AllGames Match Platform"].forEach(function(k) {
+            if (api.memory.has(k)) api.memory.unset(k);
+            if (api.memory.has(k + "Index")) api.memory.unset(k + "Index");
+        });
+        // Rows removed in build 278 (the game card): the dimming and bottom
+        // fade behind the tiles, the Game details background preview and its
+        // sound, and the "More like this" / "More by genre" rows' settings.
+        ["Grid background dimming", "Bottom fade", "Video preview", "Game details video preview audio",
+         "More by Genre Display", "Details rows video preview", "Details rows video audio",
+         "Details rows hide logo on video"].forEach(function(k) {
             if (api.memory.has(k)) api.memory.unset(k);
             if (api.memory.has(k + "Index")) api.memory.unset(k + "Index");
         });

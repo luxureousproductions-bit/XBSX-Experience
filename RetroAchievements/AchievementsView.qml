@@ -321,27 +321,6 @@ id: root
         onTabClicked: selectTab(index)
     }
 
-    // ── 2. Depth under the header band ────────────────────────────────────
-    // A few pixels of soft darkening on the surface just below the band, so
-    // the band reads as sitting ON the content rather than beside it. Not an
-    // accent line — a shadow. Goes away with dimming Off.
-    Rectangle {
-        anchors { top: achievementsHeader.bottom; left: parent.left; right: parent.right }
-        height: vpx(14)
-        z: 4
-        visible: gridDimOpacity > 0 && tabName !== "Welcome" && !root.onProgress
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, 0.35) }
-            GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.0) }
-        }
-    }
-
-    // Content surface: everything below the band sits on the dimmed layer.
-    Rectangle {
-        anchors { top: achievementsHeader.bottom; left: parent.left; right: parent.right; bottom: parent.bottom }
-        color: "#000000"; opacity: gridDimOpacity * surfaceShade; visible: opacity > 0 && tabName !== "Welcome" && !root.onProgress   // no z: order places it above the page fill, below the lists
-    }
-
     // ── No-credentials placeholder ───────────────────────────────────────
     Item {
         anchors {
@@ -724,21 +703,4 @@ id: root
         if (tabName === "Social") twitchData.loadFollowed(true);
     }
 
-    // The last row dissolves under the help bar (same fade as the grids).
-    Rectangle {
-        anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-        height: helpMargin + vpx(120)
-        // Below this page's own prompt row (it draws the right-hand prompts
-        // itself; only "Apps" comes from the theme's bar above the page).
-        z: 1
-        opacity: gridFadeOpacity    // part of "Background dimming": Off = no fade
-        visible: opacity > 0 && !root.onProgress
-        gradient: Gradient {
-            GradientStop { position: 0.0;  color: mainA(0.0)  }
-            GradientStop { position: 0.25; color: mainA(0.12) }
-            GradientStop { position: 0.5;  color: mainA(0.45) }
-            GradientStop { position: 0.75; color: mainA(0.85) }
-            GradientStop { position: 1.0;  color: theme.main }
-        }
-    }
 }

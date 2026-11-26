@@ -91,17 +91,6 @@ id: root
     // ── General › Personalization › My background ──
     ListModel {
     id: backgroundModel
-        ListElement { settingName: "Behind the tiles"; setting: ""; header: true }
-        ListElement {
-            settingName: "Grid background dimming"
-            label: "Background dimming"
-            setting: "Off,Light,Medium,Strong"
-        }
-        ListElement {
-            settingName: "Bottom fade"
-            label: "Bottom fade"
-            setting: "Off,Light,Medium,Strong"
-        }
         ListElement { settingName: "Home background"; setting: ""; header: true }
         ListElement {
             settingName: "Showcase Background Art"
@@ -554,14 +543,11 @@ id: root
     ListModel {
     id: gameSettingsModel
         ListElement { settingName: "Box Art"; label: "Box art style"; setting: "2D,3D,Miximage" }
-        ListElement { settingName: "More by Genre Display"; label: "More by genre uses"; setting: "Full,Main Genre,Sub Genre" }
         ListElement { settingName: "Game Background"; label: "Background art"; setting: "Screenshot,Fanart,Banner" }
         ListElement { settingName: "Game Logo"; label: "Game logo"; setting: "Show,Text only,Hide" }
         ListElement { settingName: "Default to full details"; label: "Open full details first"; setting: "No,Yes" }
         ListElement { settingName: "Blur Background"; label: "Blur background"; setting: "No,Yes" }
         ListElement { settingName: "Show scanlines"; label: "Show scanlines"; setting: "Yes,No" }
-        ListElement { settingName: "More like this"; setting: ""; header: true }
-        ListElement { settingName: "Details rows hide logo on video"; label: "Hide logo while a preview plays"; setting: "Yes,No" }
         ListElement { settingName: "Media carousel"; setting: ""; header: true }
         ListElement { settingName: "Video"; label: "Video"; setting: "Yes,No" }
         ListElement { settingName: "Screenshots"; label: "Screenshots"; setting: "Yes,No" }
@@ -626,12 +612,6 @@ id: root
         ListElement { settingName: "Library"; setting: ""; header: true }
         ListElement { settingName: "AllGames Video preview"; label: "Preview"; setting: "Yes,No" }
         ListElement { settingName: "All games menu video audio"; label: "Sound"; setting: "No,Yes" }
-        ListElement { settingName: "Game details · background"; setting: ""; header: true }
-        ListElement { settingName: "Video preview"; label: "Preview"; setting: "Yes,No" }
-        ListElement { settingName: "Game details video preview audio"; label: "Sound"; setting: "No,Yes" }
-        ListElement { settingName: "Game details · More like this"; setting: ""; header: true }
-        ListElement { settingName: "Details rows video preview"; label: "Preview"; setting: "Yes,No" }
-        ListElement { settingName: "Details rows video audio"; label: "Sound"; setting: "Yes,No" }
         ListElement { settingName: "Discover"; setting: ""; header: true }
         ListElement { settingName: "Media viewer video audio"; label: "Sound"; setting: "Yes,No" }
         ListElement { settingName: "Discover video audio"; label: "Sound"; setting: "No,Yes" }
@@ -808,9 +788,7 @@ id: root
                            : "Video previews are off everywhere. Turn them on to choose where they play; your choices are kept.");
         var screens = [
             { t: "Home rows",      p: "Allow video thumbnails",      a: "Video thumbnail audio" },
-            { t: "Library",        p: "AllGames Video preview",      a: "All games menu video audio" },
-            { t: "Game details",   p: "Video preview",               a: "Game details video preview audio" },
-            { t: "More like this", p: "Details rows video preview",  a: "Details rows video audio" }
+            { t: "Library",        p: "AllGames Video preview",      a: "All games menu video audio" }
         ];
         var r = 1;
         for (var i = 0; i < screens.length; i++, r++) check(r, 2, screens[i].p, screens[i].t);
@@ -1223,14 +1201,11 @@ id: root
             return "Plays a short preview video on the highlighted tile in the Home rows";
         }
         if (name === "Hide logo when thumbnail video plays" || name === "AllGames Grid hide logo on video"
-            || name === "Systems Grid hide logo on video" || name === "Details rows hide logo on video") {
+            || name === "Systems Grid hide logo on video") {
             return "The tile's art always fades away when its preview plays; this hides the game's logo too";
         }
         if (name === "Systems Video preview") {
             return "Plays a short preview for the highlighted game when viewing a system (any system without its own settings)";
-        }
-        if (name === "Details rows video preview") {
-            return "Plays a short preview on the highlighted tile in Game details' \u201cMore like this\u201d rows";
         }
         if (name === "AllGames Tile titles" || name === "Systems Tile titles") {
             return "When the game's name shows on its tile: on the highlighted tile, always, or never";
@@ -1272,14 +1247,11 @@ id: root
         if (name === "Box Art") {
             return "How box art is drawn on the Game Details page: flat, as a 3D box, or as a mix image";
         }
-        if (name === "More by Genre Display") {
-            return "Which part of a game's genre the More by genre row on Game Details uses to find similar games. For a genre like Action / Platformer it can match on the whole thing, just Action, or just Platformer";
-        }
         if (name === "Media viewer video audio") {
-            return "Sound for a video you open full screen from the media row on Game details. Off keeps it silent. Preview sound Off at the top mutes it too";
+            return "Sound for a video you open full screen from a game's card, and for the Watch tab on a game's achievements page. Off keeps it silent. Preview sound Off at the top mutes it too";
         }
         if (name === "Video previews") {
-            return "Off stops every video preview at once: Home rows, the Library, Game details and its rows. Each screen keeps its own choice, so turning this back On restores them. Discover always plays";
+            return "Off stops every video preview at once: Home rows and the Library. Each screen keeps its own choice, so turning this back On restores them. Discover always plays";
         }
         if (name === "Preview sound") {
             return "Off mutes every preview, Discover included. Each screen keeps its own Sound choice, so turning this back On restores them";
@@ -1293,9 +1265,6 @@ id: root
         if (name === "Default to full details") {
             return "Opens Game Details straight onto the full description instead of the summary";
         }
-        if (name === "Video preview") {
-            return "Plays the game's preview video in the background of the Game Details page";
-        }
         if (name === "Blur Background") {
             return "Softens the background picture on the Game Details page";
         }
@@ -1307,9 +1276,6 @@ id: root
         }
         if (name === "Discover video audio") {
             return "Audio for the videos on the Discover page";
-        }
-        if (name === "Game details video preview audio") {
-            return "Audio played from preview videos in the Game Details page";
         }
         if (name === "All games menu video audio") {
             return "Audio played from preview videos in the All Games Menu (List & Grid modes)";
@@ -1323,20 +1289,6 @@ id: root
             return "Keeps emulators off the Home page\n"
                  + "\n"
                  + "Apps Pegasus found on its own follow the App Drawer: anything in its Emulators section is hidden, including apps you moved there yourself. For ones you added yourself, give them the genre tag \u201cEmulator\u201d in their metadata and they'll be hidden too";
-        }
-        if (name === "Grid background dimming") {
-            return "Slightly darkens the area below the header in the "
-                 + "Library, Game Details, the Achievements pages and here in Settings, so "
-                 + "tiles, text and lists stand out.\n\n"
-                 + "OFF leaves it as is. Turn it up if things blend into the "
-                 + "background.";
-        }
-        if (name === "Bottom fade") {
-            return "How strongly the last row fades out above the button "
-                 + "prompts at the bottom of the Library, "
-                 + "Game Details, the Achievements pages and Settings.\n\n"
-                 + "OFF removes the fade. STRONG is the full fade, so the "
-                 + "prompts always sit on a clean background.";
         }
         if (name === "Hide Android System Tile") {
             return "Hides the Android app tiles from the system row, since the App Drawer already has these apps. Set this to No to keep the tiles as well\n"
@@ -1565,13 +1517,11 @@ id: root
         }
 
         // Previews & sound masters: Off greys every screen's row it covers.
-        var previewKeys = ["Allow video thumbnails", "AllGames Video preview", "Systems Video preview",
-                           "Video preview", "Details rows video preview"];
-        var soundKeys = ["Video thumbnail audio", "All games menu video audio", "Systems video audio",
-                         "Game details video preview audio", "Details rows video audio", "Discover video audio"];
+        var previewKeys = ["Allow video thumbnails", "AllGames Video preview", "Systems Video preview"];
+        var soundKeys = ["Video thumbnail audio", "All games menu video audio", "Systems video audio", "Discover video audio"];
         var hideKeys = ["Hide logo when thumbnail video plays", "AllGames Grid hide logo on video",
                         "AllGames List hide on video", "Systems Grid hide logo on video",
-                        "Systems List hide on video", "Details rows hide logo on video"];
+                        "Systems List hide on video"];
         var previewsOff = mem("Video previews", "Yes") === "No";
         if (previewsOff && (previewKeys.indexOf(settingName) !== -1 || hideKeys.indexOf(settingName) !== -1)) return true;
         if (soundKeys.indexOf(settingName) !== -1) {
@@ -1582,8 +1532,6 @@ id: root
         // rows do nothing while that screen's Preview is off.
         if (settingName === "Hide logo when thumbnail video plays" || settingName === "Video thumbnail audio")
             return mem("Allow video thumbnails") === "No";
-        if (settingName === "Game details video preview audio")
-            return mem("Video preview") === "No";
         if (settingName === "All games menu video audio"
             || settingName === "AllGames Grid hide logo on video"
             || settingName === "AllGames List hide on video")
@@ -1592,8 +1540,6 @@ id: root
             || settingName === "Systems Grid hide logo on video"
             || settingName === "Systems List hide on video")
             return mem("Systems Video preview") === "No";
-        if (settingName === "Details rows video audio" || settingName === "Details rows hide logo on video")
-            return mem("Details rows video preview") === "No";
 
         // A collection set to None has no thumbnail, size or ratio to configure.
         var cm = settingName.match(/^(Collection \d) - (Thumbnail|Size|Ratio)$/);
@@ -1622,11 +1568,10 @@ id: root
     }
 
     function hasInfo(name) {
-        return name === "Grid background dimming" || name === "Xbox sign-in" || name === "Xbox client ID" || name === "Xbox: sign in" || name === "Profile shown on Home"
+        return name === "Xbox sign-in" || name === "Xbox client ID" || name === "Xbox: sign in" || name === "Profile shown on Home"
             || name === "Home tile 4" || name === "Home tile 3" || name === "Home tile 2" || name === "News tile: show Xbox Wire label" || name === "Browse your games: background" || name === "Play cloud games with"
             || name === "Theme build" || name === "Frontend" || name === "Features"
             || name === "Display" || name === "Library size" || name === "Write diagnostics to log"
-            || name === "Bottom fade"
             || name === "UI Scale"
             || name === "High Quality Mode"
             || name === "App drawer blur"
@@ -1655,8 +1600,7 @@ id: root
             || name === "Hide logo when thumbnail video plays"
             || name === "AllGames Video preview"
             || name === "AllGames Grid hide logo on video" || name === "Systems Grid hide logo on video"
-            || name === "Details rows hide logo on video"
-            || name === "Systems Video preview" || name === "Details rows video preview"
+            || name === "Systems Video preview"
             || name === "AllGames Tile titles" || name === "Systems Tile titles"
             || name === "AllGames Tile Style"
             || name === "AllGames Tile Ratio"
@@ -1669,16 +1613,13 @@ id: root
             || name === "Grid Game Logo"
             || name === "Number of columns"
             || name === "Box Art"
-            || name === "More by Genre Display"
             || name === "Game Background"
             || name === "Game Logo"
             || name === "Default to full details"
-            || name === "Video preview"
             || name === "Blur Background"
             || name === "Show scanlines"
             || name === "Video thumbnail audio"
             || name === "Discover video audio"
-            || name === "Game details video preview audio"
             || name === "All games menu video audio"
             || name === "Omit genre: Application from Showcase"
             || name === "Omit genre: Emulator from Showcase"
@@ -1763,39 +1704,6 @@ id: root
         z: -10
     }
 
-    // Background dimming and Bottom fade, as on the Library and RA pages:
-    // everything below the header sits on a dimmed surface (with a soft
-    // shadow under the header), and the bottom of the page fades into the
-    // background under the button prompts. Flat rectangles, no shaders.
-    Rectangle {
-        anchors { top: parent.top; topMargin: vpx(100); left: parent.left; right: parent.right; bottom: parent.bottom }
-        color: "#000000"; opacity: gridDimOpacity * surfaceShade; visible: opacity > 0
-        z: -9
-    }
-    Rectangle {
-        anchors { top: parent.top; topMargin: vpx(100); left: parent.left; right: parent.right }
-        height: vpx(14)
-        z: -9
-        visible: gridDimOpacity > 0
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, 0.35 * surfaceShade) }
-            GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.0) }
-        }
-    }
-    Rectangle {
-        anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-        height: helpMargin + vpx(120)
-        z: 6
-        opacity: gridFadeOpacity
-        visible: opacity > 0
-        gradient: Gradient {
-            GradientStop { position: 0.0;  color: Qt.rgba(settingsBg.r, settingsBg.g, settingsBg.b, 0.0)  }
-            GradientStop { position: 0.25; color: Qt.rgba(settingsBg.r, settingsBg.g, settingsBg.b, 0.12) }
-            GradientStop { position: 0.5;  color: Qt.rgba(settingsBg.r, settingsBg.g, settingsBg.b, 0.45) }
-            GradientStop { position: 0.75; color: Qt.rgba(settingsBg.r, settingsBg.g, settingsBg.b, 0.85) }
-            GradientStop { position: 1.0;  color: settingsBg }
-        }
-    }
 
     // ═════════════════════════════════════════════════════════════════════
     // Layout. Measured from the console (1080p): the rail is 480 wide, its
@@ -2380,8 +2288,8 @@ id: root
                     // Any row another row depends on refreshes the locks when saved.
                     var parents = ["Showcase Background Art", "Custom Background", "Home tile 3", "Home tile 4",
                                    "Menu sounds", "Xbox Logo", "Video previews", "Preview sound",
-                                   "Allow video thumbnails", "Video preview", "AllGames Video preview",
-                                   "Systems Video preview", "Details rows video preview",
+                                   "Allow video thumbnails", "AllGames Video preview",
+                                   "Systems Video preview",
                                    "Grid Thumbnail", "AllGames Tile Style"];
                     if (parents.indexOf(settingName) !== -1 || /^Collection \d$/.test(settingName)
                         || /^Collection \d - Thumbnail$/.test(settingName))

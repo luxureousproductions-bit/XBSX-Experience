@@ -6,7 +6,24 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 277) · version 1.0
+## Unreleased — main (build 278) · version 1.0
+
+- **Game card round 2, step 1: no video behind the card, no dimming or bottom fade anywhere, dead settings removed.**
+  - The game card no longer plays the game's preview video behind itself; the background art stays still. (The trailer tile in the details view still opens the video full screen.) The whole preview machinery on that page is gone: the player, its start-up and fade timers, and the HQ sharpen over it.
+  - **Background dimming and Bottom fade are removed theme-wide**, as E asked ("It's not needed"): no dim layer, no shadow under the header band and no fade under the button prompts on the Library, the Achievements pages (and a game's Progress), Settings and the game card (and its details page).
+  - **Settings removed** (rows, defaults, help text and saved values, which are dropped once on start-up):
+    1. "Grid background dimming" (shown as Personalization › My background › Background dimming)
+    2. "Bottom fade" (My background › Bottom fade); the "Behind the tiles" heading went with them
+    3. "Video preview" (Previews › Game details › Preview)
+    4. "Game details video preview audio" (Previews › Game details › Sound)
+    5. "More by Genre Display" (Game details › More by genre uses), dead since build 276
+    6. "Details rows video preview" (Previews › More like this › Preview), dead since build 276
+    7. "Details rows video audio" (Previews › More like this › Sound), dead since build 276
+    8. "Details rows hide logo on video" (Game details › More like this › Hide logo while a preview plays), dead since build 276
+  - The Watch tab on a game's achievements page took its sound from setting 4; it now follows "Media viewer video audio" (Previews › Media viewer › Sound), whose help text now says so.
+  - Files: `theme.qml`, `Settings/SettingsScreen.qml`, `GameDetails/GameView.qml`, `ShowcaseView/AllGamesMenu.qml`, `RetroAchievements/AchievementsView.qml`, `RetroAchievements/RAProgressTab.qml`, `RetroAchievements/RAGameWatch.qml`.
+
+## build 277
 
 - **Game page: the Xbox game card. GAME DETAILS swaps the card's middle row in place.**
   - **Layout**, top to bottom: the header (the game's clear logo at header size, or its title as text when the Game logo setting is "Text only" or the game has no logo; a rating block on the right when the game has a rating), ONE middle row, the button bar. The background is as before.
