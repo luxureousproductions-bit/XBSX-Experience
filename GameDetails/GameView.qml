@@ -48,7 +48,27 @@ id: root
     // the page stays loaded with `game` following the Home cursor, and the
     // card's pictures must not load on every Home move.
     readonly property var cardGame: extrasWanted ? game : null
-    readonly property real cardRowH: vpx(287)
+    // ── The card's measurements (build 279) ─────────────────────────────
+    // Written in pixels of a 1080p screen, the size E's Xbox references were
+    // measured at (Halloween: The Game, South of Midnight, State of Decay 3,
+    // the Kakarot footage). c1080() turns them into the theme's units (vpx()
+    // is Pegasus' 720p scale), so they keep their proportions on any screen.
+    // Approximate; CHANGELOG 279 says where each one comes from.
+    function c1080(n) { return vpx(n / 1.5); }
+    function f1080(n) { return fpx(n / 1.5); }
+    readonly property real cardMargin:   c1080(105)   // left edge of title, box art and bar
+    readonly property real titleTop:     c1080(180)   // the title's top, level with the ESRB box
+    readonly property real esrbX:        c1080(820)   // the ESRB box's left edge
+    readonly property real esrbRight:    c1080(1310)  // where the ESRB text ends
+    readonly property real esrbH:        c1080(80)    // the ESRB box: 180 to 260 from the top
+    readonly property real barBottom:    c1080(96)    // the button bar's bottom edge, up from the screen's
+    readonly property real barH:         c1080(75)    // a button's height
+    readonly property real rowToBar:     c1080(40)    // the middle row's bottom to the bar's top
+    readonly property real cardRowH:     c1080(430)   // the middle row: the box art's height (about 300 x 430)
+    readonly property real panelW:       c1080(400)   // a normal-view panel
+    readonly property real descW:        c1080(520)   // the details view's Description panel
+    readonly property real cardGap:      c1080(20)    // between the row's items, and inside the screenshot grid
+    readonly property real panelRadius:  c1080(8)
 
     function playTimeText(sec) {
         sec = Math.floor(sec || 0);
@@ -62,12 +82,45 @@ id: root
         var d = g.lastPlayed;
         return ("0" + (d.getMonth() + 1)).slice(-2) + "/" + ("0" + d.getDate()).slice(-2) + "/" + d.getFullYear();
     }
-    // The rating as the details page writes it (Global/GameInfo.qml); "" when the game has none.
-    readonly property string ratingText: {
-        if (!cardGame || !(cardGame.rating > 0)) return "";
-        var r = Math.round(cardGame.rating * 100) / 10;
-        return String(iamsteam ? r * 5 : r);
+    // ── ESRB (build 279) ─────────────────────────────────────────────────
+    // Pegasus has no age-rating field, so it is read from the game's
+    // metadata extras, which stock Pegasus and Pegasus X both hand to themes
+    // (game.extra, the x- prefix dropped):
+    //   x-esrb: M                                   EC, E, E10+, T, M, AO or RP
+    //                                               (the full names work too:
+    //                                                Everyone 10+, Mature 17+, ...)
+    //   x-esrb-descriptors: Blood and Gore, Intense Violence, Strong Language
+    //   x-esrb-interactive: In-Game Purchases, Users Interact
+    // The box art is assets/images/esrb/<code>.png (EC, E, E10, T, M, AO, RP).
+    // No x-esrb, or a value not on that list: no ESRB block at all. A missing
+    // picture: the block's text alone.
+    function esrbCode(v) {
+        var k = String(v || "").trim().toUpperCase().replace(/\s+/g, " ");
+        var map = { "EC": "EC", "EARLY CHILDHOOD": "EC", "E": "E", "EVERYONE": "E",
+                    "E10": "E10", "E10+": "E10", "EVERYONE 10+": "E10", "EVERYONE 10": "E10",
+                    "T": "T", "TEEN": "T", "M": "M", "MATURE": "M", "MATURE 17+": "M", "M17+": "M",
+                    "AO": "AO", "ADULTS ONLY": "AO", "ADULTS ONLY 18+": "AO", "AO18+": "AO",
+                    "RP": "RP", "RATING PENDING": "RP" };
+        return map[k] || "";
     }
+    readonly property var esrbNames: ({ EC: "EARLY CHILDHOOD", E: "EVERYONE", E10: "EVERYONE 10+", T: "TEEN",
+                                        M: "MATURE 17+", AO: "ADULTS ONLY 18+", RP: "RATING PENDING" })
+    readonly property string esrb: cardGame && cardGame.extra ? esrbCode(cheevosData.extraValue(cardGame.extra, "esrb")) : ""
+    readonly property string esrbDescriptors: esrb !== "" ? cheevosData.extraValue(cardGame.extra, "esrb-descriptors").trim() : ""
+    readonly property string esrbInteractive: esrb !== "" ? cheevosData.extraValue(cardGame.extra, "esrb-interactive").trim() : ""
+    // The grey line under the title: who made it and its genre (Xbox shows
+    // its publisher, year and size there; E asked for developer and genre).
+    readonly property string cardSubtitle: {
+        if (!cardGame) return "";
+        var a = [];
+        if (cardGame.developer) a.push(cardGame.developer);
+        if (cardGame.genreList.length > 0 && cardGame.genreList[0]) a.push(cardGame.genreList[0]);
+        return a.join("  \u2022  ");
+    }
+    // The card itself is in front: no details page, manual or viewer over
+    // it. The theme's prompt bar is hidden then (theme.qml), as on Xbox.
+    readonly property bool cardInFront: detailsOpacity === 0 && !manualScreen.visible && !mediaScreen.visible
+
     // RetroAchievements progress, only from what is already held: the RA
     // library list, once it has been loaded this session. No request is made.
     readonly property var raProgress: {
@@ -479,16 +532,6 @@ id: root
         }
     }
 
-    // HQ: the art fades away in place (Showcase crossfade pace) under this
-    // cover, in the same color the sliding overlay ends on, so HQ and base
-    // arrive at the identical resting page. Base never draws it.
-    Rectangle {
-        anchors.fill: parent
-        color: theme.gradientend
-        opacity: (hqMode && artAway) ? 1 : 0
-        visible: opacity > 0
-        Behavior on opacity { NumberAnimation { duration: hqFanartFadeMs; easing.type: Easing.InOutQuad } }
-    }
 
     // Scanlines
     Image {
@@ -501,121 +544,97 @@ id: root
         visible: !iamsteam && (settings.ShowScanlines == "Yes")
     }
 
-    // Clear logo
-    // Top state used by the logo/title/shadow. Keys off the list's actual top
-    // position (atYBeginning), not just currentIndex — so a mouse wheel or
-    // finger flick (which scrolls contentY without changing currentIndex) also
-    // hides the logo, matching controller behavior.
-    // Also off while the manual reader is open: the logo sits above it in z
-    // (the media viewer never needed this, it opens from the media row).
-    property bool logoAtTop: content.atYBeginning && content.currentIndex === 0 && detailsScreen.opacity === 0 && !manualScreen.visible
-    Image {
-    id: logo
+    // Top state used by the title block: off while the details page, the
+    // manual reader or the viewer covers the card.
+    property bool logoAtTop: content.atYBeginning && content.currentIndex === 0 && detailsScreen.opacity === 0 && !manualScreen.visible && !mediaScreen.visible
 
-        // The card's header (build 277): the clear logo at header size, left
-        // aligned over the middle row. It used to fill the left of the page.
-        anchors {
-            top: header.bottom; topMargin: vpx(8)
-            left: parent.left; leftMargin: vpx(70)
-        }
-        width: vpx(420)
-        height: vpx(96)
-        horizontalAlignment: Image.AlignLeft
-        source: settings.GameLogo === "Show" && game ? Utils.logo(game) : ""
-        sourceSize { width: hrpx(512); height: hrpx(512) }
-        fillMode: Image.PreserveAspectFit
-        asynchronous: true
+    // ── The card's header (build 279): the game's title, large, top left,
+    // with the grey developer / genre line under it, and the ESRB block to
+    // its right. Not selectable. (It replaced the system logo in the corner
+    // and the clear logo over the row.)
+    Text {
+    id: gametitle
+        x: cardMargin; y: titleTop
+        width: esrbX - cardMargin - c1080(40)
+        text: game ? game.title : ""
+        color: theme.text
+        font.family: titleFont.name
+        font.pixelSize: f1080(48)
+        font.bold: true
+        maximumLineCount: 2
+        wrapMode: Text.WordWrap
+        elide: Text.ElideRight
+        lineHeight: 0.9
         opacity: logoAtTop ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: 200 } }
         z: logoAtTop ? 10 : -10
-        visible: settings.GameLogo === "Show"
+    }
+    Text {
+    id: gamesubtitle
+        anchors { left: gametitle.left; top: gametitle.bottom; topMargin: c1080(8) }
+        width: gametitle.width
+        visible: cardSubtitle !== ""
+        text: cardSubtitle
+        color: theme.text
+        opacity: logoAtTop ? 0.7 : 0
+        font.family: subtitleFont.name
+        font.pixelSize: f1080(22)
+        elide: Text.ElideRight
+        z: logoAtTop ? 10 : -10
     }
 
-    // Drop shadow behind the logo – shader compiled only when logo is shown.
-    // shadowSource and shadowOpacity are surfaced as Loader properties so the
-    // inner Component can reference them via parent without relying on ID scope.
-    Loader {
-        id: shadowLoader
-        anchors.fill: logo
-        active: settings.GameLogo === "Show"
-        readonly property Item shadowSource: logo
-        readonly property real shadowOpacity: logoAtTop ? 0.4 : 0
-        sourceComponent: Component {
-            DropShadow {
-                cached: true   // static: blur once, not every frame
-                anchors.fill: parent
-                horizontalOffset: 0
-                verticalOffset: 0
-                radius: 8.0
-                samples: 9
-                color: "#000000"
-                source: shadowLoader.shadowSource
-                opacity: shadowLoader.shadowOpacity
-                Behavior on opacity { NumberAnimation { duration: 200 } }
+    // ESRB: the rating's box, then its name in small bold capitals, the
+    // content descriptors, a thin rule and the interactive elements.
+    Item {
+    id: esrbBlock
+        visible: esrb !== "" && logoAtTop
+        z: 10
+        x: esrbX; y: titleTop
+        width: esrbRight - esrbX
+        height: Math.max(esrbH, esrbText.height)
+        Image {
+        id: esrbImg
+            height: esrbH
+            width: status === Image.Ready ? Math.round(esrbH * implicitWidth / Math.max(1, implicitHeight)) : 0
+            source: esrb !== "" ? "../assets/images/esrb/" + esrb + ".png" : ""
+            sourceSize.height: Math.round(esrbH * 2)
+            fillMode: Image.PreserveAspectFit
+            asynchronous: true; smooth: true
+        }
+        Column {
+        id: esrbText
+            anchors { left: esrbImg.right; leftMargin: esrbImg.width > 0 ? c1080(16) : 0; right: parent.right }
+            spacing: c1080(5)
+            Text {
+                width: parent.width
+                text: esrbNames[esrb] || ""
+                color: theme.text
+                font.family: subtitleFont.name; font.pixelSize: f1080(18); font.bold: true
+                elide: Text.ElideRight
+            }
+            Text {
+                width: parent.width
+                visible: esrbDescriptors !== ""
+                text: esrbDescriptors
+                color: theme.text; opacity: 0.85
+                font.family: subtitleFont.name; font.pixelSize: f1080(17)
+                wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
+            }
+            Rectangle {
+                visible: esrbInteractive !== ""
+                width: parent.width; height: Math.max(1, vpx(1))
+                color: theme.text; opacity: 0.35
+            }
+            Text {
+                width: parent.width
+                visible: esrbInteractive !== ""
+                text: esrbInteractive
+                color: theme.text; opacity: 0.85
+                font.family: subtitleFont.name; font.pixelSize: f1080(17)
+                elide: Text.ElideRight
             }
         }
     }
 
-    // Platform title
-    Text {
-    id: gametitle
-        
-        text: game.title
-        
-        anchors {
-            top:    logo.top;
-            left:   logo.left;//    leftMargin: globalMargin
-            right:  parent.right; rightMargin: vpx(240)
-            bottom: logo.bottom
-        }
-        
-        color: theme.text
-        font.family: titleFont.name
-        font.pixelSize: fpx(44)
-        maximumLineCount: 2
-        font.bold: true
-        horizontalAlignment: Text.AlignHLeft
-        verticalAlignment: Text.AlignVCenter
-        elide: Text.ElideRight
-        wrapMode: Text.WordWrap
-        lineHeight: 0.8
-        // (A url never === "": games with no logo used to get no title at all.)
-        visible: String(logo.source) === "" || logo.status === Image.Error || settings.GameLogo === "Text only"
-        opacity: logoAtTop ? 1 : 0
-        z: logoAtTop ? 10 : -10
-    }
-
-    // The header's rating block: the rating the details page shows, when the game has one.
-    Rectangle {
-        visible: ratingText !== "" && logoAtTop
-        z: 10
-        anchors { right: parent.right; rightMargin: vpx(70); verticalCenter: logo.verticalCenter }
-        width: ratingCol.width + vpx(28); height: vpx(64); radius: vpx(6)
-        color: whiteBackground ? Qt.rgba(0, 0, 0, 0.5) : Qt.rgba(0.2, 0.2, 0.2, 0.85)
-        Column {
-        id: ratingCol
-            anchors.centerIn: parent
-            spacing: vpx(1)
-            Text { text: ratingText; anchors.horizontalCenter: parent.horizontalCenter; color: "white"; font.family: titleFont.name; font.pixelSize: fpx(26); font.bold: true }
-            Text { text: "RATING"; anchors.horizontalCenter: parent.horizontalCenter; color: "white"; opacity: 0.75; font.family: subtitleFont.name; font.pixelSize: fpx(11); font.bold: true }
-        }
-    }
-
-    // Gradient – plain Rectangle avoids the shader-compilation stall on first
-    // load that the QtGraphicalEffects LinearGradient causes. Qt's built-in
-    // Rectangle gradient is rendered without a custom GLSL effect.
-    Rectangle {
-    id: bggradient
-
-        width: parent.width
-        height: parent.height/2
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: theme.gradientstart }
-            GradientStop { position: 0.7; color: theme.gradientend }
-        }
-        y: (artAway && !hqMode) ? -height : height
-        Behavior on y { NumberAnimation { duration: 200 } }
-    }
 
     // Below the Play row the page dresses like the Platform page: a solid
     // band behind the header, a soft shadow under it, and the last row
@@ -633,7 +652,6 @@ id: root
     // past its first screen. The two flags stay, false, for the chrome that
     // reads them.)
     readonly property bool scrolledPast: false
-    readonly property bool artAway:      content.currentIndex > 1
     readonly property int  chromeFadeMs: hqMode ? hqFanartFadeMs : 350
     readonly property int  chromeEasing: hqMode ? Easing.InOutQuad : Easing.Linear
     // Gate for the band / depth / bottom fade while the fullscreen media
@@ -644,15 +662,6 @@ id: root
     property real viewerGate: mediaScreen.visible ? 0 : 1
     Behavior on viewerGate { NumberAnimation { duration: mediaScreen.visible ? 100 : chromeFadeMs; easing.type: chromeEasing } }
 
-    Rectangle {
-    id: overlay
-
-        color: theme.gradientend
-        anchors {
-            left: parent.left; right: parent.right
-            top: bggradient.bottom; bottom: parent.bottom
-        }
-    }
 
 
     
@@ -746,58 +755,6 @@ id: root
             Behavior on opacity { NumberAnimation { duration: chromeFadeMs; easing.type: chromeEasing } }
         }
 
-        // Platform logo
-        Image {
-        id: platformlogo
-
-            anchors {
-                top: parent.top; topMargin: vpx(20)
-                bottom: parent.bottom; bottomMargin: vpx(20)
-                left: parent.left; leftMargin: globalMargin
-            }
-            fillMode: Image.PreserveAspectFit
-            source: systemLogoSource(game.collections.get(0))
-            sourceSize { width: hrpx(256); height: hrpx(256) }
-            smooth: true
-            asynchronous: true
-
-            // Mouse/touch functionality
-            MouseArea {
-                anchors.fill: parent
-                hoverEnabled: settings.MouseHover == "Yes"
-                onClicked: previousScreen();
-            }
-        }
-
-        // Platform title
-        Text {
-        id: softwareplatformtitle
-            
-            text: game.collections.get(0).name
-            
-            anchors {
-                top:    parent.top;
-                left:   parent.left;    leftMargin: globalMargin
-                right:  parent.right
-                bottom: parent.bottom
-            }
-            
-            color: theme.text
-            font.family: titleFont.name
-            font.pixelSize: fpx(30)
-            font.bold: true
-            horizontalAlignment: Text.AlignHLeft
-            verticalAlignment: Text.AlignVCenter
-            elide: Text.ElideRight
-            visible: platformlogo.status == Image.Error
-
-            // Mouse/touch functionality
-            MouseArea {
-                anchors.fill: parent
-                hoverEnabled: settings.MouseHover == "Yes"
-                onClicked: previousScreen();
-            }
-        }
         z: 10
 
     }
@@ -966,7 +923,7 @@ id: root
             property bool selected: parent.focus
             focus: selected
             width: parent.width
-            height: vpx(50)
+            height: barH
             model: menuModel
             orientation: ListView.Horizontal
             spacing: vpx(10)
@@ -990,16 +947,16 @@ id: root
     ListView {
     id: content
 
+        // The bar sits near the bottom of the screen, as on Xbox.
         anchors {
-            left: parent.left; leftMargin: vpx(70)
+            left: parent.left; leftMargin: cardMargin
             right: parent.right
-            top: parent.top; topMargin: header.height
-            bottom: parent.bottom; bottomMargin: vpx(150)
+            bottom: parent.bottom; bottomMargin: barBottom
         }
+        height: barH
         model: extrasModel
         focus: true
         spacing: vpx(30)
-        header: Item { height: vpx(450) }
         
         snapMode: ListView.SnapToItem
         highlightMoveDuration: 100
@@ -1042,6 +999,18 @@ id: root
                 asynchronous: true
                 smooth: true
             }
+            // The system's badge (assets/images/sysbadge), in the bottom-left
+            // corner of the art as drawn (inside any space the fit leaves).
+            Item {
+                x: (parent.width - cardBoxImg.paintedWidth) / 2
+                y: (parent.height - cardBoxImg.paintedHeight) / 2
+                width: cardBoxImg.paintedWidth; height: cardBoxImg.paintedHeight
+                SystemBadge {
+                    anchors.fill: parent
+                    source: cardGame ? systemBadgeSource(cardGame) : ""
+                    fallback: cardGame ? tileSystemLogo(cardGame) : ""
+                }
+            }
             MouseArea {
             id: cardBoxMouse
                 anchors.fill: parent; hoverEnabled: settings.MouseHover == "Yes"
@@ -1058,8 +1027,8 @@ id: root
             readonly property bool selected: cardRow.activeFocus && ListView.isCurrentItem
             visible: shown
             height: cardRowH
-            width: shown ? vpx(320) : -cardRow.spacing
-            radius: vpx(6)
+            width: shown ? panelW : -cardRow.spacing
+            radius: panelRadius
             color: selected ? (whiteBackground ? "#3a3a3a" : "#2b2b2b") : (whiteBackground ? Qt.rgba(0, 0, 0, 0.5) : Qt.rgba(0.2, 0.2, 0.2, 0.85))
             CardFocus { active: cardStats.selected; targetRadius: cardStats.radius }
             Column {
@@ -1152,8 +1121,8 @@ id: root
             readonly property bool selected: cardRow.activeFocus && ListView.isCurrentItem
             visible: shown
             height: cardRowH
-            width: shown ? vpx(380) : -cardRow.spacing
-            radius: vpx(6)
+            width: shown ? descW : -cardRow.spacing
+            radius: panelRadius
             color: selected ? (whiteBackground ? "#3a3a3a" : "#2b2b2b") : (whiteBackground ? Qt.rgba(0, 0, 0, 0.5) : Qt.rgba(0.2, 0.2, 0.2, 0.85))
             CardFocus { active: cardDesc.selected; targetRadius: cardDesc.radius }
             Text {
@@ -1201,7 +1170,7 @@ id: root
             readonly property bool selected: cardRow.activeFocus && ListView.isCurrentItem
             readonly property int cols: cardShots.length >= 3 ? 2 : 1
             readonly property int rows: Math.ceil(cardShots.length / cols)
-            readonly property real gapPx: vpx(10)
+            readonly property real gapPx: cardGap
             readonly property real tileH: rows > 1 ? (cardRowH - gapPx) / 2 : cardRowH
             readonly property real tileW: Math.round(tileH * 16 / 9)
             property int cell: 0
@@ -1253,15 +1222,15 @@ id: root
 
         // Hidden while the details page, the manual or the viewer covers the card.
         visible: detailsOpacity === 0 && !manualScreen.visible
-        anchors { left: parent.left; right: parent.right; top: logo.bottom; topMargin: vpx(14) }
+        anchors { left: parent.left; right: parent.right; bottom: content.top; bottomMargin: rowToBar }
         height: cardRowH
-        leftMargin: vpx(70); rightMargin: vpx(70)
+        leftMargin: cardMargin; rightMargin: cardMargin
         orientation: ListView.Horizontal
-        spacing: vpx(14)
+        spacing: cardGap
         model: cardModel
         interactive: false
         highlightMoveDuration: 150
-        preferredHighlightBegin: vpx(70); preferredHighlightEnd: width - vpx(70)
+        preferredHighlightBegin: cardMargin; preferredHighlightEnd: width - cardMargin
         highlightRangeMode: ListView.ApplyRange
 
         function isOn(i) { var it = cardModel.get(i); return !!it && it.shown; }

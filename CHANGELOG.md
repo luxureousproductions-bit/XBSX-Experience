@@ -6,7 +6,31 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 278) · version 1.0
+## Unreleased — main (build 279) · version 1.0
+
+- **Game card round 2, step 2: the Xbox card's layout, title header, ESRB block, system badge, no prompts.**
+  - **Background art fills the whole page**, edge to edge: the bottom-half gradient and the solid colour under it are gone (and the HQ cover that faded the art away when the old rows scrolled, unused since build 276).
+  - **Header**: the system logo (and its platform-name fallback) is gone from the top-left corner. In its place, the game's **title**, large, top left (always text, as on Xbox; the clear logo is no longer drawn on the card), with a **grey line** under it: the developer and the first genre ("Test Works  •  Sports"), whichever the game has. B still goes back; tapping the old logo no longer does.
+  - **ESRB block**, level with the title: the rating's box, then its name in small bold capitals, the content descriptors, a thin rule and the interactive elements. Not selectable; the same in both views. The review score (8.2 RATING) is no longer in the header (it is still on the MORE DETAILS page).
+    - **Data**: read from the game's metadata extras (`game.extra`, stock Pegasus and Pegasus X alike), in the game's entry in its `metadata.pegasus.txt`:
+      - `x-esrb: M` — one of `EC`, `E`, `E10+`, `T`, `M`, `AO`, `RP` (`E10` and the full names also work: `Everyone`, `Everyone 10+`, `Teen`, `Mature 17+`, `Adults Only 18+`, `Rating Pending`, `Early Childhood`; any case)
+      - `x-esrb-descriptors: Blood and Gore, Intense Violence, Strong Language` — shown as written, up to two lines
+      - `x-esrb-interactive: In-Game Purchases, Users Interact` — shown as written, under the rule
+    - **Art**: `assets/images/esrb/` — `EC.png`, `E.png`, `E10.png`, `T.png`, `M.png`, `AO.png`, `RP.png`. These are E's own ESRB sheet (posted in the chat) cut into its seven boxes, with nothing changed but the crop; a replacement file with the same name is picked up as is.
+    - No `x-esrb`, or a value not listed: no ESRB block. A missing picture: the block's text alone.
+  - **Box art badge**: the game's system badge (the theme's own, `assets/images/sysbadge`, as on the tiles) in the bottom-left corner of the box art as drawn.
+  - **No prompt bar on the card** (the bottom-right Guide / Toggle Favorite pill and the Guide prompt). The full-screen viewer shows one prompt, the B glyph with "Back", in the theme's glyphs; MORE DETAILS and the manual reader keep their prompts.
+  - **Sizes and spacing**, written in pixels of a 1080p screen and scaled to the screen (the Odin 2 Portal's 1920 × 1080 gets them exactly):
+    - title top 180 (E's Kakarot footage: the ESRB box spans about 180 to 260; the title is level with it); title 48 px bold, up to two lines, ending 40 px before the ESRB box; grey line 22 px, 8 px under the title
+    - ESRB box left 820, 80 tall (180 to 260), about 57 wide (the art's shape); its text 16 px to the right, running to 1310 (all from the footage); name 18 px bold, descriptors and interactive 17 px
+    - left margin 105 (the theme's existing page margin, kept; not measured)
+    - box art 430 tall, about 300 wide on a 2D box (from the first round's footage measurement); middle row 430 tall
+    - panels 400 wide (Your game stats), Description 520 wide; 20 between items and inside the screenshot grid; corner radius 8 (estimates: not measured)
+    - buttons 75 tall (unchanged), 10 apart (unchanged); the bar's bottom 96 up from the screen's bottom edge, the row 40 above the bar (estimates)
+  - **Removed setting**: "Game Logo" (Game details › Game logo: Show / Text only / Hide). The card's header is always the text title now, so it did nothing. Its saved value is dropped once on start-up.
+  - Files: `GameDetails/GameView.qml`, `GameDetails/MediaView.qml`, `theme.qml`, `Settings/SettingsScreen.qml`, `assets/images/esrb/*.png` (new), `tools/harness/clicktours/details.txt` (tap positions moved with the layout).
+
+## build 278
 
 - **Game card round 2, step 1: no video behind the card, no dimming or bottom fade anywhere, dead settings removed.**
   - The game card no longer plays the game's preview video behind itself; the background art stays still. (The trailer tile in the details view still opens the video full screen.) The whole preview machinery on that page is gone: the player, its start-up and fade timers, and the HQ sharpen over it.

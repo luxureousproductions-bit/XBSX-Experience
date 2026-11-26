@@ -618,7 +618,6 @@ id: root
         "Enable mouse hover":                        hoverDefault,
         "Fanart":                                    "Yes",
         "Game Counter":                              "Yes",
-        "Game Logo":                                 "Show",
         "Grid Game Logo":                            "Yes",
         "Grid Ratio":                                "0.66",
         "Grid art":                                  "Fanart",
@@ -655,7 +654,6 @@ id: root
             GridGameLogo:                  settingsStore.get("Grid Game Logo", "Yes"),
             GridColumns:                   settingsStore.get("Number of columns", "3"),
             GameBackground:                settingsStore.get("Game Background", "Fanart"),
-            GameLogo:                      settingsStore.get("Game Logo", "Show"),
             GameBlurBackground:            settingsStore.get("Blur Background", "No"),
             AllowThumbVideo:               gatePreview(settingsStore.get("Allow video thumbnails")),
             AllowThumbVideoAudio:          gateSound(settingsStore.get("Video thumbnail audio", "Yes")),
@@ -2839,7 +2837,9 @@ id: root
         // sound, and the "More like this" / "More by genre" rows' settings.
         ["Grid background dimming", "Bottom fade", "Video preview", "Game details video preview audio",
          "More by Genre Display", "Details rows video preview", "Details rows video audio",
-         "Details rows hide logo on video"].forEach(function(k) {
+         "Details rows hide logo on video",
+         // build 279: the card's header is the game's title, always
+         "Game Logo"].forEach(function(k) {
             if (api.memory.has(k)) api.memory.unset(k);
             if (api.memory.has(k + "Index")) api.memory.unset(k + "Index");
         });
@@ -3179,6 +3179,9 @@ id: root
     
     // Button help
     property var currentHelpbarModel
+    // The game card has no prompts while it is in front (build 279, as on
+    // Xbox); its viewer shows B Back, its details page and manual their own.
+    readonly property bool gameCardInFront: root.state === "gameviewscreen" && !!gameviewloader.item && gameviewloader.item.cardInFront === true
     // Help bar text follows theme.text everywhere EXCEPT the settings page,
     // whose background is locked black — there it stays light so it never vanishes.
     ButtonHelpBar {
@@ -3196,7 +3199,7 @@ id: root
             right: parent.right; rightMargin: settingsPos ? vpx(63) : globalMargin
             bottom: parent.bottom; bottomMargin: settingsPos ? vpx(37) : 0
         }
-        visible: settings.HideButtonHelp === "No" && root.state !== "launchgamescreen"
+        visible: settings.HideButtonHelp === "No" && root.state !== "launchgamescreen" && !gameCardInFront
 
         // Pinned bottom-left, away from the right-hand prompts. Shown on every
         // screen because Select opens the drawer from anywhere — the root key
@@ -3214,7 +3217,7 @@ id: root
         // pill's first prompt (ButtonHelpBar), clear of the rail's corner.
         // Settings shows only Y Search, as the console does.
         // Discover's pill has all four of its own prompts instead.
-        leftPromptText: (drawerOpen || hideAppsPrompt || root.state === "settingsscreen" || root.state === "discoverscreen") ? "" : "Guide"
+        leftPromptText: (drawerOpen || hideAppsPrompt || root.state === "settingsscreen" || root.state === "discoverscreen" || root.state === "gameviewscreen") ? "" : "Guide"
         // Path is relative to ButtonHelpBar.qml, NOT this file: the string is
         // converted to a url by the `source:` binding inside that component, so
         // it resolves against that component's folder. Same "../" the delegate

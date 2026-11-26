@@ -247,9 +247,12 @@ id: root
     ListModel {
         id: mediaviewHelpModel
 
+        // keep: the bar leaves B out elsewhere; here it is the one prompt
+        // (the game card's viewer, build 279).
         ListElement {
             name: "Back"
             button: "cancel"
+            keep: true
         }
     }
     
