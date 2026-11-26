@@ -32,18 +32,16 @@ id: root
     property string collectionName: game ? game.collections.get(0).name : ""
     property string collectionShortName: game ? game.collections.get(0).shortName : ""
     property bool iamsteam: game ? (collectionShortName == "steam") : false
-    property real detailsOpacity: (settings.DetailsDefault === "Yes") ? 1 : 0
     property bool blurBG: settings.GameBlurBackground === "Yes"
 
     // ── The game card (build 277) ───────────────────────────────────────
     // Header (logo or title, rating), ONE middle row, the button bar. The
     // row has two views that swap in place: the normal view (box art, Your
     // game stats) and the details view (box art, trailer, description,
-    // screenshots). GAME DETAILS on the bar switches to the details view;
-    // there the same button reads moreDetailsLabel and opens the details
-    // page this button always opened. Every visit starts in the normal view.
+    // screenshots). GAME DETAILS on the bar switches between the two (build
+    // 283: the old details page and its MORE DETAILS are gone). Every visit
+    // starts in the normal view.
     property bool detailsView: false
-    readonly property string moreDetailsLabel: "MORE DETAILS"      // the wide button's text in the details view
     // The card's data follows the game only while this page is on screen:
     // the page stays loaded with `game` following the Home cursor, and the
     // card's pictures must not load on every Home move.
@@ -77,7 +75,7 @@ id: root
         if (h > 0) return h + " h " + m + " min";
         return m > 0 ? m + " min" : "Under a minute";
     }
-    function lastPlayedText(g) {            // as Global/GameInfo.qml writes it
+    function lastPlayedText(g) {            // as the old details page (Global/GameInfo.qml) wrote it
         if (!g || !g.lastPlayed || isNaN(g.lastPlayed.getTime())) return "Never";
         var d = g.lastPlayed;
         return ("0" + (d.getMonth() + 1)).slice(-2) + "/" + ("0" + d.getDate()).slice(-2) + "/" + d.getFullYear();
@@ -119,8 +117,16 @@ id: root
     }
     // The card itself is in front: no details page, manual or viewer over
     // it. The theme's prompt bar is hidden then (theme.qml), as on Xbox.
-    readonly property bool cardInFront: detailsOpacity === 0 && !manualScreen.visible && !mediaScreen.visible
+    readonly property bool cardInFront: !manualScreen.visible && !mediaScreen.visible
 
+    // RetroAchievements progress comes from the RA library list (every game
+    // you have progress in). Build 283: it was only there once the
+    // achievements hub had loaded it, so on a fresh start the line never
+    // showed. A card for a matched game now asks for it (once a session,
+    // the same request the hub makes; nothing when you aren't signed in).
+    readonly property bool raLibraryWanted: !!cardGame && raGameId > 0 && cheevosData.raUserName !== ""
+                                            && !cheevosData.libraryLoaded && !cheevosData.libraryLoading
+    onRaLibraryWantedChanged: if (raLibraryWanted) Qt.callLater(function() { if (raLibraryWanted) cheevosData.loadLibrary(); })
     // RetroAchievements progress, only from what is already held: the RA
     // library list, once it has been loaded this session. No request is made.
     readonly property var raProgress: {
@@ -215,10 +221,6 @@ id: root
         if (i < 0) return;
         viewerList = own; showMedia(i);
     }
-    // One-way latch: true once the details panel has been opened for the first
-    // time (or immediately when "Default to full details" is enabled). Used to
-    // defer instantiation of the boxart image and GameInfo until they are needed.
-    property bool detailsEverShown: settings.DetailsDefault === "Yes"
     property string publisherName: {
         if (game !== null && game.publisher !== null) {
             var str = game.publisher;
@@ -311,29 +313,6 @@ id: root
         screenshot.opacity = 1;
         mediaScreen.opacity = 0;
         manualScreen.opacity = 0;
-    }
-
-    // Show/hide the details overlay
-    // Watches the theme-level one-shot flag. GameView is kept alive after its
-    // first load, so Component.onCompleted would only ever fire once —
-    // reacting to the flag flipping false->true works on every visit, and
-    // survives detailsOpacity's binding being broken by showDetails().
-    property bool wantFullDetails: forceFullDetails
-    onWantFullDetailsChanged: {
-        if (wantFullDetails) {
-            detailsEverShown = true;
-            detailsOpacity = 1;
-        }
-    }
-
-    function showDetails() {
-        if (detailsOpacity === 1) {
-            detailsOpacity = 0;
-        }
-        else {
-            detailsEverShown = true;
-            detailsOpacity = 1;
-        }
     }
 
     // Show/hide the media view
@@ -594,9 +573,9 @@ id: root
         visible: !iamsteam && (settings.ShowScanlines == "Yes")
     }
 
-    // Top state used by the title block: off while the details page, the
-    // manual reader or the viewer covers the card.
-    property bool logoAtTop: content.atYBeginning && content.currentIndex === 0 && detailsScreen.opacity === 0 && !manualScreen.visible && !mediaScreen.visible
+    // Top state used by the title block: off while the manual reader or
+    // the viewer covers the card.
+    property bool logoAtTop: content.atYBeginning && content.currentIndex === 0 && !manualScreen.visible && !mediaScreen.visible
 
     // ── The card's header (build 279): the game's title, large, top left,
     // with the grey developer / genre line under it, and the ESRB block to
@@ -715,73 +694,6 @@ id: root
 
 
     
-
-    // Details screen
-    Item {
-    id: detailsScreen
-        
-        anchors.fill: parent
-        visible: opacity !== 0
-        opacity: (content.currentIndex !== 0) ? 0 : detailsOpacity
-        Behavior on opacity { NumberAnimation { duration: 200 } }
-
-        // Inner content is deferred until the panel is first opened (or at
-        // startup when "Default to full details" is enabled) to avoid loading
-        // the box art image and GameInfo metadata on every navigation.
-        // headerH surfaces header.height as an explicit Loader property so the
-        // inner Component can access it via parent.headerH without relying on
-        // cross-Component ID lookups.
-        Loader {
-            id: detailsContentLoader
-            anchors.fill: parent
-            asynchronous: true
-            active: detailsEverShown
-            readonly property real headerH: header.height
-            sourceComponent: Component {
-                Item {
-                    anchors.fill: parent
-
-                    Rectangle {
-                        anchors.fill: parent
-                        color: theme.main
-                        opacity: 0.7
-                    }
-
-                    Item {
-                    id: details
-
-                        anchors {
-                            top: parent.top; topMargin: vpx(100)
-                            left: parent.left; leftMargin: vpx(70)
-                            right: parent.right; rightMargin: vpx(70)
-                        }
-                        height: vpx(450) - detailsContentLoader.headerH
-
-                        Image {
-                        id: boxart
-
-                            source: Utils.boxArt(game, settings.BoxArtStyle)
-                            width: vpx(350)
-                            height: parent.height
-                            sourceSize { width: hrpx(512); height: hrpx(512) }
-                            fillMode: Image.PreserveAspectFit
-                            asynchronous: true
-                            smooth: true
-                        }
-
-                        GameInfo {
-                        id: info
-
-                            anchors {
-                                left: boxart.right; leftMargin: vpx(30)
-                                top: parent.top; bottom: parent.bottom; right: parent.right
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
 
     // Header
     Item {
@@ -968,11 +880,9 @@ id: root
         Button {
         id: button2
 
-            // Wide, last in the bar. In the normal view it swaps the card's
-            // middle row to the details view, in place. There it reads
-            // moreDetailsLabel and opens (and closes) the details page this
-            // button always opened.
-            text: detailsView ? moreDetailsLabel : "GAME DETAILS"
+            // Wide, last in the bar: swaps the card's middle row between the
+            // normal view and the details view, in place, both ways.
+            text: "GAME DETAILS"
             iconVisible: false
             minWidth: vpx(230)
             height: parent.height
@@ -981,8 +891,8 @@ id: root
             onActivated: 
                 if (selected) {
                     playToggle();
-                    if (!detailsView) { detailsView = true; cardRow.toStart(); }
-                    else showDetails();
+                    detailsView = !detailsView;
+                    cardRow.toStart();
                 } else {
                     playNav();
                     menu.currentIndex = ObjectModel.index;
@@ -1402,8 +1312,8 @@ id: root
     ListView {
     id: cardRow
 
-        // Hidden while the details page, the manual or the viewer covers the card.
-        visible: detailsOpacity === 0 && !manualScreen.visible
+        // Hidden while the manual or the viewer covers the card.
+        visible: !manualScreen.visible
         anchors { left: parent.left; right: parent.right; bottom: content.top; bottomMargin: rowToBar }
         height: cardRowH
         leftMargin: cardMargin; rightMargin: cardMargin
@@ -1771,12 +1681,9 @@ id: root
             content.currentIndex = 0;
             content.focus = true;
             menu.currentIndex = 0;
-            // Every visit starts in the normal view, the details page shut
-            // (unless it was asked for: "Default to full details", or the
-            // one-shot flag from a details shortcut).
+            // Every visit starts in the normal view.
             detailsView = false;
             cardRow.toStart();
-            detailsOpacity = (wantFullDetails || settings.DetailsDefault === "Yes") ? 1 : 0;
         } else {
             screenshot.opacity = 1;
         }

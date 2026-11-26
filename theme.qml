@@ -614,7 +614,6 @@ id: root
         "Collection 4 - Thumbnail":                  "Tall",
         "Collection 5 - Thumbnail":                  "Wide",
         "Collection 6 - Ratio":                      "0.66",
-        "Default to full details":                   "No",
         "Enable mouse hover":                        hoverDefault,
         "Fanart":                                    "Yes",
         "Game Counter":                              "Yes",
@@ -664,7 +663,6 @@ id: root
             MouseHover:                    settingsStore.get("Enable mouse hover"),
             AlwaysShowTitles:              settingsStore.get("Always show titles"),
             ShowScanlines:                 settingsStore.get("Show scanlines", "No"),
-            DetailsDefault:                settingsStore.get("Default to full details", "No"),
             LaunchScreenDelay:             settingsStore.get("Launch screen delay", "2.5"),
             UiScale:                       settingsStore.get("UI Scale", "Small"),
             FavoritedTileAccent:           settingsStore.get("Favorited Tile Accent", "Yes"),
@@ -2525,14 +2523,6 @@ id: root
     // Navigate to game details without pushing "discoverscreen" onto lastState.
     // Called by DiscoverView so that pressing Back in Game Details returns to
     // Showcase (or wherever the user came from) rather than back to Discover.
-    // Set for a single visit by callers that want GameView to open with the
-    // full details pane already expanded, regardless of the global
-    // "Default to full details" setting. Cleared on leaving GameView.
-    property bool forceFullDetails: false
-    function gameDetailsFull(game) {
-        forceFullDetails = true;
-        gameDetails(game);
-    }
 
     // True for everything "Added App Launch" governs: your own apps, tagged
     // apps/emulators, and your Android games (androidgames). Pegasus imports
@@ -2748,7 +2738,6 @@ id: root
 
     onStateChanged: {
         settingsStore.flush();          // e.g. leaving Settings: write what was changed
-        if (state !== "gameviewscreen") forceFullDetails = false;
     }
 
     function launchGameScreen() {
@@ -2840,7 +2829,9 @@ id: root
          "More by Genre Display", "Details rows video preview", "Details rows video audio",
          "Details rows hide logo on video",
          // build 279: the card's header is the game's title, always
-         "Game Logo"].forEach(function(k) {
+         "Game Logo",
+         // build 283: the card's old details page is gone
+         "Default to full details"].forEach(function(k) {
             if (api.memory.has(k)) api.memory.unset(k);
             if (api.memory.has(k + "Index")) api.memory.unset(k + "Index");
         });

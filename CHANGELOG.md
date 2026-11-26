@@ -6,7 +6,16 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 282) · version 1.0
+## Unreleased — main (build 283) · version 1.0
+
+- **Game card: the old details page is gone; GAME DETAILS toggles the two views; RA progress shows without visiting the hub first.**
+  - **GAME DETAILS** swaps the middle row to the details view as before, and now swaps it back too; it reads GAME DETAILS in both views (E's choice). **MORE DETAILS** and the old full-page details panel it opened are removed, with `Global/GameInfo.qml` (only that panel used it) and the theme's one-shot "open with full details" flag (`forceFullDetails` / `gameDetailsFull`, which nothing called). B leaves the card from either view.
+  - **Only on the old page, not moved** (as asked): the review score ("Rating", e.g. 8.2); the genre as one string exactly as written (the card shows the first genre in the subtitle and each genre as a chip); the players as a bare number (the card says "Single player" / "1-n players"); a release date of January 1 in full (the card shows the year alone for that day).
+  - **Removed setting**: "Default to full details" (Game details › Open full details first). It only opened that page; its saved value is dropped once on start-up.
+  - **RetroAchievements on Your game stats (E's Odin test: games with RA showed no RA line)**. Cause: the line is read from the RA library list (every game you have progress in), and the card only used that list when it was already loaded. Only the achievements hub (its Gaming or Awards tab, or a game's Progress) loads it, so after a fresh start the card never had it, whatever the match. Now a card for a game matched on RA asks for the list itself, once a session (the hub's own request; nothing when you aren't signed in to RA), and the line appears when it arrives. A matched game you have no progress in is not in that list, so it still shows no RA line.
+  - Files: `GameDetails/GameView.qml`, `theme.qml`, `Settings/SettingsScreen.qml`, `Global/GameInfo.qml` (deleted).
+
+## build 282
 
 - **Fix for build 281: the repo's scope check failed** (`tools/scopecheck.py`: TOTAL 2). The full description box declared a property named `fill`, the same name as `anchors.fill` used by the boxes inside it. Renamed to `boxFill`; nothing on screen changes. Build 281 was pushed before the check was read; this restores it to 0.
   - Files: `GameDetails/GameView.qml`.

@@ -544,7 +544,6 @@ id: root
     id: gameSettingsModel
         ListElement { settingName: "Box Art"; label: "Box art style"; setting: "2D,3D,Miximage" }
         ListElement { settingName: "Game Background"; label: "Background art"; setting: "Screenshot,Fanart,Banner" }
-        ListElement { settingName: "Default to full details"; label: "Open full details first"; setting: "No,Yes" }
         ListElement { settingName: "Blur Background"; label: "Blur background"; setting: "No,Yes" }
         ListElement { settingName: "Show scanlines"; label: "Show scanlines"; setting: "Yes,No" }
         ListElement { settingName: "Media carousel"; setting: ""; header: true }
@@ -1258,9 +1257,6 @@ id: root
         if (name === "Game Background") {
             return "The picture behind the Game Details page: a screenshot, the game's fanart, or its banner. A game with no banner shows its fanart instead";
         }
-        if (name === "Default to full details") {
-            return "Opens Game Details straight onto the full description instead of the summary";
-        }
         if (name === "Blur Background") {
             return "Softens the background picture on the Game Details page";
         }
@@ -1610,7 +1606,6 @@ id: root
             || name === "Number of columns"
             || name === "Box Art"
             || name === "Game Background"
-            || name === "Default to full details"
             || name === "Blur Background"
             || name === "Show scanlines"
             || name === "Video thumbnail audio"
