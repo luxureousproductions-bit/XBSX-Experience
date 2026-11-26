@@ -6,7 +6,14 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 292) · version 1.0
+## Unreleased — main (build 293) · version 1.0
+
+- **The stats panel for a RetroAchievements game**: its heading is "Achievements" (not "Your game stats"; a game with no RetroAchievements match keeps "Your game stats"), and its bottom half shows **Recent achievements**: your three newest unlocks in that game, newest first, each with its badge, name and how long ago (the hub's short form: 30d, 5h).
+  - Why they were missing: the card never had the game's achievement list. It only read the RA library list (counts per game: got / of), which has no achievements in it, and the list with the unlocks (GetGameInfoAndUserProgress) was only ever loaded by the achievements page. The card now asks for it itself — once per game per session, only for a matched game while the card is up, through the same RA request queue, without touching the achievements page's own state. The progress line also takes its numbers from that list when it is in, so a matched game you haven't played yet (not in the library list) gets its 0 / N line too.
+  - Harness: `tools/harness/sync.sh` also points the card's badge pictures at the fake RA server.
+  - Files: `GameDetails/GameView.qml`, `tools/harness/sync.sh`.
+
+## build 292
 
 - **PLAY without the triangle**: the bar's PLAY button shows the word alone, centred on the button (OPEN for apps and emulators, as before). Width, height and focus look unchanged.
   - Files: `GameDetails/GameView.qml`.

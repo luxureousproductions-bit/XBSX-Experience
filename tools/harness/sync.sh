@@ -71,7 +71,7 @@ if os.path.exists(f):
     open(f, "w").write(t)
 # RA images: the fake server's /media/ instead of media.retroachievements.org.
 import glob, os
-for f in glob.glob(f"{H}/RetroAchievements/*.qml") + [f"{H}/theme.qml"]:
+for f in glob.glob(f"{H}/RetroAchievements/*.qml") + [f"{H}/theme.qml", f"{H}/GameDetails/GameView.qml"]:   # (the card's recent unlocks, build 293)
     t = open(f).read()
     if "https://media.retroachievements.org" in t:
         open(f, "w").write(t.replace("https://media.retroachievements.org", "http://127.0.0.1:8765/media"))

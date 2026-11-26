@@ -142,13 +142,51 @@ id: root
     // RetroAchievements progress, only from what is already held: the RA
     // library list, once it has been loaded this session. No request is made.
     readonly property var raProgress: {
-        if (!cardGame || raGameId <= 0 || !cheevosData.libraryLoaded) return null;
+        if (!cardGame || raGameId <= 0) return null;
+        // The game's own list (raCard, below) when it is in; it also covers
+        // a matched game you haven't played (not in the library list).
+        if (raCard && raCard.id === raGameId && raCard.of > 0) return { got: raCard.got, of: raCard.of };
+        if (!cheevosData.libraryLoaded) return null;
         var lib = cheevosData.raLibrary;
         for (var i = 0; i < lib.count; i++) {
             var row = lib.get(i);
             if (row.GameID === raGameId) return row.MaxPossible > 0 ? { got: row.NumAwarded, of: row.MaxPossible } : null;
         }
         return null;
+    }
+    // The game's achievements for the card's Achievements panel (build
+    // 293): its newest unlocks, from the game's own list
+    // (GetGameInfoAndUserProgress, the request the game's page makes). The
+    // card never loaded that list, so the panel had nothing to show under
+    // the progress line. Asked for once per game per session, only for a
+    // matched game while the card is up; it doesn't touch the achievements
+    // page's own state.
+    property var raCard: null                // { id, got, of, recent: [{ title, badge, when }] }
+    property var raCardCache: ({})
+    readonly property int raCardWanted: cardGame && raGameId > 0 && cheevosData.raUserName !== "" ? raGameId : 0
+    onRaCardWantedChanged: loadRaCard()
+    function loadRaCard() {
+        var id = raCardWanted;
+        if (id <= 0) { raCard = null; return; }
+        if (raCardCache[id]) { raCard = raCardCache[id]; return; }
+        raCard = null;
+        cheevosData.raRequest("GetGameInfoAndUserProgress",
+            "u=" + encodeURIComponent(cheevosData.raUserName) + "&g=" + id,
+            function(resp) {
+                var got = 0, of = 0, list = [], a = resp.Achievements || {};
+                for (var k in a) {
+                    var x = a[k]; of++;
+                    var when = Date.parse(x.DateEarnedHardcore || x.DateEarned || "");
+                    if (isNaN(when)) continue;
+                    got++;
+                    list.push({ title: x.Title || "", when: when,
+                                badge: x.BadgeName ? "https://media.retroachievements.org/Badge/" + x.BadgeName + ".png" : "" });
+                }
+                list.sort(function(p, q) { return q.when - p.when; });
+                var c = { id: id, got: got, of: of, recent: list.slice(0, 3) };
+                var cache = raCardCache; cache[id] = c; raCardCache = cache;
+                if (raCardWanted === id) raCard = c;
+            });
     }
     // Steam progress, from the Steam overview already read (the Steam button's own match).
     readonly property var steamProgress: {
@@ -1067,7 +1105,8 @@ id: root
             Column {
                 anchors { fill: parent; leftMargin: panelPad; rightMargin: panelPad; topMargin: panelTop; bottomMargin: panelPad }
                 spacing: c1080(18)
-                Text { text: "Your game stats"; color: "white"; font.family: titleFont.name; font.pixelSize: f1080(20); font.bold: true }
+                // A RetroAchievements game: the console's achievements panel's heading.
+                Text { text: raGameId > 0 ? "Achievements" : "Your game stats"; color: "white"; font.family: titleFont.name; font.pixelSize: f1080(20); font.bold: true }
                 Column {
                     visible: playTimeText(cardGame ? cardGame.playTime : 0) !== ""
                     spacing: vpx(1)
@@ -1094,6 +1133,37 @@ id: root
                             width: parent.width; height: vpx(5); radius: height / 2; color: Qt.rgba(1, 1, 1, 0.18)
                             Rectangle { height: parent.height; radius: parent.radius; color: theme.accent
                                         width: modelData.p ? parent.width * Math.min(1, modelData.p.got / modelData.p.of) : 0 }
+                        }
+                    }
+                }
+            }
+            // The bottom half: your newest unlocks, up to three, newest first.
+            Column {
+                visible: !!raCard && raCard.recent.length > 0
+                anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: panelPad; rightMargin: panelPad; bottomMargin: panelPad + c1080(6) }
+                spacing: c1080(14)
+                Text { text: "Recent achievements"; color: "white"; opacity: 0.7; font.family: subtitleFont.name; font.pixelSize: f1080(20) }
+                Repeater {
+                    model: raCard ? raCard.recent : []
+                    Item {
+                        width: parent.width; height: c1080(64)
+                        Rectangle {
+                        id: recentBadge
+                            width: parent.height; height: width; radius: c1080(4)
+                            color: Qt.rgba(1, 1, 1, 0.08)
+                            Image {
+                                anchors.fill: parent
+                                source: modelData.badge
+                                sourceSize { width: hrpx(64); height: hrpx(64) }
+                                fillMode: Image.PreserveAspectFit
+                                asynchronous: true
+                            }
+                        }
+                        Column {
+                            anchors { left: recentBadge.right; leftMargin: c1080(14); right: parent.right; verticalCenter: parent.verticalCenter }
+                            spacing: c1080(2)
+                            Text { width: parent.width; text: modelData.title; elide: Text.ElideRight; color: "white"; font.family: subtitleFont.name; font.pixelSize: f1080(20) }
+                            Text { text: cheevosData.timeAgo(modelData.when); color: "white"; opacity: 0.7; font.family: subtitleFont.name; font.pixelSize: f1080(17) }
                         }
                     }
                 }
