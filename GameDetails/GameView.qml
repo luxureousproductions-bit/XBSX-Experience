@@ -139,22 +139,70 @@ id: root
         var g = steamData.gameOf(steamAppId);
         return g && g.total > 0 ? { got: g.unlocked, of: g.total } : null;
     }
-    // Details view: the trailer (only when the game has a video this build can play) and up to four screenshots.
+    // Details view: the trailer (only when the game has a video this build can play).
     readonly property string cardVideo: cardGame && !videoUnsupported && cardGame.assets.videoList.length > 0 ? String(cardGame.assets.videoList[0]) : ""
-    readonly property var cardShots: {
-        var out = [];
-        if (cardGame) for (var i = 0; i < cardGame.assets.screenshotList.length && out.length < 4; i++) out.push(String(cardGame.assets.screenshotList[i]));
+    // Details view's art grid (build 281): the screenshot, the fanart, the
+    // title screen and the banner, whichever the game has, in that order
+    // (a picture used twice counts once).
+    readonly property var cardArt: {
+        var out = [], g = cardGame;
+        if (!g) return out;
+        [g.assets.screenshot, g.assets.background, g.assets.titlescreen, g.assets.banner].forEach(function(u) {
+            u = u ? String(u) : ""; if (u !== "" && out.indexOf(u) < 0) out.push(u);
+        });
+        return out;
+    }
+    // Normal view's Box art panel (the captures spot): every box art the game
+    // has (3D, the 2D fronts, back, spine, full box), its cartridge or disc,
+    // mix images, poster, tile, marquee and its logo.
+    readonly property var cardBoxArts: {
+        var out = [], g = cardGame;
+        if (!g) return out;
+        function add(u) { u = u ? String(u) : ""; if (u !== "" && out.indexOf(u) < 0) out.push(u); }
+        add(Utils.get3dBoxArt(g));
+        if (g.assets.boxFrontList) g.assets.boxFrontList.forEach(add);
+        add(g.assets.boxBack); add(g.assets.boxSpine); add(g.assets.boxFull); add(g.assets.cartridge);
+        if (g.assets.steamList) g.assets.steamList.forEach(add);
+        add(g.assets.poster); add(g.assets.tile); add(g.assets.marquee); add(g.assets.logo);
         return out;
     }
     readonly property string cardDescription: cardGame ? (cardGame.description || cardGame.summary || "") : ""
-    readonly property var cardTags: {
-        var out = [];
-        if (!cardGame) return out;
-        for (var i = 0; i < cardGame.genreList.length && out.length < 3; i++) if (cardGame.genreList[i]) out.push(cardGame.genreList[i]);
-        if (cardGame.players === 1) out.push("Single player");
-        else if (cardGame.players > 1) out.push("1-" + cardGame.players + " players");
+    // The Description panel's chips: the genres, the publisher, the developer
+    // and the players; three show, then a "+n" chip for the rest.
+    readonly property var cardChips: {
+        var out = [], g = cardGame;
+        if (!g) return out;
+        function add(t) { t = t ? String(t).trim() : ""; if (t !== "" && out.indexOf(t) < 0) out.push(t); }
+        for (var i = 0; i < g.genreList.length; i++) add(g.genreList[i]);
+        add(g.publisher); add(g.developer);
+        add(playersText(g));
         return out;
     }
+    readonly property var cardChipsShown: cardChips.length <= 3 ? cardChips : cardChips.slice(0, 3).concat(["+" + (cardChips.length - 3)])
+    function playersText(g) {
+        if (!g) return "";
+        if (g.players > 1) return "1-" + g.players + " players";
+        return "Single player";             // (Pegasus reports 1 when the metadata says nothing)
+    }
+    // The release date, only as exact as it can be trusted: Pegasus turns a
+    // year alone into January 1, so a January 1 date shows its year only.
+    function releaseText(g) {
+        if (!g || !(g.releaseYear > 0)) return "";
+        if (!(g.releaseMonth > 0) || !(g.releaseDay > 0) || (g.releaseMonth === 1 && g.releaseDay === 1)) return String(g.releaseYear);
+        return ("0" + g.releaseMonth).slice(-2) + "/" + ("0" + g.releaseDay).slice(-2) + "/" + g.releaseYear;
+    }
+    // Normal view's "More from <developer>" (the add-ons spot): other games
+    // in the library by the same developer, exactly as written (any case).
+    readonly property string cardDev: cardGame && cardGame.developer ? String(cardGame.developer).trim() : ""
+    SortFilterProxyModel {
+    id: devGames
+        sourceModel: cardDev !== "" ? api.allGames : null
+        filters: [
+            RegExpFilter { roleName: "developer"; pattern: "^" + Utils.escapeRegExp(cardDev) + "$"; caseSensitivity: Qt.CaseInsensitive },
+            ValueFilter  { roleName: "title"; value: cardGame ? cardGame.title : ""; inverted: true }
+        ]
+    }
+    function devGame(i) { return i < devGames.count ? api.allGames.get(devGames.mapToSource(i)) : null; }
     // A trailer or screenshot tile opens the page's full-screen viewer on that
     // item. The viewer shows the page's media list (Settings choose what is in
     // it); a picture that list leaves out is shown from the card's own list.
@@ -162,7 +210,7 @@ id: root
     function openCardMedia(url) {
         var i = mediaList.indexOf(url);
         if (i >= 0) { viewerList = mediaList; showMedia(i); return; }
-        var own = (cardVideo !== "" ? [cardVideo] : []).concat(cardShots);
+        var own = (cardVideo !== "" ? [cardVideo] : []).concat(cardArt);
         i = own.indexOf(url);
         if (i < 0) return;
         viewerList = own; showMedia(i);
@@ -259,6 +307,7 @@ id: root
         detailsView = false;
         cardRow.toStart();
         manageSheet.open = false; managePage = "";
+        descOpen = false;
         screenshot.opacity = 1;
         mediaScreen.opacity = 0;
         manualScreen.opacity = 0;
@@ -1102,6 +1151,109 @@ id: root
             }
         }
 
+        // Normal view, the add-ons spot: More from <developer>, up to four
+        // other games of theirs in the library. None: no panel. A does
+        // nothing yet (as on the other panels).
+        Rectangle {
+        id: cardDevPanel
+            readonly property bool shown: !detailsView && devGames.count > 0
+            readonly property bool selected: cardRow.activeFocus && ListView.isCurrentItem
+            visible: shown
+            height: cardRowH
+            width: shown ? panelW : -cardRow.spacing
+            radius: panelRadius
+            color: selected ? (whiteBackground ? "#3a3a3a" : "#2b2b2b") : (whiteBackground ? Qt.rgba(0, 0, 0, 0.5) : Qt.rgba(0.2, 0.2, 0.2, 0.85))
+            CardFocus { active: cardDevPanel.selected; targetRadius: cardDevPanel.radius }
+            Text {
+            id: devHead
+                anchors { top: parent.top; left: parent.left; right: parent.right; margins: vpx(16) }
+                text: "More from " + cardDev
+                color: "white"; font.family: titleFont.name; font.pixelSize: fpx(14); font.bold: true
+                elide: Text.ElideRight
+            }
+            Grid {
+                anchors { top: devHead.bottom; topMargin: vpx(10); left: parent.left; right: parent.right; bottom: parent.bottom; margins: vpx(16) }
+                columns: 2; spacing: vpx(8)
+                readonly property real cellW: (width - spacing) / 2
+                readonly property real cellH: (height - spacing) / 2
+                Repeater {
+                    model: cardDevPanel.shown ? Math.min(4, devGames.count) : 0
+                    Item {
+                        readonly property var g: devGame(index)
+                        width: parent.cellW; height: parent.cellH
+                        Rectangle { anchors.fill: parent; radius: vpx(4); color: Qt.rgba(0, 0, 0, 0.35) }
+                        Image {
+                            anchors.fill: parent; anchors.margins: vpx(4)
+                            source: g ? (g.assets.boxFront || g.assets.screenshot || g.assets.background || "") : ""
+                            sourceSize { width: hrpx(256); height: hrpx(256) }
+                            fillMode: Image.PreserveAspectFit
+                            asynchronous: true; smooth: true
+                        }
+                    }
+                }
+            }
+            MouseArea {
+            id: cardDevMouse
+                anchors.fill: parent; hoverEnabled: settings.MouseHover == "Yes"
+                onEntered: cardRow.hoverTo(cardDevPanel.ObjectModel.index, cardDevMouse)
+                onClicked: cardRow.tapTo(cardDevPanel.ObjectModel.index)
+            }
+        }
+
+        // Normal view, the captures spot: Box art, the game's box arts, logo
+        // and other art (cardBoxArts): four show, the fourth with "+n" when
+        // there are more. None: no panel. A does nothing yet.
+        Rectangle {
+        id: cardArtsPanel
+            readonly property bool shown: !detailsView && cardBoxArts.length > 0
+            readonly property bool selected: cardRow.activeFocus && ListView.isCurrentItem
+            visible: shown
+            height: cardRowH
+            width: shown ? panelW : -cardRow.spacing
+            radius: panelRadius
+            color: selected ? (whiteBackground ? "#3a3a3a" : "#2b2b2b") : (whiteBackground ? Qt.rgba(0, 0, 0, 0.5) : Qt.rgba(0.2, 0.2, 0.2, 0.85))
+            CardFocus { active: cardArtsPanel.selected; targetRadius: cardArtsPanel.radius }
+            Text {
+            id: artsHead
+                anchors { top: parent.top; left: parent.left; right: parent.right; margins: vpx(16) }
+                text: "Box art"
+                color: "white"; font.family: titleFont.name; font.pixelSize: fpx(14); font.bold: true
+            }
+            Grid {
+                anchors { top: artsHead.bottom; topMargin: vpx(10); left: parent.left; right: parent.right; bottom: parent.bottom; margins: vpx(16) }
+                columns: 2; spacing: vpx(8)
+                readonly property real cellW: (width - spacing) / 2
+                readonly property real cellH: (height - spacing) / 2
+                Repeater {
+                    model: cardArtsPanel.shown ? Math.min(4, cardBoxArts.length) : 0
+                    Item {
+                        width: parent.cellW; height: parent.cellH
+                        Rectangle { anchors.fill: parent; radius: vpx(4); color: Qt.rgba(0, 0, 0, 0.35) }
+                        Image {
+                            anchors.fill: parent; anchors.margins: vpx(4)
+                            source: cardBoxArts[index]
+                            sourceSize { width: hrpx(256); height: hrpx(256) }
+                            fillMode: Image.PreserveAspectFit
+                            asynchronous: true; smooth: true
+                        }
+                        Rectangle {
+                            visible: index === 3 && cardBoxArts.length > 4
+                            anchors { right: parent.right; bottom: parent.bottom; margins: vpx(6) }
+                            width: moreArt.width + vpx(14); height: vpx(22); radius: vpx(4)
+                            color: Qt.rgba(0, 0, 0, 0.7)
+                            Text { id: moreArt; anchors.centerIn: parent; text: "+" + (cardBoxArts.length - 4); color: "white"; font.family: subtitleFont.name; font.pixelSize: fpx(12); font.bold: true }
+                        }
+                    }
+                }
+            }
+            MouseArea {
+            id: cardArtsMouse
+                anchors.fill: parent; hoverEnabled: settings.MouseHover == "Yes"
+                onEntered: cardRow.hoverTo(cardArtsPanel.ObjectModel.index, cardArtsMouse)
+                onClicked: cardRow.tapTo(cardArtsPanel.ObjectModel.index)
+            }
+        }
+
         // Details view: the trailer, only when the game has a video. A opens
         // it in the page's full-screen viewer, where videos play today.
         Rectangle {
@@ -1115,7 +1267,7 @@ id: root
             CardFocus { active: cardTrailer.selected; targetRadius: 0 }
             Image {
                 anchors.fill: parent
-                source: cardTrailer.shown && cardGame ? (cardShots.length > 0 ? cardShots[0] : (cardGame.assets.background || "")) : ""
+                source: cardTrailer.shown && cardGame ? (cardArt.length > 0 ? cardArt[0] : "") : ""
                 sourceSize { width: hrpx(640); height: hrpx(360) }
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
@@ -1142,12 +1294,13 @@ id: root
         }
 
         // Details view: the description, cut off where the panel ends, with
-        // the game's genre and players as tags under it. A game with no
-        // description has no panel.
+        // chips under it (cardChipsShown). A game with no description has no
+        // panel. A opens the full description (descBox).
         Rectangle {
         id: cardDesc
             readonly property bool shown: detailsView && cardDescription !== ""
             readonly property bool selected: cardRow.activeFocus && ListView.isCurrentItem
+            function activate() { openDescription(); }
             visible: shown
             height: cardRowH
             width: shown ? descW : -cardRow.spacing
@@ -1170,15 +1323,15 @@ id: root
             }
             Row {
             id: cardTagRow
-                visible: cardTags.length > 0
+                visible: cardChipsShown.length > 0
                 anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: vpx(16) }
                 height: vpx(26); spacing: vpx(8); clip: true
                 Repeater {
-                    model: cardTags
+                    model: cardChipsShown
                     Rectangle {
-                        height: vpx(26); width: tagText.width + vpx(18); radius: vpx(4)
-                        color: Qt.rgba(1, 1, 1, 0.16)
-                        Text { id: tagText; anchors.centerIn: parent; text: modelData; color: "white"; font.family: subtitleFont.name; font.pixelSize: fpx(12); font.bold: true }
+                        height: vpx(26); width: Math.min(tagText.implicitWidth, vpx(150)) + vpx(18); radius: vpx(4)
+                        color: Qt.rgba(0.55, 0.55, 0.55, 0.45)          // grey, as the console's
+                        Text { id: tagText; anchors.centerIn: parent; width: Math.min(implicitWidth, vpx(150)); elide: Text.ElideRight; text: modelData; color: "white"; font.family: subtitleFont.name; font.pixelSize: fpx(12); font.bold: true }
                     }
                 }
             }
@@ -1195,10 +1348,10 @@ id: root
         // in the full-screen viewer.
         Item {
         id: cardGrid
-            readonly property bool shown: detailsView && cardShots.length > 0
+            readonly property bool shown: detailsView && cardArt.length > 0
             readonly property bool selected: cardRow.activeFocus && ListView.isCurrentItem
-            readonly property int cols: cardShots.length >= 3 ? 2 : 1
-            readonly property int rows: Math.ceil(cardShots.length / cols)
+            readonly property int cols: cardArt.length >= 3 ? 2 : 1
+            readonly property int rows: Math.ceil(cardArt.length / cols)
             readonly property real gapPx: cardGap
             readonly property real tileH: rows > 1 ? (cardRowH - gapPx) / 2 : cardRowH
             readonly property real tileW: Math.round(tileH * 16 / 9)
@@ -1206,17 +1359,17 @@ id: root
             visible: shown
             height: cardRowH
             width: shown ? cols * tileW + (cols - 1) * gapPx : -cardRow.spacing
-            function activate() { if (cell < cardShots.length) openCardMedia(cardShots[cell]); }
+            function activate() { if (cell < cardArt.length) openCardMedia(cardArt[cell]); }
             // Inside the grid the d-pad moves between its tiles first. True when it moved.
             function step(dx, dy) {
                 var c = cell % cols + dx, r = Math.floor(cell / cols) + dy;
                 if (c < 0 || c >= cols || r < 0 || r >= rows) return false;
                 var n = r * cols + c;
-                if (n >= cardShots.length) return false;
+                if (n >= cardArt.length) return false;
                 cell = n; return true;
             }
             Repeater {
-                model: cardGrid.shown ? cardShots : []
+                model: cardGrid.shown ? cardArt : []
                 Rectangle {
                 id: shotTile
                     readonly property bool selected: cardGrid.selected && cardGrid.cell === index
@@ -1271,7 +1424,7 @@ id: root
         }
         function move(d) {
             for (var i = currentIndex + d; i >= 0 && i < count; i += d)
-                if (isOn(i)) { currentIndex = i; if (currentItem === cardGrid) cardGrid.cell = d > 0 ? 0 : Math.min(cardShots.length - 1, cardGrid.cols - 1); return true; }
+                if (isOn(i)) { currentIndex = i; if (currentItem === cardGrid) cardGrid.cell = d > 0 ? 0 : Math.min(cardArt.length - 1, cardGrid.cols - 1); return true; }
             return false;
         }
         // Pointer: moving onto an item highlights it (one click, as on the
@@ -1378,6 +1531,8 @@ id: root
     }
 
     function mouseBack() {
+        if (manageSheet.open)     { closeManage(); return; }
+        if (descOpen)             { closeDescription(); return; }
         if (mediaScreen.visible)  { closeMedia(); return; }
         if (manualScreen.visible) { closeManual(); return; }
         if (!content.activeFocus) { content.focus = true; return; }
@@ -1386,7 +1541,7 @@ id: root
 
     Keys.onPressed: {
         // Manage is open: its own keys only (X, Start and the rest stay out).
-        if (manageSheet.open) { event.accepted = true; return; }
+        if (manageSheet.open || descOpen) { event.accepted = true; return; }
         // Back
         if (api.keys.isCancel(event) && !event.isAutoRepeat) {
             event.accepted = true;
@@ -1407,6 +1562,126 @@ id: root
         if (api.keys.isFilters(event) && !event.isAutoRepeat) {
             event.accepted = true;
             settingsScreen();
+        }
+    }
+
+    // ── The full description (build 281) ─────────────────────────────────
+    // A on the Description panel: the whole text in a large box, with a
+    // smaller Player modes box to its right and, under it, Details (in
+    // place of the console's Accessibility box): publisher, developer,
+    // release date and last played, each only when the game has it.
+    // Up / Down scroll, LB / RB a page, LT / RT to the top / bottom. B (or a
+    // tap outside) closes it. Over the card, which stays as it was.
+    property bool descOpen: false
+    function openDescription() { playAccept(); descFlick.contentY = 0; descOpen = true; descBox.forceActiveFocus(); }
+    function closeDescription() { playBack(); descOpen = false; cardRow.focus = true; }
+    readonly property var descDetails: {
+        var g = cardGame, a = [];
+        if (!g) return a;
+        if (g.publisher) a.push({ k: "Publisher", v: g.publisher });
+        if (g.developer) a.push({ k: "Developer", v: g.developer });
+        var r = releaseText(g); if (r !== "") a.push({ k: "Release date", v: r });
+        a.push({ k: "Last played", v: lastPlayedText(g) });
+        return a;
+    }
+    FocusScope {
+    id: descBox
+        anchors.fill: parent
+        visible: descOpen
+        z: 38
+        readonly property real boxH: c1080(640)
+        readonly property real mainW: c1080(1000)
+        readonly property real sideW: c1080(440)
+        readonly property real gap: cardGap
+        readonly property color fill: whiteBackground ? Qt.rgba(0.16, 0.16, 0.16, 0.96) : Qt.rgba(0.17, 0.17, 0.17, 0.96)
+        function scrollTo(y) {
+            var t = Math.max(0, Math.min(descFlick.contentHeight - descFlick.height, y));
+            if (Math.abs(t - descFlick.contentY) < 1) return;
+            descFlick.contentY = t; playNav();
+        }
+        readonly property real lineStep: fpx(15) * 1.35 * 2
+        Keys.onUpPressed:   { event.accepted = true; scrollTo(descFlick.contentY - lineStep); }
+        Keys.onDownPressed: { event.accepted = true; scrollTo(descFlick.contentY + lineStep); }
+        Keys.onLeftPressed:  event.accepted = true
+        Keys.onRightPressed: event.accepted = true
+        Keys.onPressed: {
+            if (event.isAutoRepeat && !api.keys.isPrevPage(event) && !api.keys.isNextPage(event)) { event.accepted = true; return; }
+            event.accepted = true;
+            if (api.keys.isCancel(event)) closeDescription();
+            else if (api.keys.isPrevPage(event)) scrollTo(descFlick.contentY - descFlick.height * 0.9);
+            else if (api.keys.isNextPage(event)) scrollTo(descFlick.contentY + descFlick.height * 0.9);
+            else if (api.keys.isPageUp(event))   scrollTo(0);
+            else if (api.keys.isPageDown(event)) scrollTo(descFlick.contentHeight);
+        }
+        Rectangle {
+            anchors.fill: parent; color: "#000000"; opacity: 0.6
+            MouseArea { anchors.fill: parent; onClicked: closeDescription(); onWheel: wheel.accepted = true }
+        }
+        Item {
+            width: descBox.mainW + descBox.gap + descBox.sideW; height: descBox.boxH
+            anchors.centerIn: parent
+            MouseArea { anchors.fill: parent }            // (a tap inside stays inside)
+            Rectangle {
+            id: descMain
+                width: descBox.mainW; height: parent.height
+                radius: panelRadius; color: descBox.fill
+                CardFocus { active: descOpen; targetRadius: descMain.radius }
+                Text {
+                id: descMainHead
+                    anchors { top: parent.top; left: parent.left; margins: c1080(28) }
+                    text: "Description"; color: "white"
+                    font.family: titleFont.name; font.pixelSize: f1080(26); font.bold: true
+                }
+                Flickable {
+                id: descFlick
+                    anchors { top: descMainHead.bottom; topMargin: c1080(16); left: parent.left; right: parent.right; bottom: parent.bottom
+                              leftMargin: c1080(28); rightMargin: c1080(28); bottomMargin: c1080(28) }
+                    clip: true
+                    contentHeight: descFull.height
+                    boundsBehavior: Flickable.StopAtBounds
+                    Text {
+                    id: descFull
+                        width: descFlick.width
+                        text: cardDescription
+                        color: "white"; wrapMode: Text.WordWrap
+                        font.family: subtitleFont.name; font.pixelSize: f1080(22)
+                        lineHeight: 1.2
+                    }
+                }
+            }
+            Column {
+                x: descBox.mainW + descBox.gap
+                width: descBox.sideW
+                spacing: descBox.gap
+                Rectangle {
+                    width: parent.width; height: c1080(170)
+                    radius: panelRadius; color: descBox.fill
+                    Column {
+                        anchors { fill: parent; margins: c1080(28) }
+                        spacing: c1080(14)
+                        Text { text: "Player modes"; color: "white"; font.family: titleFont.name; font.pixelSize: f1080(22); font.bold: true }
+                        Text { text: playersText(cardGame); color: "white"; font.family: subtitleFont.name; font.pixelSize: f1080(20) }
+                    }
+                }
+                Rectangle {
+                    width: parent.width; height: descBox.boxH - c1080(170) - descBox.gap
+                    radius: panelRadius; color: descBox.fill
+                    Column {
+                        anchors { fill: parent; margins: c1080(28) }
+                        spacing: c1080(14)
+                        Text { text: "Details"; color: "white"; font.family: titleFont.name; font.pixelSize: f1080(22); font.bold: true }
+                        Repeater {
+                            model: descDetails
+                            Column {
+                                width: parent.width
+                                spacing: c1080(2)
+                                Text { text: modelData.k; color: "white"; opacity: 0.7; font.family: subtitleFont.name; font.pixelSize: f1080(17) }
+                                Text { width: parent.width; text: modelData.v; color: "white"; elide: Text.ElideRight; font.family: subtitleFont.name; font.pixelSize: f1080(20); font.bold: true }
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 

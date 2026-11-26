@@ -6,7 +6,22 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 280) · version 1.0
+## Unreleased — main (build 281) · version 1.0
+
+- **Game card round 2, step 4: the middle row's panels, the art grid, the chips, the full description.**
+  - **Normal view**, left to right: box art, **Your game stats** (unchanged), **More from <developer>** (the add-ons spot), **Box art** (the captures spot).
+    - **More from <developer>**: up to four other games in the library whose developer is written the same (any case), their box fronts in a 2 × 2 grid. A game with no developer, or none other by them: no panel.
+    - **Box art**: every box art the game has (the 3D box, each 2D front, back, spine, full box), its cartridge or disc, mix images, poster, tile, marquee and logo, four at a time in a 2 × 2 grid, the fourth with "+n" when there are more. None: no panel.
+    - Both light up whole when highlighted, like the stats; A does nothing on them yet (their actions are still to be decided).
+  - **Details view**, left to right: box art, trailer (only with a video), Description, the **art grid**.
+    - **Art grid**: the screenshot, the fanart, the title screen and the banner, whichever the game has (a picture used twice counts once), as even 16:9 rectangles: one fills the row, two stack, three or four make the 2 × 2 grid. A (or a tap) opens one full screen in the viewer, which shows the B "Back" prompt (build 279). The trailer tile's still is the grid's first picture.
+    - **Description chips**: grey chips under the text: the genres, the publisher, the developer, then the players; three show, then a "+n" chip with how many more. Chips are never highlighted on their own; the panel lights up whole.
+  - **The full description**: A on the Description panel opens, over the card, a large box with the whole text and, to its right, a smaller **Player modes** box ("Single player", or "1-n players") and, under it, **Details** in place of the console's Accessibility box: Publisher, Developer, Release date and Last played, each only when the game has it.
+    - **Release date**: the year alone unless Pegasus has a month and day that aren't January 1 (Pegasus turns a year-only date into January 1, so that day can't be trusted); then MM/DD/YYYY.
+    - Up / Down scroll the text, LB / RB a page, LT / RT to the top / bottom; a press that can't move it makes no sound. B, a tap outside or the mouse's back button closes it; the cursor is back on the Description panel.
+  - Files: `GameDetails/GameView.qml`, `tools/harness/clicktours/details.txt` (opens and closes the full description).
+
+## build 280
 
 - **Game card round 2, step 3: the bar's buttons in the console's spots, and Manage.**
   - Order: **PLAY**, **Favorite** (the wishlist spot, unchanged), **Achievements** (the club spot), **RetroAchievements** (the store spot), **Manual** (the share spot), **Manage** (the console's "..."), **GAME DETAILS**. Icon buttons still show their name only while highlighted.
