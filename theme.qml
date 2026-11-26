@@ -3173,6 +3173,10 @@ id: root
     property var currentHelpbarModel
     // The game card has no prompts while it is in front (build 279, as on
     // Xbox); its viewer shows B Back, its details page and manual their own.
+    // The Home page's background art as Home shows it now (its on-screen
+    // layer), for the backdrop behind the game card. "" when Home shows no art.
+    readonly property string homeBgArt: showcaseLoader.item && showcaseLoader.item.bgShownImg
+                                        ? String(showcaseLoader.item.bgShownImg.source) : ""
     readonly property bool gameCardInFront: root.state === "gameviewscreen" && !!gameviewloader.item && gameviewloader.item.cardInFront === true
     // Help bar text follows theme.text everywhere EXCEPT the settings page,
     // whose background is locked black — there it stays light so it never vanishes.

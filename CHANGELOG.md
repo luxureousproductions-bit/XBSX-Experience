@@ -6,7 +6,12 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 289) · version 1.0
+## Unreleased — main (build 290) · version 1.0
+
+- **The game card is a panel over the dimmed dashboard** (replaces build 279's art over the whole page; Kakarot footage 0:36–0:58, both views). The card's art now fills a panel whose top edge is 80 px from the top of a 1080p screen and whose bottom edge is at 1000, flush with the left and right edges (80/1080 of the screen's height on any screen, so the Odin's 1080p matches). Behind it, showing in the two 80 px strips: Home's background as Home shows it at that moment (its art, else its custom background, over the page colour), dimmed — Home's own 0.25 dim plus 0.5 more, 0.625 black in all. The clock / battery / Wi-Fi cluster no longer shows on the game page (the dashboard header is hidden on Xbox). The card's measurements from build 284 are screen positions and all fall inside the panel (title at 92, bar bottom at 968), so they don't move. The full description and the developer grid sit inside the panel too; the screenshot viewer and the manual stay full screen.
+  - Files: `GameDetails/GameView.qml`, `theme.qml` (`homeBgArt`: Home's on-screen background art).
+
+## build 289
 
 - **Full description: a still pointer no longer moves the focus.** With mouse hover on, the row of panels slid under a pointer that wasn't moving, which counted as hovering the panel now under it. Hover now needs the pointer to have moved (as the tiles do).
 - **The game page's sound tour** (`tools/harness/clicktours/details.txt`) covers builds 286–288: the stats panel's A with no match (no sound), the developer grid (open, moves, an edge, LT / RT, a game's card and back, closing), the Box art viewer, the description's three panels (Left / Right, the ends) — and its description step now really opens the description: since the art grid has two columns, one Left from the viewer landed on another screenshot and reopened the viewer.

@@ -75,6 +75,10 @@ id: root
     readonly property real panelPad:     c1080(15)    // a panel's text from its left edge (466 - 452)
     readonly property real panelTop:     c1080(22)    // a panel's heading from its top
     readonly property real panelRadius:  c1080(8)
+    // The card is a panel over the dimmed dashboard (build 290; Kakarot
+    // footage 0:36-0:58, both views): 80 px from the top, its bottom at
+    // 1000, flush with the left and right edges.
+    readonly property real cardInset:    c1080(80)
 
     function playTimeText(sec) {
         sec = Math.floor(sec || 0);
@@ -528,6 +532,32 @@ id: root
 
     anchors.fill: parent
 
+    // Behind the card: the Home page's background as Home shows it (its art,
+    // else its custom background, over the page colour), dimmed. Only the
+    // strips above and below the card show it.
+    Rectangle {
+    id: homeBack
+        anchors.fill: parent
+        color: theme.main
+        Image {
+            anchors.fill: parent
+            source: homeBgArt !== "" ? homeBgArt
+                  : settings.CustomBackground === "Yes" ? "../assets/images/backgrounds/background.png" : ""
+            sourceSize: Qt.size(root.width, root.height)
+            fillMode: Image.PreserveAspectCrop
+            asynchronous: true
+        }
+        // Home's own dim (0.25), then the dashboard dimmed behind the card (0.5): 0.625 in all.
+        Rectangle { anchors.fill: parent; color: "black"; opacity: 0.625 }
+    }
+
+    // The card's panel: its art, clipped to the panel.
+    Item {
+    id: cardPanel
+        x: 0; y: cardInset
+        width: parent.width; height: parent.height - 2 * cardInset
+        clip: true
+
     // Background
     Image {
     id: screenshot
@@ -543,7 +573,7 @@ id: root
                                      : (settings.GameBackground === "Banner" && game && game.assets.banner) ? game.assets.banner
                                      : Utils.fanArt(game) || randoFanart;
         source: actualBackground || ""
-        sourceSize: Qt.size(root.width, root.height)
+        sourceSize: Qt.size(root.width, cardPanel.height)
         fillMode: Image.PreserveAspectCrop
         smooth: false
         Behavior on opacity { NumberAnimation { duration: 500 } }
@@ -585,6 +615,7 @@ id: root
         asynchronous: true
         opacity: 0.2
         visible: !iamsteam && (settings.ShowScanlines == "Yes")
+    }
     }
 
     // Top state used by the title block: off while the manual reader or
@@ -1699,7 +1730,7 @@ id: root
         }
         GridView {
         id: devGrid
-            anchors { top: devTitle.bottom; topMargin: c1080(40); left: parent.left; leftMargin: cardMargin; right: parent.right; rightMargin: cardMargin; bottom: parent.bottom }
+            anchors { top: devTitle.bottom; topMargin: c1080(40); left: parent.left; leftMargin: cardMargin; right: parent.right; rightMargin: cardMargin; bottom: parent.bottom; bottomMargin: cardInset }
             focus: true
             clip: true
             interactive: true
@@ -1838,14 +1869,7 @@ id: root
         }
     }
 
-    // Status cluster (clock / battery / wifi) — same component and
-    // ShowClock/ShowBattery/ShowWifi settings as the home page.
-    // Hidden while the fullscreen media viewer is open.
-    StatusCluster { page: "Game details";
-        anchors.fill: parent
-        z: 50
-        visible: mediaScreen.opacity < 0.5 && manualScreen.opacity < 0.5
-        dark: whiteBackground
-    }
+    // (No status cluster: on Xbox the dashboard's header, with the clock,
+    // is hidden while the card is up. Build 290.)
 
 }
