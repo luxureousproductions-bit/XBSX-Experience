@@ -258,6 +258,7 @@ id: root
         menu.currentIndex = 0;
         detailsView = false;
         cardRow.toStart();
+        manageSheet.open = false; managePage = "";
         screenshot.opacity = 1;
         mediaScreen.opacity = 0;
         manualScreen.opacity = 0;
@@ -767,7 +768,9 @@ id: root
         // the card's row above it, a tap can arrive while that row has focus.)
         // The bar, as on the Xbox game page (build 274): a wide PLAY, the icon
         // buttons (their names show only while highlighted), a wide GAME
-        // DETAILS. There is no Back button: B backs out.
+        // DETAILS. There is no Back button: B backs out. Build 280, in the
+        // console's spots: Favorite (wishlist), Achievements (club),
+        // RetroAchievements (store), Manual (share), Manage ("...").
         Button { 
         id: button1 
 
@@ -819,7 +822,35 @@ id: root
         }
         
         Button {
+        id: buttonClub
+
+            // The club's spot: the game's Welcome page in the achievements
+            // hub (its overview, after the console's game hub), for a game
+            // matched on RetroAchievements, else on Steam. Hidden for a game
+            // with neither (what goes here then is still open).
+            visible: raGameId > 0 || steamAppId > 0
+            width: visible ? height : -menu.spacing
+            icon: "../assets/images/fluent/people_community.svg"
+            label: "Achievements"
+            iconPadding: vpx(22)
+            height: parent.height
+            selected: ListView.isCurrentItem && menu.activeFocus
+            onHighlighted: { menu.currentIndex = ObjectModel.index; content.currentIndex = 0; content.focus = true; }
+            onActivated:
+                if (selected) {
+                    playAccept();
+                    if (raGameId > 0) raEntryScreen("Welcome");
+                    else steamEntryScreen(steamAppId, "Welcome");
+                } else {
+                    playNav();
+                    menu.currentIndex = ObjectModel.index;
+                }
+        }
+
+        Button {
         id: button5
+
+            // The store's spot: this game's RetroAchievements Progress.
 
             // Only when this game has achievements (see raGameId); hidden
             // the same way as the Manual button.
@@ -835,29 +866,6 @@ id: root
                 if (selected) {
                     playAccept();
                     raEntryScreen();
-                } else {
-                    playNav();
-                    menu.currentIndex = ObjectModel.index;
-                }
-        }
-
-        Button {
-        id: buttonSteam
-
-            // Only when a Steam game of yours with achievements has this
-            // title; hidden like the RA button.
-            visible: steamAppId > 0
-            width: visible ? height : -menu.spacing
-            icon: "../assets/images/fluent/steam.svg"
-            label: "Steam trophies"
-            iconPadding: vpx(24)
-            height: parent.height
-            selected: ListView.isCurrentItem && menu.activeFocus
-            onHighlighted: { menu.currentIndex = ObjectModel.index; content.currentIndex = 0; content.focus = true; }
-            onActivated:
-                if (selected) {
-                    playAccept();
-                    steamEntryScreen(steamAppId);
                 } else {
                     playNav();
                     menu.currentIndex = ObjectModel.index;
@@ -887,8 +895,29 @@ id: root
                 }
         }
 
-        Button { 
-        id: button2 
+        Button {
+        id: buttonManage
+
+            // Manage (the console's "..."): Add to Home, Add to a group and,
+            // for a Steam-matched game, Steam trophies (build 280).
+            width: height
+            icon: "../assets/images/fluent/manage.svg"
+            label: "Manage"
+            iconPadding: vpx(22)
+            height: parent.height
+            selected: ListView.isCurrentItem && menu.activeFocus
+            onHighlighted: { menu.currentIndex = ObjectModel.index; content.currentIndex = 0; content.focus = true; }
+            onActivated:
+                if (selected) {
+                    openManage();
+                } else {
+                    playNav();
+                    menu.currentIndex = ObjectModel.index;
+                }
+        }
+
+        Button {
+        id: button2
 
             // Wide, last in the bar. In the normal view it swaps the card's
             // middle row to the details view, in place. There it reads
@@ -1356,6 +1385,8 @@ id: root
     }
 
     Keys.onPressed: {
+        // Manage is open: its own keys only (X, Start and the rest stay out).
+        if (manageSheet.open) { event.accepted = true; return; }
         // Back
         if (api.keys.isCancel(event) && !event.isAutoRepeat) {
             event.accepted = true;
@@ -1377,6 +1408,64 @@ id: root
             event.accepted = true;
             settingsScreen();
         }
+    }
+
+    // ── Manage (build 280) ───────────────────────────────────────────────
+    // The theme's More options sheet (Global/OptionsSheet.qml, as on Home):
+    // Add to Home / Remove from Home, Add to a group (a page of the groups,
+    // ticked where the game is), and Steam trophies for a Steam-matched game.
+    // (Pegasus X's metadata editor can't be opened from a theme: no Pegasus
+    // X build offers a call for it, so it isn't here.)
+    property string managePage: ""
+    readonly property var manageItems: {
+        var e = homeEpoch, se = shelfEpoch, g = game, a = [], i;
+        if (!g) return a;
+        if (managePage === "groups") {
+            a.push({ group: "fav",       text: "Favorites",   icon: "../assets/images/fluent/ribbon.svg", on: groupKeyHas("fav", g) });
+            a.push({ group: "list:goto", text: "Go-to games", icon: "../assets/images/icon_games.svg",   on: groupKeyHas("list:goto", g) });
+            var shelfIcons = { playing: "play_circle.svg", next: "bookmark.svg", done: "trophy.svg" }, st = ["playing", "next", "done"];
+            for (i = 0; i < st.length; i++) a.push({ group: "shelf:" + st[i], text: shelfNames[st[i]], icon: "../assets/images/fluent/" + shelfIcons[st[i]], on: groupKeyHas("shelf:" + st[i], g) });
+            var own = ownGroupNamesAll();
+            for (i = 0; i < own.length; i++) a.push({ group: "own:" + own[i], text: own[i], icon: "../assets/images/fluent/groups.svg", on: groupKeyHas("own:" + own[i], g) });
+            return a;
+        }
+        var pinned = homePinned(shelfId(g)), full = !pinned && homePins.length >= homePinCap;
+        a.push({ act: "pin", text: pinned ? "Remove from Home" : full ? "Add to Home (Home has " + homePinCap + " pins)" : "Add to Home",
+                 icon: "../assets/images/fluent/" + (pinned ? "subtract_circle.svg" : "home_add.svg") });
+        a.push({ act: "groups", text: "Add to a group", icon: "../assets/images/fluent/add.svg", sub: true });
+        if (steamAppId > 0) a.push({ act: "steam", text: "Steam trophies", icon: "../assets/images/fluent/steam.svg", rule: true });
+        return a;
+    }
+    function openManage() { managePage = ""; playAccept(); manageSheet.show(); }
+    function closeManage(quiet) {
+        if (quiet !== true) playBack();
+        manageSheet.open = false; managePage = "";
+        content.focus = true;
+    }
+    function pickManage(it) {
+        if (!it || !game) return;
+        if (it.group) {
+            var r = toggleGroupKey(it.group, game);
+            if (r === "full") playBack(); else playToggle();
+            return;                                            // stays open: tick more
+        }
+        if (it.act === "groups") { playAccept(); managePage = "groups"; manageSheet.pick = 0; return; }
+        if (it.act === "pin") {
+            var res = toggleHomePin(shelfId(game));
+            if (res === "full") playBack(); else playToggle();
+            return;                                            // stays open: the row says what changed
+        }
+        if (it.act === "steam") { closeManage(true); playAccept(); steamEntryScreen(steamAppId); return; }
+    }
+    OptionsSheet {
+    id: manageSheet
+        z: 40
+        items: root.manageItems
+        title: root.managePage === "groups" ? "Add to a group" : (game ? game.title : "")
+        subtitle: root.managePage !== "" && game ? game.title : ""
+        onPicked: root.pickManage(item)
+        onBack: { if (root.managePage !== "") { playBack(); root.managePage = ""; pick = 1; } else root.closeManage(); }
+        onClosed: root.closeManage()
     }
 
     // Helpbar buttons

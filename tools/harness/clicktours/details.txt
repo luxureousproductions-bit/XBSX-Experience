@@ -6,10 +6,17 @@ wait:9000 up wait:1500 enter wait:3500 down wait:1500 down wait:1500
 mark:toCard i wait:2500
 mark:bar right wait:1500 left wait:1500
 mark:barDead down wait:1500 e wait:1500 q wait:1500
+mark:manageOpen right wait:1500 right wait:1500 enter wait:2000
+mark:managePin enter wait:1500 enter wait:1500
+mark:manageGroups down wait:1500 right wait:1500
+mark:groupTick enter wait:1500 enter wait:1500
+mark:manageBack esc wait:1500
+mark:manageClose esc wait:1500
+mark:backToPlay left wait:1500 left wait:1500
 mark:rowNormal up wait:1500 right wait:1500
 mark:rowNormalDead right wait:1500 up wait:1500 enter wait:1500
 mark:toBar down wait:1500
-mark:swap right wait:1500 right wait:1500 enter wait:2500
+mark:swap right wait:1500 right wait:1500 right wait:1500 enter wait:2500
 mark:rowDetails up wait:1500 right wait:1500 right wait:1500 right wait:1500 right wait:1500
 mark:viewer enter wait:2500 esc wait:2500
 mark:rowBack left wait:1500 left wait:1500 left wait:1500 left wait:1500

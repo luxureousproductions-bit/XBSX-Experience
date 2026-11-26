@@ -6,7 +6,20 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 279) · version 1.0
+## Unreleased — main (build 280) · version 1.0
+
+- **Game card round 2, step 3: the bar's buttons in the console's spots, and Manage.**
+  - Order: **PLAY**, **Favorite** (the wishlist spot, unchanged), **Achievements** (the club spot), **RetroAchievements** (the store spot), **Manual** (the share spot), **Manage** (the console's "..."), **GAME DETAILS**. Icon buttons still show their name only while highlighted.
+  - **Achievements** (new, `fluent/people_community.svg`): opens the game's **Welcome** page in the achievements hub, the game's overview: its RetroAchievements one when the game is matched on RA, else its Steam one. Hidden for a game with neither (what goes there then is still open).
+  - **RetroAchievements**: unchanged action (the game's RA Progress), now in the store spot.
+  - **Manual**: unchanged, now in the share spot.
+  - **Steam trophies** leaves the bar: it is now in Manage (E's choice), for a Steam-matched game, and opens the same Steam Progress as before.
+  - **Manage** (new, `fluent/manage.svg`): the theme's More options sheet, as on Home: **Add to Home / Remove from Home** (the Home pins; when Home already has its 4 pins the row says so and A does nothing but the back sound), **Add to a group** (a page of Favorites, Go-to games, Progressing / Backlogged / Completed and your own groups, ticked where the game is; A ticks and unticks), **Steam trophies**. The sheet stays open while you tick; B steps back, then closes.
+  - **Not done, not possible today**: opening Pegasus X's metadata editor for the game. No Pegasus X build gives a theme a call for that (none in `docs/PEGASUS_X.md` or anywhere the theme can see), so it is not in Manage rather than faked. It would need a Pegasus X addition (for example `Internal.settings.openGameEditor(game)`).
+  - `theme.qml`: `raEntryScreen(tab)` and `steamEntryScreen(appid, tab)` take the tab to open (Progress when none is given), for the Welcome page.
+  - Files: `GameDetails/GameView.qml`, `theme.qml`, `tools/harness/clicktours/details.txt` (Manage steps; GAME DETAILS is now three Rights from PLAY).
+
+## build 279
 
 - **Game card round 2, step 2: the Xbox card's layout, title header, ESRB block, system badge, no prompts.**
   - **Background art fills the whole page**, edge to edge: the bottom-half gradient and the solid colour under it are gone (and the HQ cover that faded the art away when the old rows scrolled, unused since build 276).

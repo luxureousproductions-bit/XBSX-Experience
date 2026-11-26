@@ -2475,22 +2475,23 @@ id: root
         raOverviewTab = 2;
         navigator.go("achievementsscreen");
     }
-    // From a game's details page (its RA button): straight to its Progress.
-    function raEntryScreen() {
+    // From a game's card: its RA button opens Progress; the club button
+    // (build 280) opens the game's Welcome tab (tab = "Welcome").
+    function raEntryScreen(tab) {
         steamFromDetails = false;
         raDetailsGame = currentGame;
-        raGameOpen = true; raGameTab = "Progress";
+        raGameOpen = true; raGameTab = tab || "Progress";
         raOverviewTab = 2;
         navigator.go("achievementsscreen");
     }
     // From a game's details page (its Steam button): that Steam game's
     // Progress; B goes back to the details page.
     property bool steamFromDetails: false
-    function steamEntryScreen(appid) {
+    function steamEntryScreen(appid, tab) {
         steamData.loadGame(appid);
         raDetailsGame = null;
         steamFromDetails = true;
-        raGameOpen = true; raGameTab = "Progress";
+        raGameOpen = true; raGameTab = tab || "Progress";
         raOverviewTab = 2;
         navigator.go("achievementsscreen");
     }
