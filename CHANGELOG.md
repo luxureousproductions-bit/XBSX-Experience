@@ -6,7 +6,12 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 309) · version 1.0
+## Unreleased — main (build 310) · version 1.0
+
+- **On the developer page, the background is the focused game's fanart**: the card's panel art switches to the fanart of the game the focus is on (else its screenshot), and follows the focus; back on the card, it is the card game's own art again. The blur and scanline settings apply as before.
+  - Files: `GameDetails/GameView.qml`.
+
+## build 309
 
 - **More from art is the game's fanart with its logo**, in the panel's rows and on the developer page's cards: the fanart fills the square (cropped, never stretched) and the game's logo sits whole in the middle, with a tenth of the square as margin (the tiles' "fanart + logo" layout). A game with no fanart keeps build 303/304's box art in its edge colour; one with no logo shows the fanart alone. The system badge on the page's cards stays.
   - Files: `GameDetails/GameView.qml`.

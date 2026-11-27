@@ -697,7 +697,12 @@ id: root
         property var randoScreenshot: game ? game.assets.screenshotList[0] : ""
         property var randoFanart: game ? game.assets.backgroundList[0] : ""
         // Banner falls back to fanart for games that have none.
-        property var actualBackground: (settings.GameBackground === "Screenshot") ? randoScreenshot
+        // On the developer page (build 310): the focused game's fanart, as
+        // the console's page behind an add-on.
+        readonly property var devFocusGame: devOpen && devGrid.currentIndex >= 0 ? devGame(devGrid.currentIndex) : null
+        readonly property string devFocusFanart: devFocusGame ? String(Utils.fanArt(devFocusGame) || devFocusGame.assets.screenshot || "") : ""
+        property var actualBackground: devFocusFanart !== "" ? devFocusFanart
+                                     : (settings.GameBackground === "Screenshot") ? randoScreenshot
                                      : (settings.GameBackground === "Banner" && game && game.assets.banner) ? game.assets.banner
                                      : Utils.fanArt(game) || randoFanart;
         source: actualBackground || ""
