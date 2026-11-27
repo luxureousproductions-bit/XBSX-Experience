@@ -6,7 +6,13 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 314) · version 1.0
+## Unreleased — main (build 315) · version 1.0
+
+- **Discover: the card goes over it, and B comes back to the same game** (E's item: B returns to the exact place on every page, Discover included). Discover used to *replace* itself with the card (a navigation "jump", on purpose: B skipped Discover and went to Home), so its card had Home under it and B landed on Home. Now the card is stacked on Discover like on every other page: Discover stays under the card, dimmed in the strips (its video paused — Discover only plays while it is the screen), and B returns to Discover on the game it was on, D-pad working at once.
+- **Fix: a page kept under the card could be drawn over it.** The theme draws its pages in the order they are declared; the achievements pages and Discover come after the card's, so once they stayed under the card (build 307) they covered it (Discover showed instead of the card; the card was up, but invisible). While one of them is under the card it now goes behind it (z −1), and the theme's plain background moves to the very back (z −2) so it doesn't cover them in turn. Home and the Full library were already behind.
+  - Files: `theme.qml`.
+
+## build 314
 
 - **Fix: the developer page's background flashed the page underneath between games** (E). Cause: the card's art is one picture; when its address changed (build 310: the focused game's fanart), the picture cleared while the new file loaded, so for a frame or more the panel was empty and the dimmed page under the card showed through. Now the next picture loads off screen first and the panel keeps the one it has until it is ready; then the new one is shown and the old one fades out over it in 200 ms, and is let go. Cheap: the loader and the panel use the same address and decode size, so the new picture is decoded once and the panel takes it from Qt's image cache; the fading copy is the picture that was just on screen (also from the cache) and only exists for those 200 ms; no blur, no extra layer kept. The same applies anywhere the card's art changes (another game's card).
   - Measured (harness, screen recorded while stepping 8 times across the developer page): before, 7 frames dropped to the page's dim level (brightness 42 against the art's 71–75), one per step; after, none.

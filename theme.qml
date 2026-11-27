@@ -2518,9 +2518,6 @@ id: root
         navigator.go("discoverscreen");
     }
 
-    // Navigate to game details without pushing "discoverscreen" onto lastState.
-    // Called by DiscoverView so that pressing Back in Game Details returns to
-    // Showcase (or wherever the user came from) rather than back to Discover.
 
     // True for everything "Added App Launch" governs: your own apps, tagged
     // apps/emulators, and your Android games (androidgames). Pegasus imports
@@ -2694,13 +2691,17 @@ id: root
         librarySearch.reopenResults();
     }
 
+    // Since build 315 the card goes over Discover like over every other page
+    // (navigator.go, not jump): Discover stays under it, dimmed (its video
+    // paused: Discover only plays while it is the screen), and B returns to
+    // the game it was on. It used to replace Discover, so B skipped it.
     function gameDetailsFromDiscover(game) {
         playAccept();
         if (navigator.depth > 0)
             navigator.pushGame(currentGame);
         if (game !== null)
             currentGame = game;
-        navigator.jump("gameviewscreen");
+        navigator.go("gameviewscreen");
     }
 
     // Launch a game from DiscoverView without pushing "discoverscreen" onto
@@ -2893,7 +2894,8 @@ id: root
     // Background
     Rectangle {
     id: background
-        
+        // Under everything, including a page kept under the game card (z -1).
+        z: -2
         anchors.fill: parent
         // Image { source: "assets/images/backgrounds/halo.jpg"; fillMode: Image.PreserveAspectFit; anchors.fill: parent;  opacity: 0.3 }
         color: theme.main
@@ -3087,6 +3089,9 @@ id: root
         active: opacity !== 0
         // Also drawn, untouched, under a game card opened from here (build 307).
         opacity: shown || cardUnder === "achievementsscreen" ? 1 : 0
+        // Declared after the card's loader, so it would be drawn over the card:
+        // under it, it goes behind (build 315).
+        z: cardUnder === "achievementsscreen" ? -1 : 0
         Behavior on opacity { PropertyAnimation { duration: transitionTime } }
 
         anchors.fill: parent
@@ -3160,6 +3165,9 @@ id: root
         active: opacity !== 0
         // Also drawn, untouched, under a game card opened from here (build 307).
         opacity: shown || cardUnder === "discoverscreen" ? 1 : 0
+        // Declared after the card's loader, so it would be drawn over the card:
+        // under it, it goes behind (build 315).
+        z: cardUnder === "discoverscreen" ? -1 : 0
         Behavior on opacity { PropertyAnimation { duration: transitionTime } }
 
         anchors.fill: parent
