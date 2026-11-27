@@ -6,7 +6,12 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 307) · version 1.0
+## Unreleased — main (build 308) · version 1.0
+
+- **Show all only shows while the More from panel has the focus**, as the tiles' title bars do: it fades in when the panel is focused and out when the focus leaves (the title bars' 120 ms fade; half that on desktop, as theirs), over the rows. Unfocused, the rows run to the panel's bottom. A tap on Show all (while it shows) still opens the developer page; a tap on the unfocused panel focuses it first.
+  - Files: `GameDetails/GameView.qml`.
+
+## build 307
 
 - **The game card is an overlay on whichever page it was opened from** (E's video: opened from the Full library, the whole screen was the game's fanart, with no Library around it). Build 299 kept only Home under the card; every other page still faded out, so its strips showed build 290's copy of Home's background. Now the page right under the card in the navigation — Home, the Full library, the achievements pages or Discover — stays drawn, untouched and taking no input, dimmed by 0.5 in the strips above and below the card. B goes back to it as it was: same scroll, same focused tile. (The Full library, achievements pages and Discover used to be unloaded when they faded out; under the card they now stay loaded until you leave the card for another page.) Opened from any other screen, the strips keep build 290's dimmed copy of Home's background.
   - Files: `theme.qml` (`cardUnder`, `cardOverPage`), `GameDetails/GameView.qml`.

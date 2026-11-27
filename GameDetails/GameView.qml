@@ -1317,7 +1317,7 @@ id: root
             // letter heights: 24 px, 20 px.
             Item {
             id: devRows
-                anchors { top: parent.top; topMargin: c1080(62); left: parent.left; right: parent.right; bottom: devShowAll.top }
+                anchors { top: parent.top; topMargin: c1080(62); left: parent.left; right: parent.right; bottom: parent.bottom }
                 clip: true
                 Repeater {
                     model: cardDevPanel.shown ? Math.min(4, devGames.count) : 0
@@ -1363,10 +1363,15 @@ id: root
                 }
             }
             // "Show all": a near-black bar across the panel's bottom, 52 px
-            // (measured). A tap on it opens the developer page.
+            // (measured). Only while the panel has the focus (build 308): it
+            // fades in and out as the tiles' title bars do (120 ms), over the
+            // rows. A tap on it opens the developer page.
             Rectangle {
             id: devShowAll
                 anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                opacity: cardDevPanel.selected ? 1 : 0
+                visible: opacity > 0
+                Behavior on opacity { NumberAnimation { duration: 120 } }
                 height: c1080(52)
                 radius: cardDevPanel.radius
                 color: "#141414"
@@ -1386,7 +1391,7 @@ id: root
                 onEntered: cardRow.hoverTo(cardDevPanel.ObjectModel.index, cardDevMouse)
                 onClicked: {
                     // Show all opens the page straight away (one sound: the accept).
-                    if (mouse.y >= devShowAll.y) { cardRow.currentIndex = cardDevPanel.ObjectModel.index; cardRow.focus = true; openDevGrid(); }
+                    if (devShowAll.visible && mouse.y >= devShowAll.y) { cardRow.currentIndex = cardDevPanel.ObjectModel.index; cardRow.focus = true; openDevGrid(); }
                     else cardRow.tapTo(cardDevPanel.ObjectModel.index);
                 }
             }
