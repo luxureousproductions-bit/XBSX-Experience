@@ -6,7 +6,12 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 319) · version 1.0
+## Unreleased — main (build 320) · version 1.0
+
+- **"Details & Game stats":** for a game not on RetroAchievements or Steam, the card's stats panel is now headed "Details & Game stats" (was "Your game stats") and shows everything the library knows, as pills, in this order: Developer, Publisher (or one "Developer & publisher"), Genre (the first), Release, Players, Rating (the review score, as the metadata's %), ESRB (the rating's name, e.g. "Teen"; "Not rated" when there's none, left out when Unrated games is Hide), Last played ("Never" when there's no date), Time played (left out at 0). Empty fields are left out; "+N" when they overflow, as before. Games on RetroAchievements or Steam keep "Your game stats" as it was.
+  - Files: `GameDetails/GameView.qml`.
+
+## build 319
 
 - **"Your game stats" as pills for games not on RetroAchievements or Steam.** When a game has no RetroAchievements match and no Steam match (and no Steam progress), the card's stats panel shows labelled pills instead of the Time played / Last played lines, in the Description chips' style: grey, rounded ends, label dimmed, value white and bold. In order: Developer, Publisher, Release, Players, Last played, Time played. Empty fields are left out, except Last played, which shows "Last played: Never" when there's no date. When the developer and publisher are the same, one "Developer & publisher" pill. Only the first developer is used. Time played is left out when it's 0. Release is the card's release text. The pills wrap into rows; if they overflow, the last one becomes "+N" — no pill is ever cut short (a single name too wide for the panel wraps inside its own pill instead).
 - **A on that panel opens the full description on its Details panel.**

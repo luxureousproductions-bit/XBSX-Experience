@@ -321,8 +321,12 @@ id: root
         return joined ? String(joined).split(",")[0].trim() : "";
     }
     // The card's pills, in order: Developer, Publisher (one "Developer &
-    // publisher" pill when they match), Release, Players, Last played (a
+    // publisher" pill when they match), Genre (the first), Release, Players,
+    // Rating (the review score, as the metadata's %), ESRB (its rating's
+    // name; "Not rated" unless Unrated games is Hide), Last played (a
     // "Never" pill when there's no date), Time played (left out at 0).
+    // Build 320 added Genre, Rating and ESRB, and the heading "Details &
+    // Game stats" for these games.
     // Empty fields are left out. The first developer only.
     readonly property var statPills: {
         var g = cardGame, a = [];
@@ -333,12 +337,18 @@ id: root
             if (dev !== "") a.push({ k: "Developer", v: dev });
             if (pub !== "") a.push({ k: "Publisher", v: pub });
         }
+        if (g.genreList.length > 0 && g.genreList[0]) a.push({ k: "Genre", v: String(g.genreList[0]).trim() });
         var r = releaseText(g); if (r !== "") a.push({ k: "Release", v: r });
         a.push({ k: "Players", v: playersText(g) });
+        if (g.rating > 0) a.push({ k: "Rating", v: Math.round(Math.min(1, g.rating) * 100) + "%" });
+        if (esrb !== "") a.push({ k: "ESRB", v: esrbTitle(esrbNames[esrb] || esrb) });
+        else if (esrbUnrated) a.push({ k: "ESRB", v: "Not rated" });
         a.push({ k: "Last played", v: lastPlayedText(g) });
         var t = playTimeText(g.playTime); if (t !== "") a.push({ k: "Time played", v: t });
         return a;
     }
+    // "MATURE 17+" -> "Mature 17+" (the pills' case).
+    function esrbTitle(s) { return String(s).toLowerCase().replace(/(^|\s)(\S)/g, function(m, sp, c) { return sp + c.toUpperCase(); }); }
     // Which pills fit in rows of width w, at most `rows` rows (wrapping,
     // left to right). All of them when they fit; else as many as fit with
     // room left for a "+N" pill counting every pill left out. A pill is
@@ -1386,7 +1396,7 @@ id: root
             Column {
                 anchors { fill: parent; leftMargin: panelPad; rightMargin: panelPad; topMargin: panelTop; bottomMargin: panelPad }
                 spacing: c1080(18)
-                Text { id: statsHead; text: "Your game stats"; color: "white"; font.family: titleFont.name; font.pixelSize: f1080(20); font.bold: true }
+                Text { id: statsHead; text: statsAsPills ? "Details & Game stats" : "Your game stats"; color: "white"; font.family: titleFont.name; font.pixelSize: f1080(20); font.bold: true }
                 Column {
                     visible: !statsAsPills && playTimeText(cardGame ? cardGame.playTime : 0) !== ""
                     spacing: vpx(1)
