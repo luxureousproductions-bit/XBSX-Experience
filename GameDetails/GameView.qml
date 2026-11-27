@@ -426,6 +426,7 @@ id: root
     function reset() {
         content.currentIndex = 0;
         menu.currentIndex = 0;
+        swapAnim.stop(); swapShift = 0; swapFade = 1;
         detailsView = false;
         cardRow.toStart();
         manageSheet.open = false; managePage = "";
@@ -1080,8 +1081,7 @@ id: root
             onActivated: 
                 if (selected) {
                     playToggle();
-                    detailsView = !detailsView;
-                    cardRow.toStart();
+                    swapViews();
                 } else {
                     playNav();
                     menu.currentIndex = ObjectModel.index;
@@ -1196,6 +1196,9 @@ id: root
         // game matched to neither: nothing, and no sound.
         Rectangle {
         id: cardStats
+            // The GAME DETAILS swap moves and fades everything but the box art (build 312).
+            opacity: swapFade
+            transform: Translate { x: swapShift }
             readonly property bool shown: !detailsView
             readonly property bool selected: cardRow.activeFocus && ListView.isCurrentItem
             function activate() {
@@ -1324,6 +1327,9 @@ id: root
         // Show all) opens all of them on the developer page (devBox).
         Rectangle {
         id: cardDevPanel
+            // The GAME DETAILS swap moves and fades everything but the box art (build 312).
+            opacity: swapFade
+            transform: Translate { x: swapShift }
             readonly property bool shown: !detailsView && devGames.count > 0
             readonly property bool selected: cardRow.activeFocus && ListView.isCurrentItem
             function activate() { openDevGrid(); }
@@ -1444,6 +1450,9 @@ id: root
         // A opens the full-screen viewer on the first; it steps through all.
         Rectangle {
         id: cardArtsPanel
+            // The GAME DETAILS swap moves and fades everything but the box art (build 312).
+            opacity: swapFade
+            transform: Translate { x: swapShift }
             readonly property bool shown: !detailsView && cardMedia.length > 0
             readonly property bool selected: cardRow.activeFocus && ListView.isCurrentItem
             function activate() { viewerList = cardMedia; showMedia(0); }
@@ -1497,6 +1506,9 @@ id: root
         // it in the page's full-screen viewer, where videos play today.
         Rectangle {
         id: cardTrailer
+            // The GAME DETAILS swap moves and fades everything but the box art (build 312).
+            opacity: swapFade
+            transform: Translate { x: swapShift }
             readonly property bool shown: detailsView && cardVideo !== ""
             readonly property bool selected: cardRow.activeFocus && ListView.isCurrentItem
             visible: shown
@@ -1537,6 +1549,9 @@ id: root
         // panel. A opens the full description (descBox).
         Rectangle {
         id: cardDesc
+            // The GAME DETAILS swap moves and fades everything but the box art (build 312).
+            opacity: swapFade
+            transform: Translate { x: swapShift }
             readonly property bool shown: detailsView && cardDescription !== ""
             readonly property bool selected: cardRow.activeFocus && ListView.isCurrentItem
             function activate() { openDescription(); }
@@ -1588,6 +1603,9 @@ id: root
         // in the full-screen viewer.
         Item {
         id: cardGrid
+            // The GAME DETAILS swap moves and fades everything but the box art (build 312).
+            opacity: swapFade
+            transform: Translate { x: swapShift }
             readonly property bool shown: detailsView && cardArt.length > 0
             readonly property bool selected: cardRow.activeFocus && ListView.isCurrentItem
             readonly property int cols: cardArt.length >= 3 ? 2 : 1
@@ -1637,6 +1655,27 @@ id: root
         }
     }
 
+    // GAME DETAILS swap (build 312), as the console does it (E's footage,
+    // 0:49.26 to 0:49.36, 120 fps): the box art stays where it is; the panels
+    // after it slide right about 24 px while fading out (about 85 ms), then
+    // the other view's panels are simply there (the console's take one or two
+    // frames, about 30 ms, to show). Measured: the box art doesn't move, the
+    // fade-out's length, that the new panels don't slide. Estimated: the
+    // slide's distance (tracked to 18 px before the fade hid the panels; 24 px
+    // from the frames) and its ease (OutCubic). The way back is the same.
+    property real swapShift: 0
+    property real swapFade: 1
+    function swapViews() { if (!swapAnim.running) swapAnim.start(); }
+    SequentialAnimation {
+    id: swapAnim
+        ParallelAnimation {
+            NumberAnimation { target: root; property: "swapShift"; from: 0; to: c1080(24); duration: 85; easing.type: Easing.OutCubic }
+            NumberAnimation { target: root; property: "swapFade"; from: 1; to: 0; duration: 85 }
+        }
+        ScriptAction { script: { detailsView = !detailsView; swapShift = 0; cardRow.toStart(); } }
+        NumberAnimation { target: root; property: "swapFade"; from: 0; to: 1; duration: 30 }
+    }
+
     // (The bar's list sits above this row in z, for its tooltips; it covers
     // only the bar, so the row keeps its taps.)
     ListView {
@@ -1677,7 +1716,14 @@ id: root
         }
 
         function isOn(i) { var it = cardModel.get(i); return !!it && it.shown; }
-        function toStart() { currentIndex = 0; cardGrid.cell = 0; positionViewAtBeginning(); cardRowSlide.stop(); }
+        // Back to the start, the box art lined up with PLAY's left edge (the
+        // page margin) — set outright (build 312): the list's own
+        // positionViewAtBeginning could leave the row off by the margin once
+        // the view's items had changed size.
+        function toStart() {
+            currentIndex = 0; cardGrid.cell = 0; cardRowSlide.stop();
+            forceLayout(); contentX = originX - leftMargin;
+        }
         // Focus arrives from the bar: on the item the cursor was last on, or the first one showing.
         function enter() {
             if (!isOn(currentIndex)) { for (var i = 0; i < count; i++) if (isOn(i)) { currentIndex = i; break; } }
