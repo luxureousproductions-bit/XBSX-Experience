@@ -6,7 +6,12 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 308) · version 1.0
+## Unreleased — main (build 309) · version 1.0
+
+- **More from art is the game's fanart with its logo**, in the panel's rows and on the developer page's cards: the fanart fills the square (cropped, never stretched) and the game's logo sits whole in the middle, with a tenth of the square as margin (the tiles' "fanart + logo" layout). A game with no fanart keeps build 303/304's box art in its edge colour; one with no logo shows the fanart alone. The system badge on the page's cards stays.
+  - Files: `GameDetails/GameView.qml`.
+
+## build 308
 
 - **Show all only shows while the More from panel has the focus**, as the tiles' title bars do: it fades in when the panel is focused and out when the focus leaves (the title bars' 120 ms fade; half that on desktop, as theirs), over the rows. Unfocused, the rows run to the panel's bottom. A tap on Show all (while it shows) still opens the developer page; a tap on the unfocused panel focuses it first.
   - Files: `GameDetails/GameView.qml`.

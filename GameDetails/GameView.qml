@@ -317,6 +317,17 @@ id: root
     // square, the square filled with the art's own edge colour (as the
     // achievement tiles). No crop, no stretch.
     function devArt(g) { return g ? String(g.assets.boxFront || g.assets.screenshot || g.assets.background || "") : ""; }
+    // Since build 309 the picture is the game's fanart with its logo on top
+    // (as the tiles' "fanart + logo"): the fanart fills the square (cropped,
+    // never stretched), the logo whole in the middle. A game with no fanart
+    // keeps the box art above; one with no logo shows the fanart alone.
+    function devFanart(g) { return g ? String(Utils.fanArt(g) || "") : ""; }
+    function devLogo(g) {
+        if (!g) return "";
+        var sn = g.collections.count > 0 ? g.collections.get(0).shortName : "";
+        if (sn === "steam") return String(Utils.logo(g) || "");
+        return String(g.assets.logo || "");
+    }
     function devGame(i) { return i < devGames.count ? api.allGames.get(devGames.mapToSource(i)) : null; }
     // A trailer or screenshot tile opens the page's full-screen viewer on that
     // item. The viewer shows the page's media list (Settings choose what is in
@@ -1324,7 +1335,8 @@ id: root
                     Item {
                     id: devRow
                         readonly property var g: devGame(index)
-                        readonly property string art: devArt(g)
+                        readonly property string fan: devFanart(g)
+                        readonly property string art: fan === "" ? devArt(g) : ""
                         readonly property string sampled: art !== "" ? (cardArtColors.version, cardArtColors.colorOf(art, false)) : ""
                         y: index * c1080(116)
                         width: devRows.width; height: c1080(94)
@@ -1337,8 +1349,16 @@ id: root
                             clip: true
                             Image {
                                 anchors.fill: parent
-                                source: devRow.art
-                                sourceSize { width: hrpx(128); height: hrpx(128) }
+                                source: devRow.fan !== "" ? devRow.fan : devRow.art
+                                sourceSize { width: hrpx(devRow.fan !== "" ? 256 : 128); height: hrpx(128) }
+                                fillMode: devRow.fan !== "" ? Image.PreserveAspectCrop : Image.PreserveAspectFit
+                                asynchronous: true; smooth: true
+                            }
+                            Image {
+                                visible: devRow.fan !== "" && status === Image.Ready
+                                anchors.fill: parent; anchors.margins: parent.width / 10
+                                source: devRow.fan !== "" ? devLogo(devRow.g) : ""
+                                sourceSize { width: hrpx(128); height: hrpx(96) }
                                 fillMode: Image.PreserveAspectFit
                                 asynchronous: true; smooth: true
                             }
@@ -2053,7 +2073,8 @@ id: root
             delegate: Item {
             id: devCard
                 readonly property var g: devGame(index)
-                readonly property string art: devArt(g)
+                readonly property string fan: devFanart(g)
+                readonly property string art: fan === "" ? devArt(g) : ""
                 readonly property string sampled: art !== "" ? (cardArtColors.version, cardArtColors.colorOf(art, false)) : ""
                 readonly property bool selected: index === devGrid.currentIndex && devGrid.activeFocus
                 width: devCardW; height: devGrid.height
@@ -2065,8 +2086,16 @@ id: root
                     clip: true
                     Image {
                         anchors.fill: parent
-                        source: devCard.art
-                        sourceSize { width: hrpx(512); height: hrpx(512) }
+                        source: devCard.fan !== "" ? devCard.fan : devCard.art
+                        sourceSize { width: hrpx(devCard.fan !== "" ? 900 : 512); height: hrpx(512) }
+                        fillMode: devCard.fan !== "" ? Image.PreserveAspectCrop : Image.PreserveAspectFit
+                        asynchronous: true; smooth: true
+                    }
+                    Image {
+                        visible: devCard.fan !== "" && status === Image.Ready
+                        anchors.fill: parent; anchors.margins: parent.width / 10
+                        source: devCard.fan !== "" ? devLogo(devCard.g) : ""
+                        sourceSize { width: hrpx(400); height: hrpx(300) }
                         fillMode: Image.PreserveAspectFit
                         asynchronous: true; smooth: true
                     }
