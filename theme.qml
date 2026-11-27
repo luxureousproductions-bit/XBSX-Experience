@@ -2941,7 +2941,8 @@ id: root
         enabled: shown
         focus: shown
         active: opacity !== 0
-        opacity: shown ? 1 : 0
+        // Also drawn, untouched, under a game card opened from here (build 307).
+        opacity: shown || cardUnder === "allgamesscreen" ? 1 : 0
         Behavior on opacity { PropertyAnimation { duration: transitionTime } }
 
         anchors.fill: parent
@@ -3084,7 +3085,8 @@ id: root
         enabled: shown
         focus: shown
         active: opacity !== 0
-        opacity: shown ? 1 : 0
+        // Also drawn, untouched, under a game card opened from here (build 307).
+        opacity: shown || cardUnder === "achievementsscreen" ? 1 : 0
         Behavior on opacity { PropertyAnimation { duration: transitionTime } }
 
         anchors.fill: parent
@@ -3156,7 +3158,8 @@ id: root
         enabled: shown
         focus: shown
         active: opacity !== 0
-        opacity: shown ? 1 : 0
+        // Also drawn, untouched, under a game card opened from here (build 307).
+        opacity: shown || cardUnder === "discoverscreen" ? 1 : 0
         Behavior on opacity { PropertyAnimation { duration: transitionTime } }
 
         anchors.fill: parent
@@ -3179,11 +3182,17 @@ id: root
     // layer), for the backdrop behind the game card. "" when Home shows no art.
     readonly property string homeBgArt: showcaseLoader.item && showcaseLoader.item.bgShownImg
                                         ? String(showcaseLoader.item.bgShownImg.source) : ""
-    // The game card was opened from Home (Home is the screen right under it
-    // in the navigation): Home stays on screen under the card (build 299).
-    // navigator.depth is read so this updates on every push and pop.
-    readonly property bool cardOverHome: root.state === "gameviewscreen" && navigator.depth > 0
-                                         && navigator.stack[navigator.depth - 1] === "showcasescreen"
+    // The screen right under the game card in the navigation, while the card
+    // is up (builds 299, 307): it stays on screen under the card, untouched
+    // and taking no input, as on Xbox (the card is an overlay on the page it
+    // was opened from). Home, the Full library, the achievements pages and
+    // Discover do this. navigator.depth is read so this updates on every
+    // push and pop. "" when the card isn't up.
+    readonly property string cardUnder: root.state === "gameviewscreen" && navigator.depth > 0
+                                        ? String(navigator.stack[navigator.depth - 1]) : ""
+    readonly property bool cardOverHome: cardUnder === "showcasescreen"
+    readonly property bool cardOverPage: cardUnder === "showcasescreen" || cardUnder === "allgamesscreen"
+                                         || cardUnder === "achievementsscreen" || cardUnder === "discoverscreen"
     readonly property bool gameCardInFront: root.state === "gameviewscreen" && !!gameviewloader.item && gameviewloader.item.cardInFront === true
     // Help bar text follows theme.text everywhere EXCEPT the settings page,
     // whose background is locked black — there it stays light so it never vanishes.

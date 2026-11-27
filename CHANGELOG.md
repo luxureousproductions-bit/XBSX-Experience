@@ -6,7 +6,12 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 306) · version 1.0
+## Unreleased — main (build 307) · version 1.0
+
+- **The game card is an overlay on whichever page it was opened from** (E's video: opened from the Full library, the whole screen was the game's fanart, with no Library around it). Build 299 kept only Home under the card; every other page still faded out, so its strips showed build 290's copy of Home's background. Now the page right under the card in the navigation — Home, the Full library, the achievements pages or Discover — stays drawn, untouched and taking no input, dimmed by 0.5 in the strips above and below the card. B goes back to it as it was: same scroll, same focused tile. (The Full library, achievements pages and Discover used to be unloaded when they faded out; under the card they now stay loaded until you leave the card for another page.) Opened from any other screen, the strips keep build 290's dimmed copy of Home's background.
+  - Files: `theme.qml` (`cardUnder`, `cardOverPage`), `GameDetails/GameView.qml`.
+
+## build 306
 
 - **The game page's sound tour follows the developer page's new keys** (`tools/harness/clicktours/details.txt`): two Rights along the row (was Right, Down in the old grid), and Down / Up on the page, which now do nothing and make no sound. Theme files unchanged.
   - Files: `tools/harness/clicktours/details.txt`.
