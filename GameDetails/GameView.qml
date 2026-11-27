@@ -303,6 +303,90 @@ id: root
         if (!(g.releaseMonth > 0) || !(g.releaseDay > 0) || (g.releaseMonth === 1 && g.releaseDay === 1)) return String(g.releaseYear);
         return ("0" + g.releaseMonth).slice(-2) + "/" + ("0" + g.releaseDay).slice(-2) + "/" + g.releaseYear;
     }
+    // ── Stat pills (build 319) ───────────────────────────────────────────
+    // A game matched to neither RetroAchievements nor Steam has no progress
+    // to show, so its "Your game stats" panel shows what the library knows,
+    // as labelled pills (the Description chips' pill: grey, rounded ends,
+    // the label dimmed, the value white and bold). Matched games (RA, or
+    // Steam: an app id or Steam progress) keep the panel as it was.
+    readonly property bool statsAsPills: !!cardGame && raGameId <= 0 && steamAppId <= 0 && !steamProgress
+    FontMetrics { id: pillLabelMetrics; font.family: bodyFont.name; font.pixelSize: fpx(12) }
+    // A pill's one-line width: "Label: " + value, the chips' padding.
+    function pillW(label, value) {
+        return (label !== "" ? Math.ceil(pillLabelMetrics.advanceWidth(label + ": ")) : 0)
+             + Math.ceil(chipMetrics.advanceWidth(value)) + 2 * chipPad;
+    }
+    function firstOf(list, joined) {
+        if (list && list.length > 0 && String(list[0]).trim() !== "") return String(list[0]).trim();
+        return joined ? String(joined).split(",")[0].trim() : "";
+    }
+    // The card's pills, in order: Developer, Publisher (one "Developer &
+    // publisher" pill when they match), Release, Players, Last played (a
+    // "Never" pill when there's no date), Time played (left out at 0).
+    // Empty fields are left out. The first developer only.
+    readonly property var statPills: {
+        var g = cardGame, a = [];
+        if (!g) return a;
+        var dev = firstOf(g.developerList, g.developer), pub = g.publisher ? String(g.publisher).trim() : "";
+        if (dev !== "" && pub !== "" && dev.toLowerCase() === pub.toLowerCase()) a.push({ k: "Developer & publisher", v: dev });
+        else {
+            if (dev !== "") a.push({ k: "Developer", v: dev });
+            if (pub !== "") a.push({ k: "Publisher", v: pub });
+        }
+        var r = releaseText(g); if (r !== "") a.push({ k: "Release", v: r });
+        a.push({ k: "Players", v: playersText(g) });
+        a.push({ k: "Last played", v: lastPlayedText(g) });
+        var t = playTimeText(g.playTime); if (t !== "") a.push({ k: "Time played", v: t });
+        return a;
+    }
+    // Which pills fit in rows of width w, at most `rows` rows (wrapping,
+    // left to right). All of them when they fit; else as many as fit with
+    // room left for a "+N" pill counting every pill left out. A pill is
+    // never cut short: one wider than the row wraps inside itself (StatPill)
+    // and takes a row of its own for each of its lines.
+    function pillLines(pw, w) { return pw <= w ? 1 : Math.ceil((pw - 2 * chipPad) / Math.max(1, w - 2 * chipPad)); }
+    function pillsFor(items, w, rows) {
+        var n = items.length, i;
+        if (n === 0 || w <= 0 || rows <= 0) return [];
+        function place(count, extra) {          // do the first `count` (+ an extra width) fit?
+            var row = 1, x = 0;
+            var ws = [];
+            for (i = 0; i < count; i++) ws.push(pillW(items[i].k, items[i].v));
+            if (extra > 0) ws.push(extra);
+            for (i = 0; i < ws.length; i++) {
+                if (ws[i] > w) {                // a wide pill: its own rows, then a fresh row
+                    if (x > 0) row++;
+                    row += pillLines(ws[i], w) - 1;
+                    if (row > rows) return false;
+                    x = w;                      // the row is full
+                    continue;
+                }
+                var need = (x > 0 ? chipGap : 0) + ws[i];
+                if (x + need > w) { row++; x = ws[i]; if (row > rows) return false; }
+                else x += need;
+            }
+            return true;
+        }
+        if (place(n, 0)) return items.slice();
+        for (var k = n - 1; k >= 0; k--)
+            if (place(k, pillW("", "+" + (n - k)))) return items.slice(0, k).concat([{ k: "", v: "+" + (n - k) }]);
+        return [];
+    }
+    // The full description's Details panel: one pill per line, one per
+    // developer and per publisher, then Release, Last played ("Never" too)
+    // and Time played (left out at 0).
+    readonly property var descPills: {
+        var g = cardGame, a = [], i;
+        if (!g) return a;
+        var devs = g.developerList && g.developerList.length > 0 ? g.developerList : (g.developer ? String(g.developer).split(",") : []);
+        var pubs = g.publisherList && g.publisherList.length > 0 ? g.publisherList : (g.publisher ? String(g.publisher).split(",") : []);
+        for (i = 0; i < devs.length; i++) if (String(devs[i]).trim() !== "") a.push({ k: "Developer", v: String(devs[i]).trim() });
+        for (i = 0; i < pubs.length; i++) if (String(pubs[i]).trim() !== "") a.push({ k: "Publisher", v: String(pubs[i]).trim() });
+        var r = releaseText(g); if (r !== "") a.push({ k: "Release", v: r });
+        a.push({ k: "Last played", v: lastPlayedText(g) });
+        var t = playTimeText(g.playTime); if (t !== "") a.push({ k: "Time played", v: t });
+        return a;
+    }
     // Normal view's "More from <developer>" (the add-ons spot): other games
     // in the library by the same developer, exactly as written (any case).
     readonly property string cardDev: cardGame && cardGame.developer ? String(cardGame.developer).trim() : ""
@@ -1291,6 +1375,7 @@ id: root
             function activate() {
                 if (raGameId > 0)        { playAccept(); raEntryScreen(); }
                 else if (steamAppId > 0) { playAccept(); steamEntryScreen(steamAppId); }
+                else if (statsAsPills)   openDescription(2);       // the full description, on Details (build 319)
             }
             visible: shown
             height: cardRowH
@@ -1301,14 +1386,15 @@ id: root
             Column {
                 anchors { fill: parent; leftMargin: panelPad; rightMargin: panelPad; topMargin: panelTop; bottomMargin: panelPad }
                 spacing: c1080(18)
-                Text { text: "Your game stats"; color: "white"; font.family: titleFont.name; font.pixelSize: f1080(20); font.bold: true }
+                Text { id: statsHead; text: "Your game stats"; color: "white"; font.family: titleFont.name; font.pixelSize: f1080(20); font.bold: true }
                 Column {
-                    visible: playTimeText(cardGame ? cardGame.playTime : 0) !== ""
+                    visible: !statsAsPills && playTimeText(cardGame ? cardGame.playTime : 0) !== ""
                     spacing: vpx(1)
                     Text { text: "Time played"; color: "white"; opacity: 0.7; font.family: subtitleFont.name; font.pixelSize: f1080(25) }
                     Text { text: playTimeText(cardGame ? cardGame.playTime : 0); color: "white"; font.family: subtitleFont.name; font.pixelSize: f1080(25) }
                 }
                 Column {
+                    visible: !statsAsPills
                     spacing: vpx(1)
                     Text { text: "Last played"; color: "white"; opacity: 0.7; font.family: subtitleFont.name; font.pixelSize: f1080(25) }
                     Text { text: lastPlayedText(cardGame); color: "white"; font.family: subtitleFont.name; font.pixelSize: f1080(25) }
@@ -1329,6 +1415,26 @@ id: root
                             Rectangle { height: parent.height; radius: parent.radius; color: theme.accent
                                         width: modelData.p ? parent.width * Math.min(1, modelData.p.got / modelData.p.of) : 0 }
                         }
+                    }
+                }
+            }
+            // An unmatched game's pills (build 319), wrapping into rows under
+            // the heading, as many rows as the panel holds.
+            Flow {
+            id: statPillFlow
+                visible: statsAsPills
+                anchors { left: parent.left; right: parent.right; top: parent.top; bottom: parent.bottom
+                          leftMargin: panelPad; rightMargin: panelPad; bottomMargin: panelPad
+                          topMargin: panelTop + statsHead.height + c1080(18) }
+                spacing: chipGap
+                readonly property int rows: Math.max(0, Math.floor((height + spacing) / (vpx(26) + spacing)))
+                Repeater {
+                    model: statsAsPills ? pillsFor(statPills, statPillFlow.width, statPillFlow.rows) : []
+                    StatPill {
+                        label: modelData.k; value: modelData.v
+                        labelFont: bodyFont.name; valueFont: subtitleFont.name
+                        fontSize: fpx(12); pad: chipPad; lineH: vpx(26)
+                        naturalW: pillW(modelData.k, modelData.v); maxW: statPillFlow.width
                     }
                 }
             }
@@ -1966,19 +2072,10 @@ id: root
     // the top / bottom. B (or a tap outside the panels) goes back to the
     // card, on its Description panel.
     property bool descOpen: false
-    function openDescription() {
-        playAccept(); descFlick.contentY = 0; descBox.panel = 0; descOpen = true; descBox.forceActiveFocus();
+    function openDescription(panel) {
+        playAccept(); descFlick.contentY = 0; descBox.panel = panel === undefined ? 0 : panel; descOpen = true; descBox.forceActiveFocus();
     }
     function closeDescription() { playBack(); descOpen = false; cardRow.focus = true; }
-    readonly property var descDetails: {
-        var g = cardGame, a = [];
-        if (!g) return a;
-        if (g.publisher) a.push({ k: "Publisher", v: g.publisher });
-        if (g.developer) a.push({ k: "Developer", v: g.developer });
-        var r = releaseText(g); if (r !== "") a.push({ k: "Release date", v: r });
-        a.push({ k: "Last played", v: lastPlayedText(g) });
-        return a;
-    }
     FocusScope {
     id: descBox
         anchors.fill: parent
@@ -2082,7 +2179,14 @@ id: root
                     anchors { fill: parent; leftMargin: panelPad; rightMargin: panelPad; topMargin: panelTop; bottomMargin: panelPad }
                     spacing: c1080(18)
                     Text { text: "Player modes"; color: "white"; font.family: titleFont.name; font.pixelSize: f1080(20); font.bold: true }
-                    Text { width: parent.width; text: playersText(cardGame); color: "white"; wrapMode: Text.WordWrap; font.family: subtitleFont.name; font.pixelSize: f1080(25) }
+                    // One unlabelled pill (build 319).
+                    StatPill {
+                        visible: !!cardGame
+                        value: playersText(cardGame)
+                        labelFont: bodyFont.name; valueFont: subtitleFont.name
+                        fontSize: fpx(12); pad: chipPad; lineH: vpx(26)
+                        naturalW: pillW("", value); maxW: parent.width
+                    }
                 }
             }
             Rectangle {
@@ -2101,13 +2205,19 @@ id: root
                     anchors { fill: parent; leftMargin: panelPad; rightMargin: panelPad; topMargin: panelTop; bottomMargin: panelPad }
                     spacing: c1080(18)
                     Text { text: "Details"; color: "white"; font.family: titleFont.name; font.pixelSize: f1080(20); font.bold: true }
-                    Repeater {
-                        model: descDetails
-                        Column {
-                            width: parent.width
-                            spacing: vpx(1)
-                            Text { text: modelData.k; color: "white"; opacity: 0.7; font.family: subtitleFont.name; font.pixelSize: f1080(25) }
-                            Text { width: parent.width; text: modelData.v; color: "white"; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight; font.family: subtitleFont.name; font.pixelSize: f1080(25) }
+                    // Labelled pills, one per line (build 319); a value too long
+                    // for the panel wraps inside its pill rather than being cut.
+                    Column {
+                        width: parent.width
+                        spacing: chipGap
+                        Repeater {
+                            model: descPills
+                            StatPill {
+                                label: modelData.k; value: modelData.v
+                                labelFont: bodyFont.name; valueFont: subtitleFont.name
+                                fontSize: fpx(12); pad: chipPad; lineH: vpx(26)
+                                naturalW: pillW(modelData.k, modelData.v); maxW: parent.width
+                            }
                         }
                     }
                 }

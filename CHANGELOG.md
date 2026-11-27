@@ -6,7 +6,15 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 318) · version 1.0
+## Unreleased — main (build 319) · version 1.0
+
+- **"Your game stats" as pills for games not on RetroAchievements or Steam.** When a game has no RetroAchievements match and no Steam match (and no Steam progress), the card's stats panel shows labelled pills instead of the Time played / Last played lines, in the Description chips' style: grey, rounded ends, label dimmed, value white and bold. In order: Developer, Publisher, Release, Players, Last played, Time played. Empty fields are left out, except Last played, which shows "Last played: Never" when there's no date. When the developer and publisher are the same, one "Developer & publisher" pill. Only the first developer is used. Time played is left out when it's 0. Release is the card's release text. The pills wrap into rows; if they overflow, the last one becomes "+N" — no pill is ever cut short (a single name too wide for the panel wraps inside its own pill instead).
+- **A on that panel opens the full description on its Details panel.**
+- **Full description page:** Player modes is one unlabelled pill (the players text); Details is labelled pills, one per line: one per developer and one per publisher, then Release, Last played (including "Never") and Time played. This applies to every game.
+- Games matched to RetroAchievements or Steam (including Steam-only games) keep the stats panel as it was.
+  - Files: `GameDetails/GameView.qml`, `GameDetails/StatPill.qml` (new).
+
+## build 318
 
 - **A "not rated" block for games with no ESRB rating.** When a game has no valid `x-esrb`, the ESRB spot on its card (same place and height as a rating) shows a box the theme draws itself — no image file: white, a big black "NR" with a small "NOT RATED" under it, no ESRB logo or wordmark. Next to it, a bold "NOT RATED" (styled like a rating's name), then "Released before ESRB ratings (1994)" when the game's release year is above 0 and below 1994, else "No ESRB rating on file". No interactive-elements line. The RP picture is never used as a fallback; a game whose `x-esrb` is RP keeps it.
 - **New setting "Unrated games"** (Game details): **Not rated block** (default) or **Hide** (nothing in the ESRB spot, as before).
