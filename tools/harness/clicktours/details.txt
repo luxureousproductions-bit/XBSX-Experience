@@ -2,7 +2,8 @@
 # the swap, the viewer, taps. Every input: 1 sound, except where nothing can
 # happen: 0 (Down, LB, RB on the bar; Up, A or a tap on the box art; A on
 # the stats of a game matched to nothing; Right past the last item; a move
-# past an edge of the developer grid or the full description). A tap on a
+# past an edge of the developer page or the full description; Up / Down on
+# the developer page). A tap on a
 # tile is A on it, as on the bar.
 wait:9000 up wait:1500 enter wait:3500 down wait:1500 down wait:1500
 mark:toCard i wait:2500
@@ -18,8 +19,8 @@ mark:backToPlay left wait:1500
 mark:rowNormal up wait:1500 right wait:1500
 mark:statsDead enter wait:1500
 mark:devGrid right wait:1500 enter wait:2500
-mark:devGridMove right wait:1500 down wait:1500
-mark:devGridDead down wait:1500
+mark:devGridMove right wait:1500 right wait:1500
+mark:devGridDead down wait:1500 up wait:1500
 mark:devGridJump pgup wait:1500 pgdn wait:1500
 mark:devGame enter wait:3000
 mark:devGameBack esc wait:3000

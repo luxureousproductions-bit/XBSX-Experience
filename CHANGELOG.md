@@ -6,7 +6,12 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 305) · version 1.0
+## Unreleased — main (build 306) · version 1.0
+
+- **The game page's sound tour follows the developer page's new keys** (`tools/harness/clicktours/details.txt`): two Rights along the row (was Right, Down in the old grid), and Down / Up on the page, which now do nothing and make no sound. Theme files unchanged.
+  - Files: `tools/harness/clicktours/details.txt`.
+
+## build 305
 
 - **The card's row slides like the console's.** Measured off E's footage (120 fps; 2:40.31 and 2:42.48, the row sliding to Your captures and back): the row moves 66 px in about 10 frames at 60 fps, 29 % of the way after the first frame and 80 % after the fourth, with a long gentle finish. Qt's `Easing.OutExpo` over 270 ms fits that to within 1 % of the distance (the visible move is over in about 170 ms). The row now uses exactly that, instead of the list's own highlight move (150 ms, a smoothed ease-in-out that starts slowly). Which panels the row keeps in view is unchanged (the current one within the page margins); only the motion changes. The focus frame already jumped straight to the next panel, as on the console (a single-frame change in the footage).
   - Not measured: our own slide on screen (the harness draws in software at about 40 fps, too coarse to time it); the result was checked by its end positions only.
