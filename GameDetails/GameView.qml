@@ -23,6 +23,7 @@ import QtMultimedia 5.15
 import "../Global"
 import "../Lists"
 import "../utils.js" as Utils
+import "../RetroAchievements" as RAx
 
 FocusScope {
 id: root
@@ -168,6 +169,9 @@ id: root
     // page's own state.
     property var raCard: null                // { id, got, of, recent: [{ title, badge, when }] }
     property var raCardCache: ({})
+    // The badges' edge colours for the tiles (build 301), as the
+    // achievement page works them out: once per picture, kept for the session.
+    RAx.ArtColors { id: cardArtColors }
     readonly property int raCardWanted: cardGame && raGameId > 0 && cheevosData.raUserName !== "" ? raGameId : 0
     onRaCardWantedChanged: loadRaCard()
     function loadRaCard() {
@@ -1199,19 +1203,49 @@ id: root
                 anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: panelPad; rightMargin: panelPad; bottomMargin: c1080(30) }
                 height: Math.round(tileW * 9 / 16)
                 spacing: c1080(16)
+                // Each tile as the achievement page draws its small 16:9
+                // badge panels (build 301): the badge whole and square, as
+                // tall as the tile, in the middle, the tile filled with the
+                // badge's own edge colour (ArtColors, the page's helper),
+                // with a short soft blend at the badge's sides. Until that
+                // colour is known: the panel's plain tile colour.
                 Repeater {
                     model: raCard ? raCard.recent.slice(0, 2) : []
                     Rectangle {
+                    id: recentTile
+                        readonly property string sampled: modelData.badge !== "" ? (cardArtColors.version, cardArtColors.colorOf(modelData.badge, false)) : ""
+                        readonly property color fill: sampled !== "" ? sampled : Qt.rgba(1, 1, 1, 0.08)
                         width: recentTiles.tileW; height: recentTiles.height
                         radius: c1080(4)
-                        color: Qt.rgba(1, 1, 1, 0.08)
+                        color: fill
                         clip: true
-                        Image {
-                            anchors.fill: parent
-                            source: modelData.badge
-                            sourceSize { width: hrpx(128); height: hrpx(128) }
-                            fillMode: Image.PreserveAspectFit
-                            asynchronous: true
+                        Item {
+                            anchors.centerIn: parent
+                            width: parent.height; height: parent.height
+                            Image {
+                                anchors.fill: parent
+                                source: modelData.badge
+                                sourceSize { width: hrpx(64); height: hrpx(64) }
+                                fillMode: Image.PreserveAspectFit
+                                smooth: false                  // crisp pixels, as RA draws them (the page too)
+                                asynchronous: true
+                            }
+                            Rectangle {
+                                visible: recentTile.sampled !== ""
+                                anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
+                                width: Math.ceil(parent.width / 8) + 1
+                                gradient: Gradient { orientation: Gradient.Horizontal
+                                    GradientStop { position: 0.0; color: recentTile.fill }
+                                    GradientStop { position: 1.0; color: Qt.rgba(recentTile.fill.r, recentTile.fill.g, recentTile.fill.b, 0) } }
+                            }
+                            Rectangle {
+                                visible: recentTile.sampled !== ""
+                                anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
+                                width: Math.ceil(parent.width / 8) + 1
+                                gradient: Gradient { orientation: Gradient.Horizontal
+                                    GradientStop { position: 0.0; color: Qt.rgba(recentTile.fill.r, recentTile.fill.g, recentTile.fill.b, 0) }
+                                    GradientStop { position: 1.0; color: recentTile.fill } }
+                            }
                         }
                     }
                 }

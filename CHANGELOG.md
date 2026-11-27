@@ -6,7 +6,12 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 300) · version 1.0
+## Unreleased — main (build 301) · version 1.0
+
+- **The two achievement tiles look like the achievement page's small badge panels.** Each 16:9 tile is filled with the badge's own edge colour — worked out by the same helper the achievement page uses (`ArtColors`, once per picture, kept for the session) — and the badge sits whole and square in the middle, as tall as the tile, with the page's short soft blend at its sides. No stretching, no fanart, no black. Until the colour is worked out, the tile shows the panel's plain tile colour.
+  - Files: `GameDetails/GameView.qml`.
+
+## build 300
 
 - **Your game stats: "Recent Achievements" above the two achievement tiles**, in the panel's label style (as "Time played"), capitalised as on E's Kakarot screenshot. Measured off that screenshot (1920×1080 once scaled): the tile row now ends 30 px above the panel's bottom (was 15), with 16 px between the tiles (was 12) — each tile then comes out 190×107, the console's — and the label sits 12 px above the tiles. Nothing else in the panel changes.
   - Files: `GameDetails/GameView.qml`.
