@@ -6,7 +6,12 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 299) · version 1.0
+## Unreleased — main (build 300) · version 1.0
+
+- **Your game stats: "Recent Achievements" above the two achievement tiles**, in the panel's label style (as "Time played"), capitalised as on E's Kakarot screenshot. Measured off that screenshot (1920×1080 once scaled): the tile row now ends 30 px above the panel's bottom (was 15), with 16 px between the tiles (was 12) — each tile then comes out 190×107, the console's — and the label sits 12 px above the tiles. Nothing else in the panel changes.
+  - Files: `GameDetails/GameView.qml`.
+
+## build 299
 
 - **Fix: the game card is an overlay on Home again** (E: "When game card is open the bg doesn't show properly. Sometimes shows fanart but all tiles in bg disappear"). Opened from Home, the card now sits over the live Home screen, which stays exactly as it was — same background, same tile rows, same scroll position and highlighted tile, nothing unloaded or swapped — and shows dimmed in the strips above and below the card (Kakarot footage 0:36–0:58). Home takes no input while the card is up (pointer and taps in the strips do nothing). B goes back to Home with the focus where it was.
   - Cause: when any screen other than Home was in front, the theme faded Home out (opacity 0, then hidden), so under the card there was no Home at all. Build 290 filled the strips with a copy of only Home's background picture (`homeBgArt`, Home's on-screen background layer) over the page colour: no tiles, ever. And Home's background layer is usually the highlighted game's fanart — the game you just opened — which is why the strips "sometimes" showed that game's fanart (Background art on), and other times the custom background or the plain page colour. The card's own art always stayed inside its panel.

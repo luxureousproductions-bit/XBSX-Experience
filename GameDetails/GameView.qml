@@ -1181,13 +1181,24 @@ id: root
             // (16:9) tiles side by side, as Xbox shows them, with no text. The
             // badge keeps its shape inside its tile. Fewer than two unlocks:
             // only those, the rest of the row left empty.
+            // Above them, "Recent Achievements" (build 300), in the panel's
+            // label style. Sizes measured off E's Kakarot screenshot (1080p):
+            // the row ends 30 px above the panel's bottom, 16 px between the
+            // tiles (each then 190 x 107, the console's), the label 12 px
+            // above them.
+            Text {
+                visible: recentTiles.visible
+                anchors { left: parent.left; leftMargin: panelPad; bottom: recentTiles.top; bottomMargin: c1080(12) }
+                text: "Recent Achievements"
+                color: "white"; opacity: 0.7; font.family: subtitleFont.name; font.pixelSize: f1080(25)
+            }
             Row {
             id: recentTiles
                 readonly property real tileW: (width - spacing) / 2
                 visible: !!raCard && raCard.recent.length > 0
-                anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: panelPad }
+                anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: panelPad; rightMargin: panelPad; bottomMargin: c1080(30) }
                 height: Math.round(tileW * 9 / 16)
-                spacing: c1080(12)
+                spacing: c1080(16)
                 Repeater {
                     model: raCard ? raCard.recent.slice(0, 2) : []
                     Rectangle {
