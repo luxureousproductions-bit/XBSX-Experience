@@ -706,12 +706,58 @@ id: root
                                      : (settings.GameBackground === "Screenshot") ? randoScreenshot
                                      : (settings.GameBackground === "Banner" && game && game.assets.banner) ? game.assets.banner
                                      : Utils.fanArt(game) || randoFanart;
-        source: actualBackground || ""
+        // Shown only once the next picture is ready (build 314): artNext
+        // loads it off screen; until then this keeps the one it has, so the
+        // panel is never empty between two pictures (on the developer page it
+        // was: an Image clears while it loads its next source, and the page
+        // under the card showed through). artNext and this share the address
+        // and decode size, so this takes the decoded picture from Qt's image
+        // cache: one decode, no second load.
+        property string shownArt: ""
+        source: shownArt
         sourceSize: Qt.size(root.width, cardPanel.height)
         fillMode: Image.PreserveAspectCrop
         smooth: false
         Behavior on opacity { NumberAnimation { duration: 500 } }
         visible: !blurBG
+        function commitArt() {
+            var next = artNext.status === Image.Ready ? String(artNext.source) : String(actualBackground || "");
+            if (artNext.status === Image.Loading) return;
+            if (next === shownArt) return;
+            // The picture leaving fades out over the new one (artPrev).
+            artPrev.source = shownArt;
+            shownArt = next;
+            artFade.restart();
+        }
+    }
+    // The next picture, loading (not drawn).
+    Image {
+    id: artNext
+        visible: false
+        asynchronous: true
+        source: screenshot.actualBackground || ""
+        sourceSize: Qt.size(root.width, cardPanel.height)
+        onStatusChanged: screenshot.commitArt()
+        onSourceChanged: screenshot.commitArt()
+    }
+    // The picture leaving: over the new one for 200 ms while it fades out,
+    // then emptied (no second full-size picture kept). Taken from the cache
+    // too (it was on screen a moment ago).
+    Image {
+    id: artPrev
+        anchors.fill: parent
+        asynchronous: true
+        sourceSize: Qt.size(root.width, cardPanel.height)
+        fillMode: Image.PreserveAspectCrop
+        smooth: false
+        visible: !blurBG && source != "" && opacity > 0
+        opacity: 0
+        SequentialAnimation {
+        id: artFade
+            PropertyAction { target: artPrev; property: "opacity"; value: 1 }
+            NumberAnimation { target: artPrev; property: "opacity"; to: 0; duration: 200 }
+            PropertyAction { target: artPrev; property: "source"; value: "" }
+        }
     }
 
     // Blur background – shader is compiled only when the blur setting is active.

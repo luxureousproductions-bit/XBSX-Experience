@@ -6,7 +6,14 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 313) · version 1.0
+## Unreleased — main (build 314) · version 1.0
+
+- **Fix: the developer page's background flashed the page underneath between games** (E). Cause: the card's art is one picture; when its address changed (build 310: the focused game's fanart), the picture cleared while the new file loaded, so for a frame or more the panel was empty and the dimmed page under the card showed through. Now the next picture loads off screen first and the panel keeps the one it has until it is ready; then the new one is shown and the old one fades out over it in 200 ms, and is let go. Cheap: the loader and the panel use the same address and decode size, so the new picture is decoded once and the panel takes it from Qt's image cache; the fading copy is the picture that was just on screen (also from the cache) and only exists for those 200 ms; no blur, no extra layer kept. The same applies anywhere the card's art changes (another game's card).
+  - Measured (harness, screen recorded while stepping 8 times across the developer page): before, 7 frames dropped to the page's dim level (brightness 42 against the art's 71–75), one per step; after, none.
+  - Estimated: the 200 ms fade (chosen, not taken from footage; the console's page doesn't change its background).
+  - Files: `GameDetails/GameView.qml`.
+
+## build 313
 
 - **Fix: no focus after closing a game card opened from the Full library's More options** (E: couldn't move in All games; had to press B to Home to find the cursor). Cause: the More options sheet's "Game card" closed the sheet and opened the card without handing the focus back to the grid (every other choice there does, through `focusGames()`). Until build 307 that didn't show: the Full library was destroyed when it faded out and rebuilt on the way back, and the rebuild focused the grid. Since 307 it stays loaded under the card, so on the way back its focus was still on the closed, invisible sheet. Now "Game card" gives the grid the focus first, on the same tile, then opens the card; B lands on that tile and the D-pad works at once. Checked every other way a card opens: A / X on a tile and the Manage list keep the focus where it was; Home's own sheet already put its focus back (unchanged); the achievements pages don't open game cards; Discover replaces itself with the card (as before), so B there goes to Home's tile as before.
   - Files: `ShowcaseView/AllGamesMenu.qml`.
