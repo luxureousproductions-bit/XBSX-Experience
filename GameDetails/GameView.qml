@@ -608,12 +608,20 @@ id: root
 
     anchors.fill: parent
 
-    // Behind the card: the Home page's background as Home shows it (its art,
-    // else its custom background, over the page colour), dimmed. Only the
-    // strips above and below the card show it.
+    // Behind the card, in the strips above and below it: opened from Home,
+    // Home itself, live and untouched (the theme keeps it drawn under the
+    // card, build 299), dimmed here by 0.5 on top of its own look. Opened
+    // from anywhere else: Home's background as Home shows it (its art, else
+    // its custom background, over the page colour), dimmed (build 290).
+    Rectangle {
+        anchors.fill: parent
+        visible: cardOverHome
+        color: "black"; opacity: 0.5
+    }
     Rectangle {
     id: homeBack
         anchors.fill: parent
+        visible: !cardOverHome
         color: theme.main
         Image {
             anchors.fill: parent

@@ -1,0 +1,12 @@
+# The game card opened from Home (build 299): Home stays drawn, dimmed, in
+# the strips above and below the card, but takes no input. Every input: 1
+# sound, except: 0 for the pointer moving over / tapping Home's tiles in the
+# strips (Home is not the screen; nothing under the card reacts).
+wait:10000 down wait:1500 down wait:1500 down wait:2000
+mark:sheet m wait:2000
+mark:toCard enter wait:3500
+mark:bar right wait:1500 left wait:1500
+mark:stripHover move:500,1050 wait:1500 move:1300,40 wait:1500
+mark:stripTap move:500,1050 wait:1500 click wait:1500 move:1300,40 wait:1500 click wait:1500
+mark:backHome esc wait:3000
+mark:homeMove right wait:1500

@@ -6,7 +6,16 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 298) · version 1.0
+## Unreleased — main (build 299) · version 1.0
+
+- **Fix: the game card is an overlay on Home again** (E: "When game card is open the bg doesn't show properly. Sometimes shows fanart but all tiles in bg disappear"). Opened from Home, the card now sits over the live Home screen, which stays exactly as it was — same background, same tile rows, same scroll position and highlighted tile, nothing unloaded or swapped — and shows dimmed in the strips above and below the card (Kakarot footage 0:36–0:58). Home takes no input while the card is up (pointer and taps in the strips do nothing). B goes back to Home with the focus where it was.
+  - Cause: when any screen other than Home was in front, the theme faded Home out (opacity 0, then hidden), so under the card there was no Home at all. Build 290 filled the strips with a copy of only Home's background picture (`homeBgArt`, Home's on-screen background layer) over the page colour: no tiles, ever. And Home's background layer is usually the highlighted game's fanart — the game you just opened — which is why the strips "sometimes" showed that game's fanart (Background art on), and other times the custom background or the plain page colour. The card's own art always stayed inside its panel.
+  - Now: the theme keeps Home drawn while the card is up and Home is the screen right under it in the navigation (`cardOverHome`); the card puts 0.5 black over it — on top of Home's own look, the same 0.625 in all as build 290. The panel geometry (80 px from the top, bottom at 1000, scaled, flush to the sides), the media viewer fixes and builds 295–298 are unchanged.
+  - Opened from anywhere else (Library, search, the achievements pages…), the screen under the card is not Home, so the strips keep build 290's dimmed copy of Home's background.
+  - Harness: `tools/harness/clicktours/cardoverhome.txt` (the card from Home: Home in the strips takes no input; one sound per press).
+  - Files: `theme.qml`, `GameDetails/GameView.qml`, `tools/harness/clicktours/cardoverhome.txt` (new).
+
+## build 298
 
 - **No system logo badge on the card's box art** (both views). It isn't placed anywhere else yet: E wants to see how the ESRB block sits and looks first. The ESRB block doesn't move. Tiles elsewhere (Home, Library, the developer grid) keep their badges.
   - Files: `GameDetails/GameView.qml`.

@@ -2910,11 +2910,13 @@ id: root
 
         enabled: shown
         focus: shown
-        opacity: shown ? 1 : 0
+        // Also drawn, untouched, under a game card opened from Home (build
+        // 299): the card is an overlay on the dashboard, as on Xbox.
+        opacity: shown || cardOverHome ? 1 : 0
         // Hidden once faded out: the Home screen stays loaded under every
         // other screen, and while "visible" its pulses, marquees and
         // bindings kept running (and redrawing) behind them.
-        visible: shown || opacity > 0
+        visible: shown || cardOverHome || opacity > 0
         Behavior on opacity { PropertyAnimation { duration: transitionTime } }
 
         anchors.fill: parent
@@ -3177,6 +3179,11 @@ id: root
     // layer), for the backdrop behind the game card. "" when Home shows no art.
     readonly property string homeBgArt: showcaseLoader.item && showcaseLoader.item.bgShownImg
                                         ? String(showcaseLoader.item.bgShownImg.source) : ""
+    // The game card was opened from Home (Home is the screen right under it
+    // in the navigation): Home stays on screen under the card (build 299).
+    // navigator.depth is read so this updates on every push and pop.
+    readonly property bool cardOverHome: root.state === "gameviewscreen" && navigator.depth > 0
+                                         && navigator.stack[navigator.depth - 1] === "showcasescreen"
     readonly property bool gameCardInFront: root.state === "gameviewscreen" && !!gameviewloader.item && gameviewloader.item.cardInFront === true
     // Help bar text follows theme.text everywhere EXCEPT the settings page,
     // whose background is locked black — there it stays light so it never vanishes.
