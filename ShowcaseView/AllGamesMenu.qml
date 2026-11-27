@@ -981,7 +981,12 @@ id: root
             return;
         }
         if (it.act === "groups" || it.act === "category") { openSheetPage(it.act); return; }
-        if (it.act === "card") { var g0 = currentGame; shelfOpen = false; sheetPage = ""; gameDetails(g0); return; }      // (it plays the accept)
+        // Game card: the focus goes back to the tile first (build 313). This
+        // page now stays loaded under the card (build 307), so B returns to
+        // it as it was; without this, its focus stayed on the closed sheet
+        // and no tile had it (before 307 the page was rebuilt on the way back,
+        // which hid the gap).
+        if (it.act === "card") { var g0 = currentGame; shelfOpen = false; sheetPage = ""; focusGames(); gameDetails(g0); return; }      // (it plays the accept)
         if (it.act === "home" || it.act === "homesys") {
             var pk = it.act === "home" ? shelfId(currentGame) : ("sys:" + api.collections.get(systemIndex).shortName);
             var pr = toggleHomePin(pk);

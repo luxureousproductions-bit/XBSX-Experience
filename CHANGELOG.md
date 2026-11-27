@@ -6,7 +6,12 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 312) · version 1.0
+## Unreleased — main (build 313) · version 1.0
+
+- **Fix: no focus after closing a game card opened from the Full library's More options** (E: couldn't move in All games; had to press B to Home to find the cursor). Cause: the More options sheet's "Game card" closed the sheet and opened the card without handing the focus back to the grid (every other choice there does, through `focusGames()`). Until build 307 that didn't show: the Full library was destroyed when it faded out and rebuilt on the way back, and the rebuild focused the grid. Since 307 it stays loaded under the card, so on the way back its focus was still on the closed, invisible sheet. Now "Game card" gives the grid the focus first, on the same tile, then opens the card; B lands on that tile and the D-pad works at once. Checked every other way a card opens: A / X on a tile and the Manage list keep the focus where it was; Home's own sheet already put its focus back (unchanged); the achievements pages don't open game cards; Discover replaces itself with the card (as before), so B there goes to Home's tile as before.
+  - Files: `ShowcaseView/AllGamesMenu.qml`.
+
+## build 312
 
 - **GAME DETAILS swap: the box art stays still and always lines up with PLAY.** As the console does it (E's footage, 0:49.26–0:49.36, 120 fps): the box art doesn't move; the panels after it slide right while fading out, then the other view's panels are there. Here: the panels slide right 24 px while fading out over 85 ms, then the other view's panels fade in over 30 ms, in place; same both ways. Also, the row's start is now set outright: the box art sits exactly at the page margin, in line with PLAY's left edge, every time the row goes back to the start (opening the card, each swap). Before, the details view could open with the row shifted by the margin, cutting the box art at the screen's edge. After the row scrolls right (to the description or the art grid), moving back to the box art settles it at that same margin.
   - Measured: the box art doesn't move; the fade-out takes about 85 ms; the new panels don't slide in (they show within one or two frames, about 30 ms). Estimated: the slide's distance (tracked to 18 px before the fade hid the panels; about 24 px by the frames) and its ease (OutCubic).
