@@ -119,6 +119,15 @@ id: root
     readonly property string esrb: cardGame && cardGame.extra ? esrbCode(cheevosData.extraValue(cardGame.extra, "esrb")) : ""
     readonly property string esrbDescriptors: esrb !== "" ? cheevosData.extraValue(cardGame.extra, "esrb-descriptors").trim() : ""
     readonly property string esrbInteractive: esrb !== "" ? cheevosData.extraValue(cardGame.extra, "esrb-interactive").trim() : ""
+    // No valid x-esrb (build 318): unless the setting "Unrated games" is Hide,
+    // the ESRB spot shows a "not rated" block the theme draws itself (no
+    // picture): a white box with a big black NR and NOT RATED under it, then
+    // NOT RATED as the rating's name and one line saying why. Never RP's
+    // picture (Rating Pending is a real rating: a game whose x-esrb is RP
+    // keeps it).
+    readonly property bool esrbUnrated: !!cardGame && esrb === "" && settings.UnratedGames !== "Hide"
+    readonly property string esrbUnratedWhy: cardGame && cardGame.releaseYear > 0 && cardGame.releaseYear < 1994
+                                             ? "Released before ESRB ratings (1994)" : "No ESRB rating on file"
     // The grey line under the title: who made it and its genre (Xbox shows
     // its publisher, year and size there; E asked for developer and genre).
     readonly property string cardSubtitle: {
@@ -874,7 +883,7 @@ id: root
     // content descriptors, a thin rule and the interactive elements.
     Item {
     id: esrbBlock
-        visible: esrb !== "" && logoAtTop
+        visible: (esrb !== "" || esrbUnrated) && logoAtTop
         z: 10
         x: esrbX; y: esrbY
         width: esrbRight - esrbX
@@ -888,21 +897,49 @@ id: root
             fillMode: Image.PreserveAspectFit
             asynchronous: true; smooth: true
         }
+        // The not-rated box: the rating pictures' shape (275 x 385), white,
+        // NR big and black with NOT RATED small under it, no ESRB mark.
+        Rectangle {
+        id: esrbNrBox
+            visible: esrbUnrated
+            height: esrbH
+            width: visible ? Math.round(esrbH * 275 / 385) : 0
+            color: "white"
+            Column {
+                anchors.centerIn: parent
+                spacing: 0
+                Text {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: "NR"
+                    color: "black"
+                    font.family: titleFont.name; font.pixelSize: f1080(34); font.bold: true
+                }
+                Text {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: esrbNrBox.width - c1080(6)
+                    horizontalAlignment: Text.AlignHCenter
+                    text: "NOT RATED"
+                    color: "black"
+                    font.family: subtitleFont.name; font.pixelSize: f1080(9); font.bold: true
+                    fontSizeMode: Text.HorizontalFit; minimumPixelSize: 4
+                }
+            }
+        }
         Column {
         id: esrbText
-            anchors { left: esrbImg.right; leftMargin: esrbImg.width > 0 ? c1080(16) : 0; right: parent.right }
+            anchors { left: esrbUnrated ? esrbNrBox.right : esrbImg.right; leftMargin: (esrbUnrated || esrbImg.width > 0) ? c1080(16) : 0; right: parent.right }
             spacing: c1080(4)
             Text {
                 width: parent.width
-                text: esrbNames[esrb] || ""
+                text: esrbUnrated ? "NOT RATED" : (esrbNames[esrb] || "")
                 color: theme.text
                 font.family: subtitleFont.name; font.pixelSize: f1080(16); font.bold: true
                 elide: Text.ElideRight
             }
             Text {
                 width: parent.width
-                visible: esrbDescriptors !== ""
-                text: esrbDescriptors
+                visible: esrbUnrated || esrbDescriptors !== ""
+                text: esrbUnrated ? esrbUnratedWhy : esrbDescriptors
                 color: theme.text; opacity: 0.85
                 font.family: subtitleFont.name; font.pixelSize: f1080(18)
                 wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight

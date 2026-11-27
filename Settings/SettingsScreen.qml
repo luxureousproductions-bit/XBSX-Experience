@@ -541,6 +541,7 @@ id: root
         ListElement { settingName: "Game Background"; label: "Background art"; setting: "Screenshot,Fanart,Banner" }
         ListElement { settingName: "Blur Background"; label: "Blur background"; setting: "No,Yes" }
         ListElement { settingName: "Show scanlines"; label: "Show scanlines"; setting: "Yes,No" }
+        ListElement { settingName: "Unrated games"; label: "Unrated games"; setting: "Not rated block,Hide" }
         ListElement { settingName: "Media carousel"; setting: ""; header: true }
         ListElement { settingName: "Video"; label: "Video"; setting: "Yes,No" }
         ListElement { settingName: "Screenshots"; label: "Screenshots"; setting: "Yes,No" }
@@ -1246,6 +1247,9 @@ id: root
         if (name === "Preview sound") {
             return "Off mutes every preview, Discover included. Each screen keeps its own Sound choice, so turning this back On restores them";
         }
+        if (name === "Unrated games") {
+            return "A game with no ESRB rating in its metadata (no valid x-esrb): Not rated block shows a plain NR box and NOT RATED in the ESRB spot on its card; Hide shows nothing there";
+        }
         if (name === "Game Background") {
             return "The picture behind the Game Details page: a screenshot, the game's fanart, or its banner. A game with no banner shows its fanart instead";
         }
@@ -1597,6 +1601,7 @@ id: root
             || name === "Number of columns"
             || name === "Box Art"
             || name === "Game Background"
+            || name === "Unrated games"
             || name === "Blur Background"
             || name === "Show scanlines"
             || name === "Video thumbnail audio"

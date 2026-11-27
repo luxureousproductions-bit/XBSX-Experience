@@ -6,7 +6,13 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 317) · version 1.0
+## Unreleased — main (build 318) · version 1.0
+
+- **A "not rated" block for games with no ESRB rating.** When a game has no valid `x-esrb`, the ESRB spot on its card (same place and height as a rating) shows a box the theme draws itself — no image file: white, a big black "NR" with a small "NOT RATED" under it, no ESRB logo or wordmark. Next to it, a bold "NOT RATED" (styled like a rating's name), then "Released before ESRB ratings (1994)" when the game's release year is above 0 and below 1994, else "No ESRB rating on file". No interactive-elements line. The RP picture is never used as a fallback; a game whose `x-esrb` is RP keeps it.
+- **New setting "Unrated games"** (Game details): **Not rated block** (default) or **Hide** (nothing in the ESRB spot, as before).
+  - Files: `GameDetails/GameView.qml`, `Settings/SettingsScreen.qml`, `theme.qml`.
+
+## build 317
 
 - **The page behind a game card is dimmed much more**: 0.8 black over it (was 0.5), so it only just shows through in the strips above and below the card — dark, not black. The same on every page (Home, the Full library, the achievements pages, Discover); where the card falls back to a copy of Home's background, 0.85 in all (Home's own 0.25 plus 0.8), the same look. 0.8 is a choice from "significantly, not completely black", not a measurement.
   - Files: `GameDetails/GameView.qml`.
