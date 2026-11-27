@@ -6,7 +6,12 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 310) · version 1.0
+## Unreleased — main (build 311) · version 1.0
+
+- **The star rating sits on the line like its other parts**: a "•" divider before the stars (the same dot and spacing as between developer and genre), and the stars centred on the line's capitals (half the capital height above the baseline) instead of on the text box, whose space for descenders set them off-centre. With no developer or genre, the stars sit alone under the title as before.
+  - Files: `GameDetails/GameView.qml`.
+
+## build 310
 
 - **On the developer page, the background is the focused game's fanart**: the card's panel art switches to the fanart of the game the focus is on (else its screenshot), and follows the focus; back on the card, it is the card game's own art again. The blur and scanline settings apply as before.
   - Files: `GameDetails/GameView.qml`.

@@ -128,7 +128,7 @@ id: root
         if (cardGame.genreList.length > 0 && cardGame.genreList[0]) a.push(cardGame.genreList[0]);
         return a.join("  \u2022  ");
     }
-    // The review score as stars (build 297), next to the genre. Pegasus'
+    // The review score as stars (build 297), next to the genre, after a dot (build 311). Pegasus'
     // game.rating is 0 to 1 (the metadata's "rating: 82%" arrives as 0.82;
     // the old details page showed it x10, as 8.2), so 0 to 5 stars is x5.
     // No rating (Pegasus reports 0): no stars at all.
@@ -778,8 +778,8 @@ id: root
     Text {
     id: gamesubtitle
         anchors { left: gametitle.left; top: gametitle.bottom; topMargin: c1080(4) }
-        // Leaves room for the stars after it.
-        width: Math.min(implicitWidth, gametitle.width - (cardStarRow.visible ? cardStarRow.width + c1080(14) : 0))
+        // Leaves room for the dot and the stars after it.
+        width: Math.min(implicitWidth, gametitle.width - (cardStarRow.visible ? cardStarRow.width + cardStarDot.width : 0))
         visible: cardSubtitle !== ""
         text: cardSubtitle
         color: theme.text
@@ -790,12 +790,28 @@ id: root
         z: logoAtTop ? 10 : -10
     }
 
+    // The stars follow the line after the same dot divider as its other
+    // parts (build 311), and sit centred on its capitals (the middle of the
+    // capital height above the baseline), not on the text box, whose
+    // descender space pushed them low.
+    Text {
+    id: cardStarDot
+        visible: cardStarRow.visible && gamesubtitle.visible
+        width: visible ? implicitWidth : 0
+        anchors { left: gamesubtitle.right; baseline: gamesubtitle.baseline }
+        text: "  \u2022  "
+        color: theme.text
+        opacity: logoAtTop ? 0.7 : 0
+        font: gamesubtitle.font
+        z: logoAtTop ? 10 : -10
+    }
+    TextMetrics { id: subtitleCaps; font: gamesubtitle.font; text: "H" }
     StarRating {
     id: cardStarRow
         visible: cardStars > 0
-        anchors { left: gamesubtitle.visible ? gamesubtitle.right : gametitle.left; leftMargin: gamesubtitle.visible ? c1080(14) : 0
-                  verticalCenter: gamesubtitle.visible ? gamesubtitle.verticalCenter : undefined
-                  top: gamesubtitle.visible ? undefined : gametitle.bottom; topMargin: gamesubtitle.visible ? 0 : c1080(8) }
+        x: gamesubtitle.visible ? cardStarDot.x + cardStarDot.width : gametitle.x
+        y: gamesubtitle.visible ? gamesubtitle.y + gamesubtitle.baselineOffset - subtitleCaps.tightBoundingRect.height / 2 - height / 2
+                                : gametitle.y + gametitle.height + c1080(8)
         width: implicitWidth; height: implicitHeight
         value: cardStars
         starSize: c1080(18)
