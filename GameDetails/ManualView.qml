@@ -665,48 +665,15 @@ id: root
         }
     }
 
-    // Footer: progress through the manual, above the theme's help bar
+    // Footer: a dark band under the help bar when the page runs full height.
+    // (Build 316: the accent-coloured progress line that ran across here, with
+    // the bookmarks as ticks on it, is gone; the page counter top right stays.)
     Rectangle {
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
         height: footerH
         color: "black"
         opacity: fullBleed ? 0.82 : 0
     }
-    Rectangle {
-    id: progressTrack
-        anchors {
-            left: parent.left; leftMargin: sideMargin
-            right: parent.right; rightMargin: sideMargin
-            bottom: parent.bottom; bottomMargin: vpx(60)
-        }
-        height: vpx(4)
-        radius: height / 2
-        color: Qt.rgba(1, 1, 1, 0.15)
-        visible: pageCount > 0
-
-        Rectangle {
-            height: parent.height
-            radius: parent.radius
-            width: pageCount > 0 ? parent.width * Math.min(pageCount, page + (hasRightPage ? 2 : 1)) / pageCount : 0
-            color: theme.accent
-            Behavior on width { NumberAnimation { duration: 150 } }
-        }
-
-        // Where the bookmarks are
-        Repeater {
-            model: pageCount > 0 ? bookmarks : []
-            Rectangle {
-                width: vpx(4)
-                height: vpx(14)
-                radius: width / 2
-                anchors.verticalCenter: parent.verticalCenter
-                x: progressTrack.width * (modelData + 0.5) / pageCount - width / 2
-                color: theme.accent
-                border { width: vpx(1); color: "black" }
-            }
-        }
-    }
-
     // View, bottom left on the help bar's row (the bar sits at the bottom,
     // vpx(50) tall, its prompts laid out from its top)
     Row {
@@ -860,22 +827,32 @@ id: root
     }
 
     // The help bar lays its model out right to left, so the entries go in
-    // as B, Y, X, A to read A, X, Y, B on screen like the rest of the theme.
-    // LB/RB (zoom) have their own prompt top centre; LT/RT are never shown.
+    // as B, Y, X, A ... to read ..., A, X, Y, B on screen like the rest of the
+    // theme. Since build 316 every control is listed, A, B and Y included
+    // (keep: true: the theme's bar otherwise leaves A, B and Y out, as the
+    // console does, which left only X View here): page turn (D-pad left /
+    // right), 5 pages (LT / RT), zoom (LB / RB), bookmark, view, pages, back.
+    readonly property string dpadL: "../assets/images/controller/input_DPAD-L.png"
+    readonly property string dpadR: "../assets/images/controller/input_DPAD-R.png"
     function updateHelp() {
         manualviewHelpModel.clear();
-        manualviewHelpModel.append({ name: "Back", button: "cancel" });
+        manualviewHelpModel.append({ name: "Back", button: "cancel", keep: true });
         if (overview) {
             if (bookmarks.length > 0)
                 manualviewHelpModel.append({ name: overviewBookmarks ? "All pages" : "Bookmarks", button: "details" });
-            manualviewHelpModel.append({ name: "Go to page", button: "accept" });
+            manualviewHelpModel.append({ name: "Go to page", button: "accept", keep: true });
             return;
         }
         if (pageCount > 1)
-            manualviewHelpModel.append({ name: "Pages", button: "filters" });
+            manualviewHelpModel.append({ name: "Pages", button: "filters", keep: true });
         if (pageCount > 1 && !spreadScan)
             manualviewHelpModel.append({ name: "View", button: "details" });
-        manualviewHelpModel.append({ name: isBookmarked(page) ? "Remove bookmark" : "Bookmark", button: "accept" });
+        manualviewHelpModel.append({ name: isBookmarked(page) ? "Remove bookmark" : "Bookmark", button: "accept", keep: true });
+        manualviewHelpModel.append({ name: "Zoom", button: "prevPage", button2: "nextPage" });
+        if (pageCount > 1) {
+            manualviewHelpModel.append({ name: "5 pages", button: "pageUp", button2: "pageDown" });
+            manualviewHelpModel.append({ name: "Turn page", button: "dpad", icon: dpadL, icon2: dpadR });   // (a tap on it does nothing)
+        }
     }
 
     onFocusChanged: {

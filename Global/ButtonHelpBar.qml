@@ -51,7 +51,11 @@ id: root
             // A screen can keep one (keep: true): Settings shows Y Search, as the console does.
             // (and a screen can show them all: showAll, Discover)
             if ((b === "accept" || b === "cancel" || b === "filters") && it.keep !== true && !root.showAll) continue;
-            var o = { name: it.name, button: b, icon: (it.icon !== undefined && it.icon !== null) ? it.icon : "" };
+            var o = { name: it.name, button: b, icon: (it.icon !== undefined && it.icon !== null) ? it.icon : "",
+                      // A second glyph, for a prompt that pairs two buttons
+                      // (LB / RB, the D-pad's left / right): build 316.
+                      button2: (it.button2 !== undefined && it.button2 !== null) ? it.button2 : "",
+                      icon2: (it.icon2 !== undefined && it.icon2 !== null) ? it.icon2 : "" };
             if (b === "menu") { if (!menuOff) menu.push(o); } else out.push(o);
         }
         return out.concat(menu);   // right to left: the last is leftmost
@@ -63,6 +67,8 @@ id: root
         readonly property string button: modelData.button
         readonly property string name: modelData.name
         readonly property string icon: modelData.icon
+        readonly property string button2: modelData.button2 || ""
+        readonly property string icon2: modelData.icon2 || ""
         width: promptRow.width
         height: promptRow.height
         opacity: promptMouse.pressed ? 0.6 : 1
@@ -84,6 +90,18 @@ id: root
                 source: icon !== ""
                         ? icon
                         : "../assets/images/controller/" + processButtonArt(button) + ".png"
+                width: vpx(30)
+                height: vpx(30)
+                sourceSize { width: Math.round(vpx(30) * 2); height: Math.round(vpx(30) * 2) }
+                fillMode: Image.PreserveAspectFit
+                smooth: true
+                asynchronous: true
+            }
+            Image {
+                visible: button2 !== "" || icon2 !== ""
+                source: !visible ? "" : icon2 !== ""
+                        ? icon2
+                        : "../assets/images/controller/" + processButtonArt(button2) + ".png"
                 width: vpx(30)
                 height: vpx(30)
                 sourceSize { width: Math.round(vpx(30) * 2); height: Math.round(vpx(30) * 2) }

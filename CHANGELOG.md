@@ -6,7 +6,14 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 315) · version 1.0
+## Unreleased — main (build 316) · version 1.0
+
+- **Game manual: the card's buttons no longer show over it.** Cause: build 284 raised the card's button bar above the rest of the page (for its tooltips), which put it above the manual reader too — the same cause as the media viewer's bug (build 291), whose fix covered only the viewer. The bar now hides while the manual is open (the box art, panels and header already did); closing the manual brings the card back with the focus on the Manual button, as before.
+- **Game manual: its help prompts are back, with every control.** Cause: the card rework didn't remove them. Since build 145 (no A / B prompts) and 153 (no Y) the theme's help bar leaves A, B and Y out on every screen, as the console does, unless a screen keeps them; the manual never kept any, so only "X View" was left (and the "LB Zoom RB" hint at the top). Now, left to right: Turn page (D-pad left / right), 5 pages (LT / RT), Zoom (LB / RB), Bookmark / Remove bookmark (A), View (X), Pages (Y), Back (B); in the page overview: Bookmarks / All pages (X), Go to page (A), Back (B). The theme's controller glyphs; the help bar can now show two glyphs on one prompt (used for the pairs). The "LB Zoom RB" hint at the top stays.
+- **Game manual: the blue line is gone.** It was the reader's progress bar: how far through the manual you are, in the theme's accent colour (blue on E's), with the bookmarks as small ticks on it. The page counter top right (e.g. 10-11 / 32) stays.
+  - Files: `GameDetails/GameView.qml`, `GameDetails/ManualView.qml`, `Global/ButtonHelpBar.qml`.
+
+## build 315
 
 - **Discover: the card goes over it, and B comes back to the same game** (E's item: B returns to the exact place on every page, Discover included). Discover used to *replace* itself with the card (a navigation "jump", on purpose: B skipped Discover and went to Home), so its card had Home under it and B landed on Home. Now the card is stacked on Discover like on every other page: Discover stays under the card, dimmed in the strips (its video paused — Discover only plays while it is the screen), and B returns to Discover on the game it was on, D-pad working at once.
 - **Fix: a page kept under the card could be drawn over it.** The theme draws its pages in the order they are declared; the achievements pages and Discover come after the card's, so once they stayed under the card (build 307) they covered it (Discover showed instead of the card; the card was up, but invisible). While one of them is under the card it now goes behind it (z −1), and the theme's plain background moves to the very back (z −2) so it doesn't cover them in turn. Home and the Full library were already behind.

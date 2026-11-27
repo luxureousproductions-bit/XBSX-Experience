@@ -1178,7 +1178,9 @@ id: root
         }
         height: barH
         // Hidden under the full description and the developer's games, as on Xbox.
-        visible: !descOpen && !devOpen && !mediaOpen
+        // ...and under the manual (build 316): it sits above the page in z
+        // (build 284, for its tooltips), so it was drawn over the manual.
+        visible: !descOpen && !devOpen && !mediaOpen && !manualScreen.visible
         // Above the middle row: an icon button's tooltip rises over it.
         z: 3
         model: extrasModel
