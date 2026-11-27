@@ -1604,12 +1604,33 @@ id: root
         spacing: cardGap
         model: cardModel
         interactive: false
-        highlightMoveDuration: 150
-        preferredHighlightBegin: cardMargin; preferredHighlightEnd: width - cardMargin
-        highlightRangeMode: ListView.ApplyRange
+        // The row's slide (build 305), measured off E's footage (2:40.31 and
+        // 2:42.48, the row sliding to Your captures and back, 120 fps): 66 px
+        // in about 10 frames at 60 fps, 29 % of the way after the first frame
+        // and 80 % after the fourth; Easing.OutExpo over 270 ms fits it to
+        // within 1 % of the distance (the visible move is over in about
+        // 170 ms). It keeps the same panels in view as before (the current
+        // one within the page margins); only the motion changes. The focus
+        // frame moves at once, as on the console (a single-frame change in
+        // the footage).
+        highlightRangeMode: ListView.NoHighlightRange
+        NumberAnimation { id: cardRowSlide; target: cardRow; property: "contentX"; duration: 270; easing.type: Easing.OutExpo }
+        onCurrentIndexChanged: slideToCurrent()
+        function slideToCurrent() {
+            var it = currentItem;
+            if (!it || !visible) return;
+            var cx = contentX;
+            var lo = it.x - cardMargin;                       // the item's left edge at the left margin
+            var hi = it.x + it.width + cardMargin - width;    // its right edge at the right margin
+            if (cx > lo) cx = lo; else if (cx < hi) cx = hi;
+            var minX = originX - leftMargin, maxX = Math.max(minX, originX + contentWidth + rightMargin - width);
+            cx = Math.max(minX, Math.min(maxX, cx));
+            if (Math.abs(cx - contentX) < 0.5) return;
+            cardRowSlide.stop(); cardRowSlide.from = contentX; cardRowSlide.to = cx; cardRowSlide.start();
+        }
 
         function isOn(i) { var it = cardModel.get(i); return !!it && it.shown; }
-        function toStart() { currentIndex = 0; cardGrid.cell = 0; positionViewAtBeginning(); }
+        function toStart() { currentIndex = 0; cardGrid.cell = 0; positionViewAtBeginning(); cardRowSlide.stop(); }
         // Focus arrives from the bar: on the item the cursor was last on, or the first one showing.
         function enter() {
             if (!isOn(currentIndex)) { for (var i = 0; i < count; i++) if (isOn(i)) { currentIndex = i; break; } }

@@ -6,7 +6,13 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 304) · version 1.0
+## Unreleased — main (build 305) · version 1.0
+
+- **The card's row slides like the console's.** Measured off E's footage (120 fps; 2:40.31 and 2:42.48, the row sliding to Your captures and back): the row moves 66 px in about 10 frames at 60 fps, 29 % of the way after the first frame and 80 % after the fourth, with a long gentle finish. Qt's `Easing.OutExpo` over 270 ms fits that to within 1 % of the distance (the visible move is over in about 170 ms). The row now uses exactly that, instead of the list's own highlight move (150 ms, a smoothed ease-in-out that starts slowly). Which panels the row keeps in view is unchanged (the current one within the page margins); only the motion changes. The focus frame already jumped straight to the next panel, as on the console (a single-frame change in the footage).
+  - Not measured: our own slide on screen (the harness draws in software at about 40 fps, too coarse to time it); the result was checked by its end positions only.
+  - Files: `GameDetails/GameView.qml`.
+
+## build 304
 
 - **The developer page in the look of Xbox's Add-ons page** (E's Kakarot screenshot and footage 2:44–2:53), titled "More from [developer]". The title sits top left; under it, one row of tall cards: the game's box art whole in a square (filled with the art's own edge colour), the system's badge in its bottom-left corner, then a darker info area with the title on two lines and a smaller line (release year, else the system; Xbox shows a price there). Focus: the accent frame around the whole card. It sits on the card's panel, over the dimmed dashboard, like the game card. Left / Right move (nothing past an end), LB / RB ten cards, LT / RT the first / last; A opens that game's card and B there comes back to the page on that game; B on the page goes back to the card on the More from panel. Pointer: moving onto a card highlights it, a tap on the highlighted card opens it; the row can also be dragged. (The Full library's tile settings no longer apply here.)
   - Measured (1080p, from the screenshot and the footage): the title in the card title's place and size but 154 px in; cards 440 px wide, 16 px apart, starting at x 154; art 440 px square from y 218; info area 181 px tall, down to y 838; info text 18 px in, title lines at about y 697 and 733, the smaller line at about y 810; badge about 8 px from the art's bottom-left corner. Moving right, the row scrolls so the focused card's right edge stays 196 px from the screen's edge, with the next card peeking in (footage 2:50–2:52). The scroll is an ease-out of about 450 ms (OutExpo; fitted to two scrolls in the footage, to about 3 %).
