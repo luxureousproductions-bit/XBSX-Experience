@@ -655,13 +655,14 @@ id: root
     // Behind the card, in the strips above and below it: the page it was
     // opened from (Home, the Full library, the achievements pages, Discover),
     // live and untouched (the theme keeps it drawn under the card, builds
-    // 299 and 307), dimmed here by 0.5 on top of its own look. Opened from
+    // 299 and 307), dimmed here by 0.8 on top of its own look (build 317;
+    // was 0.5): dark, the page only just showing through. Opened from
     // anywhere else: Home's background as Home shows it (its art, else its
     // custom background, over the page colour), dimmed (build 290).
     Rectangle {
         anchors.fill: parent
         visible: cardOverPage
-        color: "black"; opacity: 0.5
+        color: "black"; opacity: 0.8
     }
     Rectangle {
     id: homeBack
@@ -676,8 +677,9 @@ id: root
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
         }
-        // Home's own dim (0.25), then the dashboard dimmed behind the card (0.5): 0.625 in all.
-        Rectangle { anchors.fill: parent; color: "black"; opacity: 0.625 }
+        // Home's own dim (0.25), then the dashboard dimmed behind the card
+        // (0.8, build 317; was 0.5): 0.85 in all, the same look as a live page.
+        Rectangle { anchors.fill: parent; color: "black"; opacity: 0.85 }
     }
 
     // The card's panel: its art, clipped to the panel.

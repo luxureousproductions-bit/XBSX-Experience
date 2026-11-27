@@ -6,7 +6,12 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 316) · version 1.0
+## Unreleased — main (build 317) · version 1.0
+
+- **The page behind a game card is dimmed much more**: 0.8 black over it (was 0.5), so it only just shows through in the strips above and below the card — dark, not black. The same on every page (Home, the Full library, the achievements pages, Discover); where the card falls back to a copy of Home's background, 0.85 in all (Home's own 0.25 plus 0.8), the same look. 0.8 is a choice from "significantly, not completely black", not a measurement.
+  - Files: `GameDetails/GameView.qml`.
+
+## build 316
 
 - **Game manual: the card's buttons no longer show over it.** Cause: build 284 raised the card's button bar above the rest of the page (for its tooltips), which put it above the manual reader too — the same cause as the media viewer's bug (build 291), whose fix covered only the viewer. The bar now hides while the manual is open (the box art, panels and header already did); closing the manual brings the card back with the focus on the Manual button, as before.
 - **Game manual: its help prompts are back, with every control.** Cause: the card rework didn't remove them. Since build 145 (no A / B prompts) and 153 (no Y) the theme's help bar leaves A, B and Y out on every screen, as the console does, unless a screen keeps them; the manual never kept any, so only "X View" was left (and the "LB Zoom RB" hint at the top). Now, left to right: Turn page (D-pad left / right), 5 pages (LT / RT), Zoom (LB / RB), Bookmark / Remove bookmark (A), View (X), Pages (Y), Back (B); in the page overview: Bookmarks / All pages (X), Go to page (A), Back (B). The theme's controller glyphs; the help bar can now show two glyphs on one prompt (used for the pairs). The "LB Zoom RB" hint at the top stays.
