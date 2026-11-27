@@ -231,6 +231,22 @@ id: root
         add(g.assets.poster); add(g.assets.tile); add(g.assets.marquee); add(g.assets.logo);
         return out;
     }
+    // The Media panel (build 302; was Box art): all of the game's media, the
+    // box art first (cardBoxArts, as before), then its screenshots, fanart,
+    // title screen and banner, then its videos (when this build plays
+    // them). The panel's four thumbnails are its first four pictures.
+    readonly property var cardVideos: cardGame && !videoUnsupported ? cardGame.assets.videoList.map(function(v) { return String(v); }) : []
+    readonly property var cardMedia: {
+        var out = cardBoxArts.slice(), g = cardGame;
+        if (!g) return out;
+        function add(u) { u = u ? String(u) : ""; if (u !== "" && out.indexOf(u) < 0) out.push(u); }
+        g.assets.screenshotList.forEach(add);
+        g.assets.backgroundList.forEach(add);
+        add(g.assets.titlescreen); add(g.assets.banner);
+        cardVideos.forEach(add);
+        return out;
+    }
+    readonly property var cardMediaPics: cardMedia.filter(function(u) { return cardVideos.indexOf(u) < 0; })
     readonly property string cardDescription: cardGame ? (cardGame.description || cardGame.summary || "") : ""
     // The Description panel's chips: the genres, the publisher, the developer
     // and the players; three show, then a "+n" chip for the rest.
@@ -1308,15 +1324,15 @@ id: root
             }
         }
 
-        // Normal view, the captures spot: Box art, the game's box arts, logo
-        // and other art (cardBoxArts): four show, the fourth with "+n" when
-        // there are more. None: no panel. A opens the full-screen viewer on
-        // the first of them; it steps through all of them.
+        // Normal view, the captures spot: Media (build 302; was Box art), all
+        // of the game's media (cardMedia, box art first): its first four
+        // pictures show, the fourth with "+n" for the rest. None: no panel.
+        // A opens the full-screen viewer on the first; it steps through all.
         Rectangle {
         id: cardArtsPanel
-            readonly property bool shown: !detailsView && cardBoxArts.length > 0
+            readonly property bool shown: !detailsView && cardMedia.length > 0
             readonly property bool selected: cardRow.activeFocus && ListView.isCurrentItem
-            function activate() { viewerList = cardBoxArts; showMedia(0); }
+            function activate() { viewerList = cardMedia; showMedia(0); }
             visible: shown
             height: cardRowH
             width: shown ? artsW : -cardRow.spacing
@@ -1326,7 +1342,7 @@ id: root
             Text {
             id: artsHead
                 anchors { top: parent.top; topMargin: panelTop; left: parent.left; leftMargin: panelPad; right: parent.right; rightMargin: panelPad }
-                text: "Box art"
+                text: "Media"
                 color: "white"; font.family: titleFont.name; font.pixelSize: f1080(20); font.bold: true
             }
             Grid {
@@ -1335,22 +1351,22 @@ id: root
                 readonly property real cellW: (width - spacing) / 2
                 readonly property real cellH: (height - spacing) / 2
                 Repeater {
-                    model: cardArtsPanel.shown ? Math.min(4, cardBoxArts.length) : 0
+                    model: cardArtsPanel.shown ? Math.min(4, cardMediaPics.length) : 0
                     Item {
                         width: parent.cellW; height: parent.cellH
                         Image {
                             anchors.fill: parent; anchors.margins: vpx(4)
-                            source: cardBoxArts[index]
+                            source: cardMediaPics[index]
                             sourceSize { width: hrpx(256); height: hrpx(256) }
                             fillMode: Image.PreserveAspectFit
                             asynchronous: true; smooth: true
                         }
                         Rectangle {
-                            visible: index === 3 && cardBoxArts.length > 4
+                            visible: index === 3 && cardMedia.length > 4
                             anchors { right: parent.right; bottom: parent.bottom; margins: vpx(6) }
                             width: moreArt.width + vpx(14); height: vpx(22); radius: vpx(4)
                             color: Qt.rgba(0, 0, 0, 0.7)
-                            Text { id: moreArt; anchors.centerIn: parent; text: "+" + (cardBoxArts.length - 4); color: "white"; font.family: subtitleFont.name; font.pixelSize: fpx(12); font.bold: true }
+                            Text { id: moreArt; anchors.centerIn: parent; text: "+" + (cardMedia.length - 4); color: "white"; font.family: subtitleFont.name; font.pixelSize: fpx(12); font.bold: true }
                         }
                     }
                 }

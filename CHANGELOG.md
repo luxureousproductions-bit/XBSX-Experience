@@ -6,7 +6,12 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 301) · version 1.0
+## Unreleased — main (build 302) · version 1.0
+
+- **The Box art panel is now "Media"** and holds all of the game's media: the box art first (as before: 3D box, 2D fronts, back, spine, full box, cartridge, mix images, poster, tile, marquee, logo), then the screenshots, fanart, title screen and banner, then its videos (when this build plays them), each once. The panel shows its first four pictures (videos aren't drawn as thumbnails), the fourth with "+n" counting everything else. A opens the full-screen viewer on the first item and steps through all of them. A game with no media at all: no panel.
+  - Files: `GameDetails/GameView.qml`.
+
+## build 301
 
 - **The two achievement tiles look like the achievement page's small badge panels.** Each 16:9 tile is filled with the badge's own edge colour — worked out by the same helper the achievement page uses (`ArtColors`, once per picture, kept for the session) — and the badge sits whole and square in the middle, as tall as the tile, with the page's short soft blend at its sides. No stretching, no fanart, no black. Until the colour is worked out, the tile shows the panel's plain tile colour.
   - Files: `GameDetails/GameView.qml`.
