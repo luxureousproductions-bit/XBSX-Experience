@@ -6,7 +6,13 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 302) · version 1.0
+## Unreleased — main (build 303) · version 1.0
+
+- **More from [developer] on the card: the "Available add-ons" layout.** The 2×2 cover grid becomes a list of rows, as on E's Kakarot screenshot: each row a small square picture on the left, the game's title (two lines at most) and a smaller line under it — the release year, else the system's name (Xbox shows a price there). The last row runs under a near-black **Show all** bar across the panel's bottom. A on the panel, or a tap on Show all, opens the developer page. The square picture is the game's box art whole, the square filled with the art's own edge colour (no crop, no stretch).
+  - Measured off the screenshot (1080p): the panel is 500 px wide (ours stays 501); pictures 94 px square, 15 px in, the first 62 px below the panel's top, one row every 116 px; the text 13 px right of the picture, title lines 34 px apart; the Show all bar 52 px tall, colour about #141414. Estimated from letter heights (about 17 px for capitals): title and "Show all" at 24 px, the smaller line at 20 px.
+  - Files: `GameDetails/GameView.qml`.
+
+## build 302
 
 - **The Box art panel is now "Media"** and holds all of the game's media: the box art first (as before: 3D box, 2D fronts, back, spine, full box, cartridge, mix images, poster, tile, marquee, logo), then the screenshots, fanart, title screen and banner, then its videos (when this build plays them), each once. The panel shows its first four pictures (videos aren't drawn as thumbnails), the fourth with "+n" counting everything else. A opens the full-screen viewer on the first item and steps through all of them. A game with no media at all: no panel.
   - Files: `GameDetails/GameView.qml`.

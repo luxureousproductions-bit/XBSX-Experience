@@ -305,6 +305,18 @@ id: root
             ValueFilter  { roleName: "title"; value: cardGame ? cardGame.title : ""; inverted: true }
         ]
     }
+    // A developer game's smaller line (build 303), in the panel's rows and
+    // on the developer page's cards (where Xbox shows a price): its release
+    // year, else its system's name.
+    function devSubText(g) {
+        if (!g) return "";
+        if (g.releaseYear > 0) return String(g.releaseYear);
+        return g.collections && g.collections.count > 0 ? g.collections.get(0).name : "";
+    }
+    // A developer game's square picture (build 303): its box art whole in a
+    // square, the square filled with the art's own edge colour (as the
+    // achievement tiles). No crop, no stretch.
+    function devArt(g) { return g ? String(g.assets.boxFront || g.assets.screenshot || g.assets.background || "") : ""; }
     function devGame(i) { return i < devGames.count ? api.allGames.get(devGames.mapToSource(i)) : null; }
     // A trailer or screenshot tile opens the page's full-screen viewer on that
     // item. The viewer shows the page's media list (Settings choose what is in
@@ -1274,9 +1286,9 @@ id: root
             }
         }
 
-        // Normal view, the add-ons spot: More from <developer>, up to four
-        // other games of theirs in the library. None: no panel. A opens all
-        // of them in a grid (devGrid).
+        // Normal view, the add-ons spot: More from <developer>, other games of
+        // theirs in the library, as rows (build 303). None: no panel. A (or
+        // Show all) opens all of them on the developer page (devBox).
         Rectangle {
         id: cardDevPanel
             readonly property bool shown: !detailsView && devGames.count > 0
@@ -1295,32 +1307,87 @@ id: root
                 color: "white"; font.family: titleFont.name; font.pixelSize: f1080(20); font.bold: true
                 elide: Text.ElideRight
             }
-            Grid {
-                anchors { top: devHead.bottom; topMargin: c1080(16); left: parent.left; right: parent.right; bottom: parent.bottom; margins: panelPad }
-                columns: 2; spacing: vpx(8)
-                readonly property real cellW: (width - spacing) / 2
-                readonly property real cellH: (height - spacing) / 2
+            // The rows (build 303), as Xbox's "Available add-ons" panel,
+            // measured off E's Kakarot screenshot (1080p): a 94 px square
+            // picture 15 px in, the first 62 px below the panel's top, a row
+            // every 116 px; the title 13 px to its right, two lines at most
+            // (34 px apart), then the smaller line. The last row runs under
+            // the Show all bar. Type sizes estimated from the screenshot's
+            // letter heights: 24 px, 20 px.
+            Item {
+            id: devRows
+                anchors { top: parent.top; topMargin: c1080(62); left: parent.left; right: parent.right; bottom: devShowAll.top }
+                clip: true
                 Repeater {
                     model: cardDevPanel.shown ? Math.min(4, devGames.count) : 0
                     Item {
+                    id: devRow
                         readonly property var g: devGame(index)
-                        width: parent.cellW; height: parent.cellH
-                        Rectangle { anchors.fill: parent; radius: vpx(4); color: Qt.rgba(0, 0, 0, 0.35) }
-                        Image {
-                            anchors.fill: parent; anchors.margins: vpx(4)
-                            source: g ? (g.assets.boxFront || g.assets.screenshot || g.assets.background || "") : ""
-                            sourceSize { width: hrpx(256); height: hrpx(256) }
-                            fillMode: Image.PreserveAspectFit
-                            asynchronous: true; smooth: true
+                        readonly property string art: devArt(g)
+                        readonly property string sampled: art !== "" ? (cardArtColors.version, cardArtColors.colorOf(art, false)) : ""
+                        y: index * c1080(116)
+                        width: devRows.width; height: c1080(94)
+                        Rectangle {
+                        id: devThumb
+                            x: panelPad
+                            width: c1080(94); height: width
+                            radius: c1080(4)
+                            color: devRow.sampled !== "" ? devRow.sampled : Qt.rgba(0, 0, 0, 0.35)
+                            clip: true
+                            Image {
+                                anchors.fill: parent
+                                source: devRow.art
+                                sourceSize { width: hrpx(128); height: hrpx(128) }
+                                fillMode: Image.PreserveAspectFit
+                                asynchronous: true; smooth: true
+                            }
+                        }
+                        Column {
+                            anchors { left: devThumb.right; leftMargin: c1080(13); right: parent.right; rightMargin: panelPad; top: devThumb.top; topMargin: -c1080(3) }
+                            Text {
+                                width: parent.width
+                                text: devRow.g ? devRow.g.title : ""
+                                color: "white"; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
+                                lineHeight: c1080(34); lineHeightMode: Text.FixedHeight
+                                font.family: subtitleFont.name; font.pixelSize: f1080(24)
+                            }
+                            Text {
+                                width: parent.width
+                                text: devSubText(devRow.g)
+                                color: "white"; elide: Text.ElideRight
+                                font.family: subtitleFont.name; font.pixelSize: f1080(20)
+                            }
                         }
                     }
+                }
+            }
+            // "Show all": a near-black bar across the panel's bottom, 52 px
+            // (measured). A tap on it opens the developer page.
+            Rectangle {
+            id: devShowAll
+                anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                height: c1080(52)
+                radius: cardDevPanel.radius
+                color: "#141414"
+                Rectangle {
+                    anchors { left: parent.left; right: parent.right; top: parent.top }
+                    height: parent.radius; color: parent.color
+                }
+                Text {
+                    anchors.centerIn: parent
+                    text: "Show all"
+                    color: "white"; font.family: subtitleFont.name; font.pixelSize: f1080(24)
                 }
             }
             MouseArea {
             id: cardDevMouse
                 anchors.fill: parent; hoverEnabled: settings.MouseHover == "Yes"
                 onEntered: cardRow.hoverTo(cardDevPanel.ObjectModel.index, cardDevMouse)
-                onClicked: cardRow.tapTo(cardDevPanel.ObjectModel.index)
+                onClicked: {
+                    // Show all opens the page straight away (one sound: the accept).
+                    if (mouse.y >= devShowAll.y) { cardRow.currentIndex = cardDevPanel.ObjectModel.index; cardRow.focus = true; openDevGrid(); }
+                    else cardRow.tapTo(cardDevPanel.ObjectModel.index);
+                }
             }
         }
 
