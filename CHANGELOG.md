@@ -6,7 +6,15 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 303) · version 1.0
+## Unreleased — main (build 304) · version 1.0
+
+- **The developer page in the look of Xbox's Add-ons page** (E's Kakarot screenshot and footage 2:44–2:53), titled "More from [developer]". The title sits top left; under it, one row of tall cards: the game's box art whole in a square (filled with the art's own edge colour), the system's badge in its bottom-left corner, then a darker info area with the title on two lines and a smaller line (release year, else the system; Xbox shows a price there). Focus: the accent frame around the whole card. It sits on the card's panel, over the dimmed dashboard, like the game card. Left / Right move (nothing past an end), LB / RB ten cards, LT / RT the first / last; A opens that game's card and B there comes back to the page on that game; B on the page goes back to the card on the More from panel. Pointer: moving onto a card highlights it, a tap on the highlighted card opens it; the row can also be dragged. (The Full library's tile settings no longer apply here.)
+  - Measured (1080p, from the screenshot and the footage): the title in the card title's place and size but 154 px in; cards 440 px wide, 16 px apart, starting at x 154; art 440 px square from y 218; info area 181 px tall, down to y 838; info text 18 px in, title lines at about y 697 and 733, the smaller line at about y 810; badge about 8 px from the art's bottom-left corner. Moving right, the row scrolls so the focused card's right edge stays 196 px from the screen's edge, with the next card peeking in (footage 2:50–2:52). The scroll is an ease-out of about 450 ms (OutExpo; fitted to two scrolls in the footage, to about 3 %).
+  - Estimated: type sizes (24 / 20 px, from letter heights); moving left, the row keeps the focused card 154 px from the left edge (the footage has no scroll back); square card corners.
+  - Not built: the page's opening cross-fade in the footage (about 0.2 s out, then in).
+  - Files: `GameDetails/GameView.qml`.
+
+## build 303
 
 - **More from [developer] on the card: the "Available add-ons" layout.** The 2×2 cover grid becomes a list of rows, as on E's Kakarot screenshot: each row a small square picture on the left, the game's title (two lines at most) and a smaller line under it — the release year, else the system's name (Xbox shows a price there). The last row runs under a near-black **Show all** bar across the panel's bottom. A on the panel, or a tap on Show all, opens the developer page. The square picture is the game's box art whole, the square filled with the art's own edge colour (no crop, no stretch).
   - Measured off the screenshot (1080p): the panel is 500 px wide (ours stays 501); pictures 94 px square, 15 px in, the first 62 px below the panel's top, one row every 116 px; the text 13 px right of the picture, title lines 34 px apart; the Show all bar 52 px tall, colour about #141414. Estimated from letter heights (about 17 px for capitals): title and "Show all" at 24 px, the smaller line at 20 px.

@@ -1914,21 +1914,37 @@ id: root
         }
     }
 
-    // ── More from <developer>: every game of theirs (build 288) ─────────
-    // A on the More from panel: a page of all the developer's other games in
-    // the library (devGames: the panel's own exact-match rule), as tiles in
-    // the Full library's tile art, logo, columns and ratio. The card's header,
-    // bar and row hide. D-pad moves (nothing past an edge), LB / RB ten rows,
-    // LT / RT the first / last game. A on a game opens its card; B on that
-    // card comes back here, on that game. B here goes back to the card, on
-    // the More from panel. Only games in the library.
+    // ── More from <developer>: every game of theirs (builds 288, 304) ────
+    // A on the More from panel (or Show all): a page of all the developer's
+    // other games in the library (devGames: the panel's own exact-match
+    // rule), in the look of Xbox's Add-ons page (E's Kakarot screenshot and
+    // footage, 2:44 to 2:53): the title top left, then one row of tall cards
+    // (square art with the system's badge in its corner, a darker info area
+    // with the title on two lines and a smaller line: the release year, else
+    // the system). Focus: the accent frame around the whole card. Over the
+    // card's panel, so over the dimmed dashboard. Left / Right move (nothing
+    // past an end), LB / RB ten cards, LT / RT the first / last. A on a game
+    // opens its card; B on that card comes back here, on that game. B here
+    // goes back to the card, on the More from panel. Only games in the library.
+    //
+    // Measured (1080p, off the screenshot and the footage): the title where
+    // the card's title is, but 154 px in; cards 440 wide, 16 apart, from
+    // x 154; art 440 square from y 218, info 181 tall (to y 838); the info's
+    // text 18 px in, title lines at about y 697 and 733, the smaller line at
+    // about 810; the badge about 8 px from the art's bottom-left corner. The
+    // row scrolls (moving right) so the focused card's right edge stays 196 px
+    // from the screen's edge, the next card peeking in. Its scroll: an ease-
+    // out of about 450 ms (fitted to two scrolls in the footage, within about
+    // 3 %: OutExpo / OutCubic). Estimated: type sizes (24 / 20 px, from letter
+    // heights); moving left, the row keeps the focused card 154 px from the
+    // left edge (the footage doesn't show a scroll back).
     property bool devOpen: false
-    // The cards opened from the grid, so B can come back: { game, index }.
+    // The cards opened from the page, so B can come back: { game, index }.
     property var devStack: []
     property bool devStepping: false
     function openDevGrid() {
         playAccept();
-        devGrid.currentIndex = 0; devGrid.positionViewAtBeginning();
+        devGrid.currentIndex = 0; devGrid.snapTo(0);
         devOpen = true; devGrid.forceActiveFocus();
     }
     function closeDevGrid() { playBack(); devOpen = false; cardRow.currentIndex = cardDevPanel.ObjectModel.index; cardRow.focus = true; }
@@ -1939,7 +1955,7 @@ id: root
         devStepping = true; gameDetails(g); devStepping = false;
         content.focus = true;
     }
-    // B on a card opened from the grid: back to the grid it came from.
+    // B on a card opened from the page: back to the page it came from.
     function devBack() {
         if (devStack.length === 0) return false;
         var s = devStack.slice(), e = s.pop(); devStack = s;
@@ -1947,14 +1963,17 @@ id: root
         devStepping = true; currentGame = e.game; devStepping = false;
         devOpen = true; devGrid.forceActiveFocus();
         Qt.callLater(function() {
-            devGrid.currentIndex = Math.min(e.index, devGrid.count - 1);
-            devGrid.positionViewAtIndex(devGrid.currentIndex, GridView.Contain);
+            var i = Math.min(e.index, devGrid.count - 1);
+            devGrid.currentIndex = i; devGrid.snapTo(i);
         });
         return true;
     }
-    readonly property string devTileStyle: { var e = settingsEpoch; return settingsStore.get("AllGames Tile Style", settings.AllGamesTileStyle); }
-    readonly property int devColumns: { var e = settingsEpoch; return parseInt(settingsStore.get("AllGames Items per row", settings.AllGamesColumns)) || 5; }
-    readonly property real devRatio: { var e = settingsEpoch; return parseFloat(settingsStore.get("AllGames Tile Ratio", settings.AllGamesTileRatio)) || 0.66; }
+    readonly property real devCardW: c1080(440)
+    readonly property real devGap: c1080(16)
+    readonly property real devArtH: c1080(440)
+    readonly property real devInfoH: c1080(181)
+    readonly property real devLeft: c1080(154)
+    readonly property real devRightKeep: c1080(196)
     FocusScope {
     id: devBox
         anchors.fill: parent
@@ -1963,58 +1982,113 @@ id: root
         MouseArea { anchors.fill: parent; onWheel: wheel.accepted = true }
         Text {
         id: devTitle
-            x: cardMargin; y: titleY
-            width: parent.width - 2 * cardMargin
+            x: devLeft; y: titleY
+            width: parent.width - devLeft - cardMargin
             text: "More from " + cardDev
             color: theme.text
             font.family: titleFont.name; font.pixelSize: f1080(54); font.bold: false
             elide: Text.ElideRight
         }
-        GridView {
+        ListView {
         id: devGrid
-            anchors { top: devTitle.bottom; topMargin: c1080(40); left: parent.left; leftMargin: cardMargin; right: parent.right; rightMargin: cardMargin; bottom: parent.bottom; bottomMargin: cardInset }
+            x: 0; y: c1080(218)
+            width: parent.width; height: devArtH + devInfoH
+            orientation: ListView.Horizontal
+            leftMargin: devLeft; rightMargin: devRightKeep
+            spacing: devGap
             focus: true
-            clip: true
             interactive: true
             boundsBehavior: Flickable.StopAtBounds
+            highlightRangeMode: ListView.NoHighlightRange
             model: devOpen ? devGames : null
-            cellWidth: width / devColumns
-            cellHeight: devTileStyle === "Tall" ? cellWidth / devRatio : devTileStyle === "Square" ? cellWidth : cellWidth * devRatio
-            highlightMoveDuration: 150
-            preferredHighlightBegin: 0; preferredHighlightEnd: height - cellHeight * 0.3
-            highlightRangeMode: GridView.ApplyRange
-            delegate: DynamicGridItem {
-                width: devGrid.cellWidth
-                height: devGrid.cellHeight
-                gameData: devGame(index)
-                selected: index === devGrid.currentIndex && devGrid.activeFocus
-                artMode: { var e = settingsEpoch; return settingsStore.get("AllGames Tile Art", settings.AllGamesTileArt); }
-                showLogo: { var e = settingsEpoch; return settingsStore.get("AllGames Tile Logo", settings.AllGamesTileLogo) === "Yes"; }
-                systemLogo: tileSystemLogo(gameData)
-                systemBadge: systemBadgeSource(gameData)
-                playVideo: false
-                onActivated: {
-                    if (selected) openDevGame(index);
-                    else { devGrid.currentIndex = index; devGrid.forceActiveFocus(); }
-                }
-                onHighlighted: if (!selected) { devGrid.currentIndex = index; devGrid.forceActiveFocus(); }
+            // The row's scroll: ours (see above), not the list's own.
+            NumberAnimation { id: devSlide; target: devGrid; property: "contentX"; duration: 450; easing.type: Easing.OutExpo }
+            function wantX(i) {
+                var x0 = i * (devCardW + devGap) + originX;          // the card's left edge, in content coordinates
+                var lo = x0 - devLeft;                                // the card at the left keep
+                var hi = x0 + devCardW + devRightKeep - width;        // its right edge at the right keep
+                var cx = contentX;
+                if (cx > lo) cx = lo; else if (cx < hi) cx = hi;
+                var minX = originX - leftMargin, maxX = Math.max(minX, originX + contentWidth + rightMargin - width);
+                return Math.max(minX, Math.min(maxX, cx));
             }
+            function slideTo(i) {
+                var t = wantX(i);
+                if (Math.abs(t - contentX) < 0.5) return;
+                devSlide.stop(); devSlide.from = contentX; devSlide.to = t; devSlide.start();
+            }
+            function snapTo(i) { devSlide.stop(); contentX = wantX(i); }
             function stepTo(i) {
                 i = Math.max(0, Math.min(count - 1, i));
                 if (i === currentIndex) return;
-                currentIndex = i; playNav();
+                currentIndex = i; slideTo(i); playNav();
             }
-            Keys.onUpPressed:    { event.accepted = true; if (currentIndex - devColumns >= 0) stepTo(currentIndex - devColumns); }
-            Keys.onDownPressed:  { event.accepted = true; if (currentIndex + devColumns < count) stepTo(currentIndex + devColumns); }
-            Keys.onLeftPressed:  { event.accepted = true; if (currentIndex % devColumns > 0) stepTo(currentIndex - 1); }
-            Keys.onRightPressed: { event.accepted = true; if (currentIndex % devColumns < devColumns - 1) stepTo(currentIndex + 1); }
+            delegate: Item {
+            id: devCard
+                readonly property var g: devGame(index)
+                readonly property string art: devArt(g)
+                readonly property string sampled: art !== "" ? (cardArtColors.version, cardArtColors.colorOf(art, false)) : ""
+                readonly property bool selected: index === devGrid.currentIndex && devGrid.activeFocus
+                width: devCardW; height: devGrid.height
+                CardFocus { active: devCard.selected; targetRadius: 0 }
+                Rectangle {
+                id: devCardArt
+                    width: parent.width; height: devArtH
+                    color: devCard.sampled !== "" ? devCard.sampled : Qt.rgba(0, 0, 0, 0.35)
+                    clip: true
+                    Image {
+                        anchors.fill: parent
+                        source: devCard.art
+                        sourceSize { width: hrpx(512); height: hrpx(512) }
+                        fillMode: Image.PreserveAspectFit
+                        asynchronous: true; smooth: true
+                    }
+                    SystemBadge {
+                        anchors.fill: parent
+                        source: devCard.g ? systemBadgeSource(devCard.g) : ""
+                        fallback: devCard.g ? tileSystemLogo(devCard.g) : ""
+                    }
+                }
+                Rectangle {
+                    anchors { top: devCardArt.bottom; left: parent.left; right: parent.right; bottom: parent.bottom }
+                    color: devCard.selected ? (whiteBackground ? "#3a3a3a" : "#2b2b2b") : (whiteBackground ? Qt.rgba(0, 0, 0, 0.5) : Qt.rgba(0.2, 0.2, 0.2, 0.85))
+                    Text {
+                        anchors { left: parent.left; leftMargin: c1080(18); right: parent.right; rightMargin: c1080(18); top: parent.top; topMargin: c1080(23) }
+                        text: devCard.g ? devCard.g.title : ""
+                        color: "white"; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
+                        lineHeight: c1080(36); lineHeightMode: Text.FixedHeight
+                        font.family: subtitleFont.name; font.pixelSize: f1080(24)
+                    }
+                    Text {
+                        anchors { left: parent.left; leftMargin: c1080(18); right: parent.right; rightMargin: c1080(18); bottom: parent.bottom; bottomMargin: c1080(16) }
+                        text: devSubText(devCard.g)
+                        color: "white"; elide: Text.ElideRight
+                        font.family: subtitleFont.name; font.pixelSize: f1080(20)
+                    }
+                }
+                // Pointer: moving onto a card highlights it; a tap on the
+                // highlighted card opens it.
+                MouseArea {
+                id: devCardMouse
+                    anchors.fill: parent; hoverEnabled: settings.MouseHover == "Yes"
+                    onEntered: if (!devCard.selected && pointerMoved()) { playNavHover(devCardMouse); devGrid.currentIndex = index; devGrid.forceActiveFocus(); }
+                    onClicked: {
+                        if (devCard.selected) { openDevGame(index); return; }
+                        playNav(); devGrid.currentIndex = index; devGrid.forceActiveFocus(); devGrid.slideTo(index);
+                    }
+                }
+            }
+            Keys.onUpPressed:    { event.accepted = true; }
+            Keys.onDownPressed:  { event.accepted = true; }
+            Keys.onLeftPressed:  { event.accepted = true; if (currentIndex > 0) stepTo(currentIndex - 1); }
+            Keys.onRightPressed: { event.accepted = true; if (currentIndex < count - 1) stepTo(currentIndex + 1); }
             Keys.onPressed: {
                 if (event.isAutoRepeat && !api.keys.isPrevPage(event) && !api.keys.isNextPage(event)) { event.accepted = true; return; }
                 event.accepted = true;
                 if (api.keys.isCancel(event))        closeDevGrid();
                 else if (api.keys.isAccept(event))   openDevGame(currentIndex);
-                else if (api.keys.isPrevPage(event)) stepTo(currentIndex - 10 * devColumns);
-                else if (api.keys.isNextPage(event)) stepTo(currentIndex + 10 * devColumns);
+                else if (api.keys.isPrevPage(event)) stepTo(currentIndex - 10);
+                else if (api.keys.isNextPage(event)) stepTo(currentIndex + 10);
                 else if (api.keys.isPageUp(event))   stepTo(0);
                 else if (api.keys.isPageDown(event)) stepTo(count - 1);
             }
