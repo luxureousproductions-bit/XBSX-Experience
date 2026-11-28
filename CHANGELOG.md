@@ -6,7 +6,12 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 330) · version 1.0
+## Unreleased — main (build 331) · version 1.0
+
+- **Fix: back from a game's achievements, the card changed to the first game of the list.** Seen with a card opened from the Full library on a system's tab (E's video: Aladdin's card, A on Your game stats, B, and the card showed 10-Yard Fight). Cause: while the achievements page showed, the Full library under the card was unloaded; B rebuilt it, the rebuilt library re-applied its system tab, which puts its cursor on the first game and makes that the current game, and the card follows the current game. Now a page a card was opened from (the Full library, Discover) stays loaded, hidden and untouched, while that card is anywhere in the back history, so nothing is rebuilt: the card keeps its game, and B again returns to the library on the same tile. (A first try still failed: on B the navigator updates its history a moment before it switches screens, and in that moment the library looked free to unload. The hold is now only let go once the switch has finished.) Home was never unloaded.
+  - Files: `theme.qml`.
+
+## build 330
 
 - **Steam achievement icons in "Your game stats".** The Recent Achievements tiles (your two newest unlocks, build 295) only ever showed RetroAchievements' badges: for a Steam game the card read no unlock list at all, only the count (build 321). Now a Steam game's card reads your unlocks in that game (with their icons, from Steam's achievement list) and shows the two newest in the same tiles, each on its icon's own edge colour as RA's are. A game on both shows RetroAchievements' when it has some there, else Steam's. Read once per game per session, and again after a new unlock; nothing on the achievements pages changes. Steam's icons are scaled smoothly (RA's badges stay crisp pixels).
   - Files: `GameDetails/GameView.qml`, `RetroAchievements/SteamData.qml`.

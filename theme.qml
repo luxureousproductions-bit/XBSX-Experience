@@ -2948,7 +2948,7 @@ id: root
 
         enabled: shown
         focus: shown
-        active: opacity !== 0
+        active: opacity !== 0 || libraryHeld || libraryKeep
         // Also drawn, untouched, under a game card opened from here (build 307).
         opacity: shown || cardUnder === "allgamesscreen" ? 1 : 0
         Behavior on opacity { PropertyAnimation { duration: transitionTime } }
@@ -3168,7 +3168,7 @@ id: root
 
         enabled: shown
         focus: shown
-        active: opacity !== 0
+        active: opacity !== 0 || discoverHeld || discoverKeep
         // Also drawn, untouched, under a game card opened from here (build 307).
         opacity: shown || cardUnder === "discoverscreen" ? 1 : 0
         // Declared after the card's loader, so it would be drawn over the card:
@@ -3204,6 +3204,28 @@ id: root
     // push and pop. "" when the card isn't up.
     readonly property string cardUnder: root.state === "gameviewscreen" && navigator.depth > 0
                                         ? String(navigator.stack[navigator.depth - 1]) : ""
+    // A page a game card was opened from, while that card is anywhere in the
+    // history (build 331): kept loaded (hidden, untouched) when another
+    // screen opens from the card, e.g. the card's achievements. It used to be
+    // unloaded there and rebuilt on the way back, and the rebuilt Full
+    // library put its own tile in currentGame, which the card follows:
+    // B from the achievements came back to the library's first game. Home is
+    // never unloaded; the Full library and Discover are held this way.
+    function heldUnderCard(screen) {
+        var s = navigator.stack, d = navigator.depth;
+        for (var i = 0; i < d; i++)
+            if (s[i] === screen && (i + 1 < d ? s[i + 1] : navigator.current) === "gameviewscreen") return true;
+        return false;
+    }
+    // The navigator updates its history a step before it switches screens,
+    // so for that moment B looks like the card is gone: a hold is let go only
+    // once the switch has finished (Qt.callLater), never in between.
+    readonly property bool libraryHeld: heldUnderCard("allgamesscreen")
+    readonly property bool discoverHeld: heldUnderCard("discoverscreen")
+    property bool libraryKeep: false
+    property bool discoverKeep: false
+    onLibraryHeldChanged: if (libraryHeld) libraryKeep = true; else Qt.callLater(function() { libraryKeep = libraryHeld; })
+    onDiscoverHeldChanged: if (discoverHeld) discoverKeep = true; else Qt.callLater(function() { discoverKeep = discoverHeld; })
     readonly property bool cardOverHome: cardUnder === "showcasescreen"
     readonly property bool cardOverPage: cardUnder === "showcasescreen" || cardUnder === "allgamesscreen"
                                          || cardUnder === "achievementsscreen" || cardUnder === "discoverscreen"
