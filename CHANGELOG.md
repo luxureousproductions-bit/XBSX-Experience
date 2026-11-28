@@ -6,7 +6,12 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 326) · version 1.0
+## Unreleased — main (build 327) · version 1.0
+
+- **3D box and Miximage box art: the card's art shows around them.** Their pictures have see-through parts, but with the box art focused they sat on near-black (a fill put under the art in build 277, plus the focus frame's own dark fill, meant only for its thin gap). With Box art style set to 3D or Miximage, both are gone: the see-through parts show the art behind the card, focused or not. The focus frame is drawn hollow there (the ring, the thin dark gap and the glow outside, nothing inside). 2D box art is unchanged.
+  - Files: `GameDetails/GameView.qml`, `GameDetails/CardFocus.qml`.
+
+## build 326
 
 - **The card's header reads on light art.** The title, the developer / genre line with its dot and stars, and the ESRB block's text sit straight on the game's own picture, so a light picture washed them out. They now have a soft drop shadow: a dark halo under light text, a light one under dark text (the Light background's), so they read on any picture. One shadow for the title group and one for the ESRB block, blurred once when they change, not every frame, and only while the header shows. Harness, card idle: about 56 to 60 fps with it, 37 to 50 without (the harness's numbers vary from run to run; no cost found).
   - Files: `GameDetails/GameView.qml`.

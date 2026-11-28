@@ -1430,8 +1430,12 @@ id: root
             visible: shown
             height: cardRowH
             width: shown ? Math.min(vpx(420), Math.round(cardRowH * cardBoxImg.implicitWidth / Math.max(1, cardBoxImg.implicitHeight))) : -cardRow.spacing
-            CardFocus { active: cardBox.selected; targetRadius: 0 }
-            Rectangle { anchors.fill: parent; color: "#0b0b0b"; visible: cardBox.selected }     // (opaque under the art while framed)
+            // 3D box and Miximage pictures have see-through parts: the art
+            // behind the card shows through them, focused or not (build 327;
+            // a near-black fill showed there while focused). 2D: as before.
+            readonly property bool seeThrough: settings.BoxArtStyle === "3D" || settings.BoxArtStyle === "Miximage"
+            CardFocus { active: cardBox.selected; targetRadius: 0; hollow: cardBox.seeThrough }
+            Rectangle { anchors.fill: parent; color: "#0b0b0b"; visible: cardBox.selected && !cardBox.seeThrough }     // (opaque under the art while framed)
             Image {
             id: cardBoxImg
                 anchors.fill: parent
