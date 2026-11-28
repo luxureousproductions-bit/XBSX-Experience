@@ -988,66 +988,95 @@ id: root
     // with the grey developer / genre line under it, and the ESRB block to
     // its right. Not selectable. (It replaced the system logo in the corner
     // and the clear logo over the row.)
-    Text {
-    id: gametitle
-        x: cardMargin; y: titleY
-        width: esrbX - cardMargin - c1080(40)
-        text: game ? game.title : ""
-        color: theme.text
-        font.family: titleFont.name
-        font.pixelSize: f1080(54)       // capitals about 43 px tall, regular weight, as on Xbox
-        font.bold: false
-        maximumLineCount: 2
-        wrapMode: Text.WordWrap
-        elide: Text.ElideRight
-        lineHeight: 0.9
-        opacity: logoAtTop ? 1 : 0
-        z: logoAtTop ? 10 : -10
+    // The header's soft shadow (build 326): the title, the developer /
+    // genre line, its dot and the stars sit over the game's own art, and a
+    // light picture washed them out. One shadow for the group (not one per
+    // line): a soft dark halo under light text, a light one under dark text
+    // (the Light background's), so they read on any art. Only drawn while
+    // the header shows.
+    readonly property color headInk: Qt.darker(theme.text, 1.0)     // (theme.text can be a string: this makes it a color)
+    readonly property color headShadow: (0.299 * headInk.r + 0.587 * headInk.g + 0.114 * headInk.b) > 0.5
+                                        ? Qt.rgba(0, 0, 0, 0.85) : Qt.rgba(1, 1, 1, 0.85)
+    Component {
+    id: headShadowFx
+        DropShadow {
+            cached: true                     // blurred once per change, not every frame
+            horizontalOffset: 0
+            verticalOffset: vpx(1)
+            radius: vpx(8)
+            samples: 17
+            spread: 0.3
+            color: headShadow
+        }
     }
-    Text {
-    id: gamesubtitle
-        anchors { left: gametitle.left; top: gametitle.bottom; topMargin: c1080(4) }
-        // Leaves room for the dot and the stars after it.
-        width: Math.min(implicitWidth, gametitle.width - (cardStarRow.visible ? cardStarRow.width + cardStarDot.width : 0))
-        visible: cardSubtitle !== ""
-        text: cardSubtitle
-        color: theme.text
-        opacity: logoAtTop ? 0.7 : 0
-        font.family: subtitleFont.name
-        font.pixelSize: f1080(21)
-        elide: Text.ElideRight
+    Item {
+    id: cardHead
+        width: esrbX
+        height: Math.max(gamesubtitle.y + gamesubtitle.height, cardStarRow.y + cardStarRow.height, gametitle.y + gametitle.height) + vpx(12)
         z: logoAtTop ? 10 : -10
-    }
+        layer.enabled: logoAtTop
+        layer.effect: headShadowFx
+        Text {
+        id: gametitle
+            x: cardMargin; y: titleY
+            width: esrbX - cardMargin - c1080(40)
+            text: game ? game.title : ""
+            color: theme.text
+            font.family: titleFont.name
+            font.pixelSize: f1080(54)       // capitals about 43 px tall, regular weight, as on Xbox
+            font.bold: false
+            maximumLineCount: 2
+            wrapMode: Text.WordWrap
+            elide: Text.ElideRight
+            lineHeight: 0.9
+            opacity: logoAtTop ? 1 : 0
+            z: logoAtTop ? 10 : -10
+        }
+        Text {
+        id: gamesubtitle
+            anchors { left: gametitle.left; top: gametitle.bottom; topMargin: c1080(4) }
+            // Leaves room for the dot and the stars after it.
+            width: Math.min(implicitWidth, gametitle.width - (cardStarRow.visible ? cardStarRow.width + cardStarDot.width : 0))
+            visible: cardSubtitle !== ""
+            text: cardSubtitle
+            color: theme.text
+            opacity: logoAtTop ? 0.7 : 0
+            font.family: subtitleFont.name
+            font.pixelSize: f1080(21)
+            elide: Text.ElideRight
+            z: logoAtTop ? 10 : -10
+        }
 
-    // The stars follow the line after the same dot divider as its other
-    // parts (build 311), and sit centred on its capitals (the middle of the
-    // capital height above the baseline), not on the text box, whose
-    // descender space pushed them low.
-    Text {
-    id: cardStarDot
-        visible: cardStarRow.visible && gamesubtitle.visible
-        width: visible ? implicitWidth : 0
-        anchors { left: gamesubtitle.right; baseline: gamesubtitle.baseline }
-        text: "  \u2022  "
-        color: theme.text
-        opacity: logoAtTop ? 0.7 : 0
-        font: gamesubtitle.font
-        z: logoAtTop ? 10 : -10
-    }
-    TextMetrics { id: subtitleCaps; font: gamesubtitle.font; text: "H" }
-    StarRating {
-    id: cardStarRow
-        visible: cardStars > 0
-        x: gamesubtitle.visible ? cardStarDot.x + cardStarDot.width : gametitle.x
-        y: gamesubtitle.visible ? gamesubtitle.y + gamesubtitle.baselineOffset - subtitleCaps.tightBoundingRect.height / 2 - height / 2
-                                : gametitle.y + gametitle.height + c1080(8)
-        width: implicitWidth; height: implicitHeight
-        value: cardStars
-        starSize: c1080(18)
-        gap: c1080(4)
-        color: theme.text
-        opacity: logoAtTop ? 0.7 : 0
-        z: logoAtTop ? 10 : -10
+        // The stars follow the line after the same dot divider as its other
+        // parts (build 311), and sit centred on its capitals (the middle of the
+        // capital height above the baseline), not on the text box, whose
+        // descender space pushed them low.
+        Text {
+        id: cardStarDot
+            visible: cardStarRow.visible && gamesubtitle.visible
+            width: visible ? implicitWidth : 0
+            anchors { left: gamesubtitle.right; baseline: gamesubtitle.baseline }
+            text: "  \u2022  "
+            color: theme.text
+            opacity: logoAtTop ? 0.7 : 0
+            font: gamesubtitle.font
+            z: logoAtTop ? 10 : -10
+        }
+        TextMetrics { id: subtitleCaps; font: gamesubtitle.font; text: "H" }
+        StarRating {
+        id: cardStarRow
+            visible: cardStars > 0
+            x: gamesubtitle.visible ? cardStarDot.x + cardStarDot.width : gametitle.x
+            y: gamesubtitle.visible ? gamesubtitle.y + gamesubtitle.baselineOffset - subtitleCaps.tightBoundingRect.height / 2 - height / 2
+                                    : gametitle.y + gametitle.height + c1080(8)
+            width: implicitWidth; height: implicitHeight
+            value: cardStars
+            starSize: c1080(18)
+            gap: c1080(4)
+            color: theme.text
+            opacity: logoAtTop ? 0.7 : 0
+            z: logoAtTop ? 10 : -10
+        }
     }
 
     // ESRB: the rating's box, then its name in small bold capitals, the
@@ -1056,6 +1085,8 @@ id: root
     id: esrbBlock
         visible: (esrb !== "" || esrbUnrated) && logoAtTop
         z: 10
+        layer.enabled: visible               // the header's shadow (build 326)
+        layer.effect: headShadowFx
         x: esrbX; y: esrbY
         width: esrbRight - esrbX
         height: Math.max(esrbH, esrbText.height)

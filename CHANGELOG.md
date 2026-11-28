@@ -6,7 +6,12 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 325) · version 1.0
+## Unreleased — main (build 326) · version 1.0
+
+- **The card's header reads on light art.** The title, the developer / genre line with its dot and stars, and the ESRB block's text sit straight on the game's own picture, so a light picture washed them out. They now have a soft drop shadow: a dark halo under light text, a light one under dark text (the Light background's), so they read on any picture. One shadow for the title group and one for the ESRB block, blurred once when they change, not every frame, and only while the header shows. Harness, card idle: about 56 to 60 fps with it, 37 to 50 without (the harness's numbers vary from run to run; no cost found).
+  - Files: `GameDetails/GameView.qml`.
+
+## build 325
 
 - **Pill labels, as E asked after build 322.** On the card's "Details & Game stats" panel the pills are "Label: value" again (Developer, Publisher, Genre, Release, Players, Rating, ESRB, Last played, Time played), as in build 320. On the full description page's Details, each detail's label is now separate from its pill: the label on its own line, dimmed, then its value in a pill under it (one pill per developer and per publisher). Developer, Publisher, Release, Last played ("Never" too) and Time played, as before.
   - Files: `GameDetails/GameView.qml`.
