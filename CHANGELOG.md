@@ -6,7 +6,23 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 332) · version 1.0
+## Unreleased — main (build 333) · version 1.0
+
+- **Xbox-dashboard-style system badges on game tiles** (Full library's All games tab, Home rows with System badges on Home, the card's More page). The picture plates (`assets/images/sysbadge/<system>.png`) are replaced by badges drawn in QML (rectangles, text, circles; no image files added), in five looks after the Xbox Full library's marks:
+  - **X|S look** (bare white letters split by a thin bar, soft shadow, no plate): G|B Game Boy, G|G Game Gear, D|S DS, P|S PlayStation, M|D Genesis / Mega Drive, N|G Neo Geo, W|S WonderSwan, P|C PC.
+  - **Gold look** (crisp white block, black bold word, square corners): NES, SNES, N64, 3DS, PSP, 32X, LYNX, JAGUAR, 2600, ARCADE.
+  - **Game Pass look** (white block, two stacked black lines): GAME BOY / COLOR, PS / VITA, NEO GEO / POCKET, SEGA / CD, MASTER / SYSTEM, PC / ENGINE, VIRTUAL / BOY.
+  - **EA Play look** (white roundel with a black mark, then the name in white, no plate): GB Advance, PS PlayStation 2, PS PlayStation 3, DC Dreamcast, SS Saturn.
+  - **Xbox 360 look** (a case spine down the tile's left edge in the console's colour, a thin light edge, a small lit sphere near the bottom, the name turned up the spine): Xbox (dark green), Xbox 360 (lime), GameCube (purple), Wii (light grey, dark name), Wii U (blue), Switch (red).
+  - Any other system: the Gold look with its shortName in capitals.
+- The system-to-look mapping is one table, `Global/sysbadges.js`, keyed by the collection's Pegasus shortName with aliases (e.g. megadrive / genesis / md; spaces, dashes and dots ignored).
+- Bottom left, as on the dashboard (the spine takes the left edge). Every size is a share of the tile's short side, so badges follow the tile-size setting. Theme fonts, bold / semibold; shadows are an offset second copy of the text (no blur layers).
+- **Focus:** the badge fades out (150 ms) while the tile's name shows and fades back in after; it no longer moves to the top left.
+- App tiles (emulator, game, app categories) keep their category plate, which is not a system badge. The System badges on Home setting and where badges show (not in box-art grids or on a system's own tab) are unchanged.
+- Harness, Full library All games grid: idle 37 to 45 fps (old plates 31 to 43); while scrolling 32 to 41 (old 38 to 45), a possible small cost building badges for tiles scrolling in, within the harness's run-to-run spread.
+  - Files: `Global/SystemBadge.qml` (rewritten), `Global/sysbadges.js` (new), `Global/ShadowText.qml` (new), `Global/DynamicGridItem.qml`, `Global/HorizontalCollection.qml`, `ShowcaseView/AllGamesMenu.qml`, `ShowcaseView/ShowcaseViewMenu.qml`, `GameDetails/GameView.qml`, `theme.qml`.
+
+## build 332
 
 - **3D box and Miximage box art sit on the panels' own fill** (E, instead of build 327's see-through): the box art panel gets the other panels' colour (the same as Your game stats beside it, focused and not), their rounded corners and their focus frame, so the picture's see-through parts show that fill rather than the art behind the card or black. Build 327's hollow focus frame is gone again (nothing uses it). 2D box art is unchanged.
   - Files: `GameDetails/GameView.qml`, `GameDetails/CardFocus.qml` (back as before build 327).

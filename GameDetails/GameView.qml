@@ -2541,8 +2541,8 @@ id: root
                     }
                     SystemBadge {
                         anchors.fill: parent
+                        system: devCard.g ? systemShortOf(devCard.g) : ""
                         source: devCard.g ? systemBadgeSource(devCard.g) : ""
-                        fallback: devCard.g ? tileSystemLogo(devCard.g) : ""
                     }
                 }
                 Rectangle {

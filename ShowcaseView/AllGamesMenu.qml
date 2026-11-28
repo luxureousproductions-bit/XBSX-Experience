@@ -1232,6 +1232,16 @@ id: root
         if (!c || !c.shortName) return "";
         return "../assets/images/sysbadge/" + Utils.processPlatformName(c.shortName) + ".png";
     }
+    // The game's system shortName, for the drawn badge (build 333): shown
+    // where the badge plate was (not in box-art grids, on a system's own
+    // tab, or for apps, which keep their category plate).
+    function tileSystemName(g) {
+        if (gridBoxArt || !g) return "";
+        if (!onDesktop && appCatOf(g) !== undefined) return "";
+        if (scoped || !g.collections || g.collections.count < 1) return "";
+        var c = g.collections.get(0);
+        return c && c.shortName ? String(c.shortName) : "";
+    }
     function appCatOf(g) { var e = appEpoch; return appCat[shelfId(g)]; }
 
     readonly property int  gridColumns: parseInt(tileColumns) || 5
@@ -3011,6 +3021,7 @@ id: root
                 showLogo: tileLogo === "Yes"
                 systemLogo: root.tileSystemLogo(gameData)
                 systemBadge: root.tileSystemBadge(gameData)
+                systemName: root.tileSystemName(gameData)
                 shelfLabel: root.shelfLabelOf(gameData)
                 playVideo: gameData ? (gameData.assets.videoList.length
                            && lvVideo !== "No") : false

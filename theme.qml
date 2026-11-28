@@ -1747,6 +1747,15 @@ id: root
         var c = g.collections.get(0);
         return (c && c.shortName) ? "../assets/images/sysbadge/" + Utils.processPlatformName(c.shortName) + ".png" : "";
     }
+    // A game's system shortName, for the drawn system badge (build 333,
+    // Global/sysbadges.js); "" for an app (it keeps its category plate).
+    function systemShortOf(g) {
+        if (!g) return "";
+        if (!onDesktop && isAppEntry(g)) return "";
+        if (!g.collections || g.collections.count < 1) return "";
+        var c = g.collections.get(0);
+        return c && c.shortName ? String(c.shortName) : "";
+    }
     function tileSystemLogo(g) {
         if (!g) return "";
         if (!onDesktop && isAppEntry(g)) return "../assets/images/logospng/android.png";

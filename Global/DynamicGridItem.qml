@@ -81,6 +81,7 @@ id: root
     // Empty everywhere else, and then nothing is built for it.
     property string systemLogo: ""
     property string systemBadge: ""
+    property string systemName: ""       // the shortName: the drawn badge (build 333)
     // The game's shelf list (Full library): a small chip, top right.
     property string shelfLabel: ""
 
@@ -445,14 +446,14 @@ id: root
             z: 10
         }
 
-        // Full library's All games tab: the game's system badge, bottom left,
-        // above the name bar so it stays put on focus.
+        // Full library's All games tab: the game's system badge, bottom left
+        // (Xbox-dashboard style, drawn, build 333); it fades out on focus.
         Loader {
         id: badgeLoader
-            active: root.systemLogo !== ""
+            active: root.systemName !== "" || root.systemBadge !== ""
             anchors.fill: parent
             z: 21
-            sourceComponent: Component { SystemBadge { source: root.systemBadge; fallback: root.systemLogo; atTop: root.selected; reduceMotion: root.reduceMotion } }
+            sourceComponent: Component { SystemBadge { system: root.systemName; source: root.systemBadge; focused: root.selected; reduceMotion: root.reduceMotion } }
         }
 
         Loader {
