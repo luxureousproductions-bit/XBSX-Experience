@@ -6,7 +6,12 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 324) · version 1.0
+## Unreleased — main (build 325) · version 1.0
+
+- **Pill labels, as E asked after build 322.** On the card's "Details & Game stats" panel the pills are "Label: value" again (Developer, Publisher, Genre, Release, Players, Rating, ESRB, Last played, Time played), as in build 320. On the full description page's Details, each detail's label is now separate from its pill: the label on its own line, dimmed, then its value in a pill under it (one pill per developer and per publisher). Developer, Publisher, Release, Last played ("Never" too) and Time played, as before.
+  - Files: `GameDetails/GameView.qml`.
+
+## build 324
 
 - **Unrated games use E's NR picture.** The drawn white "NR" box (build 318) is replaced by E's Not Rated badge (`assets/images/esrb/NR.png`, from E's image, cropped to the badge and sized like the other ESRB pictures, 275 x 385). Next to it, laid out as a rated game's lines: **NOT RATED** in bold (as a rating's name), "No ESRB rating available" (as the content descriptors), the thin rule under it (the same rule rated games have), then "Not available for games prior to 1994" (as the interactive elements). The same text for every unrated game (the release-year line from build 318 is gone). Unrated games' Hide setting and RP as before.
   - Files: `GameDetails/GameView.qml`, `Settings/SettingsScreen.qml` (help text), `assets/images/esrb/NR.png` (new, E's image).

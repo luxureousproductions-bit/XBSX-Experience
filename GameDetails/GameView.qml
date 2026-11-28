@@ -340,25 +340,24 @@ id: root
     // name; "Not rated" unless Unrated games is Hide), Last played (a
     // "Never" pill when there's no date), Time played (left out at 0).
     // Build 320 added Genre, Rating and ESRB, and the heading "Details &
-    // Game stats" for these games. Build 322: the details are the value
-    // alone (no "Developer:" etc.); Last played and Time played keep their
-    // label, as "Never" or "3h 20m" alone wouldn't say what they are.
+    // Game stats" for these games. (Build 322 took the labels off; E
+    // wanted them back here, build 325: off only on the description page.)
     // Empty fields are left out. The first developer only.
     readonly property var statPills: {
         var g = cardGame, a = [];
         if (!g) return a;
         var dev = firstOf(g.developerList, g.developer), pub = g.publisher ? String(g.publisher).trim() : "";
-        if (dev !== "" && pub !== "" && dev.toLowerCase() === pub.toLowerCase()) a.push({ k: "", v: dev });
+        if (dev !== "" && pub !== "" && dev.toLowerCase() === pub.toLowerCase()) a.push({ k: "Developer & publisher", v: dev });
         else {
-            if (dev !== "") a.push({ k: "", v: dev });
-            if (pub !== "") a.push({ k: "", v: pub });
+            if (dev !== "") a.push({ k: "Developer", v: dev });
+            if (pub !== "") a.push({ k: "Publisher", v: pub });
         }
-        if (g.genreList.length > 0 && g.genreList[0]) a.push({ k: "", v: String(g.genreList[0]).trim() });
-        var r = releaseText(g); if (r !== "") a.push({ k: "", v: r });
-        a.push({ k: "", v: playersText(g) });
-        if (g.rating > 0) a.push({ k: "", v: Math.round(Math.min(1, g.rating) * 100) + "%" });
-        if (esrb !== "") a.push({ k: "", v: esrbTitle(esrbNames[esrb] || esrb) });
-        else if (esrbUnrated) a.push({ k: "", v: "Not rated" });
+        if (g.genreList.length > 0 && g.genreList[0]) a.push({ k: "Genre", v: String(g.genreList[0]).trim() });
+        var r = releaseText(g); if (r !== "") a.push({ k: "Release", v: r });
+        a.push({ k: "Players", v: playersText(g) });
+        if (g.rating > 0) a.push({ k: "Rating", v: Math.round(Math.min(1, g.rating) * 100) + "%" });
+        if (esrb !== "") a.push({ k: "ESRB", v: esrbTitle(esrbNames[esrb] || esrb) });
+        else if (esrbUnrated) a.push({ k: "ESRB", v: "Not rated" });
         a.push({ k: "Last played", v: lastPlayedText(g) });
         var t = playTimeText(g.playTime); if (t !== "") a.push({ k: "Time played", v: t });
         return a;
@@ -398,19 +397,22 @@ id: root
             if (place(k, pillW("", "+" + (n - k)))) return items.slice(0, k).concat([{ k: "", v: "+" + (n - k) }]);
         return [];
     }
-    // The full description's Details panel: one pill per line, one per
-    // developer and per publisher, then Release, Last played ("Never" too)
-    // and Time played (left out at 0).
+    // The full description's Details panel: Developer, Publisher, Release,
+    // Last played ("Never" too) and Time played (left out at 0), each as
+    // { k: label, v: [values] } (build 325: the label is drawn outside the
+    // pills; one pill per developer and per publisher).
     readonly property var descPills: {
         var g = cardGame, a = [], i;
         if (!g) return a;
         var devs = g.developerList && g.developerList.length > 0 ? g.developerList : (g.developer ? String(g.developer).split(",") : []);
         var pubs = g.publisherList && g.publisherList.length > 0 ? g.publisherList : (g.publisher ? String(g.publisher).split(",") : []);
-        for (i = 0; i < devs.length; i++) if (String(devs[i]).trim() !== "") a.push({ k: "", v: String(devs[i]).trim() });
-        for (i = 0; i < pubs.length; i++) if (String(pubs[i]).trim() !== "") a.push({ k: "", v: String(pubs[i]).trim() });
-        var r = releaseText(g); if (r !== "") a.push({ k: "", v: r });
-        a.push({ k: "Last played", v: lastPlayedText(g) });
-        var t = playTimeText(g.playTime); if (t !== "") a.push({ k: "Time played", v: t });
+        function vals(list) { var o = []; for (var k = 0; k < list.length; k++) if (String(list[k]).trim() !== "") o.push(String(list[k]).trim()); return o; }
+        var dv = vals(devs), pv = vals(pubs);
+        if (dv.length > 0) a.push({ k: "Developer", v: dv });
+        if (pv.length > 0) a.push({ k: "Publisher", v: pv });
+        var r = releaseText(g); if (r !== "") a.push({ k: "Release", v: [r] });
+        a.push({ k: "Last played", v: [lastPlayedText(g)] });
+        var t = playTimeText(g.playTime); if (t !== "") a.push({ k: "Time played", v: [t] });
         return a;
     }
     // Normal view's More panel (the add-ons spot). Build 323: what it lists
@@ -2262,18 +2264,34 @@ id: root
                     anchors { fill: parent; leftMargin: panelPad; rightMargin: panelPad; topMargin: panelTop; bottomMargin: panelPad }
                     spacing: c1080(18)
                     Text { text: "Details"; color: "white"; font.family: titleFont.name; font.pixelSize: f1080(20); font.bold: true }
-                    // Labelled pills, one per line (build 319); a value too long
+                    // Each detail (build 325): its label on its own line, dimmed,
+                    // outside the pill, then its value(s) in pills, one per line
+                    // (one per developer, one per publisher). A value too long
                     // for the panel wraps inside its pill rather than being cut.
                     Column {
                         width: parent.width
-                        spacing: chipGap
+                        spacing: c1080(18)
                         Repeater {
                             model: descPills
-                            StatPill {
-                                label: modelData.k; value: modelData.v
-                                labelFont: bodyFont.name; valueFont: subtitleFont.name
-                                fontSize: fpx(12); pad: chipPad; lineH: vpx(26)
-                                naturalW: pillW(modelData.k, modelData.v); maxW: parent.width
+                            Column {
+                            id: descGroup
+                                readonly property var group: modelData
+                                width: parent.width
+                                spacing: chipGap
+                                Text {
+                                    text: descGroup.group.k
+                                    color: "white"; opacity: 0.7
+                                    font.family: bodyFont.name; font.pixelSize: fpx(12)
+                                }
+                                Repeater {
+                                    model: descGroup.group.v
+                                    StatPill {
+                                        value: modelData
+                                        labelFont: bodyFont.name; valueFont: subtitleFont.name
+                                        fontSize: fpx(12); pad: chipPad; lineH: vpx(26)
+                                        naturalW: pillW("", modelData); maxW: descGroup.width
+                                    }
+                                }
                             }
                         }
                     }
