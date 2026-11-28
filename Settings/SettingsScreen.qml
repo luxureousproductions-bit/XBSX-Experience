@@ -542,7 +542,8 @@ id: root
         ListElement { settingName: "Blur Background"; label: "Blur background"; setting: "No,Yes" }
         ListElement { settingName: "Show scanlines"; label: "Show scanlines"; setting: "Yes,No" }
         ListElement { settingName: "Unrated games"; label: "Unrated games"; setting: "Not rated block,Hide" }
-        ListElement { settingName: "More section"; label: "More section shows"; setting: "Developer,Full Genre,Main Genre,Sub Genre" }
+        ListElement { settingName: "More section"; label: "More section shows"; setting: "Developer,Publisher,Full Genre,Main Genre,Sub Genre" }
+        ListElement { settingName: "More fallback"; label: "Fallback to more section"; setting: "Developer,Publisher,Full Genre,Main Genre,Sub Genre" }
         ListElement { settingName: "Media carousel"; setting: ""; header: true }
         ListElement { settingName: "Video"; label: "Video"; setting: "Yes,No" }
         ListElement { settingName: "Screenshots"; label: "Screenshots"; setting: "Yes,No" }
@@ -991,6 +992,9 @@ id: root
     // What an option is called on screen. The stored value is unchanged.
     // Top-left profile: its "RetroAchievements" choice reads "Achievements"
     // (the profile it shows can be Xbox's, RA's or Steam's).
+    function optionBlocked(name, v) {
+        return name === "More fallback" && v === String(settingsStore.get("More section", "Developer"));
+    }
     function shownOption(name, v) {
         if (name === "Xbox Logo" && v === "RetroAchievements") return "Achievements";
         return v === "Yes" ? "On" : v === "No" ? "Off" : v;
@@ -1249,7 +1253,10 @@ id: root
             return "Off mutes every preview, Discover included. Each screen keeps its own Sound choice, so turning this back On restores them";
         }
         if (name === "More section") {
-            return "What the More panel on a game's card lists (20 games at most): other games by its developer, or games of the same genre. For a genre like Action / Platformer, Full Genre matches the whole thing, Main Genre just Action, Sub Genre just Platformer. A game with nothing to list gets Picked For You: random games from your library";
+            return "What the More panel on a game's card lists (20 games at most): other games by its developer or its publisher, or games of the same genre. For a genre like Action / Platformer, Full Genre matches the whole thing, Main Genre just Action, Sub Genre just Platformer. When there's nothing to list, Fallback to more section is tried next";
+        }
+        if (name === "More fallback") {
+            return "What the More panel lists when More section shows finds nothing (or the game has no developer, publisher or genre to go by). If that finds nothing too, it keeps going: after Developer, Publisher then Full Genre; after Publisher, Developer then Full Genre; after a genre, Developer then Publisher; and last, Picked For You: random games from your library. The choice already picked in More section shows can't be picked here";
         }
         if (name === "Unrated games") {
             return "A game with no ESRB rating in its metadata (no valid x-esrb): Not rated block shows the NR (Not Rated) box and NOT RATED in the ESRB spot on its card; Hide shows nothing there";
@@ -1607,6 +1614,7 @@ id: root
             || name === "Game Background"
             || name === "Unrated games"
             || name === "More section"
+            || name === "More fallback"
             || name === "Blur Background"
             || name === "Show scanlines"
             || name === "Video thumbnail audio"
@@ -2224,6 +2232,11 @@ id: root
                 // change between runs: it finds its value by name, not position.
                 function restoredIndex() {
                     if (settingName === "Play cloud games with") return Math.max(0, settingList.indexOf(cloudPlayWith));
+                    // (by name: Publisher was added to these lists in build 329)
+                    if (settingName === "More section" || settingName === "More fallback") {
+                        var mi = settingList.indexOf(String(settingsStore.get(settingName, settingName === "More section" ? "Developer" : "Publisher")));
+                        return mi >= 0 ? mi : 0;
+                    }
                     if (settingName === "App drawer source") {
                         var j = settingList.indexOf(String(settingsStore.get(settingName, "Auto")));
                         return j >= 0 ? j : 0;
@@ -2276,12 +2289,16 @@ id: root
                         setOther("Grid Game Logo", "No", ["Yes", "No"]);
                     if (settingName === "AllGames Tile Art" && settingList[savedIndex] === "Boxfront")
                         setOther("AllGames Tile Logo", "No", ["Yes", "No"]);
+                    // The More fallback can't be what More section shows: picking that
+                    // there moves the fallback to the next in line (build 329).
+                    if (settingName === "More section" && String(settingsStore.get("More fallback", "Publisher")) === settingList[savedIndex])
+                        setOther("More fallback", settingList[savedIndex] === "Developer" ? "Publisher" : "Developer", settingList);
                     // Any row another row depends on refreshes the locks when saved.
                     var parents = ["Showcase Background Art", "Custom Background", "Home tile 3", "Home tile 4",
                                    "Menu sounds", "Xbox Logo", "Video previews", "Preview sound",
                                    "Allow video thumbnails", "AllGames Video preview",
                                    "Systems Video preview",
-                                   "Grid Thumbnail", "AllGames Tile Style"];
+                                   "Grid Thumbnail", "AllGames Tile Style", "More section"];
                     if (parents.indexOf(settingName) !== -1 || /^Collection \d$/.test(settingName)
                         || /^Collection \d - Thumbnail$/.test(settingName))
                         settingsList.settingsVersion++;
@@ -2590,7 +2607,14 @@ id: root
         }
         function close() { visible = false; onPick = null; settingsList.forceActiveFocus(); rebuildHelpbar(); }
         function shown(v) { return root.shownOption(key, v); }
-        function pick(i) { cur = i; if (onPick) onPick(i); playToggle(); close(); }
+        // An option that can't be picked here (build 329: the More fallback's
+        // copy of what More section shows): dimmed, skipped by Up / Down.
+        function blocked(i) { return root.optionBlocked(key, options[i]); }
+        function step(d) {
+            for (var i = cur + d; i >= 0 && i < options.length; i += d)
+                if (!blocked(i)) { cur = i; playNav(); return; }
+        }
+        function pick(i) { if (blocked(i)) return; cur = i; if (onPick) onPick(i); playToggle(); close(); }
         Rectangle { anchors.fill: parent; color: "#000000"; opacity: 0.35
             MouseArea { anchors.fill: parent; hoverEnabled: true; onWheel: wheel.accepted = true; onClicked: { playBack(); optionPicker.close(); } } }
         Rectangle {
@@ -2634,6 +2658,7 @@ id: root
                             width: parent.width - vpx(50); elide: Text.ElideRight
                             text: optionPicker.shown(modelData)
                             color: menuPal.ink; font.family: subtitleFont.name; font.pixelSize: fpx(16)
+                            opacity: optionPicker.blocked(index) ? 0.35 : 1
                         }
                         Image {
                             visible: on
@@ -2647,8 +2672,8 @@ id: root
                 }
             }
         }
-        Keys.onUpPressed:   { if (cur > 0) { cur--; playNav(); } }
-        Keys.onDownPressed: { if (cur < options.length - 1) { cur++; playNav(); } }
+        Keys.onUpPressed:   step(-1)
+        Keys.onDownPressed: step(1)
         Keys.onPressed: {
             if (event.isAutoRepeat) return;
             if (api.keys.isAccept(event)) { event.accepted = true; pick(cur); }

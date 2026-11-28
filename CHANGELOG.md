@@ -6,7 +6,15 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 328) · version 1.0
+## Unreleased — main (build 329) · version 1.0
+
+- **Publisher in "More section shows"**: Developer, **Publisher**, Full Genre, Main Genre, Sub Genre. Publisher works as Developer does, on the publisher field ("More from <publisher>").
+- **New setting "Fallback to more section"** (Game details), with the same five choices; default **Publisher**. The choice already picked in More section shows is dimmed in its list and can't be picked (Up / Down skip it). Picking in More section shows the same thing the fallback holds moves the fallback to the next in line (Publisher, or Developer after Publisher).
+- **What the More panel tries, in order** (each once, the first with games wins): More section shows; Fallback to more section; then, for a game missing fields, E's order: after Developer: Publisher, Full Genre; after Publisher: Developer, Full Genre (Publisher's own order is a choice, as Developer's mirrored); after Full / Main / Sub Genre: Developer, Publisher; last, Picked For You.
+- The two rows find their saved value by name, so adding Publisher doesn't shift anyone's saved choice.
+  - Files: `GameDetails/GameView.qml`, `Settings/SettingsScreen.qml`, `theme.qml`.
+
+## build 328
 
 - **The More page's title reads on light art.** The title top left of the Show all page ("More from …", "More … Games", "Picked For You") sits on the focused game's art; it now has the card header's soft shadow (build 326): dark under light text, light under dark text, blurred once, only while the page is open.
   - Files: `GameDetails/GameView.qml`.

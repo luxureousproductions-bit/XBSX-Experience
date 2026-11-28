@@ -422,8 +422,10 @@ id: root
     // first genre: Full Genre the whole entry, Main Genre the part before
     // "/" or ",", Sub Genre the part after; as the old "More by genre uses"
     // setting did, best rated first). 20 games at most. Nothing to list:
-    // "Picked For You", random games from the library (apps, emulators and
-    // hidden games left out), a new pick per game, as XboxOSv2 does.
+    // the fallbacks (build 329, below), then "Picked For You", random games
+    // from the library (apps, emulators and hidden games left out), a new
+    // pick per game, as XboxOSv2 does. Build 329 added Publisher (same rule
+    // as Developer, on the publisher field).
     readonly property string cardDev: cardGame && cardGame.developer ? String(cardGame.developer).trim() : ""
     readonly property string moreMode: settings.MoreSection || "Developer"
     readonly property int moreMax: 20
@@ -447,43 +449,64 @@ id: root
         var m = s.match(/^(.*?)\s*[\/,]\s*(.+)$/);
         return { full: s, main: (m ? m[1] : s).trim(), sub: (m ? m[2] : s).trim() };
     }
+    // The sources tried, in order (build 329): More section shows, then
+    // Fallback to more section, then E's order for a game missing fields
+    // (after Developer: Publisher, Full Genre; after Publisher: Developer,
+    // Full Genre; after a genre: Developer, Publisher), each once; then
+    // Picked For You.
+    readonly property string moreFallback: settings.MoreFallback || "Publisher"
+    onMoreFallbackChanged: Qt.callLater(rebuildMore)
+    function moreOrder() {
+        var chain = moreMode === "Developer" ? ["Publisher", "Full Genre"]
+                  : moreMode === "Publisher" ? ["Developer", "Full Genre"]
+                  : ["Developer", "Publisher"];
+        var all = [moreMode, moreFallback].concat(chain), out = [];
+        for (var i = 0; i < all.length; i++) if (out.indexOf(all[i]) < 0) out.push(all[i]);
+        return out;
+    }
+    // One source's list for game g: { games, title } (games empty: nothing).
+    function moreFrom(mode, g) {
+        var out = [], n = api.allGames.count, i, x;
+        if (mode === "Developer" || mode === "Publisher") {
+            var role = mode === "Developer" ? "developer" : "publisher";
+            var who = g[role] ? String(g[role]).trim() : "";
+            if (who === "") return { games: [], title: "" };
+            var key = who.toLowerCase();
+            for (i = 0; i < n && out.length < moreMax; i++) {
+                x = api.allGames.get(i);
+                if (x.title !== g.title && x[role] && String(x[role]).trim().toLowerCase() === key) out.push(x);
+            }
+            return { games: out, title: "More from " + who };
+        }
+        if (!(g.genreList.length > 0 && g.genreList[0])) return { games: [], title: "" };
+        var which = mode === "Full Genre" ? "full" : mode === "Sub Genre" ? "sub" : "main";
+        var own = genreParts(g.genreList[0]), target = own[which].toLowerCase();
+        for (i = 0; i < n; i++) {
+            x = api.allGames.get(i);
+            if (x.title === g.title) continue;
+            for (var j = 0; j < x.genreList.length; j++) {
+                if (x.genreList[j] && genreParts(x.genreList[j])[which].toLowerCase() === target) { out.push(x); break; }
+            }
+        }
+        out.sort(function(a, b) { return (b.rating || 0) - (a.rating || 0); });
+        var low = own.main.toLowerCase();
+        return { games: out.slice(0, moreMax),
+                 title: low === "application" ? "More Applications" : low === "emulator" ? "More Emulators" : "More " + own[which] + " Games" };
+    }
     function rebuildMore() {
         var g = cardGame;
         if (!g) { moreGames = []; moreTitle = ""; return; }
         if (moreRestore && moreRestore.game === g) {
             moreGames = moreRestore.games; moreTitle = moreRestore.title; moreRestore = null; return;
         }
-        var out = [], title = "", n = api.allGames.count, i, x;
-        if (moreMode === "Developer") {
-            if (cardDev !== "") {
-                var key = cardDev.toLowerCase();
-                for (i = 0; i < n && out.length < moreMax; i++) {
-                    x = api.allGames.get(i);
-                    if (x.title !== g.title && x.developer && String(x.developer).trim().toLowerCase() === key) out.push(x);
-                }
-                title = "More from " + cardDev;
-            }
-        } else if (g.genreList.length > 0 && g.genreList[0]) {
-            var which = moreMode === "Full Genre" ? "full" : moreMode === "Sub Genre" ? "sub" : "main";
-            var own = genreParts(g.genreList[0]), target = own[which].toLowerCase(), hits = [];
-            for (i = 0; i < n; i++) {
-                x = api.allGames.get(i);
-                if (x.title === g.title) continue;
-                for (var j = 0; j < x.genreList.length; j++) {
-                    if (x.genreList[j] && genreParts(x.genreList[j])[which].toLowerCase() === target) { hits.push(x); break; }
-                }
-            }
-            hits.sort(function(a, b) { return (b.rating || 0) - (a.rating || 0); });
-            out = hits.slice(0, moreMax);
-            var low = own.main.toLowerCase();
-            title = low === "application" ? "More Applications" : low === "emulator" ? "More Emulators" : "More " + own[which] + " Games";
+        var order = moreOrder();
+        for (var i = 0; i < order.length; i++) {
+            var r = moreFrom(order[i], g);
+            if (r.games.length > 0) { moreGames = r.games; moreTitle = r.title; return; }
         }
-        if (out.length === 0) {
-            morePicks.refresh();
-            out = morePicks.games.filter(function(p) { return p && p.title !== g.title; }).slice(0, moreMax);
-            title = "Picked For You";
-        }
-        moreGames = out; moreTitle = title;
+        morePicks.refresh();
+        moreGames = morePicks.games.filter(function(p) { return p && p.title !== g.title; }).slice(0, moreMax);
+        moreTitle = "Picked For You";
     }
     // A developer game's smaller line (build 303), in the panel's rows and
     // on the developer page's cards (where Xbox shows a price): its release
