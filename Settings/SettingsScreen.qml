@@ -542,6 +542,7 @@ id: root
         ListElement { settingName: "Blur Background"; label: "Blur background"; setting: "No,Yes" }
         ListElement { settingName: "Show scanlines"; label: "Show scanlines"; setting: "Yes,No" }
         ListElement { settingName: "Unrated games"; label: "Unrated games"; setting: "Not rated block,Hide" }
+        ListElement { settingName: "More section"; label: "More section shows"; setting: "Developer,Full Genre,Main Genre,Sub Genre" }
         ListElement { settingName: "Media carousel"; setting: ""; header: true }
         ListElement { settingName: "Video"; label: "Video"; setting: "Yes,No" }
         ListElement { settingName: "Screenshots"; label: "Screenshots"; setting: "Yes,No" }
@@ -1247,6 +1248,9 @@ id: root
         if (name === "Preview sound") {
             return "Off mutes every preview, Discover included. Each screen keeps its own Sound choice, so turning this back On restores them";
         }
+        if (name === "More section") {
+            return "What the More panel on a game's card lists (20 games at most): other games by its developer, or games of the same genre. For a genre like Action / Platformer, Full Genre matches the whole thing, Main Genre just Action, Sub Genre just Platformer. A game with nothing to list gets Picked For You: random games from your library";
+        }
         if (name === "Unrated games") {
             return "A game with no ESRB rating in its metadata (no valid x-esrb): Not rated block shows a plain NR box and NOT RATED in the ESRB spot on its card; Hide shows nothing there";
         }
@@ -1602,6 +1606,7 @@ id: root
             || name === "Box Art"
             || name === "Game Background"
             || name === "Unrated games"
+            || name === "More section"
             || name === "Blur Background"
             || name === "Show scanlines"
             || name === "Video thumbnail audio"

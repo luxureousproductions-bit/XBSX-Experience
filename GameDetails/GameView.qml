@@ -414,16 +414,75 @@ id: root
         var t = playTimeText(g.playTime); if (t !== "") a.push({ k: "Time played", v: t });
         return a;
     }
-    // Normal view's "More from <developer>" (the add-ons spot): other games
-    // in the library by the same developer, exactly as written (any case).
+    // Normal view's More panel (the add-ons spot). Build 323: what it lists
+    // follows the setting "More section shows": Developer (other games in
+    // the library by the same developer, exactly as written, any case; the
+    // panel until now) or a genre (games whose genre matches the card game's
+    // first genre: Full Genre the whole entry, Main Genre the part before
+    // "/" or ",", Sub Genre the part after; as the old "More by genre uses"
+    // setting did, best rated first). 20 games at most. Nothing to list:
+    // "Picked For You", random games from the library (apps, emulators and
+    // hidden games left out), a new pick per game, as XboxOSv2 does.
     readonly property string cardDev: cardGame && cardGame.developer ? String(cardGame.developer).trim() : ""
-    SortFilterProxyModel {
-    id: devGames
-        sourceModel: cardDev !== "" ? api.allGames : null
-        filters: [
-            RegExpFilter { roleName: "developer"; pattern: "^" + Utils.escapeRegExp(cardDev) + "$"; caseSensitivity: Qt.CaseInsensitive },
-            ValueFilter  { roleName: "title"; value: cardGame ? cardGame.title : ""; inverted: true }
-        ]
+    readonly property string moreMode: settings.MoreSection || "Developer"
+    readonly property int moreMax: 20
+    property var moreGames: []
+    property string moreTitle: ""
+    // A card come back to from the More page (devBack): its list as it was,
+    // so a Picked For You list isn't picked again under the page's focus.
+    property var moreRestore: null
+    ListRecommended {
+    id: morePicks
+        max: moreMax + 1                    // one spare: the card's own game is left out
+        omitApplication: omitAppsLive
+        omitEmulator: omitEmulatorsLive
+        hideTitles: homeHideTitles
+        hideRows: homeHideRows
+    }
+    onCardGameChanged: Qt.callLater(rebuildMore)
+    onMoreModeChanged: Qt.callLater(rebuildMore)
+    function genreParts(s) {
+        s = String(s || "").trim();
+        var m = s.match(/^(.*?)\s*[\/,]\s*(.+)$/);
+        return { full: s, main: (m ? m[1] : s).trim(), sub: (m ? m[2] : s).trim() };
+    }
+    function rebuildMore() {
+        var g = cardGame;
+        if (!g) { moreGames = []; moreTitle = ""; return; }
+        if (moreRestore && moreRestore.game === g) {
+            moreGames = moreRestore.games; moreTitle = moreRestore.title; moreRestore = null; return;
+        }
+        var out = [], title = "", n = api.allGames.count, i, x;
+        if (moreMode === "Developer") {
+            if (cardDev !== "") {
+                var key = cardDev.toLowerCase();
+                for (i = 0; i < n && out.length < moreMax; i++) {
+                    x = api.allGames.get(i);
+                    if (x.title !== g.title && x.developer && String(x.developer).trim().toLowerCase() === key) out.push(x);
+                }
+                title = "More from " + cardDev;
+            }
+        } else if (g.genreList.length > 0 && g.genreList[0]) {
+            var which = moreMode === "Full Genre" ? "full" : moreMode === "Sub Genre" ? "sub" : "main";
+            var own = genreParts(g.genreList[0]), target = own[which].toLowerCase(), hits = [];
+            for (i = 0; i < n; i++) {
+                x = api.allGames.get(i);
+                if (x.title === g.title) continue;
+                for (var j = 0; j < x.genreList.length; j++) {
+                    if (x.genreList[j] && genreParts(x.genreList[j])[which].toLowerCase() === target) { hits.push(x); break; }
+                }
+            }
+            hits.sort(function(a, b) { return (b.rating || 0) - (a.rating || 0); });
+            out = hits.slice(0, moreMax);
+            var low = own.main.toLowerCase();
+            title = low === "application" ? "More Applications" : low === "emulator" ? "More Emulators" : "More " + own[which] + " Games";
+        }
+        if (out.length === 0) {
+            morePicks.refresh();
+            out = morePicks.games.filter(function(p) { return p && p.title !== g.title; }).slice(0, moreMax);
+            title = "Picked For You";
+        }
+        moreGames = out; moreTitle = title;
     }
     // A developer game's smaller line (build 303), in the panel's rows and
     // on the developer page's cards (where Xbox shows a price): its release
@@ -448,7 +507,7 @@ id: root
         if (sn === "steam") return String(Utils.logo(g) || "");
         return String(g.assets.logo || "");
     }
-    function devGame(i) { return i < devGames.count ? api.allGames.get(devGames.mapToSource(i)) : null; }
+    function devGame(i) { return i >= 0 && i < moreGames.length ? moreGames[i] : null; }
     // A trailer or screenshot tile opens the page's full-screen viewer on that
     // item. The viewer shows the page's media list (Settings choose what is in
     // it); a picture that list leaves out is shown from the card's own list.
@@ -1550,7 +1609,7 @@ id: root
             // The GAME DETAILS swap moves and fades everything but the box art (build 312).
             opacity: swapFade
             transform: Translate { x: swapShift }
-            readonly property bool shown: !detailsView && devGames.count > 0
+            readonly property bool shown: !detailsView && moreGames.length > 0
             readonly property bool selected: cardRow.activeFocus && ListView.isCurrentItem
             function activate() { openDevGrid(); }
             visible: shown
@@ -1562,7 +1621,7 @@ id: root
             Text {
             id: devHead
                 anchors { top: parent.top; topMargin: panelTop; left: parent.left; leftMargin: panelPad; right: parent.right; rightMargin: panelPad }
-                text: "More from " + cardDev
+                text: moreTitle
                 color: "white"; font.family: titleFont.name; font.pixelSize: f1080(20); font.bold: true
                 elide: Text.ElideRight
             }
@@ -1578,7 +1637,7 @@ id: root
                 anchors { top: parent.top; topMargin: c1080(62); left: parent.left; right: parent.right; bottom: parent.bottom }
                 clip: true
                 Repeater {
-                    model: cardDevPanel.shown ? Math.min(4, devGames.count) : 0
+                    model: cardDevPanel.shown ? Math.min(4, moreGames.length) : 0
                     Item {
                     id: devRow
                         readonly property var g: devGame(index)
@@ -2254,7 +2313,7 @@ id: root
 
     // ── More from <developer>: every game of theirs (builds 288, 304) ────
     // A on the More from panel (or Show all): a page of all the developer's
-    // other games in the library (devGames: the panel's own exact-match
+    // other games in the library (moreGames since build 323: the panel's own
     // rule), in the look of Xbox's Add-ons page (E's Kakarot screenshot and
     // footage, 2:44 to 2:53): the title top left, then one row of tall cards
     // (square art with the system's badge in its corner, a darker info area
@@ -2289,7 +2348,7 @@ id: root
     function openDevGame(i) {
         var g = devGame(i);
         if (!g) return;
-        var s = devStack.slice(); s.push({ game: game, index: i }); devStack = s;
+        var s = devStack.slice(); s.push({ game: game, index: i, games: moreGames, title: moreTitle }); devStack = s;
         devStepping = true; gameDetails(g); devStepping = false;
         content.focus = true;
     }
@@ -2298,6 +2357,7 @@ id: root
         if (devStack.length === 0) return false;
         var s = devStack.slice(), e = s.pop(); devStack = s;
         playBack();
+        moreRestore = { game: e.game, games: e.games, title: e.title };
         devStepping = true; currentGame = e.game; devStepping = false;
         devOpen = true; devGrid.forceActiveFocus();
         Qt.callLater(function() {
@@ -2322,7 +2382,7 @@ id: root
         id: devTitle
             x: devLeft; y: titleY
             width: parent.width - devLeft - cardMargin
-            text: "More from " + cardDev
+            text: moreTitle
             color: theme.text
             font.family: titleFont.name; font.pixelSize: f1080(54); font.bold: false
             elide: Text.ElideRight
@@ -2338,7 +2398,7 @@ id: root
             interactive: true
             boundsBehavior: Flickable.StopAtBounds
             highlightRangeMode: ListView.NoHighlightRange
-            model: devOpen ? devGames : null
+            model: devOpen ? moreGames.length : 0
             // The row's scroll: ours (see above), not the list's own.
             NumberAnimation { id: devSlide; target: devGrid; property: "contentX"; duration: 450; easing.type: Easing.OutExpo }
             function wantX(i) {

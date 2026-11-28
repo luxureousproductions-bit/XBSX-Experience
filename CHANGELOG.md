@@ -6,7 +6,14 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 322) · version 1.0
+## Unreleased — main (build 323) · version 1.0
+
+- **The card's More panel can list games by genre.** New setting **"More section shows"** (Game details): **Developer** (default: "More from <developer>", as before), **Full Genre**, **Main Genre** or **Sub Genre**. The genre choices bring back what the old "More by genre uses" setting did (removed with the old details rows in build 278): games whose genre matches the card game's first genre — Full Genre the whole entry, Main Genre the part before "/" or "," (Action in "Action / Platformer"), Sub Genre the part after (Platformer) — best rated first, titled "More <genre> Games" ("More Applications" / "More Emulators" for those). The old setting's saved value was being wiped at every start, so this is a new setting.
+- **20 games at most** in the More panel and on its Show all page.
+- **"Picked For You" when there's nothing to list.** A game with no other games by its developer (or none of its genre, in a genre mode) now gets "Picked For You" in that spot: up to 20 random games from your library, best rated first, apps, emulators and hidden games left out, a fresh pick for each game, as XboxOSv2 does. Coming back with B from a game opened from its Show all page returns to the same list (not a new pick).
+  - Files: `GameDetails/GameView.qml`, `Settings/SettingsScreen.qml`, `theme.qml`.
+
+## build 322
 
 - **Detail pills show the information alone.** On the "Details & Game stats" panel and on the full description page's Details, the detail pills no longer say what they are ("Developer:", "Publisher:", "Genre:", "Release:", "Players:", "Rating:", "ESRB:" are gone); each holds just its value, white and bold. Last played and Time played keep their label, since "Never" or "3h 20m" alone wouldn't say what they are. Order, wrapping and "+N" as before.
   - Files: `GameDetails/GameView.qml`.
