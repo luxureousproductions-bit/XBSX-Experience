@@ -341,23 +341,25 @@ id: root
     // name; "Not rated" unless Unrated games is Hide), Last played (a
     // "Never" pill when there's no date), Time played (left out at 0).
     // Build 320 added Genre, Rating and ESRB, and the heading "Details &
-    // Game stats" for these games.
+    // Game stats" for these games. Build 322: the details are the value
+    // alone (no "Developer:" etc.); Last played and Time played keep their
+    // label, as "Never" or "3h 20m" alone wouldn't say what they are.
     // Empty fields are left out. The first developer only.
     readonly property var statPills: {
         var g = cardGame, a = [];
         if (!g) return a;
         var dev = firstOf(g.developerList, g.developer), pub = g.publisher ? String(g.publisher).trim() : "";
-        if (dev !== "" && pub !== "" && dev.toLowerCase() === pub.toLowerCase()) a.push({ k: "Developer & publisher", v: dev });
+        if (dev !== "" && pub !== "" && dev.toLowerCase() === pub.toLowerCase()) a.push({ k: "", v: dev });
         else {
-            if (dev !== "") a.push({ k: "Developer", v: dev });
-            if (pub !== "") a.push({ k: "Publisher", v: pub });
+            if (dev !== "") a.push({ k: "", v: dev });
+            if (pub !== "") a.push({ k: "", v: pub });
         }
-        if (g.genreList.length > 0 && g.genreList[0]) a.push({ k: "Genre", v: String(g.genreList[0]).trim() });
-        var r = releaseText(g); if (r !== "") a.push({ k: "Release", v: r });
-        a.push({ k: "Players", v: playersText(g) });
-        if (g.rating > 0) a.push({ k: "Rating", v: Math.round(Math.min(1, g.rating) * 100) + "%" });
-        if (esrb !== "") a.push({ k: "ESRB", v: esrbTitle(esrbNames[esrb] || esrb) });
-        else if (esrbUnrated) a.push({ k: "ESRB", v: "Not rated" });
+        if (g.genreList.length > 0 && g.genreList[0]) a.push({ k: "", v: String(g.genreList[0]).trim() });
+        var r = releaseText(g); if (r !== "") a.push({ k: "", v: r });
+        a.push({ k: "", v: playersText(g) });
+        if (g.rating > 0) a.push({ k: "", v: Math.round(Math.min(1, g.rating) * 100) + "%" });
+        if (esrb !== "") a.push({ k: "", v: esrbTitle(esrbNames[esrb] || esrb) });
+        else if (esrbUnrated) a.push({ k: "", v: "Not rated" });
         a.push({ k: "Last played", v: lastPlayedText(g) });
         var t = playTimeText(g.playTime); if (t !== "") a.push({ k: "Time played", v: t });
         return a;
@@ -405,9 +407,9 @@ id: root
         if (!g) return a;
         var devs = g.developerList && g.developerList.length > 0 ? g.developerList : (g.developer ? String(g.developer).split(",") : []);
         var pubs = g.publisherList && g.publisherList.length > 0 ? g.publisherList : (g.publisher ? String(g.publisher).split(",") : []);
-        for (i = 0; i < devs.length; i++) if (String(devs[i]).trim() !== "") a.push({ k: "Developer", v: String(devs[i]).trim() });
-        for (i = 0; i < pubs.length; i++) if (String(pubs[i]).trim() !== "") a.push({ k: "Publisher", v: String(pubs[i]).trim() });
-        var r = releaseText(g); if (r !== "") a.push({ k: "Release", v: r });
+        for (i = 0; i < devs.length; i++) if (String(devs[i]).trim() !== "") a.push({ k: "", v: String(devs[i]).trim() });
+        for (i = 0; i < pubs.length; i++) if (String(pubs[i]).trim() !== "") a.push({ k: "", v: String(pubs[i]).trim() });
+        var r = releaseText(g); if (r !== "") a.push({ k: "", v: r });
         a.push({ k: "Last played", v: lastPlayedText(g) });
         var t = playTimeText(g.playTime); if (t !== "") a.push({ k: "Time played", v: t });
         return a;

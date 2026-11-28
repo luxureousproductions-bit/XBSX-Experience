@@ -6,7 +6,12 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 321) · version 1.0
+## Unreleased — main (build 322) · version 1.0
+
+- **Detail pills show the information alone.** On the "Details & Game stats" panel and on the full description page's Details, the detail pills no longer say what they are ("Developer:", "Publisher:", "Genre:", "Release:", "Players:", "Rating:", "ESRB:" are gone); each holds just its value, white and bold. Last played and Time played keep their label, since "Never" or "3h 20m" alone wouldn't say what they are. Order, wrapping and "+N" as before.
+  - Files: `GameDetails/GameView.qml`.
+
+## build 321
 
 - **Fix: Steam achievements didn't show in a game's "Your game stats".** Cause: the card matches a game to Steam against your Steam game list (and each game's achievement count), but it never asked Steam for that list itself. The list was only read on the achievements pages, or once for Home's Steam profile, so a game wasn't matched until you'd visited those pages since playing it, and a game whose count hadn't been read yet matched nothing. On top of that, the counts were only saved once every game in the list had been read, so a read cut short (Pegasus closed partway) saved none of them. Now:
   - Opening a game card asks for your Steam list when it's due (at most every 15 minutes, as the achievements pages do).
