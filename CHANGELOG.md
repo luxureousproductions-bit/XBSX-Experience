@@ -6,7 +6,12 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 331) · version 1.0
+## Unreleased — main (build 332) · version 1.0
+
+- **3D box and Miximage box art sit on the panels' own fill** (E, instead of build 327's see-through): the box art panel gets the other panels' colour (the same as Your game stats beside it, focused and not), their rounded corners and their focus frame, so the picture's see-through parts show that fill rather than the art behind the card or black. Build 327's hollow focus frame is gone again (nothing uses it). 2D box art is unchanged.
+  - Files: `GameDetails/GameView.qml`, `GameDetails/CardFocus.qml` (back as before build 327).
+
+## build 331
 
 - **Fix: back from a game's achievements, the card changed to the first game of the list.** Seen with a card opened from the Full library on a system's tab (E's video: Aladdin's card, A on Your game stats, B, and the card showed 10-Yard Fight). Cause: while the achievements page showed, the Full library under the card was unloaded; B rebuilt it, the rebuilt library re-applied its system tab, which puts its cursor on the first game and makes that the current game, and the card follows the current game. Now a page a card was opened from (the Full library, Discover) stays loaded, hidden and untouched, while that card is anywhere in the back history, so nothing is rebuilt: the card keeps its game, and B again returns to the library on the same tile. (A first try still failed: on B the navigator updates its history a moment before it switches screens, and in that moment the library looked free to unload. The hold is now only let go once the switch has finished.) Home was never unloaded.
   - Files: `theme.qml`.
