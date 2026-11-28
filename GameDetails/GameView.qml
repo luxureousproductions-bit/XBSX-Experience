@@ -120,14 +120,13 @@ id: root
     readonly property string esrbDescriptors: esrb !== "" ? cheevosData.extraValue(cardGame.extra, "esrb-descriptors").trim() : ""
     readonly property string esrbInteractive: esrb !== "" ? cheevosData.extraValue(cardGame.extra, "esrb-interactive").trim() : ""
     // No valid x-esrb (build 318): unless the setting "Unrated games" is Hide,
-    // the ESRB spot shows a "not rated" block the theme draws itself (no
-    // picture): a white box with a big black NR and NOT RATED under it, then
-    // NOT RATED as the rating's name and one line saying why. Never RP's
-    // picture (Rating Pending is a real rating: a game whose x-esrb is RP
-    // keeps it).
+    // the ESRB spot shows a "not rated" block. Since build 324 it is E's NR
+    // picture (assets/images/esrb/NR.png) with the rated games' three lines:
+    // NOT RATED (as a rating's name), "No ESRB rating available" (as the
+    // descriptors), the thin rule under it, then "Not available for games
+    // prior to 1994" (as the interactive elements). Never RP's picture
+    // (Rating Pending is a real rating: a game whose x-esrb is RP keeps it).
     readonly property bool esrbUnrated: !!cardGame && esrb === "" && settings.UnratedGames !== "Hide"
-    readonly property string esrbUnratedWhy: cardGame && cardGame.releaseYear > 0 && cardGame.releaseYear < 1994
-                                             ? "Released before ESRB ratings (1994)" : "No ESRB rating on file"
     // The grey line under the title: who made it and its genre (Xbox shows
     // its publisher, year and size there; E asked for developer and genre).
     readonly property string cardSubtitle: {
@@ -1062,42 +1061,14 @@ id: root
         id: esrbImg
             height: esrbH
             width: status === Image.Ready ? Math.round(esrbH * implicitWidth / Math.max(1, implicitHeight)) : 0
-            source: esrb !== "" ? "../assets/images/esrb/" + esrb + ".png" : ""
+            source: esrb !== "" ? "../assets/images/esrb/" + esrb + ".png" : esrbUnrated ? "../assets/images/esrb/NR.png" : ""
             sourceSize.height: Math.round(esrbH * 2)
             fillMode: Image.PreserveAspectFit
             asynchronous: true; smooth: true
         }
-        // The not-rated box: the rating pictures' shape (275 x 385), white,
-        // NR big and black with NOT RATED small under it, no ESRB mark.
-        Rectangle {
-        id: esrbNrBox
-            visible: esrbUnrated
-            height: esrbH
-            width: visible ? Math.round(esrbH * 275 / 385) : 0
-            color: "white"
-            Column {
-                anchors.centerIn: parent
-                spacing: 0
-                Text {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    text: "NR"
-                    color: "black"
-                    font.family: titleFont.name; font.pixelSize: f1080(34); font.bold: true
-                }
-                Text {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    width: esrbNrBox.width - c1080(6)
-                    horizontalAlignment: Text.AlignHCenter
-                    text: "NOT RATED"
-                    color: "black"
-                    font.family: subtitleFont.name; font.pixelSize: f1080(9); font.bold: true
-                    fontSizeMode: Text.HorizontalFit; minimumPixelSize: 4
-                }
-            }
-        }
         Column {
         id: esrbText
-            anchors { left: esrbUnrated ? esrbNrBox.right : esrbImg.right; leftMargin: (esrbUnrated || esrbImg.width > 0) ? c1080(16) : 0; right: parent.right }
+            anchors { left: esrbImg.right; leftMargin: esrbImg.width > 0 ? c1080(16) : 0; right: parent.right }
             spacing: c1080(4)
             Text {
                 width: parent.width
@@ -1109,20 +1080,20 @@ id: root
             Text {
                 width: parent.width
                 visible: esrbUnrated || esrbDescriptors !== ""
-                text: esrbUnrated ? esrbUnratedWhy : esrbDescriptors
+                text: esrbUnrated ? "No ESRB rating available" : esrbDescriptors
                 color: theme.text; opacity: 0.85
                 font.family: subtitleFont.name; font.pixelSize: f1080(18)
                 wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
             }
             Rectangle {
-                visible: esrbInteractive !== ""
+                visible: esrbUnrated || esrbInteractive !== ""
                 width: parent.width; height: Math.max(1, vpx(1))
                 color: theme.text; opacity: 0.35
             }
             Text {
                 width: parent.width
-                visible: esrbInteractive !== ""
-                text: esrbInteractive
+                visible: esrbUnrated || esrbInteractive !== ""
+                text: esrbUnrated ? "Not available for games prior to 1994" : esrbInteractive
                 color: theme.text; opacity: 0.85
                 font.family: subtitleFont.name; font.pixelSize: f1080(18)
                 elide: Text.ElideRight

@@ -1252,7 +1252,7 @@ id: root
             return "What the More panel on a game's card lists (20 games at most): other games by its developer, or games of the same genre. For a genre like Action / Platformer, Full Genre matches the whole thing, Main Genre just Action, Sub Genre just Platformer. A game with nothing to list gets Picked For You: random games from your library";
         }
         if (name === "Unrated games") {
-            return "A game with no ESRB rating in its metadata (no valid x-esrb): Not rated block shows a plain NR box and NOT RATED in the ESRB spot on its card; Hide shows nothing there";
+            return "A game with no ESRB rating in its metadata (no valid x-esrb): Not rated block shows the NR (Not Rated) box and NOT RATED in the ESRB spot on its card; Hide shows nothing there";
         }
         if (name === "Game Background") {
             return "The picture behind the Game Details page: a screenshot, the game's fanart, or its banner. A game with no banner shows its fanart instead";

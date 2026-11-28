@@ -6,7 +6,12 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 323) · version 1.0
+## Unreleased — main (build 324) · version 1.0
+
+- **Unrated games use E's NR picture.** The drawn white "NR" box (build 318) is replaced by E's Not Rated badge (`assets/images/esrb/NR.png`, from E's image, cropped to the badge and sized like the other ESRB pictures, 275 x 385). Next to it, laid out as a rated game's lines: **NOT RATED** in bold (as a rating's name), "No ESRB rating available" (as the content descriptors), the thin rule under it (the same rule rated games have), then "Not available for games prior to 1994" (as the interactive elements). The same text for every unrated game (the release-year line from build 318 is gone). Unrated games' Hide setting and RP as before.
+  - Files: `GameDetails/GameView.qml`, `Settings/SettingsScreen.qml` (help text), `assets/images/esrb/NR.png` (new, E's image).
+
+## build 323
 
 - **The card's More panel can list games by genre.** New setting **"More section shows"** (Game details): **Developer** (default: "More from <developer>", as before), **Full Genre**, **Main Genre** or **Sub Genre**. The genre choices bring back what the old "More by genre uses" setting did (removed with the old details rows in build 278): games whose genre matches the card game's first genre — Full Genre the whole entry, Main Genre the part before "/" or "," (Action in "Action / Platformer"), Sub Genre the part after (Platformer) — best rated first, titled "More <genre> Games" ("More Applications" / "More Emulators" for those). The old setting's saved value was being wiped at every start, so this is a new setting.
 - **20 games at most** in the More panel and on its Show all page.
