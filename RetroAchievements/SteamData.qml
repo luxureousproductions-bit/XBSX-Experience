@@ -539,7 +539,10 @@ id: steam
         });
     }
     property int _saveCountdown: 0
-    function readCounts(appid) {
+    // `single` (build 324): one game read on its own, ahead of the queue (a
+    // game card's game whose count isn't in yet), outside the overview's
+    // batch: the list and the saved counts update at once.
+    function readCounts(appid, single) {
         request("ISteamUserStats/GetPlayerAchievements/v1/", "steamid=" + steamId + "&appid=" + appid, function(status, json, text) {
             logRaw(appid, "GetPlayerAchievements", text);
             var n = 0, t = 0, last = 0;
@@ -553,11 +556,24 @@ id: steam
             if (status === 200 || (ps && ps.error && !/not public/i.test(ps.error))) {
                 var p = progress; p[appid] = n + "|" + t + "|" + last + "|" + Date.now(); progress = p;
             }
+            if (single) { games = withCounts(memGet("Steam: games", [])); gamesRev++; memSet("Steam: progress", progress); return; }
             pendingCounts = Math.max(0, pendingCounts - 1);
-            // The list updates every few games and at the end, not per request.
-            if (pendingCounts % 8 === 0) { games = withCounts(memGet("Steam: games", [])); gamesRev++; }
-            if (pendingCounts === 0) memSet("Steam: progress", progress);
-        });
+            // The list updates every few games and at the end, not per
+            // request. The counts are saved then too (build 324: only at the
+            // very end before, so a batch cut short, e.g. Pegasus closed
+            // while it was reading, kept none of them, and those games
+            // matched nothing on their cards next time).
+            if (pendingCounts % 8 === 0) { games = withCounts(memGet("Steam: games", [])); gamesRev++; memSet("Steam: progress", progress); }
+        }, single);
+    }
+    // A game card's game (build 324): your Steam game with this title whose
+    // count hasn't been read yet, else 0. The card reads it at once.
+    function unreadAppIdForTitle(t) {
+        if (!configured || !t) return 0;
+        var k = cheevosData.titleKey(t);
+        for (var i = 0; i < games.length; i++)
+            if (!games[i].known && cheevosData.titleKey(games[i].name) === k) return games[i].appid;
+        return 0;
     }
     // Your Steam game with achievements with this title (Game details'
     // Steam button), else 0. Titles compared as RA's matching does.

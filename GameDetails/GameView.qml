@@ -206,6 +206,21 @@ id: root
                 if (raCardWanted === id) raCard = c;
             });
     }
+    // Steam on the card (build 324). The card only matched against the Steam
+    // game list read on the achievements pages (or once, for Home's Steam
+    // profile) and never asked for it itself, so a game played since, or
+    // whose count hadn't been read, showed no Steam progress. A card now
+    // asks for the list (at most every 15 minutes, as those pages do) and
+    // reads its own game's count straight away when it isn't in yet.
+    readonly property string steamWantedTitle: cardGame && steamData.configured ? String(cardGame.title) : ""
+    onSteamWantedTitleChanged: if (steamWantedTitle !== "") { steamData.loadOverview(); steamCardCheck(); }
+    Connections { target: steamData; function onGamesRevChanged() { steamCardCheck(); } }
+    property var steamCardAsked: ({})        // appids read for a card this session
+    function steamCardCheck() {
+        if (steamWantedTitle === "") return;
+        var a = steamData.unreadAppIdForTitle(steamWantedTitle);
+        if (a > 0 && !steamCardAsked[a]) { steamCardAsked[a] = true; steamData.readCounts(a, true); }
+    }
     // Steam progress, from the Steam overview already read (the Steam button's own match).
     readonly property var steamProgress: {
         var r = steamData.gamesRev;

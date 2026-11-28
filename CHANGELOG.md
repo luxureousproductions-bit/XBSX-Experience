@@ -6,7 +6,15 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 320) · version 1.0
+## Unreleased — main (build 321) · version 1.0
+
+- **Fix: Steam achievements didn't show in a game's "Your game stats".** Cause: the card matches a game to Steam against your Steam game list (and each game's achievement count), but it never asked Steam for that list itself. The list was only read on the achievements pages, or once for Home's Steam profile, so a game wasn't matched until you'd visited those pages since playing it, and a game whose count hadn't been read yet matched nothing. On top of that, the counts were only saved once every game in the list had been read, so a read cut short (Pegasus closed partway) saved none of them. Now:
+  - Opening a game card asks for your Steam list when it's due (at most every 15 minutes, as the achievements pages do).
+  - If the card's game is in your Steam list but its count isn't read yet, the card reads that one game straight away, ahead of the rest, and shows its Steam progress when it arrives.
+  - Counts are saved every few games while the list is read, not only at the end.
+  - Files: `GameDetails/GameView.qml`, `RetroAchievements/SteamData.qml`.
+
+## build 320
 
 - **"Details & Game stats":** for a game not on RetroAchievements or Steam, the card's stats panel is now headed "Details & Game stats" (was "Your game stats") and shows everything the library knows, as pills, in this order: Developer, Publisher (or one "Developer & publisher"), Genre (the first), Release, Players, Rating (the review score, as the metadata's %), ESRB (the rating's name, e.g. "Teen"; "Not rated" when there's none, left out when Unrated games is Hide), Last played ("Never" when there's no date), Time played (left out at 0). Empty fields are left out; "+N" when they overflow, as before. Games on RetroAchievements or Steam keep "Your game stats" as it was.
   - Files: `GameDetails/GameView.qml`.
