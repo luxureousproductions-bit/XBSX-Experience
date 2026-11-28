@@ -182,6 +182,28 @@ id: root
     RAx.ArtColors { id: cardArtColors }
     readonly property int raCardWanted: cardGame && raGameId > 0 && cheevosData.raUserName !== "" ? raGameId : 0
     onRaCardWantedChanged: loadRaCard()
+    // Steam's newest unlocks for the same tiles (build 330), read once per
+    // game and unlock count this session (a new unlock reads them again).
+    // The tiles show RetroAchievements' when the game has some there, else
+    // Steam's.
+    property var steamCard: null             // { key, recent: [{ title, badge, when }] }
+    property var steamCardCache: ({})
+    readonly property string steamCardWanted: cardGame && steamAppId > 0 && steamProgress && steamProgress.got > 0
+                                              ? steamAppId + ":" + steamProgress.got : ""
+    onSteamCardWantedChanged: loadSteamCard()
+    function loadSteamCard() {
+        var key = steamCardWanted;
+        if (key === "") { steamCard = null; return; }
+        if (steamCardCache[key]) { steamCard = steamCardCache[key]; return; }
+        steamCard = null;
+        steamData.loadRecent(steamAppId, function(list) {
+            var c = { key: key, recent: list };
+            var cache = steamCardCache; cache[key] = c; steamCardCache = cache;
+            if (steamCardWanted === key) steamCard = c;
+        });
+    }
+    readonly property var cardRecent: raCard && raCard.recent.length > 0 ? raCard.recent
+                                    : steamCard && steamCard.key === steamCardWanted ? steamCard.recent : []
     function loadRaCard() {
         var id = raCardWanted;
         if (id <= 0) { raCard = null; return; }
@@ -1573,7 +1595,7 @@ id: root
             Row {
             id: recentTiles
                 readonly property real tileW: (width - spacing) / 2
-                visible: !!raCard && raCard.recent.length > 0
+                visible: cardRecent.length > 0
                 anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: panelPad; rightMargin: panelPad; bottomMargin: c1080(30) }
                 height: Math.round(tileW * 9 / 16)
                 spacing: c1080(16)
@@ -1584,7 +1606,7 @@ id: root
                 // with a short soft blend at the badge's sides. Until that
                 // colour is known: the panel's plain tile colour.
                 Repeater {
-                    model: raCard ? raCard.recent.slice(0, 2) : []
+                    model: cardRecent.slice(0, 2)
                     Rectangle {
                     id: recentTile
                         readonly property string sampled: modelData.badge !== "" ? (cardArtColors.version, cardArtColors.colorOf(modelData.badge, false)) : ""
@@ -1601,7 +1623,9 @@ id: root
                                 source: modelData.badge
                                 sourceSize { width: hrpx(64); height: hrpx(64) }
                                 fillMode: Image.PreserveAspectFit
-                                smooth: false                  // crisp pixels, as RA draws them (the page too)
+                                // crisp pixels for RA's badges, as RA draws them (the page too);
+                                // Steam's icons are pictures: smooth (build 330)
+                                smooth: String(modelData.badge).indexOf("retroachievements.org") < 0
                                 asynchronous: true
                             }
                             Rectangle {

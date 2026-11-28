@@ -6,7 +6,12 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 329) · version 1.0
+## Unreleased — main (build 330) · version 1.0
+
+- **Steam achievement icons in "Your game stats".** The Recent Achievements tiles (your two newest unlocks, build 295) only ever showed RetroAchievements' badges: for a Steam game the card read no unlock list at all, only the count (build 321). Now a Steam game's card reads your unlocks in that game (with their icons, from Steam's achievement list) and shows the two newest in the same tiles, each on its icon's own edge colour as RA's are. A game on both shows RetroAchievements' when it has some there, else Steam's. Read once per game per session, and again after a new unlock; nothing on the achievements pages changes. Steam's icons are scaled smoothly (RA's badges stay crisp pixels).
+  - Files: `GameDetails/GameView.qml`, `RetroAchievements/SteamData.qml`.
+
+## build 329
 
 - **Publisher in "More section shows"**: Developer, **Publisher**, Full Genre, Main Genre, Sub Genre. Publisher works as Developer does, on the publisher field ("More from <publisher>").
 - **New setting "Fallback to more section"** (Game details), with the same five choices; default **Publisher**. The choice already picked in More section shows is dimmed in its list and can't be picked (Up / Down skip it). Picking in More section shows the same thing the fallback holds moves the fallback to the next in line (Publisher, or Developer after Publisher).

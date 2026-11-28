@@ -659,6 +659,43 @@ id: steam
     }
     // name: the game's name when it isn't one of yours (opened from a
     // friend's unlock).
+    // A game card's Recent Achievements tiles (build 330): your newest
+    // unlocks in one game, with their icons, newest first:
+    // done([{ title, badge, when }]) (empty when there are none or a read
+    // failed). The schema (names, icons) is the Progress page's cache when
+    // it has it; nothing here touches that page's state.
+    function loadRecent(appid, done) {
+        if (!configured) { done([]); return; }
+        var schema = _schema[appid] || null, mine = null, over = false;
+        function finish() {
+            if (over || schema === null || mine === null) return;
+            over = true;
+            var icon = {}, title = {};
+            for (var i = 0; i < schema.length; i++) { icon[schema[i].name] = schema[i].icon || ""; title[schema[i].name] = schema[i].displayName || schema[i].name; }
+            var list = [];
+            for (var j = 0; j < mine.length; j++) {
+                var m = mine[j];
+                if (!m.achieved) continue;
+                list.push({ title: title[m.apiname] || m.apiname, badge: icon[m.apiname] || "", when: (m.unlocktime || 0) * 1000 });
+            }
+            list.sort(function(a, b) { return b.when - a.when; });
+            done(list.slice(0, 3));
+        }
+        resolveId(function(id) {
+            if (id === "") { over = true; done([]); return; }
+            if (schema === null) request("ISteamUserStats/GetSchemaForGame/v2/", "appid=" + appid + "&l=english", function(status, json) {
+                var gs = (json && json.game) || {};
+                schema = (gs.availableGameStats && gs.availableGameStats.achievements) || [];
+                if (status === 200) { var s = _schema; s[appid] = schema; _schema = s; }
+                finish();
+            }, true);
+            request("ISteamUserStats/GetPlayerAchievements/v1/", "steamid=" + id + "&appid=" + appid, function(status, json) {
+                var ps = json && json.playerstats;
+                mine = (ps && ps.success && ps.achievements) ? ps.achievements : [];
+                finish();
+            }, true);
+        });
+    }
     function loadGame(appid, name) {
         reload();
         gameAppId = appid; gameState = 1;
