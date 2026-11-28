@@ -2402,14 +2402,25 @@ id: root
         visible: devOpen
         z: 38
         MouseArea { anchors.fill: parent; onWheel: wheel.accepted = true }
-        Text {
-        id: devTitle
-            x: devLeft; y: titleY
-            width: parent.width - devLeft - cardMargin
-            text: moreTitle
-            color: theme.text
-            font.family: titleFont.name; font.pixelSize: f1080(54); font.bold: false
-            elide: Text.ElideRight
+        // The title has the card header's shadow (build 328): it sits on the
+        // game's art, and a light picture washed it out. Drawn in a box a
+        // little bigger than the text so the shadow isn't cut at its edges.
+        Item {
+            x: devLeft - devTitlePad; y: titleY - devTitlePad
+            width: parent.width - devLeft - cardMargin + 2 * devTitlePad
+            height: devTitle.height + 2 * devTitlePad
+            readonly property real devTitlePad: vpx(12)
+            layer.enabled: devOpen
+            layer.effect: headShadowFx
+            Text {
+            id: devTitle
+                x: parent.devTitlePad; y: parent.devTitlePad
+                width: parent.width - 2 * parent.devTitlePad
+                text: moreTitle
+                color: theme.text
+                font.family: titleFont.name; font.pixelSize: f1080(54); font.bold: false
+                elide: Text.ElideRight
+            }
         }
         ListView {
         id: devGrid

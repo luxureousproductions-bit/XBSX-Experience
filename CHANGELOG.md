@@ -6,7 +6,12 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 327) · version 1.0
+## Unreleased — main (build 328) · version 1.0
+
+- **The More page's title reads on light art.** The title top left of the Show all page ("More from …", "More … Games", "Picked For You") sits on the focused game's art; it now has the card header's soft shadow (build 326): dark under light text, light under dark text, blurred once, only while the page is open.
+  - Files: `GameDetails/GameView.qml`.
+
+## build 327
 
 - **3D box and Miximage box art: the card's art shows around them.** Their pictures have see-through parts, but with the box art focused they sat on near-black (a fill put under the art in build 277, plus the focus frame's own dark fill, meant only for its thin gap). With Box art style set to 3D or Miximage, both are gone: the see-through parts show the art behind the card, focused or not. The focus frame is drawn hollow there (the ring, the thin dark gap and the glow outside, nothing inside). 2D box art is unchanged.
   - Files: `GameDetails/GameView.qml`, `GameDetails/CardFocus.qml`.
