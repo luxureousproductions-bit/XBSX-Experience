@@ -235,7 +235,8 @@ id: badge
                 var slit = Math.max(1, Math.round(t * 0.4));
                 // (the cut around a letter's outer stroke reaches `slit` past
                 // its box: the gap to the bar is always wider, so it stays whole)
-                var gap = Math.max(slit + 1, Math.round(lh * 0.13)), bar = Math.max(1, Math.round(lh * 0.08));
+                // the bar: thin, about 5 px on a Home "Tall" tile (build 336; was 0.08: 3 px)
+                var gap = Math.max(slit + 1, Math.round(lh * 0.13)), bar = Math.max(1, Math.round(lh * 0.15));
                 var a = sp.a, b = sp.b, top = H - off - lh;
                 var wa = Glyphs.widthOf(a, lh), wb = Glyphs.widthOf(b, lh);
                 var xb = Math.round(wa + gap), xr = xb + bar + gap;
@@ -249,6 +250,7 @@ id: badge
                 }
             }
             function drawLetter(ctx, ch, x, y, h, t, slit) {
+                if (Glyphs.xsHas(ch)) { Glyphs.drawXs(ctx, ch, x, y, h, t, slit); return; }   // build 336: E's reference letters
                 if (Glyphs.has(ch)) { Glyphs.draw(ctx, ch, x, y, h, t, 0, slit); return; }
                 ctx.font = fontOf(h / 0.7, true);
                 ctx.fillText(ch, x, y + h);

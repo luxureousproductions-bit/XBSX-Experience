@@ -6,7 +6,14 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 335) · version 1.0
+## Unreleased — main (build 336) · version 1.0
+
+- **X|S badge lettering from E's reference alphabet** (the six X|S systems only: G|G Game Gear, D|S DS, M|D Genesis / Mega Drive, N|G Neo Geo, W|S WonderSwan, P|C PC). New letter shapes for G, D, S, M, N, W, P, C after the reference face: round C, D, G, P and S bowls, flat-topped diagonals, and its slanted cuts (G's bar ends on a slant; D and P are cut on a slant through the bowl's lower bar, just right of the stem; S is broken on a slant through its middle; M's left leg and both of N's legs stop a gap short of the diagonal; C and W uncut). Each letter keeps its width, so every badge keeps its size, position, spacing and colours. Drawn on the same Canvas, clipped to each letter's box.
+- **The divider bar** on all six is thin but visible: about 5 px on a Home "Tall" tile (was 3 px; 0.15 of the letter height, was 0.08).
+- Nothing else changes: the EA Play roundel's letters (Saturn's SS) keep the old shapes (they're a separate set), and no other badge, mapping or artwork changed.
+  - Files: `Global/badgeglyphs.js`, `Global/SystemBadge.qml`.
+
+## build 335
 
 - **System badge fixes from E's Odin photos of 334.**
   - **Xbox spines sit flush with the tile's art** (top, bottom, left): they filled the whole tile, while the art is inset 2 px in it, so the strip poked out past the art. Their left corners are now rounded with the art's own radius (the grid's, or Home's on Home tiles). The spine art is unchanged; it is painted once on a Canvas clipped to that shape.

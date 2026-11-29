@@ -120,3 +120,138 @@ function chamfer(pts, c) {
     if (closed) out[out.length - 1] = out[0];
     return out;
 }
+
+// ── The X|S look's letters (build 336) ────────────────────────────────────
+// E's reference alphabet (a heavy geometric face: round C, D, G, P, S bowls,
+// flat-topped diagonals, and a slanted cut per letter): G, D, S, M, N, W, P,
+// C, the letters the six X|S badges use (G|G, D|S, M|D, N|G, W|S, P|C).
+// Each keeps its width above (widthOf), so the badges keep their size; the
+// round letters are those shapes fitted to that width. Built from filled
+// rectangles, stroked ellipse arcs and stroked straight strokes, clipped to
+// the letter's box (flat tops and bottoms on the diagonals; nothing reaches
+// past the box, so the divider bar stays whole). The cuts erase (the art
+// shows through them), as the reference's slits:
+//   C  none (open ring, terminals cut by its ends)
+//   G  the bar's left end cut on a slant
+//   D  a slanted cut through the bowl's bottom, just right of the stem
+//   P  the same through the bowl's lower return
+//   S  a slanted break through the middle of its spine
+//   M  the left leg stops a gap short of the left diagonal
+//   N  both legs stop a gap short of the diagonal
+//   W  none
+// The EA roundel's letters (draw, above) are unchanged.
+
+function xsHas(ch) { return "CDGMNPSW".indexOf(ch) >= 0 && ch.length === 1; }
+
+function drawXs(ctx, ch, x, y, h, t, g) {
+    if (!xsHas(ch)) return;
+    var W = widthOf(ch, h), cy = y + h / 2;
+    g = Math.max(1, g);
+    ctx.save();
+    ctx.beginPath(); ctx.rect(x, y, W, h); ctx.clip();
+    ctx.lineCap = "butt"; ctx.lineJoin = "miter"; ctx.miterLimit = 10;
+    ctx.lineWidth = t;
+
+    function rect(x0, y0, x1, y1) { ctx.fillRect(x0, y0, x1 - x0, y1 - y0); }
+    function arc(cx, cyy, rx, ry, a0, a1) {          // degrees, clockwise on screen
+        var n = 40;
+        ctx.beginPath();
+        for (var i = 0; i <= n; i++) {
+            var a = (a0 + (a1 - a0) * i / n) * Math.PI / 180;
+            var px = cx + rx * Math.cos(a), py = cyy + ry * Math.sin(a);
+            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+    }
+    function line(pts, w) {                           // a stroke through pts, ends pushed past the box
+        ctx.lineWidth = w || t;
+        ctx.beginPath();
+        ctx.moveTo(pts[0][0], pts[0][1]);
+        for (var i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+        ctx.stroke();
+        ctx.lineWidth = t;
+    }
+    function past(p, q, d) {                          // p, moved d away from q
+        var dx = p[0] - q[0], dy = p[1] - q[1], l = Math.sqrt(dx * dx + dy * dy) || 1;
+        return [p[0] + dx / l * d, p[1] + dy / l * d];
+    }
+    function erase(fn) {
+        ctx.save();
+        ctx.globalCompositeOperation = "destination-out";
+        ctx.fillStyle = "black"; ctx.strokeStyle = "black";
+        fn();
+        ctx.restore();
+    }
+    function slash(sx, yTop, yBot) {                  // a "/" cut, g wide, at 45°, centred on sx,
+        var d = (yBot - yTop) / 2 + t * 0.3;          // through the bar between yTop and yBot only
+        var my = (yTop + yBot) / 2;
+        erase(function() {
+            ctx.beginPath(); ctx.rect(x + t, yTop, W - t, yBot - yTop); ctx.clip();
+            ctx.lineCap = "butt"; ctx.lineWidth = g;
+            ctx.beginPath(); ctx.moveTo(sx - d, my + d); ctx.lineTo(sx + d, my - d); ctx.stroke();
+        });
+    }
+    // the horizontal half-width of a stroke t thick from (x0,y) to (x1,y+h)
+    function halfW(span) { var th = Math.atan2(h, span); return t / (2 * Math.sin(th)); }
+
+    var r = t / 2;
+    if (ch === "C" || ch === "G") {
+        var rx = W / 2 - r, ry = h / 2 - r, ccx = x + W / 2;
+        if (ch === "C") arc(ccx, cy, rx, ry, 40, 320);
+        else {
+            arc(ccx, cy, rx, ry, 0, 318);
+            // the bar: from the right side inward, its left end cut "/"
+            var bt = cy - t * 0.3, bb = bt + t, bl = x + W * 0.5;
+            ctx.beginPath();
+            ctx.moveTo(bl + t * 0.35, bt); ctx.lineTo(x + W, bt); ctx.lineTo(x + W, bb);
+            ctx.lineTo(bl + t * 0.35 - t, bb); ctx.closePath(); ctx.fill();
+            // and clear of the ring's lower inside, so the cut reads
+        }
+    } else if (ch === "D" || ch === "P") {
+        var bowlB = ch === "D" ? y + h : y + h * 0.64;   // the bowl's bottom edge
+        var bx = x + h * 0.38;                           // where the straight bars end
+        rect(x, y, x + t, y + h);                         // stem
+        var bry = (bowlB - y) / 2 - r, bcy = y + (bowlB - y) / 2;
+        var brx = Math.max(r, x + W - r - bx);
+        rect(x + t * 0.5, y, bx + 1, y + t);              // top bar (a pixel into the curve: no seam)
+        rect(x + t * 0.5, bowlB - t, bx + 1, bowlB);      // bottom bar
+        arc(bx, bcy, brx, bry, -90, 90);
+        // the cut: "/" through the bottom bar, just right of the stem
+        slash(x + t + t / 2 + g / 2 + 0.5, bowlB - t, bowlB);
+    } else if (ch === "S") {
+        var srx = W / 2 - r, mid = y + h / 2, scx = x + W / 2;
+        var ury = (mid - (y + r)) / 2, ucy = (y + r + mid) / 2;
+        var lry = (y + h - r - mid) / 2, lcy = (mid + y + h - r) / 2;
+        arc(scx, ucy, srx, ury, 90, 322);                 // upper hook: middle, left, top, to the upper right
+        arc(scx, lcy, srx, lry, -90, 142);                // lower hook: middle, right, bottom, to the lower left
+        // the break: "/" through the middle of the spine
+        erase(function() {
+            ctx.lineCap = "butt"; ctx.lineWidth = g;
+            var d = t * 0.85;
+            ctx.beginPath(); ctx.moveTo(scx - d, mid + d); ctx.lineTo(scx + d, mid - d); ctx.stroke();
+        });
+    } else if (ch === "N") {
+        rect(x, y, x + t, y + h);                         // legs
+        rect(x + W - t, y, x + W, y + h);
+        var hw = halfW(W - t);
+        var p0 = [x + hw, y], p1 = [x + W - hw, y + h];
+        var e0 = past(p0, p1, t * 2), e1 = past(p1, p0, t * 2);
+        erase(function() { line([e0, e1], t + 2 * g); });   // the gap around the diagonal
+        line([e0, e1]);
+    } else if (ch === "M") {
+        var vy = y + h * 0.72, vx = x + W / 2;
+        var mhw = halfW(W / 2);
+        var a0 = [x + mhw, y], a1 = [x + W - mhw, y];
+        rect(x, y, x + t, y + h);                         // left leg
+        var la = past(a0, [vx, vy], t * 2);
+        erase(function() { line([la, [vx, vy]], t + 2 * g); });   // the left leg stops short of the left diagonal
+        line([la, [vx, vy], past(a1, [vx, vy], t * 2)]);
+        rect(x + W - t, y, x + W, y + h);                 // right leg, whole
+    } else if (ch === "W") {
+        var b1 = [x + W * 0.28, y + h], b2 = [x + W * 0.72, y + h], ap = [x + W / 2, y + h * 0.36];
+        var whw = halfW(W * 0.28);
+        var w0 = [x + whw, y], w4 = [x + W - whw, y];
+        line([past(w0, b1, t * 2), past(b1, w0, t), ap, past(b2, w4, t), past(w4, b2, t * 2)]);
+    }
+    ctx.restore();
+}
