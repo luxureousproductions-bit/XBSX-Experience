@@ -6,7 +6,20 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 334) · version 1.0
+## Unreleased — main (build 335) · version 1.0
+
+- **System badge fixes from E's Odin photos of 334.**
+  - **Xbox spines sit flush with the tile's art** (top, bottom, left): they filled the whole tile, while the art is inset 2 px in it, so the strip poked out past the art. Their left corners are now rounded with the art's own radius (the grid's, or Home's on Home tiles). The spine art is unchanged; it is painted once on a Canvas clipped to that shape.
+  - **X|S letters get the real mark's cuts** (from E's Xbox Series X|S spine and Xbox reference photos): the X keeps one diagonal whole and stops the other short on both sides of it with a thin gap; the S is broken through its middle by a slanted gap. The same two rules per letter: B, D, G, P keep their upright whole and stop the rest short of it; M and W keep both uprights whole; N keeps its diagonal; S (and C) get the slanted break. **The bar** is at least a pixel wide and always clear of the letters (the M's sharp points used to reach across it, so MD showed no bar).
+  - **EA Play names are heavier:** the letters after the big capital are bold and thickened to match its weight, and the capital is a little bigger. The roundel keeps its knockout.
+  - **Systems re-sorted so families match:**
+    - Every PlayStation system is EA Play with the PlayStation symbol in the roundel (from the repo's psx.png, unchanged), then its name: PSX (PS1, was X|S), PS2, PS3, PSP (was Gold), Vita.
+    - Game Boy (was X|S G|B) is Game Pass, one line: GAME BOY. Game Boy Advance (was EA Play) is GAME BOY / ADVANCE. Dreamcast (was EA Play) is Game Pass, one line: DREAMCAST. The Game Pass look now takes a one-line name.
+    - PC Engine and Saturn stay EA Play (PC + Engine, SS + Saturn).
+- Harness, Full library grid, two runs each, average fps: idle 33.5 / 31.8 (334) vs 33.8 / 33.8 (335); scrolling 30.5 / 30.8 vs 31.3 / 31.5. No cost found.
+  - Files: `Global/SystemBadge.qml`, `Global/badgeglyphs.js`, `Global/sysbadges.js`, `Global/DynamicGridItem.qml`, `ShowcaseView/ShowcaseViewMenu.qml`.
+
+## build 334
 
 - **System badges: lettering and spacing pass** (E, after build 333 on the Odin). Same looks; four of them are now painted once per tile on a Canvas (core QtQuick, no new module), which allows real knockouts (the letters are erased from the white, so the tile's art shows through them). Nothing is painted per frame.
   - **X|S look:** letters and bar pulled tight together; the letters are heavy, boxy, geometric strokes drawn per letter (`Global/badgeglyphs.js`: B, C, D, G, M, N, P, S, W), not the font. The S has cut corners and the G an open middle bar, so they don't read as 5 and 6.

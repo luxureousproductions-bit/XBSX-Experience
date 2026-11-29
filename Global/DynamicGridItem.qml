@@ -453,7 +453,7 @@ id: root
             active: root.systemName !== "" || root.systemBadge !== ""
             anchors.fill: parent
             z: 21
-            sourceComponent: Component { SystemBadge { system: root.systemName; source: root.systemBadge; focused: root.selected; reduceMotion: root.reduceMotion } }
+            sourceComponent: Component { SystemBadge { system: root.systemName; source: root.systemBadge; focused: root.selected; reduceMotion: root.reduceMotion; artInset: vpx(2); artRadius: root.artRadius } }
         }
 
         Loader {

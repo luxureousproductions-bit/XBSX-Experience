@@ -1430,7 +1430,7 @@ id: root
                             active: homeBadges && !tile.isSys && tile.game !== null
                             anchors.fill: parent
                             z: 20
-                            sourceComponent: Component { SystemBadge { system: systemShortOf(tile.game); source: systemBadgeSource(tile.game); focused: tile.selected; reduceMotion: false } }
+                            sourceComponent: Component { SystemBadge { system: systemShortOf(tile.game); source: systemBadgeSource(tile.game); focused: tile.selected; reduceMotion: false; artRadius: topRow.cornerR } }
                         }
                         // Pinned to Home: the console's tab in the corner.
                         Loader {

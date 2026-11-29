@@ -1,4 +1,4 @@
-// XBSX-Experience – badgeglyphs.js (build 334)
+// XBSX-Experience – badgeglyphs.js (build 334; X|S cuts build 335)
 // The drawn letters of the system badges (SystemBadge.qml's Canvas): heavy,
 // boxy, geometric strokes instead of a font, for the X|S look (square
 // corners, like the console's X|S mark) and the EA Play roundel marks GB, DC,
@@ -10,18 +10,31 @@
 // strokes them with a thick square-capped line, so a letter fills its box.
 // c: corners this letter always cuts, as a share of the stroke (the S's cut
 // corners keep it from reading as a 5).
+//
+// The X|S cuts (build 335), taken from the real X|S mark (E's Xbox Series
+// X|S spine, assets/images/sysbadge/spine/xboxseries.png): its X keeps one
+// diagonal whole and stops the other short on both sides of it, a thin gap
+// (about 0.4 of the stroke) whose edges run along the whole stroke; its S
+// is broken in the middle of its spine by a slanted gap, into two hooks.
+// Fitted to each letter by the same two rules:
+//   prim  the strokes kept whole (as the X's long diagonal): every other
+//         stroke stops a gap short of them where they meet
+//   brk   for a letter with no such meeting (S, C): the slanted gap across
+//         its middle stroke, as the S's
+// The cuts are drawn only for the X|S look (draw(..., slit)); the EA
+// roundel's letters stay as they were.
 .pragma library
 
 var letters = {
-    B: { w: 0.74, p: [[[0, 1], [0, 0], [0.86, 0], [0.86, 0.5], [0, 0.5]], [[0, 0.5], [1, 0.5], [1, 1], [0, 1]]] },
-    C: { w: 0.70, p: [[[1, 0], [0, 0], [0, 1], [1, 1]]] },
-    D: { w: 0.76, p: [[[0, 0], [0, 1]], [[0, 0], [0.7, 0], [1, 0.3], [1, 0.7], [0.7, 1], [0, 1]]] },   // its spine on its own: square, never cut (else it reads as an O)
-    G: { w: 0.78, p: [[[1, 0], [0, 0], [0, 1], [1, 1], [1, 0.5], [0.62, 0.5]]] },
-    M: { w: 0.96, p: [[[0, 1], [0, 0], [0.5, 0.5], [1, 0], [1, 1]]] },
-    N: { w: 0.80, p: [[[0, 1], [0, 0], [1, 1], [1, 0]]] },
-    P: { w: 0.72, p: [[[0, 1], [0, 0], [1, 0], [1, 0.56], [0, 0.56]]] },
-    S: { w: 0.74, c: 0.9, p: [[[1, 0], [0, 0], [0, 0.5], [1, 0.5], [1, 1], [0, 1]]] },
-    W: { w: 0.96, p: [[[0, 0], [0, 1], [0.5, 0.5], [1, 1], [1, 0]]] }
+    B: { w: 0.74, prim: [0], p: [[[0, 0], [0, 1]], [[0, 0], [0.86, 0], [0.86, 0.5], [0, 0.5]], [[0, 0.5], [1, 0.5], [1, 1], [0, 1]]] },
+    C: { w: 0.70, brk: [[[-0.3, 0.64], [0.3, 0.36]]], p: [[[1, 0], [0, 0], [0, 1], [1, 1]]] },
+    D: { w: 0.76, prim: [0], p: [[[0, 0], [0, 1]], [[0, 0], [0.7, 0], [1, 0.3], [1, 0.7], [0.7, 1], [0, 1]]] },   // its spine on its own: square, never cut (else it reads as an O)
+    G: { w: 0.78, prim: [0], p: [[[1, 0], [0, 0], [0, 1], [1, 1], [1, 0.5]], [[1, 0.5], [0.62, 0.5]]] },
+    M: { w: 0.96, prim: [0, 1], p: [[[0, 1], [0, 0]], [[1, 0], [1, 1]], [[0, 0], [0.5, 0.5], [1, 0]]] },
+    N: { w: 0.80, prim: [2], p: [[[0, 1], [0, 0]], [[1, 1], [1, 0]], [[0, 0], [1, 1]]] },
+    P: { w: 0.72, prim: [0], p: [[[0, 0], [0, 1]], [[0, 0], [1, 0], [1, 0.56], [0, 0.56]]] },
+    S: { w: 0.74, c: 0.9, brk: [[[0.62, 0.18], [0.38, 0.82]]], p: [[[1, 0], [0, 0], [0, 0.5], [1, 0.5], [1, 1], [0, 1]]] },
+    W: { w: 0.96, prim: [0, 1], p: [[[0, 0], [0, 1]], [[1, 0], [1, 1]], [[0, 1], [0.5, 0.5], [1, 1]]] }
 };
 
 function has(ch) { return !!letters[ch]; }
@@ -29,24 +42,55 @@ function widthOf(ch, h) { return letters[ch] ? letters[ch].w * h : 0.72 * h; }
 
 // Stroke letter `ch` into ctx with its box's top-left at (x, y), height h,
 // stroke thickness t. `cut`: the length cut off each corner (0: square).
-function draw(ctx, ch, x, y, h, t, cut) {
+// `slit`: the X|S cut's gap width (0: none). The cuts erase (so the art
+// shows through them), at full strength whatever the stroke's colour.
+function draw(ctx, ch, x, y, h, t, cut, slit) {
     var L = letters[ch];
     if (!L) return;
     var w = L.w * h, ix = x + t / 2, iy = y + t / 2, iw = w - t, ih = h - t;
     cut = Math.max(cut || 0, (L.c || 0) * t);
-    ctx.lineWidth = t;
-    ctx.lineJoin = "miter";
-    ctx.miterLimit = 4;
-    ctx.lineCap = "square";
-    for (var s = 0; s < L.p.length; s++) {
+    function at(u) { return [ix + u[0] * iw, iy + u[1] * ih]; }
+    function path(stroke) {
         var pts = [];
-        for (var i = 0; i < L.p[s].length; i++)
-            pts.push([ix + L.p[s][i][0] * iw, iy + L.p[s][i][1] * ih]);
+        for (var i = 0; i < stroke.length; i++) pts.push(at(stroke[i]));
         if (cut > 0) pts = chamfer(pts, cut);
         ctx.beginPath();
         ctx.moveTo(pts[0][0], pts[0][1]);
         for (var k = 1; k < pts.length; k++) ctx.lineTo(pts[k][0], pts[k][1]);
-        ctx.stroke();
+    }
+    ctx.lineWidth = t;
+    ctx.lineJoin = "miter";
+    // (a low limit: sharp joins are bevelled, not drawn as long points; the
+    // M's points reached past its box and over the X|S bar)
+    ctx.miterLimit = 1.5;
+    ctx.lineCap = "square";
+    var prim = slit > 0 && L.prim ? L.prim : [];
+    var s;
+    for (s = 0; s < L.p.length; s++) {
+        if (prim.indexOf(s) >= 0) continue;
+        path(L.p[s]); ctx.stroke();
+    }
+    if (prim.length > 0) {
+        // the gap around each whole stroke, then the stroke
+        ctx.save();
+        ctx.globalCompositeOperation = "destination-out";
+        ctx.strokeStyle = "black";
+        ctx.lineWidth = t + 2 * slit;
+        for (s = 0; s < prim.length; s++) { path(L.p[prim[s]]); ctx.stroke(); }
+        ctx.restore();
+        for (s = 0; s < prim.length; s++) { path(L.p[prim[s]]); ctx.stroke(); }
+    }
+    if (slit > 0 && L.brk) {
+        ctx.save();
+        ctx.globalCompositeOperation = "destination-out";
+        ctx.strokeStyle = "black";
+        ctx.lineWidth = slit;
+        ctx.lineCap = "butt";
+        for (var b = 0; b < L.brk.length; b++) {
+            var a = at(L.brk[b][0]), c = at(L.brk[b][1]);
+            ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(c[0], c[1]); ctx.stroke();
+        }
+        ctx.restore();
     }
 }
 

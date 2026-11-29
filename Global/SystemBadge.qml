@@ -40,6 +40,10 @@ id: badge
     property string fallback: ""     // (kept for callers; unused by drawn badges)
     property bool focused: false
     property bool reduceMotion: false
+    // Where the tile's art sits inside the tile, and its corner radius
+    // (build 335): the Xbox spines sit flush with the art, rounded like it.
+    property real artInset: 0
+    property real artRadius: 0
 
     readonly property var spec: system !== "" ? SysBadges.badgeFor(system) : null
     // The tile's short side: every size below is a share of it.
@@ -145,15 +149,21 @@ id: badge
                 cutText(ctx, sp.t, pad + fat / 2, top + Math.round((bh + cap) / 2), px, sx, fat);
             }
             // Game Pass: two stacked lines cut from a white block, the
-            // shorter centred on the longer.
+            // shorter centred on the longer. One line (build 335: DREAMCAST,
+            // GAME BOY): the same letters, centred in the same block.
             function paintPass(ctx, H) {
                 var bh = Math.round(s * 0.21), px = bh * 0.42, sx = 0.88, fat = Math.max(1, px * 0.06);
                 var cap = px * 0.7, gap = Math.round(cap * 0.3), pad = Math.round(bh * 0.13);
-                var w1 = textW(ctx, sp.t, px, sx, fat), w2 = textW(ctx, sp.t2, px, sx, fat);
+                var two = !!sp.t2;
+                var w1 = textW(ctx, sp.t, px, sx, fat), w2 = two ? textW(ctx, sp.t2, px, sx, fat) : 0;
                 var tw = Math.max(w1, w2), bw = Math.round(tw + 2 * pad), top = H - bh;
-                var b1 = top + Math.round((bh - (2 * cap + gap)) / 2 + cap), b2 = b1 + gap + Math.round(cap);
                 ctx.fillStyle = "white";
                 ctx.fillRect(0, top, bw, bh);
+                if (!two) {
+                    cutText(ctx, sp.t, pad + fat / 2, top + Math.round((bh + cap) / 2), px, sx, fat);
+                    return;
+                }
+                var b1 = top + Math.round((bh - (2 * cap + gap)) / 2 + cap), b2 = b1 + gap + Math.round(cap);
                 cutText(ctx, sp.t,  pad + (tw - w1) / 2 + fat / 2, b1, px, sx, fat);
                 cutText(ctx, sp.t2, pad + (tw - w2) / 2 + fat / 2, b2, px, sx, fat);
             }
@@ -191,24 +201,41 @@ id: badge
                     var mw = textW(ctx, sp.mark, mpx, msx, mfat);
                     cutText(ctx, sp.mark, cx - mw / 2 + mfat / 2, cy + mpx * 0.35, mpx, msx, mfat);
                 }
-                // the name: its first capital big and bold, the rest smaller
+                // the name: its first capital big and bold, the rest smaller.
+                // Build 335: the rest is bold too and thickened by an outline
+                // in its own colour, so its strokes are as heavy as the
+                // capital's (a bold face's strokes scale with its size: the
+                // smaller letters get the difference added back); the capital
+                // a little bigger.
                 var big = sp.name.charAt(0), rest = sp.name.substring(1);
-                var bpx = d * 0.82, rpx = d * 0.56, nx = d + Math.round(d * 0.22), base = cy + bpx * 0.35;
+                var bpx = d * 0.9, rpx = d * 0.6, nx = d + Math.round(d * 0.22), base = cy + bpx * 0.35;
+                var extra = Math.max(1, (bpx - rpx) * 0.16);
                 ctx.font = fontOf(bpx, true);
                 var bw = ctx.measureText(big).width;
+                ctx.lineJoin = "round";
                 for (var pass = 0; pass < 2; pass++) {
                     var o = pass === 0 ? off : 0;
-                    ctx.fillStyle = pass === 0 ? "rgba(0,0,0,0.55)" : "white";
+                    var col = pass === 0 ? "rgba(0,0,0,0.55)" : "white";
+                    ctx.fillStyle = col; ctx.strokeStyle = col;
                     ctx.font = fontOf(bpx, true);
                     ctx.fillText(big, nx + o, base + o);
-                    ctx.font = fontOf(rpx, false);
-                    ctx.fillText(rest, nx + bw + Math.round(d * 0.02) + o, base + o);
+                    ctx.font = fontOf(rpx, true);
+                    ctx.lineWidth = extra;
+                    var rx = nx + bw + Math.round(extra / 2 + d * 0.03) + o;
+                    ctx.fillText(rest, rx, base + o);
+                    ctx.strokeText(rest, rx, base + o);
                 }
             }
             // X|S: heavy boxy letters tight around a thin bar, white, shadow.
+            // Build 335: each letter carries the real mark's cut (slit, about
+            // 0.4 of the stroke; badgeglyphs.js), and the bar is a whole
+            // pixel wide at least and kept clear of the letters.
             function paintXs(ctx, H) {
                 var lh = Math.round(s * 0.12), t = Math.max(2, lh * 0.22), off = Math.max(1, Math.round(lh * 0.06));
-                var gap = Math.max(1, Math.round(lh * 0.13)), bar = Math.max(1, Math.round(lh * 0.07));
+                var slit = Math.max(1, Math.round(t * 0.4));
+                // (the cut around a letter's outer stroke reaches `slit` past
+                // its box: the gap to the bar is always wider, so it stays whole)
+                var gap = Math.max(slit + 1, Math.round(lh * 0.13)), bar = Math.max(1, Math.round(lh * 0.08));
                 var a = sp.a, b = sp.b, top = H - off - lh;
                 var wa = Glyphs.widthOf(a, lh), wb = Glyphs.widthOf(b, lh);
                 var xb = Math.round(wa + gap), xr = xb + bar + gap;
@@ -216,13 +243,13 @@ id: badge
                     var o = pass === 0 ? off : 0;
                     var col = pass === 0 ? "rgba(0,0,0,0.5)" : "white";
                     ctx.strokeStyle = col; ctx.fillStyle = col;
-                    drawLetter(ctx, a, o, top + o, lh, t);
+                    drawLetter(ctx, a, o, top + o, lh, t, slit);
                     ctx.fillRect(xb + o, top + o, bar, lh);
-                    drawLetter(ctx, b, xr + o, top + o, lh, t);
+                    drawLetter(ctx, b, xr + o, top + o, lh, t, slit);
                 }
             }
-            function drawLetter(ctx, ch, x, y, h, t) {
-                if (Glyphs.has(ch)) { Glyphs.draw(ctx, ch, x, y, h, t, 0); return; }
+            function drawLetter(ctx, ch, x, y, h, t, slit) {
+                if (Glyphs.has(ch)) { Glyphs.draw(ctx, ch, x, y, h, t, 0, slit); return; }
                 ctx.font = fontOf(h / 0.7, true);
                 ctx.fillText(ch, x, y + h);
             }
@@ -233,34 +260,60 @@ id: badge
     // ── The Xbox family's own case spines (build 334, E's art) ─────────────
     // assets/images/sysbadge/spine/<img>.png: the spine strip of a square
     // box (pw x ph pixels, in sysbadges.js), its width the same share of
-    // the tile's short side as of the box, its foot (the logo) at the tile's
-    // bottom. On a tile taller than wide the strip is shorter than the
-    // tile: its top few rows stretch up to fill the rest.
+    // the tile's short side as of the box, its foot (the logo) at the bottom.
+    // On a tile taller than wide the strip is shorter than the tile: its top
+    // few rows stretch up to fill the rest.
+    // Build 335: it sits flush with the tile's art (the art is inset in the
+    // tile by artInset; the spine filled the whole tile and poked out past
+    // it), and its left corners are rounded with the art's radius: the strip
+    // is painted once on a Canvas clipped to that shape.
     Component {
     id: spineArtLook
         Item {
         id: sa
             readonly property real w: Math.max(vpx(12), Math.round(badge.s * badge.spec.pw / badge.spec.ph))
-            readonly property string src: "../assets/images/sysbadge/spine/" + badge.spec.img + ".png"
-            Image {
-            id: saFoot
-                anchors { left: parent.left; bottom: parent.bottom }
+            Canvas {
+            id: saCv
+                x: badge.artInset; y: badge.artInset
                 width: sa.w
-                height: Math.min(parent.height, Math.round(sa.w * badge.spec.ph / badge.spec.pw))
-                source: sa.src
-                fillMode: Image.PreserveAspectCrop
-                verticalAlignment: Image.AlignBottom
-                sourceSize.width: Math.round(sa.w)
-                asynchronous: true; cache: true; smooth: true
-            }
-            Image {
-                visible: saFoot.y > 0
-                anchors { left: parent.left; top: parent.top; bottom: saFoot.top }
-                width: sa.w
-                source: visible ? sa.src : ""
-                sourceClipRect: Qt.rect(0, 0, badge.spec.pw, Math.round(badge.spec.ph * 0.06))
-                fillMode: Image.Stretch
-                asynchronous: true; cache: true; smooth: true
+                height: Math.max(1, parent.height - 2 * badge.artInset)
+                renderTarget: Canvas.Image
+                // the file at its own size (pw x ph): the Canvas reads it there
+                readonly property url src: Qt.resolvedUrl("../assets/images/sysbadge/spine/" + badge.spec.img + ".png")
+                Component.onCompleted: loadImage(src)
+                onImageLoaded: requestPaint()
+                property int tries: 0
+                Timer { id: saRetry; interval: 120; onTriggered: { saCv.tries++; saCv.requestPaint(); } }
+                onWidthChanged: requestPaint()
+                onHeightChanged: requestPaint()
+                onPaint: {
+                    var ctx = getContext("2d");
+                    ctx.reset();
+                    if (!isImageLoaded(src)) {
+                        // (a Canvas not yet ready ignores loadImage; another tile
+                        // may be loading the same file: look again shortly)
+                        if (!isImageLoading(src)) loadImage(src);
+                        if (tries < 25) saRetry.restart();
+                        return;
+                    }
+                    var W = width, H = height, r = Math.max(0, Math.min(badge.artRadius, W / 2, H / 2));
+                    // the art's left edge: rounded top-left and bottom-left corners
+                    ctx.beginPath();
+                    ctx.moveTo(r, 0); ctx.lineTo(W, 0); ctx.lineTo(W, H); ctx.lineTo(r, H);
+                    ctx.arcTo(0, H, 0, H - r, r); ctx.lineTo(0, r); ctx.arcTo(0, 0, r, 0, r);
+                    ctx.closePath();
+                    ctx.clip();
+                    var iw = badge.spec.pw, ih = badge.spec.ph, im = src;
+                    var fullH = W * ih / iw;
+                    if (fullH >= H) {
+                        // the strip's lower part, its foot at the bottom
+                        var srcH = H * iw / W;
+                        ctx.drawImage(im, 0, ih - srcH, iw, srcH, 0, 0, W, H);
+                    } else {
+                        ctx.drawImage(im, 0, 0, iw, ih, 0, H - fullH, W, fullH);
+                        ctx.drawImage(im, 0, 0, iw, Math.max(1, Math.round(ih * 0.06)), 0, 0, W, H - fullH);
+                    }
+                }
             }
         }
     }

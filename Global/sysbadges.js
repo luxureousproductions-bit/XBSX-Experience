@@ -19,6 +19,9 @@
 //           or img: the console's own spine art (the Xbox family), with
 //           pw / ph, its size in pixels.
 //
+// Build 335: PlayStation systems all EA Play with the PlayStation symbol;
+// Game Boy, Game Boy Advance and Dreamcast moved to the Game Pass look.
+//
 // A system not listed gets the Gold look with its shortName in capitals.
 .pragma library
 
@@ -26,10 +29,8 @@ var table = {};
 function add(keys, badge) { for (var i = 0; i < keys.length; i++) table[keys[i]] = badge; }
 
 // 1. X|S look (two letters)
-add(["gb", "gameboy"],                                  { f: "xs", a: "G", b: "B" });
 add(["gamegear", "gg"],                                 { f: "xs", a: "G", b: "G" });
 add(["nds", "ds"],                                      { f: "xs", a: "D", b: "S" });
-add(["psx", "ps1", "playstation", "ps"],                { f: "xs", a: "P", b: "S" });
 add(["genesis", "megadrive", "megadrivejp", "md"],      { f: "xs", a: "M", b: "D" });
 add(["neogeo", "neogeocd", "ng"],                       { f: "xs", a: "N", b: "G" });
 add(["wonderswan", "wonderswancolor", "wswan", "wswanc", "ws", "wsc"], { f: "xs", a: "W", b: "S" });
@@ -40,7 +41,6 @@ add(["nes", "famicom", "fc"],                           { f: "gold", t: "NES" })
 add(["snes", "sfc", "superfamicom", "snes_widescreen"], { f: "gold", t: "SNES" });
 add(["n64", "nintendo64"],                              { f: "gold", t: "N64" });
 add(["3ds", "n3ds"],                                    { f: "gold", t: "3DS" });
-add(["psp"],                                            { f: "gold", t: "PSP" });
 add(["32x", "sega32x"],                                 { f: "gold", t: "32X" });
 add(["lynx", "atarilynx"],                              { f: "gold", t: "LYNX" });
 add(["jaguar", "atarijaguar", "atarijaguarcd"],         { f: "gold", t: "JAGUAR" });
@@ -48,7 +48,10 @@ add(["atari2600", "2600"],                              { f: "gold", t: "2600" }
 add(["arcade", "mame", "fbneo", "fba", "cps", "cps1", "cps2", "cps3", "naomi", "atomiswave"], { f: "gold", t: "ARCADE" });
 
 // 3. Game Pass look (two stacked words)
+add(["gb", "gameboy"],                                  { f: "pass", t: "GAME BOY" });
 add(["gbc", "gameboycolor"],                            { f: "pass", t: "GAME BOY", t2: "COLOR" });
+add(["gba", "gameboyadvance"],                          { f: "pass", t: "GAME BOY", t2: "ADVANCE" });
+add(["dreamcast", "dc"],                                { f: "pass", t: "DREAMCAST" });
 add(["ngp", "ngpc", "neogeopocket", "neogeopocketcolor"], { f: "pass", t: "NEO GEO", t2: "POCKET" });
 add(["segacd", "megacd", "scd"],                        { f: "pass", t: "SEGA", t2: "CD" });
 add(["mastersystem", "sms"],                            { f: "pass", t: "MASTER", t2: "SYSTEM" });
@@ -59,12 +62,14 @@ add(["@androidgames", "android", "androidgames"],       { f: "pass", t: "ANDROID
 add(["@emulators"],                                     { f: "pass", t: "ANDROID", t2: "EMULATORS" });
 
 // 4. EA Play look (family mark + name)
-add(["gba", "gameboyadvance"],                          { f: "ea", mark: "GB", markStyle: "glyph", name: "Advance" });
+// Every PlayStation system (build 335): the PlayStation symbol in the
+// roundel, then the system's own name.
+add(["psx", "ps1", "playstation", "ps"],                { f: "ea", mark: "PS", markStyle: "ps",    name: "PSX" });
 add(["ps2", "playstation2"],                            { f: "ea", mark: "PS", markStyle: "ps",    name: "PS2" });
-add(["ps3", "playstation3"],                            { f: "ea", mark: "PS", markStyle: "font",  name: "PlayStation 3" });
-add(["psvita", "vita", "psv"],                          { f: "ea", mark: "PS", markStyle: "font",  name: "Vita" });
+add(["ps3", "playstation3"],                            { f: "ea", mark: "PS", markStyle: "ps",    name: "PS3" });
+add(["psp"],                                            { f: "ea", mark: "PS", markStyle: "ps",    name: "PSP" });
+add(["psvita", "vita", "psv"],                          { f: "ea", mark: "PS", markStyle: "ps",    name: "Vita" });
 add(["pcengine", "pce", "tg16", "turbografx16", "turbografx", "pcenginecd", "tg-cd"], { f: "ea", mark: "PC", markStyle: "font", name: "Engine" });
-add(["dreamcast", "dc"],                                { f: "ea", mark: "DC", markStyle: "glyph", name: "Dreamcast" });
 add(["saturn", "ss", "segasaturn"],                     { f: "ea", mark: "SS", markStyle: "glyph", name: "Saturn" });
 
 // 5. Xbox 360 look (case spine)
