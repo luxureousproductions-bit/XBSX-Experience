@@ -1751,7 +1751,9 @@ id: root
     // Global/sysbadges.js); "" for an app (it keeps its category plate).
     function systemShortOf(g) {
         if (!g) return "";
-        if (!onDesktop && isAppEntry(g)) return "";
+        // An Android app tile: games and emulators get drawn badges (build
+        // 334); other apps keep their category plate.
+        if (!onDesktop && isAppEntry(g)) return hasGenre(g, "emulator") ? "@emulators" : isPegasusImport(g) ? "" : "@androidgames";
         if (!g.collections || g.collections.count < 1) return "";
         var c = g.collections.get(0);
         return c && c.shortName ? String(c.shortName) : "";

@@ -1237,7 +1237,13 @@ id: root
     // tab, or for apps, which keep their category plate).
     function tileSystemName(g) {
         if (gridBoxArt || !g) return "";
-        if (!onDesktop && appCatOf(g) !== undefined) return "";
+        // An app the drawer knows: games and emulators get drawn badges
+        // (build 334); other apps keep their category plate.
+        var cat = onDesktop ? undefined : appCatOf(g);
+        if (cat !== undefined) {
+            if (appsPage && appTab !== "all") return "";
+            return cat === "emulator" ? "@emulators" : cat === "game" ? "@androidgames" : "";
+        }
         if (scoped || !g.collections || g.collections.count < 1) return "";
         var c = g.collections.get(0);
         return c && c.shortName ? String(c.shortName) : "";

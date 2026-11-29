@@ -6,7 +6,20 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 333) · version 1.0
+## Unreleased — main (build 334) · version 1.0
+
+- **System badges: lettering and spacing pass** (E, after build 333 on the Odin). Same looks; four of them are now painted once per tile on a Canvas (core QtQuick, no new module), which allows real knockouts (the letters are erased from the white, so the tile's art shows through them). Nothing is painted per frame.
+  - **X|S look:** letters and bar pulled tight together; the letters are heavy, boxy, geometric strokes drawn per letter (`Global/badgeglyphs.js`: B, C, D, G, M, N, P, S, W), not the font. The S has cut corners and the G an open middle bar, so they don't read as 5 and 6.
+  - **Gold look:** one condensed heavy word knocked out of the white block (Segoe Pro Display Bold, narrowed and fattened with an outline stroke, letters spaced so they don't run together).
+  - **Game Pass look:** the same, two stacked lines, the shorter centred over / under the longer.
+  - **EA Play look:** the roundel's mark is knocked out too; then the name with its first capital big and bold and the rest smaller. GB, DC, SS in boxy cut-corner letters; PS (PS3, PS Vita) and PC (PC Engine) in plain letters; PS2 has the PlayStation symbol, taken from the repo's own logo (the left 165 x 126 of `assets/images/logospng/psx.png`, unchanged), and its name is PS2. PS Vita (PS + Vita) and PC Engine (PC + Engine) move here from the Game Pass look. PS3 keeps the name PlayStation 3.
+  - **Android:** Android games now get ANDROID / GAMES and emulators ANDROID / EMULATORS, in the Game Pass look (were the GAMES / EMULATORS plates); other apps keep their APPS plate. An Android collection's tiles get ANDROID / GAMES.
+  - **Xbox family spines: E's own art** (sent with this build): `assets/images/sysbadge/spine/xbox.png`, `xbox360.png`, `xboxone.png`, `xboxseries.png` (E's images with only their transparent area cropped off). The strip is the same share of the tile's short side as of a square box, its foot (logo) at the bottom; on a tile taller than wide, its top rows stretch up to fill. Xbox One and Xbox Series X|S added to the table. GameCube, Wii, Wii U and Switch keep the drawn spine.
+- Unchanged: the fade on focus, where badges show, `Global/sysbadges.js` as the one mapping table.
+- Harness, Full library All games grid, two runs each, average fps: idle 33.8 / 34.7 (333) vs 33.5 / 31.8 (334); scrolling 31.8 / 32.8 (333) vs 30.5 / 30.8 (334), lowest reading 31 vs 26. About 1.5 fps lower while scrolling, likely the Canvas painting as tiles come in.
+  - Files: `Global/SystemBadge.qml`, `Global/sysbadges.js`, `Global/badgeglyphs.js` (new), `theme.qml`, `ShowcaseView/AllGamesMenu.qml`, `assets/images/sysbadge/spine/*.png` (new, E's art).
+
+## build 333
 
 - **Xbox-dashboard-style system badges on game tiles** (Full library's All games tab, Home rows with System badges on Home, the card's More page). The picture plates (`assets/images/sysbadge/<system>.png`) are replaced by badges drawn in QML (rectangles, text, circles; no image files added), in five looks after the Xbox Full library's marks:
   - **X|S look** (bare white letters split by a thin bar, soft shadow, no plate): G|B Game Boy, G|G Game Gear, D|S DS, P|S PlayStation, M|D Genesis / Mega Drive, N|G Neo Geo, W|S WonderSwan, P|C PC.

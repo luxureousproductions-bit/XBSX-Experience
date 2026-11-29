@@ -9,11 +9,15 @@
 //   gold  - the Gold look: a white block, one black bold word. t: the word.
 //   pass  - the Game Pass look: a white block, two stacked black lines.
 //           t / t2: the lines.
-//   ea    - the EA Play look: a white roundel with a short black mark, then
-//           the name in white, no plate. mark / name.
+//   ea    - the EA Play look: a white roundel with a mark cut out of it,
+//           then the name in white, no plate. mark / name; markStyle:
+//           "glyph" (boxy cut-corner letters, badgeglyphs.js), "font" (plain
+//           letters) or "ps" (the PlayStation symbol, PS2 only).
 //   spine - the Xbox 360 look: a case spine down the tile's left edge, in the
 //           console's colour, with a sphere and the name turned up the spine.
-//           name, color, ink (the name's colour), edge (the thin light edge).
+//           name, color, ink (the name's colour), edge (the thin light edge);
+//           or img: the console's own spine art (the Xbox family), with
+//           pw / ph, its size in pixels.
 //
 // A system not listed gets the Gold look with its shortName in capitals.
 .pragma library
@@ -45,23 +49,31 @@ add(["arcade", "mame", "fbneo", "fba", "cps", "cps1", "cps2", "cps3", "naomi", "
 
 // 3. Game Pass look (two stacked words)
 add(["gbc", "gameboycolor"],                            { f: "pass", t: "GAME BOY", t2: "COLOR" });
-add(["psvita", "vita", "psv"],                          { f: "pass", t: "PS", t2: "VITA" });
 add(["ngp", "ngpc", "neogeopocket", "neogeopocketcolor"], { f: "pass", t: "NEO GEO", t2: "POCKET" });
 add(["segacd", "megacd", "scd"],                        { f: "pass", t: "SEGA", t2: "CD" });
 add(["mastersystem", "sms"],                            { f: "pass", t: "MASTER", t2: "SYSTEM" });
-add(["pcengine", "pce", "tg16", "turbografx16", "turbografx", "pcenginecd", "tg-cd"], { f: "pass", t: "PC", t2: "ENGINE" });
 add(["virtualboy", "vb"],                               { f: "pass", t: "VIRTUAL", t2: "BOY" });
+// Android (build 334): app tiles the drawer knows as games or emulators (the
+// theme passes "@androidgames" / "@emulators"), and an Android collection.
+add(["@androidgames", "android", "androidgames"],       { f: "pass", t: "ANDROID", t2: "GAMES" });
+add(["@emulators"],                                     { f: "pass", t: "ANDROID", t2: "EMULATORS" });
 
 // 4. EA Play look (family mark + name)
-add(["gba", "gameboyadvance"],                          { f: "ea", mark: "GB", name: "Advance" });
-add(["ps2", "playstation2"],                            { f: "ea", mark: "PS", name: "PlayStation 2" });
-add(["ps3", "playstation3"],                            { f: "ea", mark: "PS", name: "PlayStation 3" });
-add(["dreamcast", "dc"],                                { f: "ea", mark: "DC", name: "Dreamcast" });
-add(["saturn", "ss", "segasaturn"],                     { f: "ea", mark: "SS", name: "Saturn" });
+add(["gba", "gameboyadvance"],                          { f: "ea", mark: "GB", markStyle: "glyph", name: "Advance" });
+add(["ps2", "playstation2"],                            { f: "ea", mark: "PS", markStyle: "ps",    name: "PS2" });
+add(["ps3", "playstation3"],                            { f: "ea", mark: "PS", markStyle: "font",  name: "PlayStation 3" });
+add(["psvita", "vita", "psv"],                          { f: "ea", mark: "PS", markStyle: "font",  name: "Vita" });
+add(["pcengine", "pce", "tg16", "turbografx16", "turbografx", "pcenginecd", "tg-cd"], { f: "ea", mark: "PC", markStyle: "font", name: "Engine" });
+add(["dreamcast", "dc"],                                { f: "ea", mark: "DC", markStyle: "glyph", name: "Dreamcast" });
+add(["saturn", "ss", "segasaturn"],                     { f: "ea", mark: "SS", markStyle: "glyph", name: "Saturn" });
 
 // 5. Xbox 360 look (case spine)
-add(["xbox"],                                           { f: "spine", name: "XBOX",     color: "#1d5b1d", ink: "#ffffff", edge: "#4f9a4f" });
-add(["xbox360", "x360"],                                { f: "spine", name: "XBOX 360", color: "#8cc63f", ink: "#ffffff", edge: "#c8ec8e" });
+// The Xbox family (build 334): E's own spine art, img: the file in
+// assets/images/sysbadge/spine (the drawn spine is not used for these).
+add(["xbox"],                                           { f: "spine", img: "xbox",       pw: 179, ph: 1024 });
+add(["xbox360", "x360"],                                { f: "spine", img: "xbox360",    pw: 179, ph: 1024 });
+add(["xboxone", "xone"],                                { f: "spine", img: "xboxone",    pw: 112, ph: 640 });
+add(["xboxseries", "xboxseriesx", "xboxseriess", "xboxseriesxs", "xsx", "xss"], { f: "spine", img: "xboxseries", pw: 114, ph: 640 });
 add(["gc", "gamecube", "ngc"],                          { f: "spine", name: "GAMECUBE", color: "#5b4a9e", ink: "#ffffff", edge: "#9688d0" });
 add(["wii"],                                            { f: "spine", name: "Wii",      color: "#e8e8e8", ink: "#3a3a3a", edge: "#ffffff" });
 add(["wiiu"],                                           { f: "spine", name: "Wii U",    color: "#0096c8", ink: "#ffffff", edge: "#6cc8e8" });
