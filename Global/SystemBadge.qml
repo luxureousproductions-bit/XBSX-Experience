@@ -239,11 +239,11 @@ id: badge
                 var gap = Math.max(slit + 1, Math.round(lh * 0.13)), bar = Math.max(1, Math.round(lh * 0.15));
                 var a = sp.a, b = sp.b;
                 var wa = Glyphs.widthOf(a, lh), wb = Glyphs.widthOf(b, lh);
-                // Build 337: the reference sheet's letters, at its proportions,
-                // in the same total width: they are drawn shorter (h) to fit,
-                // their bottom edge where it was; the bar is as tall as they
-                // are, and keeps its width and the gaps around it. The stroke
-                // is the sheet's weight (0.23 of the letter height).
+                // Build 337: the letters at their own proportions, in the same
+                // total width: drawn shorter (h) only if they don't fit, their
+                // bottom edge where it was; the bar as tall as they are, its
+                // width and the gaps around it unchanged. (Build 338: the
+                // letters are traced shapes, badgeglyphs.js.)
                 var h = lh;
                 if (Glyphs.xsHas(a) && Glyphs.xsHas(b)) {
                     h = Math.min(lh, Math.round((wa + wb) / ((Glyphs.xsWidthOf(a, 1) + Glyphs.xsWidthOf(b, 1)))));
@@ -263,7 +263,7 @@ id: badge
                 }
             }
             function drawLetter(ctx, ch, x, y, h, t, slit) {
-                if (Glyphs.xsHas(ch)) { Glyphs.drawXs(ctx, ch, x, y, h, t, slit); return; }   // build 336: E's reference letters
+                if (Glyphs.xsHas(ch)) { Glyphs.drawXs(ctx, ch, x, y, h, t, slit); return; }   // E's reference letters (traced, build 338)
                 if (Glyphs.has(ch)) { Glyphs.draw(ctx, ch, x, y, h, t, 0, slit); return; }
                 ctx.font = fontOf(h / 0.7, true);
                 ctx.fillText(ch, x, y + h);

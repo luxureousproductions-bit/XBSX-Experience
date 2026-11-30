@@ -121,147 +121,43 @@ function chamfer(pts, c) {
     return out;
 }
 
-// ── The X|S look's letters (build 336) ────────────────────────────────────
-// E's reference alphabet (a heavy geometric face: round C, D, G, P, S bowls,
-// flat-topped diagonals, and a slanted cut per letter): G, D, S, M, N, W, P,
-// C, the letters the six X|S badges use (G|G, D|S, M|D, N|G, W|S, P|C).
-// Each keeps its width above (widthOf), so the badges keep their size; the
-// round letters are those shapes fitted to that width. Built from filled
-// rectangles, stroked ellipse arcs and stroked straight strokes, clipped to
-// the letter's box (flat tops and bottoms on the diagonals; nothing reaches
-// past the box, so the divider bar stays whole). The cuts erase (the art
-// shows through them), as the reference's slits:
-//   C  none (open ring, terminals cut by its ends)
-//   G  the bar's left end cut on a slant
-//   D  a slanted cut through the bowl's bottom, just right of the stem
-//   P  the same through the bowl's lower return
-//   S  a slanted break through the middle of its spine
-//   M  the left leg stops a gap short of the left diagonal
-//   N  both legs stop a gap short of the diagonal
-//   W  none
-// The EA roundel's letters (draw, above) are unchanged.
+// ── The X|S look's letters (build 338) ────────────────────────────────────
+// Traced from E's references, not drawn by hand (builds 336-337 drew them
+// from strokes; E: "look horrible"): P C G D M N W from E's condensed
+// stencil lettering (IMG_1207), S from the real X|S mark's S (E's Xbox
+// Series X|S spine art, assets/images/sysbadge/spine/xboxseries.png). Each
+// letter: w, its width as a share of its height; c, its outlines (x, y
+// pairs, 0..w by 0..1, y down), each piece and stencil gap its own outline,
+// counters wound the other way, so one nonzero fill draws the letter.
+// (Traced at 8x from the images, smoothed, then simplified to within 0.4 %
+// of the letter height.) The EA roundel's letters (draw, above) are
+// unchanged.
+var xsShapes = {
+    C: { w: 0.726, c: [[0.7255,0.6809,0.7109,0.7745,0.6836,0.8464,0.6518,0.8936,0.6045,0.9373,0.5418,0.9727,0.4564,0.9955,0.3991,0.9973,0.3936,0.9882,0.3945,0.8109,0.4455,0.7864,0.4736,0.7555,0.4873,0.7218,0.4991,0.6236,0.7209,0.6218], [0.4909,0.01,0.54,0.0255,0.5955,0.0555,0.6427,0.0964,0.6864,0.16,0.7109,0.2255,0.7245,0.3036,0.7236,0.3591,0.5282,0.3627,0.4964,0.3573,0.4882,0.2827,0.4736,0.2445,0.4427,0.21,0.3945,0.1891,0.3936,0.0109,0.3982,0.0018], [0.3282,0.0,0.3355,0.0082,0.3355,0.1845,0.3318,0.1936,0.2945,0.2091,0.2691,0.2345,0.2536,0.2645,0.24,0.3155,0.2373,0.66,0.2473,0.7164,0.2664,0.7627,0.2918,0.7882,0.3355,0.81,0.3355,0.99,0.3264,0.9991,0.2382,0.9873,0.1864,0.9691,0.1236,0.9309,0.0809,0.8882,0.0391,0.82,0.0245,0.7818,0.01,0.7127,0.0009,0.5982,0.0,0.4145,0.0091,0.2955,0.0236,0.2273,0.0545,0.1518,0.0927,0.0955,0.1636,0.04,0.2382,0.01]] },
+    D: { w: 0.709, c: [[0.4041,0.0037,0.4609,0.013,0.5335,0.0428,0.5894,0.0819,0.6331,0.1304,0.6629,0.1797,0.6918,0.2607,0.7058,0.3426,0.7058,0.6592,0.6918,0.7439,0.6611,0.8268,0.6136,0.8976,0.5466,0.9516,0.4711,0.9832,0.3808,0.9981,0.3017,0.9981,0.2942,0.9907,0.2933,0.8138,0.3007,0.8045,0.3603,0.7989,0.406,0.7793,0.4283,0.7616,0.4553,0.7151,0.4702,0.6415,0.4702,0.3641,0.4553,0.2858,0.4209,0.2318,0.365,0.202,0.3045,0.1983,0.2942,0.1918,0.2933,0.0093,0.2998,0.0019], [0.2253,0.0009,0.2346,0.0112,0.2337,0.9907,0.2253,0.9981,0.0121,0.9981,0.0019,0.9898,0.0009,0.0121,0.0102,0.0009]] },
+    G: { w: 0.729, c: [[0.7275,0.4587,0.7248,0.7266,0.7094,0.8002,0.6785,0.8674,0.624,0.9292,0.5513,0.9718,0.4623,0.9955,0.4024,0.9973,0.3978,0.99,0.3969,0.8111,0.4042,0.8029,0.4532,0.7866,0.4841,0.7511,0.4986,0.7112,0.5014,0.6376,0.4932,0.6322,0.3851,0.6331,0.3751,0.6276,0.3751,0.4523,0.386,0.4469,0.7193,0.4478], [0.4932,0.01,0.5422,0.0254,0.5931,0.0518,0.6485,0.099,0.683,0.148,0.7075,0.2053,0.7239,0.2852,0.7221,0.3506,0.5277,0.3551,0.4986,0.3506,0.4859,0.2688,0.4696,0.2371,0.445,0.2125,0.4042,0.1971,0.3978,0.1889,0.3969,0.0354,0.4024,0.0018], [0.3324,0.0,0.3388,0.0073,0.3388,0.188,0.2843,0.2207,0.2616,0.2489,0.2498,0.2752,0.2371,0.3333,0.2334,0.5976,0.2361,0.673,0.2507,0.7339,0.287,0.7847,0.3379,0.8102,0.3388,0.99,0.3315,0.9991,0.2788,0.9955,0.1926,0.9728,0.1344,0.9401,0.0899,0.901,0.0509,0.8465,0.0218,0.7775,0.0082,0.713,0.0,0.6258,0.0,0.3869,0.0064,0.3143,0.0218,0.2316,0.0518,0.158,0.0999,0.0899,0.1662,0.04,0.2407,0.0109]] },
+    M: { w: 0.859, c: [[0.0158,0.1853,0.216,0.6834,0.2169,0.9767,0.2076,0.9981,0.0074,0.9972,0.0,0.986,0.0,0.2588,0.0056,0.1788], [0.5764,0.122,0.5764,0.5624,0.5605,0.6099,0.5475,0.6285,0.5289,0.5931,0.4581,0.3994,0.5587,0.1294,0.5717,0.1136], [0.8585,0.014,0.8575,0.986,0.8445,0.9991,0.6387,0.9981,0.6276,0.9832,0.6276,0.0102,0.6434,0.0009,0.8464,0.0], [0.2393,0.0009,0.2477,0.0065,0.5223,0.7216,0.5223,0.7477,0.4944,0.824,0.3389,0.8268,0.3296,0.8212,0.0074,0.014,0.0112,0.0028]] },
+    N: { w: 0.703, c: [[0.067,0.2644,0.2281,0.5819,0.2291,0.9879,0.2188,0.9981,0.0196,0.9963,0.014,0.9879,0.013,0.2523,0.0177,0.1834], [0.6909,0.0009,0.7011,0.0084,0.702,0.7207,0.6974,0.7691,0.6853,0.7579,0.4898,0.3669,0.4898,0.0093,0.4981,0.0019], [0.2281,0.0,0.2467,0.0074,0.6993,0.8994,0.6983,0.9953,0.5065,0.9991,0.4944,0.9926,0.0074,0.0279,0.0019,0.0037]] },
+    P: { w: 0.717, c: [[0.5754,0.0419,0.6266,0.0801,0.662,0.122,0.6909,0.1778,0.7151,0.2914,0.7151,0.3771,0.6993,0.459,0.675,0.514,0.6471,0.5549,0.6043,0.5959,0.5596,0.6238,0.5,0.6471,0.4553,0.6564,0.3026,0.6601,0.2933,0.6443,0.2952,0.4758,0.3966,0.4646,0.4404,0.4432,0.4711,0.3929,0.4749,0.3333,0.4711,0.27,0.4562,0.2402,0.4367,0.2197,0.4032,0.2011,0.2961,0.1937,0.2942,0.0102,0.3101,0.0019,0.4153,0.0009,0.5009,0.0112], [0.2374,0.013,0.2356,0.9888,0.2225,0.9991,0.0093,0.9981,0.0009,0.9851,0.0019,0.0093,0.0102,0.0019,0.2244,0.0]] },
+    S: { w: 0.772, c: [[0.769,0.6522,0.769,0.7337,0.7473,0.8207,0.7255,0.8587,0.6848,0.9049,0.6413,0.9375,0.5707,0.9701,0.4946,0.9891,0.4212,0.9973,0.3071,0.9946,0.1984,0.9728,0.1277,0.9429,0.0842,0.913,0.0462,0.8777,0.0136,0.8315,0.019,0.7989,0.0788,0.7174,0.0978,0.7011,0.1196,0.712,0.1603,0.7717,0.1984,0.8071,0.2853,0.8505,0.4647,0.8533,0.4864,0.8478,0.5435,0.8152,0.5734,0.7799,0.5842,0.7527,0.587,0.6984,0.5761,0.663,0.5516,0.6332,0.5245,0.6141,0.413,0.5625,0.413,0.5462,0.4837,0.4484,0.5,0.4375,0.5217,0.4375,0.5842,0.4565,0.6522,0.4891,0.7228,0.5489,0.75,0.5897], [0.6902,0.1332,0.6902,0.1522,0.6304,0.2364,0.6114,0.2527,0.5951,0.25,0.5217,0.1793,0.4484,0.1467,0.288,0.144,0.2582,0.1522,0.212,0.1821,0.1902,0.2092,0.1793,0.2364,0.1821,0.3016,0.2065,0.3397,0.2255,0.356,0.288,0.3859,0.2962,0.3967,0.2962,0.4103,0.2364,0.4946,0.212,0.5163,0.1793,0.5136,0.087,0.462,0.0353,0.4076,0.0109,0.3587,0.0027,0.3234,0.0,0.2418,0.019,0.163,0.0435,0.1223,0.0788,0.0842,0.1141,0.0571,0.1685,0.0299,0.25,0.0082,0.3234,0.0,0.4674,0.0082,0.5489,0.0272,0.5978,0.0489,0.644,0.0788,0.6766,0.1114]] },
+    W: { w: 1.031, c: [[1.0298,0.0074,1.027,0.0503,0.8715,0.959,0.8631,0.9693,0.8547,0.9572,0.8529,0.9264,0.8399,0.8827,0.7551,0.4088,0.8119,0.0112,0.8222,0.0009,1.0205,0.0009], [0.6201,0.0009,0.6313,0.0121,0.7291,0.5577,0.7365,0.6248,0.7458,0.649,0.8026,0.9711,0.7989,0.9963,0.6359,0.9991,0.6145,0.9907,0.5307,0.4749,0.5177,0.4292,0.4842,0.5912,0.4376,0.8873,0.4302,0.8985,0.4227,0.8957,0.3762,0.5577,0.3678,0.5382,0.3473,0.392,0.4153,0.0093,0.4227,0.0028], [0.2235,0.0019,0.23,0.0084,0.298,0.4143,0.379,0.9628,0.3799,0.9907,0.3734,0.9981,0.1778,0.9972,0.1695,0.9879,0.0559,0.3445,0.0251,0.1397,0.0,0.0112,0.0065,0.0028]] }
+};
 
-function xsHas(ch) { return "CDGMNPSW".indexOf(ch) >= 0 && ch.length === 1; }
+function xsHas(ch) { return ch.length === 1 && !!xsShapes[ch]; }
+function xsWidthOf(ch, h) { return xsShapes[ch] ? xsShapes[ch].w * h : 0.72 * h; }
 
-// Build 337: the X|S letters' own widths, measured from E's reference sheet
-// (outer width / cap height). The badge keeps its old width (widthOf
-// above): SystemBadge.qml draws the letters smaller to fit (E's choice).
-var xsW = { C: 0.90, D: 0.93, G: 0.94, M: 1.03, N: 0.89, P: 0.82, S: 0.78, W: 1.49 };
-function xsWidthOf(ch, h) { return (xsW[ch] || 0.85) * h; }
-
+// Fill letter `ch` with its top-left at (x, y), height h, in the current
+// fillStyle. (t and g: kept for the caller; the traced shapes carry their
+// own weight and cuts.)
 function drawXs(ctx, ch, x, y, h, t, g) {
-    if (!xsHas(ch)) return;
-    var W = xsWidthOf(ch, h), cy = y + h / 2;
-    g = Math.max(1, g);
-    ctx.save();
-    ctx.beginPath(); ctx.rect(x, y, W, h); ctx.clip();
-    ctx.lineCap = "butt"; ctx.lineJoin = "miter"; ctx.miterLimit = 10;
-    ctx.lineWidth = t;
-
-    function rect(x0, y0, x1, y1) { ctx.fillRect(x0, y0, x1 - x0, y1 - y0); }
-    function arc(cx, cyy, rx, ry, a0, a1) {          // degrees, clockwise on screen
-        var n = 40;
-        ctx.beginPath();
-        for (var i = 0; i <= n; i++) {
-            var a = (a0 + (a1 - a0) * i / n) * Math.PI / 180;
-            var px = cx + rx * Math.cos(a), py = cyy + ry * Math.sin(a);
-            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-        }
-        ctx.stroke();
+    var L = xsShapes[ch];
+    if (!L) return;
+    ctx.beginPath();
+    for (var i = 0; i < L.c.length; i++) {
+        var p = L.c[i];
+        ctx.moveTo(x + p[0] * h, y + p[1] * h);
+        for (var k = 2; k < p.length; k += 2) ctx.lineTo(x + p[k] * h, y + p[k + 1] * h);
+        ctx.closePath();
     }
-    function line(pts, w) {                           // a stroke through pts, ends pushed past the box
-        ctx.lineWidth = w || t;
-        ctx.beginPath();
-        ctx.moveTo(pts[0][0], pts[0][1]);
-        for (var i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
-        ctx.stroke();
-        ctx.lineWidth = t;
-    }
-    function past(p, q, d) {                          // p, moved d away from q
-        var dx = p[0] - q[0], dy = p[1] - q[1], l = Math.sqrt(dx * dx + dy * dy) || 1;
-        return [p[0] + dx / l * d, p[1] + dy / l * d];
-    }
-    function erase(fn) {
-        ctx.save();
-        ctx.globalCompositeOperation = "destination-out";
-        ctx.fillStyle = "black"; ctx.strokeStyle = "black";
-        fn();
-        ctx.restore();
-    }
-    function slash(sx, yTop, yBot) {                  // a "/" cut at 45°, g wide, centred on sx,
-        var hb = (yBot - yTop) / 2, gw = g * Math.SQRT2 / 2;   // through the bar between yTop and yBot
-        erase(function() {
-            ctx.beginPath();
-            ctx.moveTo(sx - hb - gw, yBot); ctx.lineTo(sx - hb + gw, yBot);
-            ctx.lineTo(sx + hb + gw, yTop); ctx.lineTo(sx + hb - gw, yTop);
-            ctx.closePath(); ctx.fill();
-        });
-    }
-    // the horizontal half-width of a stroke t thick from (x0,y) to (x1,y+h)
-    function halfW(span) { var th = Math.atan2(h, span); return t / (2 * Math.sin(th)); }
-
-    var r = t / 2;
-    if (ch === "C" || ch === "G") {
-        var rx = W / 2 - r, ry = h / 2 - r, ccx = x + W / 2;
-        if (ch === "C") arc(ccx, cy, rx, ry, 36, 324);
-        else {
-            arc(ccx, cy, rx, ry, 25, 318);
-            // as the sheet: the bar from the middle to the right edge
-            // (0.45 to 0.64 of the height), its left end slanted, and the
-            // right side straight down from it before it curves
-            var bt = y + h * 0.45, bb = y + h * 0.64;
-            ctx.beginPath();
-            ctx.moveTo(x + W * 0.5, bt); ctx.lineTo(x + W, bt); ctx.lineTo(x + W, bb);
-            ctx.lineTo(x + W * 0.42, bb); ctx.closePath(); ctx.fill();
-            rect(x + W - t, bt, x + W, y + h * 0.75);
-        }
-    } else if (ch === "D" || ch === "P") {
-        var bowlB = ch === "D" ? y + h : y + h * 0.64;   // the bowl's bottom edge
-        var bx = x + h * 0.38;                           // where the straight bars end
-        rect(x, y, x + t, y + h);                         // stem
-        var bry = (bowlB - y) / 2 - r, bcy = y + (bowlB - y) / 2;
-        var brx = Math.max(r, x + W - r - bx);
-        rect(x + t * 0.5, y, bx + 1, y + t);              // top bar (a pixel into the curve: no seam)
-        rect(x + t * 0.5, bowlB - t, bx + 1, bowlB);      // bottom bar
-        arc(bx, bcy, brx, bry, -90, 90);
-        // the cut: "/" through the bottom bar, just right of the stem
-        // (as the sheet: P's cut starts at the stem; D's leaves a short foot)
-        slash(x + t + t / 2 + g * Math.SQRT2 / 2 + (ch === "D" ? W * 0.1 : 0.5), bowlB - t, bowlB);
-    } else if (ch === "S") {
-        var srx = W / 2 - r, mid = y + h / 2, scx = x + W / 2;
-        var ury = (mid - (y + r)) / 2, ucy = (y + r + mid) / 2;
-        var lry = (y + h - r - mid) / 2, lcy = (mid + y + h - r) / 2;
-        arc(scx, ucy, srx, ury, 90, 322);                 // upper hook: middle, left, top, to the upper right
-        arc(scx, lcy, srx, lry, -90, 142);                // lower hook: middle, right, bottom, to the lower left
-        // the break: "/" through the middle of the spine
-        erase(function() {
-            ctx.lineCap = "butt"; ctx.lineWidth = g;
-            var d = t * 0.85;
-            ctx.beginPath(); ctx.moveTo(scx - d, mid + d); ctx.lineTo(scx + d, mid - d); ctx.stroke();
-        });
-    } else if (ch === "N") {
-        rect(x, y, x + t, y + h);                         // legs
-        rect(x + W - t, y, x + W, y + h);
-        var dt = t * 1.15;                               // the sheet's diagonal is a little heavier
-        var hw = halfW(W - t) * 1.15;
-        var p0 = [x + hw, y], p1 = [x + W - hw, y + h];
-        var e0 = past(p0, p1, t * 2), e1 = past(p1, p0, t * 2);
-        erase(function() { line([e0, e1], dt + 2 * g); });  // the gap around the diagonal
-        line([e0, e1], dt);
-    } else if (ch === "M") {
-        var vy = y + h * 0.6, vx = x + W / 2;           // the V's lower edge near 0.78 of the height, as the sheet
-        var mhw = halfW(W / 2);
-        var a0 = [x + mhw, y], a1 = [x + W - mhw, y];
-        rect(x, y, x + t, y + h);                         // left leg
-        var la = past(a0, [vx, vy], t * 2);
-        erase(function() { line([la, [vx, vy]], t + 2 * g); });   // the left leg stops short of the left diagonal
-        line([la, [vx, vy], past(a1, [vx, vy], t * 2)]);
-        rect(x + W - t, y, x + W, y + h);                 // right leg, whole
-    } else if (ch === "W") {
-        var b1 = [x + W * 0.28, y + h], b2 = [x + W * 0.72, y + h], ap = [x + W / 2, y + h * 0.36];
-        var whw = halfW(W * 0.28);
-        var w0 = [x + whw, y], w4 = [x + W - whw, y];
-        line([past(w0, b1, t * 2), past(b1, w0, t), ap, past(b2, w4, t), past(w4, b2, t * 2)]);
-    }
-    ctx.restore();
+    ctx.fill();
 }

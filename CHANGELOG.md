@@ -6,7 +6,12 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 337) · version 1.0
+## Unreleased — main (build 338) · version 1.0
+
+- **X|S badge letters replaced with traced reference letters** (E: the 337 letters "look horrible"). P, C, G, D, M, N and W are traced from E's condensed stencil lettering (IMG_1207: heavy, narrow, rounded bowls, stencil gaps); S is traced from the real X|S mark's S in E's Xbox Series X|S spine art (E: "same S as X|S icon"). The letters are outlines now (traced at 8x, smoothed, simplified to within 0.4 % of the letter height), filled in one go, no longer drawn from strokes. Being narrow, they fit the badges at full height again (W|S about 94 %, P|C about 98 %). Badge width, place, the thin 5 px bar and its gaps, and which systems use X|S: unchanged. Saturn's roundel letters: unchanged.
+  - Files: `Global/badgeglyphs.js`, `Global/SystemBadge.qml` (comments only).
+
+## build 337
 
 - **Xbox jewel-case strip on Tall tiles runs across the top.** On a tile taller than wide (the Tall tile shape), the Xbox family's strip (Xbox, Xbox 360, Xbox One, Xbox Series X|S) is turned a quarter and runs along the top of the art: its logo at the left, the name reading left to right, flush with the art and its top corners rounded. Every other tile shape is unchanged (the strip down the left side). The drawn strips of other systems (GameCube, Wii, Wii U, Switch) are unchanged.
 - **X|S letters rebuilt to E's reference font** (G|G, D|S, M|D, N|G, W|S, P|C): the letters take the sheet's own proportions (width / height, measured: C 0.90, D 0.93, G 0.94, M 1.03, N 0.89, P 0.82, S 0.78, W 1.49) and weight (strokes 0.23 of the letter height), and closer shapes: G's bar from the middle to the right edge with a slanted end and a straight right side under it; D's cut leaves a short foot, P's starts at the stem; M's V shallower; N's diagonal heavier; C's opening narrower; the cuts drawn as exact slanted bands. Each badge keeps its width, place and its thin 5 px bar (E's choice): the letters are drawn shorter to fit, their bottom edge where it was, the bar as tall as them. Which systems use X|S is unchanged; Saturn's roundel letters are unchanged.
