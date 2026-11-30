@@ -60,6 +60,7 @@ add(["virtualboy", "vb"],                               { f: "pass", t: "VIRTUAL
 // theme passes "@androidgames" / "@emulators"), and an Android collection.
 add(["@androidgames", "android", "androidgames"],       { f: "pass", t: "ANDROID", t2: "GAMES" });
 add(["@emulators"],                                     { f: "pass", t: "ANDROID", t2: "EMULATORS" });
+add(["@apps"],                                          { f: "pass", t: "APPS" });   // other Android apps (build 339; were the APPS plate)
 
 // 4. EA Play look (family mark + name)
 // Every PlayStation system (build 335): the PlayStation symbol in the

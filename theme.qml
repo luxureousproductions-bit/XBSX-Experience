@@ -1753,7 +1753,8 @@ id: root
         if (!g) return "";
         // An Android app tile: games and emulators get drawn badges (build
         // 334); other apps keep their category plate.
-        if (!onDesktop && isAppEntry(g)) return hasGenre(g, "emulator") ? "@emulators" : isPegasusImport(g) ? "" : "@androidgames";
+        // (build 339: Pegasus-imported Android apps get the APPS badge, were the plate)
+        if (!onDesktop && isAppEntry(g)) return hasGenre(g, "emulator") ? "@emulators" : isPegasusImport(g) ? "@apps" : "@androidgames";
         if (!g.collections || g.collections.count < 1) return "";
         var c = g.collections.get(0);
         return c && c.shortName ? String(c.shortName) : "";

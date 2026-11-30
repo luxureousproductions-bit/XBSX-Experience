@@ -235,8 +235,10 @@ id: badge
                 var slit = Math.max(1, Math.round(t * 0.4));
                 // (the cut around a letter's outer stroke reaches `slit` past
                 // its box: the gap to the bar is always wider, so it stays whole)
-                // the bar: thin, about 5 px on a Home "Tall" tile (build 336; was 0.08: 3 px)
-                var gap = Math.max(slit + 1, Math.round(lh * 0.13)), bar = Math.max(1, Math.round(lh * 0.15));
+                // the bar: as the real X|S mark's, about 0.055 of the letter
+                // height (about 2 px on a Home "Tall" tile; build 339: was
+                // 0.15, 5 px, E: "way too thick"). The gaps beside it as before.
+                var gap = Math.max(slit + 1, Math.round(lh * 0.13)), bar = Math.max(1, Math.round(lh * 0.055));
                 var a = sp.a, b = sp.b;
                 var wa = Glyphs.widthOf(a, lh), wb = Glyphs.widthOf(b, lh);
                 // Build 337: the letters at their own proportions, in the same

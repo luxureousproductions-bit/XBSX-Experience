@@ -1242,7 +1242,7 @@ id: root
         var cat = onDesktop ? undefined : appCatOf(g);
         if (cat !== undefined) {
             if (appsPage && appTab !== "all") return "";
-            return cat === "emulator" ? "@emulators" : cat === "game" ? "@androidgames" : "";
+            return cat === "emulator" ? "@emulators" : cat === "game" ? "@androidgames" : "@apps";   // (build 339: apps too)
         }
         if (scoped || !g.collections || g.collections.count < 1) return "";
         var c = g.collections.get(0);

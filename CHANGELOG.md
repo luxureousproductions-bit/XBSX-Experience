@@ -6,7 +6,14 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 338) · version 1.0
+## Unreleased — main (build 339) · version 1.0
+
+- **X|S letters thinner, to match the S** (E: "love the way the S looks"): the traced stencil letters (P C G D M N W) were thinned evenly to the S's stroke weight (about 0.16 of the letter height, were about 0.21) and re-traced; their shapes and stencil gaps are kept. The S is unchanged.
+- **X|S divider bar much thinner** (E: "way too thick"): about 0.055 of the letter height, as on the real X|S mark (about 2 px on a Home Tall tile, 1 px in the grid; was 5 px). The gaps beside it are unchanged.
+- **Android apps get a Game Pass style APPS badge** (one line, the letters knocked out of the white block), instead of the old grey APPS plate: on the Apps page and in the Full library (apps the drawer files as anything other than games or emulators) and on Home (Pegasus-imported Android apps). ANDROID / GAMES and ANDROID / EMULATORS unchanged.
+  - Files: `Global/badgeglyphs.js`, `Global/SystemBadge.qml`, `Global/sysbadges.js`, `theme.qml`, `ShowcaseView/AllGamesMenu.qml`.
+
+## build 338
 
 - **X|S badge letters replaced with traced reference letters** (E: the 337 letters "look horrible"). P, C, G, D, M, N and W are traced from E's condensed stencil lettering (IMG_1207: heavy, narrow, rounded bowls, stencil gaps); S is traced from the real X|S mark's S in E's Xbox Series X|S spine art (E: "same S as X|S icon"). The letters are outlines now (traced at 8x, smoothed, simplified to within 0.4 % of the letter height), filled in one go, no longer drawn from strokes. Being narrow, they fit the badges at full height again (W|S about 94 %, P|C about 98 %). Badge width, place, the thin 5 px bar and its gaps, and which systems use X|S: unchanged. Saturn's roundel letters: unchanged.
   - Files: `Global/badgeglyphs.js`, `Global/SystemBadge.qml` (comments only).
