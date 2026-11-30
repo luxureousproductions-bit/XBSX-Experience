@@ -237,16 +237,29 @@ id: badge
                 // its box: the gap to the bar is always wider, so it stays whole)
                 // the bar: thin, about 5 px on a Home "Tall" tile (build 336; was 0.08: 3 px)
                 var gap = Math.max(slit + 1, Math.round(lh * 0.13)), bar = Math.max(1, Math.round(lh * 0.15));
-                var a = sp.a, b = sp.b, top = H - off - lh;
+                var a = sp.a, b = sp.b;
                 var wa = Glyphs.widthOf(a, lh), wb = Glyphs.widthOf(b, lh);
+                // Build 337: the reference sheet's letters, at its proportions,
+                // in the same total width: they are drawn shorter (h) to fit,
+                // their bottom edge where it was; the bar is as tall as they
+                // are, and keeps its width and the gaps around it. The stroke
+                // is the sheet's weight (0.23 of the letter height).
+                var h = lh;
+                if (Glyphs.xsHas(a) && Glyphs.xsHas(b)) {
+                    h = Math.min(lh, Math.round((wa + wb) / ((Glyphs.xsWidthOf(a, 1) + Glyphs.xsWidthOf(b, 1)))));
+                    wa = Glyphs.xsWidthOf(a, h); wb = Glyphs.xsWidthOf(b, h);
+                    t = Math.max(2, h * 0.23);
+                    slit = Math.max(1, Math.round(t * 0.4));
+                }
+                var top = H - off - h;
                 var xb = Math.round(wa + gap), xr = xb + bar + gap;
                 for (var pass = 0; pass < 2; pass++) {
                     var o = pass === 0 ? off : 0;
                     var col = pass === 0 ? "rgba(0,0,0,0.5)" : "white";
                     ctx.strokeStyle = col; ctx.fillStyle = col;
-                    drawLetter(ctx, a, o, top + o, lh, t, slit);
-                    ctx.fillRect(xb + o, top + o, bar, lh);
-                    drawLetter(ctx, b, xr + o, top + o, lh, t, slit);
+                    drawLetter(ctx, a, o, top + o, h, t, slit);
+                    ctx.fillRect(xb + o, top + o, bar, h);
+                    drawLetter(ctx, b, xr + o, top + o, h, t, slit);
                 }
             }
             function drawLetter(ctx, ch, x, y, h, t, slit) {
@@ -269,16 +282,21 @@ id: badge
     // tile by artInset; the spine filled the whole tile and poked out past
     // it), and its left corners are rounded with the art's radius: the strip
     // is painted once on a Canvas clipped to that shape.
+    // Build 337: on a Tall tile (taller than wide) the strip runs across the
+    // top instead, turned a quarter: its foot (the logo) at the left, so the
+    // name reads left to right; flush with the art, its top corners rounded.
+    // Every other tile: as before.
     Component {
     id: spineArtLook
         Item {
         id: sa
             readonly property real w: Math.max(vpx(12), Math.round(badge.s * badge.spec.pw / badge.spec.ph))
+            readonly property bool across: parent && parent.height > parent.width
             Canvas {
             id: saCv
                 x: badge.artInset; y: badge.artInset
-                width: sa.w
-                height: Math.max(1, parent.height - 2 * badge.artInset)
+                width: sa.across ? Math.max(1, parent.width - 2 * badge.artInset) : sa.w
+                height: sa.across ? sa.w : Math.max(1, parent.height - 2 * badge.artInset)
                 renderTarget: Canvas.Image
                 // the file at its own size (pw x ph): the Canvas reads it there
                 readonly property url src: Qt.resolvedUrl("../assets/images/sysbadge/spine/" + badge.spec.img + ".png")
@@ -299,12 +317,26 @@ id: badge
                         return;
                     }
                     var W = width, H = height, r = Math.max(0, Math.min(badge.artRadius, W / 2, H / 2));
+                    if (sa.across) {
+                        // the art's top edge: rounded top-left and top-right corners
+                        ctx.beginPath();
+                        ctx.moveTo(0, H); ctx.lineTo(0, r); ctx.arcTo(0, 0, r, 0, r);
+                        ctx.lineTo(W - r, 0); ctx.arcTo(W, 0, W, r, r); ctx.lineTo(W, H);
+                        ctx.closePath();
+                        ctx.clip();
+                        // draw the upright strip (H thick, W long) turned: its
+                        // bottom (the foot) to the left, its outer edge on top
+                        ctx.transform(0, 1, -1, 0, W, 0);
+                        var T = H, L = W;
+                        W = T; H = L;
+                    } else {
                     // the art's left edge: rounded top-left and bottom-left corners
                     ctx.beginPath();
                     ctx.moveTo(r, 0); ctx.lineTo(W, 0); ctx.lineTo(W, H); ctx.lineTo(r, H);
                     ctx.arcTo(0, H, 0, H - r, r); ctx.lineTo(0, r); ctx.arcTo(0, 0, r, 0, r);
                     ctx.closePath();
                     ctx.clip();
+                    }
                     var iw = badge.spec.pw, ih = badge.spec.ph, im = src;
                     var fullH = W * ih / iw;
                     if (fullH >= H) {

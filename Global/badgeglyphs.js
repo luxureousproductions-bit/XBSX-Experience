@@ -143,9 +143,15 @@ function chamfer(pts, c) {
 
 function xsHas(ch) { return "CDGMNPSW".indexOf(ch) >= 0 && ch.length === 1; }
 
+// Build 337: the X|S letters' own widths, measured from E's reference sheet
+// (outer width / cap height). The badge keeps its old width (widthOf
+// above): SystemBadge.qml draws the letters smaller to fit (E's choice).
+var xsW = { C: 0.90, D: 0.93, G: 0.94, M: 1.03, N: 0.89, P: 0.82, S: 0.78, W: 1.49 };
+function xsWidthOf(ch, h) { return (xsW[ch] || 0.85) * h; }
+
 function drawXs(ctx, ch, x, y, h, t, g) {
     if (!xsHas(ch)) return;
-    var W = widthOf(ch, h), cy = y + h / 2;
+    var W = xsWidthOf(ch, h), cy = y + h / 2;
     g = Math.max(1, g);
     ctx.save();
     ctx.beginPath(); ctx.rect(x, y, W, h); ctx.clip();
@@ -182,13 +188,13 @@ function drawXs(ctx, ch, x, y, h, t, g) {
         fn();
         ctx.restore();
     }
-    function slash(sx, yTop, yBot) {                  // a "/" cut, g wide, at 45°, centred on sx,
-        var d = (yBot - yTop) / 2 + t * 0.3;          // through the bar between yTop and yBot only
-        var my = (yTop + yBot) / 2;
+    function slash(sx, yTop, yBot) {                  // a "/" cut at 45°, g wide, centred on sx,
+        var hb = (yBot - yTop) / 2, gw = g * Math.SQRT2 / 2;   // through the bar between yTop and yBot
         erase(function() {
-            ctx.beginPath(); ctx.rect(x + t, yTop, W - t, yBot - yTop); ctx.clip();
-            ctx.lineCap = "butt"; ctx.lineWidth = g;
-            ctx.beginPath(); ctx.moveTo(sx - d, my + d); ctx.lineTo(sx + d, my - d); ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(sx - hb - gw, yBot); ctx.lineTo(sx - hb + gw, yBot);
+            ctx.lineTo(sx + hb + gw, yTop); ctx.lineTo(sx + hb - gw, yTop);
+            ctx.closePath(); ctx.fill();
         });
     }
     // the horizontal half-width of a stroke t thick from (x0,y) to (x1,y+h)
@@ -197,15 +203,17 @@ function drawXs(ctx, ch, x, y, h, t, g) {
     var r = t / 2;
     if (ch === "C" || ch === "G") {
         var rx = W / 2 - r, ry = h / 2 - r, ccx = x + W / 2;
-        if (ch === "C") arc(ccx, cy, rx, ry, 40, 320);
+        if (ch === "C") arc(ccx, cy, rx, ry, 36, 324);
         else {
-            arc(ccx, cy, rx, ry, 0, 318);
-            // the bar: from the right side inward, its left end cut "/"
-            var bt = cy - t * 0.3, bb = bt + t, bl = x + W * 0.5;
+            arc(ccx, cy, rx, ry, 25, 318);
+            // as the sheet: the bar from the middle to the right edge
+            // (0.45 to 0.64 of the height), its left end slanted, and the
+            // right side straight down from it before it curves
+            var bt = y + h * 0.45, bb = y + h * 0.64;
             ctx.beginPath();
-            ctx.moveTo(bl + t * 0.35, bt); ctx.lineTo(x + W, bt); ctx.lineTo(x + W, bb);
-            ctx.lineTo(bl + t * 0.35 - t, bb); ctx.closePath(); ctx.fill();
-            // and clear of the ring's lower inside, so the cut reads
+            ctx.moveTo(x + W * 0.5, bt); ctx.lineTo(x + W, bt); ctx.lineTo(x + W, bb);
+            ctx.lineTo(x + W * 0.42, bb); ctx.closePath(); ctx.fill();
+            rect(x + W - t, bt, x + W, y + h * 0.75);
         }
     } else if (ch === "D" || ch === "P") {
         var bowlB = ch === "D" ? y + h : y + h * 0.64;   // the bowl's bottom edge
@@ -217,7 +225,8 @@ function drawXs(ctx, ch, x, y, h, t, g) {
         rect(x + t * 0.5, bowlB - t, bx + 1, bowlB);      // bottom bar
         arc(bx, bcy, brx, bry, -90, 90);
         // the cut: "/" through the bottom bar, just right of the stem
-        slash(x + t + t / 2 + g / 2 + 0.5, bowlB - t, bowlB);
+        // (as the sheet: P's cut starts at the stem; D's leaves a short foot)
+        slash(x + t + t / 2 + g * Math.SQRT2 / 2 + (ch === "D" ? W * 0.1 : 0.5), bowlB - t, bowlB);
     } else if (ch === "S") {
         var srx = W / 2 - r, mid = y + h / 2, scx = x + W / 2;
         var ury = (mid - (y + r)) / 2, ucy = (y + r + mid) / 2;
@@ -233,13 +242,14 @@ function drawXs(ctx, ch, x, y, h, t, g) {
     } else if (ch === "N") {
         rect(x, y, x + t, y + h);                         // legs
         rect(x + W - t, y, x + W, y + h);
-        var hw = halfW(W - t);
+        var dt = t * 1.15;                               // the sheet's diagonal is a little heavier
+        var hw = halfW(W - t) * 1.15;
         var p0 = [x + hw, y], p1 = [x + W - hw, y + h];
         var e0 = past(p0, p1, t * 2), e1 = past(p1, p0, t * 2);
-        erase(function() { line([e0, e1], t + 2 * g); });   // the gap around the diagonal
-        line([e0, e1]);
+        erase(function() { line([e0, e1], dt + 2 * g); });  // the gap around the diagonal
+        line([e0, e1], dt);
     } else if (ch === "M") {
-        var vy = y + h * 0.72, vx = x + W / 2;
+        var vy = y + h * 0.6, vx = x + W / 2;           // the V's lower edge near 0.78 of the height, as the sheet
         var mhw = halfW(W / 2);
         var a0 = [x + mhw, y], a1 = [x + W - mhw, y];
         rect(x, y, x + t, y + h);                         // left leg

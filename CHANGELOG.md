@@ -6,7 +6,13 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 336) · version 1.0
+## Unreleased — main (build 337) · version 1.0
+
+- **Xbox jewel-case strip on Tall tiles runs across the top.** On a tile taller than wide (the Tall tile shape), the Xbox family's strip (Xbox, Xbox 360, Xbox One, Xbox Series X|S) is turned a quarter and runs along the top of the art: its logo at the left, the name reading left to right, flush with the art and its top corners rounded. Every other tile shape is unchanged (the strip down the left side). The drawn strips of other systems (GameCube, Wii, Wii U, Switch) are unchanged.
+- **X|S letters rebuilt to E's reference font** (G|G, D|S, M|D, N|G, W|S, P|C): the letters take the sheet's own proportions (width / height, measured: C 0.90, D 0.93, G 0.94, M 1.03, N 0.89, P 0.82, S 0.78, W 1.49) and weight (strokes 0.23 of the letter height), and closer shapes: G's bar from the middle to the right edge with a slanted end and a straight right side under it; D's cut leaves a short foot, P's starts at the stem; M's V shallower; N's diagonal heavier; C's opening narrower; the cuts drawn as exact slanted bands. Each badge keeps its width, place and its thin 5 px bar (E's choice): the letters are drawn shorter to fit, their bottom edge where it was, the bar as tall as them. Which systems use X|S is unchanged; Saturn's roundel letters are unchanged.
+  - Files: `Global/SystemBadge.qml`, `Global/badgeglyphs.js`.
+
+## build 336
 
 - **X|S badge lettering from E's reference alphabet** (the six X|S systems only: G|G Game Gear, D|S DS, M|D Genesis / Mega Drive, N|G Neo Geo, W|S WonderSwan, P|C PC). New letter shapes for G, D, S, M, N, W, P, C after the reference face: round C, D, G, P and S bowls, flat-topped diagonals, and its slanted cuts (G's bar ends on a slant; D and P are cut on a slant through the bowl's lower bar, just right of the stem; S is broken on a slant through its middle; M's left leg and both of N's legs stop a gap short of the diagonal; C and W uncut). Each letter keeps its width, so every badge keeps its size, position, spacing and colours. Drawn on the same Canvas, clipped to each letter's box.
 - **The divider bar** on all six is thin but visible: about 5 px on a Home "Tall" tile (was 3 px; 0.15 of the letter height, was 0.08).
