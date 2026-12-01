@@ -6,7 +6,12 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 344) · version 1.0
+## Unreleased — main (build 345) · version 1.0
+
+- **Guide: "Quit game" row removed** (E dropped the idea). Build 344's change to `Global/AppDrawer.qml` is reverted: the row, its detection (api.device.quitLastGame / lastGameQuittable) and its A handler are gone, and the Guide's Home tab has its two rows again (Home, My games & apps), as in build 343. The file is identical to build 343's.
+  - Files: `Global/AppDrawer.qml`.
+
+## build 344
 
 - **Guide: "Quit game" row (proof of concept, Pegasus X).** A plain row under Home and My games & apps in the Guide's Home tab, in the existing row style (no icon). Shown only while `api.device.quitLastGame` is a function and `api.device.lastGameQuittable` is true (detected the way homePressed is), read afresh each time the Guide opens and live while it's open. On stock Pegasus FE, or a Pegasus X without these, the row doesn't exist and the Guide works as before; if it goes away under the cursor, the cursor moves to the last row there is. A on it calls `api.device.quitLastGame()`, logs `XBSX Quit game: <status>` and closes the Guide (no confirm, no toast).
   - Files: `Global/AppDrawer.qml`.

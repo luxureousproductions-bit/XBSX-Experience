@@ -183,21 +183,10 @@ id: root
     signal navHome()
     signal navLibrary()
 
-    // Build 344: "Quit game" (proof of concept), the last row, only while
-    // Pegasus X can close the last game's emulator: api.device.quitLastGame()
-    // exists and api.device.lastGameQuittable is true (detected as theme.qml
-    // does homePressed). On stock Pegasus FE, or a Pegasus X without them,
-    // the row doesn't exist. No icon: plain row, label aligned with the rest.
-    // A fresh binding is taken on each open, so it's current even if the
-    // property can't announce its changes.
-    function quitCheck() { return typeof api.device.quitLastGame === "function" && api.device.lastGameQuittable === true; }
-    property bool quitShown: quitCheck()
     readonly property var navItems: [
         { label: "Home",             icon: "../assets/images/icon_home.svg",     scale: 1.0 },
         { label: "My games & apps",  icon: "../assets/images/icon_gamesandapps.svg", scale: 1.02 }
-    ].concat(quitShown ? [{ label: "Quit game", icon: "", scale: 1.0, act: "quit" }] : [])
-    // The row going away under the cursor: back onto the last row there is.
-    onNavItemsChanged: if (navIndex >= navItems.length) navIndex = navItems.length - 1
+    ]
 
     // Tab strip. The logo is real; the rest are throwaway shapes drawn with
     // plain Rectangles until the strip's actual contents are decided.
@@ -277,13 +266,6 @@ id: root
     // Closes first, so the drawer isn't sitting open over the screen it just
     // navigated to.
     function triggerNav(i) {
-        if (navItems[i] && navItems[i].act === "quit") {      // build 344
-            playAccept();
-            var status = api.device.quitLastGame();
-            console.log("XBSX Quit game: " + status);
-            closeDrawer(false);
-            return;
-        }
         closeDrawer(false);
         if (i === 0) navHome();
         else         navLibrary();
@@ -331,7 +313,6 @@ id: root
         guideTab = guideHome;
         zone = zoneNav;
         navIndex = 0;
-        quitShown = Qt.binding(quitCheck);   // (build 344) read afresh, stays live
         open = true;
         forceActiveFocus();
     }
