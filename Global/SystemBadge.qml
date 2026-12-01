@@ -292,7 +292,8 @@ id: badge
     id: spineArtLook
         Item {
         id: sa
-            readonly property real w: Math.max(vpx(12), Math.round(badge.s * badge.spec.pw / badge.spec.ph))
+            // (build 341: share, a row's strip thickness as a share of the tile's short side, when set)
+            readonly property real w: Math.max(vpx(12), Math.round(badge.s * (badge.spec.share || badge.spec.pw / badge.spec.ph)))
             readonly property bool across: parent && parent.height > parent.width
             Canvas {
             id: saCv

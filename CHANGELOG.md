@@ -6,7 +6,12 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 340) · version 1.0
+## Unreleased — main (build 341) · version 1.0
+
+- **The 17 straight cover strips from build 340 are now exactly as thick as the Xbox headers** (Switch, Switch 2, 3DS, GBA, GBC, SNES, Master System, Sega CD, Saturn, Dreamcast, PSX, PS2, PS3, PS4, PSP, PS Vita, Atari 2600). Cause: a strip's thickness was its own file's width / height times the tile's short side, and the 340 files had their own ratios (PSX 0.124, PS2 0.158; Xbox 0.1748). E's new files are all 179:1024 (nothing scaled: background added evenly on both long edges, white added at Master System's far end), committed byte for byte from `xbsx_cover_strips_v3_341.zip` (sha256 71ba3679…bcc60, every file checked against its SHA256SUMS). Their rows take the new pw / ph and `share: 179 / 1024`, and the strip uses a row's share when it has one (else pw / ph as before), so they match the Xbox 360 strip at every tile size. GameCube, Wii, Wii U, the Xbox family and everything else unchanged.
+  - Files: `Global/sysbadges.js`, `Global/SystemBadge.qml`, `assets/images/sysbadge/spine/` (17 PNGs replaced).
+
+## build 340
 
 - **Cover-header strips for 20 more systems** (E's art, in the Xbox spine format): GameCube, Wii, Wii U, Switch, Switch 2, 3DS, Game Boy Advance, Game Boy Color, SNES, Master System, Sega CD, Saturn, Dreamcast, PlayStation (PSX), PS2, PS3, PS4, PSP, PS Vita and Atari 2600. Drawn by the existing spine code: down the left on Square / Wide tiles, across the top on Tall tiles. GameCube, Wii, Wii U and Switch replace their drawn colour strips; the others replace their Game Pass / EA Play / Gold badges. New table rows for Switch 2 (switch2, nswitch2, ns2) and PS4 (ps4, playstation4).
 - The 20 PNGs are committed byte for byte from E's zip (`xbsx_cover_strips_v2.zip`, sha256 21e1b8c0…14b8b8), each checked against its SHA256SUMS; pw / ph from its SIZES.txt (equal to each file's pixel size). Xbox family strips, X|S badges, N64 and every other system unchanged.
