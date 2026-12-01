@@ -6,7 +6,12 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 343) · version 1.0
+## Unreleased — main (build 344) · version 1.0
+
+- **Guide: "Quit game" row (proof of concept, Pegasus X).** A plain row under Home and My games & apps in the Guide's Home tab, in the existing row style (no icon). Shown only while `api.device.quitLastGame` is a function and `api.device.lastGameQuittable` is true (detected the way homePressed is), read afresh each time the Guide opens and live while it's open. On stock Pegasus FE, or a Pegasus X without these, the row doesn't exist and the Guide works as before; if it goes away under the cursor, the cursor moves to the last row there is. A on it calls `api.device.quitLastGame()`, logs `XBSX Quit game: <status>` and closes the Guide (no confirm, no toast).
+  - Files: `Global/AppDrawer.qml`.
+
+## build 343
 
 - **K-A (Kids to Adults) ESRB rating.** `x-esrb: K-A` (also KA, K A or Kids to Adults, any case) now shows E's K-A box (`assets/images/esrb/KA.png`, 275 x 385, from `xbsx_build343_esrb_ka.zip`, sha256 79186e5e…8c3c, checked against its SHA256SUMS and committed byte for byte) with KIDS TO ADULTS beside it, the descriptors and interactive lines as for any rating, and an ESRB pill reading Kids To Adults. Before, K-A was not a known code, so those games showed the Not Rated block. The other ratings, NR and the Unrated games setting are unchanged.
   - Files: `GameDetails/GameView.qml`, `assets/images/esrb/KA.png` (new).
