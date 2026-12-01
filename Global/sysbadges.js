@@ -22,6 +22,12 @@
 // Build 335: PlayStation systems all EA Play with the PlayStation symbol;
 // Game Boy, Game Boy Advance and Dreamcast moved to the Game Pass look.
 //
+// Build 340: cover strips (E's art, assets/images/sysbadge/spine/<img>.png,
+// in the Xbox spine format) for GameCube, Wii, Wii U, Switch, Switch 2,
+// 3DS, GBA, GBC, SNES, Master System, Sega CD, Saturn, Dreamcast, PSX,
+// PS2, PS3, PS4, PSP, PS Vita and Atari 2600 (their drawn strips and
+// Game Pass / EA / Gold badges replaced).
+//
 // A system not listed gets the Gold look with its shortName in capitals.
 .pragma library
 
@@ -38,23 +44,23 @@ add(["pc", "windows", "win", "steam"],                  { f: "xs", a: "P", b: "C
 
 // 2. Gold look (one word)
 add(["nes", "famicom", "fc"],                           { f: "gold", t: "NES" });
-add(["snes", "sfc", "superfamicom", "snes_widescreen"], { f: "gold", t: "SNES" });
+add(["snes", "sfc", "superfamicom", "snes_widescreen"], { f: "spine", img: "snes", pw: 96, ph: 732 });   // build 340: cover strip (E's art)
 add(["n64", "nintendo64"],                              { f: "gold", t: "N64" });
-add(["3ds", "n3ds"],                                    { f: "gold", t: "3DS" });
+add(["3ds", "n3ds"],                                    { f: "spine", img: "3ds", pw: 175, ph: 1370 });   // build 340: cover strip (E's art)
 add(["32x", "sega32x"],                                 { f: "gold", t: "32X" });
 add(["lynx", "atarilynx"],                              { f: "gold", t: "LYNX" });
 add(["jaguar", "atarijaguar", "atarijaguarcd"],         { f: "gold", t: "JAGUAR" });
-add(["atari2600", "2600"],                              { f: "gold", t: "2600" });
+add(["atari2600", "2600"],                              { f: "spine", img: "atari2600", pw: 70, ph: 506 });   // build 340: cover strip (E's art)
 add(["arcade", "mame", "fbneo", "fba", "cps", "cps1", "cps2", "cps3", "naomi", "atomiswave"], { f: "gold", t: "ARCADE" });
 
 // 3. Game Pass look (two stacked words)
 add(["gb", "gameboy"],                                  { f: "pass", t: "GAME BOY" });
-add(["gbc", "gameboycolor"],                            { f: "pass", t: "GAME BOY", t2: "COLOR" });
-add(["gba", "gameboyadvance"],                          { f: "pass", t: "GAME BOY", t2: "ADVANCE" });
-add(["dreamcast", "dc"],                                { f: "pass", t: "DREAMCAST" });
+add(["gbc", "gameboycolor"],                            { f: "spine", img: "gbc", pw: 86, ph: 960 });   // build 340: cover strip (E's art)
+add(["gba", "gameboyadvance"],                          { f: "spine", img: "gba", pw: 173, ph: 1375 });   // build 340: cover strip (E's art)
+add(["dreamcast", "dc"],                                { f: "spine", img: "dreamcast", pw: 100, ph: 732 });   // build 340: cover strip (E's art)
 add(["ngp", "ngpc", "neogeopocket", "neogeopocketcolor"], { f: "pass", t: "NEO GEO", t2: "POCKET" });
-add(["segacd", "megacd", "scd"],                        { f: "pass", t: "SEGA", t2: "CD" });
-add(["mastersystem", "sms"],                            { f: "pass", t: "MASTER", t2: "SYSTEM" });
+add(["segacd", "megacd", "scd"],                        { f: "spine", img: "segacd", pw: 186, ph: 1325 });   // build 340: cover strip (E's art)
+add(["mastersystem", "sms"],                            { f: "spine", img: "mastersystem", pw: 97, ph: 430 });   // build 340: cover strip (E's art)
 add(["virtualboy", "vb"],                               { f: "pass", t: "VIRTUAL", t2: "BOY" });
 // Android (build 334): app tiles the drawer knows as games or emulators (the
 // theme passes "@androidgames" / "@emulators"), and an Android collection.
@@ -65,13 +71,14 @@ add(["@apps"],                                          { f: "pass", t: "APPS" }
 // 4. EA Play look (family mark + name)
 // Every PlayStation system (build 335): the PlayStation symbol in the
 // roundel, then the system's own name.
-add(["psx", "ps1", "playstation", "ps"],                { f: "ea", mark: "PS", markStyle: "ps",    name: "PSX" });
-add(["ps2", "playstation2"],                            { f: "ea", mark: "PS", markStyle: "ps",    name: "PS2" });
-add(["ps3", "playstation3"],                            { f: "ea", mark: "PS", markStyle: "ps",    name: "PS3" });
-add(["psp"],                                            { f: "ea", mark: "PS", markStyle: "ps",    name: "PSP" });
-add(["psvita", "vita", "psv"],                          { f: "ea", mark: "PS", markStyle: "ps",    name: "Vita" });
+add(["psx", "ps1", "playstation", "ps"],                { f: "spine", img: "psx", pw: 80, ph: 645 });   // build 340: cover strip (E's art)
+add(["ps2", "playstation2"],                            { f: "spine", img: "ps2", pw: 84, ph: 531 });   // build 340: cover strip (E's art)
+add(["ps3", "playstation3"],                            { f: "spine", img: "ps3", pw: 33, ph: 662 });   // build 340: cover strip (E's art)
+add(["ps4", "playstation4"],                            { f: "spine", img: "ps4", pw: 63, ph: 463 });   // build 340: new row, cover strip (E's art)
+add(["psp"],                                            { f: "spine", img: "psp", pw: 96, ph: 1222 });   // build 340: cover strip (E's art)
+add(["psvita", "vita", "psv"],                          { f: "spine", img: "psvita", pw: 44, ph: 448 });   // build 340: cover strip (E's art)
 add(["pcengine", "pce", "tg16", "turbografx16", "turbografx", "pcenginecd", "tg-cd"], { f: "ea", mark: "PC", markStyle: "font", name: "Engine" });
-add(["saturn", "ss", "segasaturn"],                     { f: "ea", mark: "SS", markStyle: "glyph", name: "Saturn" });
+add(["saturn", "ss", "segasaturn"],                     { f: "spine", img: "saturn", pw: 66, ph: 580 });   // build 340: cover strip (E's art)
 
 // 5. Xbox 360 look (case spine)
 // The Xbox family (build 334): E's own spine art, img: the file in
@@ -80,10 +87,11 @@ add(["xbox"],                                           { f: "spine", img: "xbox
 add(["xbox360", "x360"],                                { f: "spine", img: "xbox360",    pw: 179, ph: 1024 });
 add(["xboxone", "xone"],                                { f: "spine", img: "xboxone",    pw: 112, ph: 640 });
 add(["xboxseries", "xboxseriesx", "xboxseriess", "xboxseriesxs", "xsx", "xss"], { f: "spine", img: "xboxseries", pw: 114, ph: 640 });
-add(["gc", "gamecube", "ngc"],                          { f: "spine", name: "GAMECUBE", color: "#5b4a9e", ink: "#ffffff", edge: "#9688d0" });
-add(["wii"],                                            { f: "spine", name: "Wii",      color: "#e8e8e8", ink: "#3a3a3a", edge: "#ffffff" });
-add(["wiiu"],                                           { f: "spine", name: "Wii U",    color: "#0096c8", ink: "#ffffff", edge: "#6cc8e8" });
-add(["switch", "nswitch", "ns"],                        { f: "spine", name: "SWITCH",   color: "#e60012", ink: "#ffffff", edge: "#ff7a82" });
+add(["gc", "gamecube", "ngc"],                          { f: "spine", img: "gc", pw: 88, ph: 518 });   // build 340: cover strip (E's art)
+add(["wii"],                                            { f: "spine", img: "wii", pw: 105, ph: 518 });   // build 340: cover strip (E's art)
+add(["wiiu"],                                           { f: "spine", img: "wiiu", pw: 68, ph: 505 });   // build 340: cover strip (E's art)
+add(["switch", "nswitch", "ns"],                        { f: "spine", img: "switch", pw: 200, ph: 1240 });   // build 340: cover strip (E's art)
+add(["switch2", "nswitch2", "ns2"],                     { f: "spine", img: "switch2", pw: 200, ph: 1240 });   // build 340: new row, cover strip (E's art)
 
 // The badge for a shortName (any case; spaces, dashes and dots ignored for
 // the lookup, so "Master System", "master-system" and "mastersystem" match).

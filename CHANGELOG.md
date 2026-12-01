@@ -6,7 +6,13 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 339) · version 1.0
+## Unreleased — main (build 340) · version 1.0
+
+- **Cover-header strips for 20 more systems** (E's art, in the Xbox spine format): GameCube, Wii, Wii U, Switch, Switch 2, 3DS, Game Boy Advance, Game Boy Color, SNES, Master System, Sega CD, Saturn, Dreamcast, PlayStation (PSX), PS2, PS3, PS4, PSP, PS Vita and Atari 2600. Drawn by the existing spine code: down the left on Square / Wide tiles, across the top on Tall tiles. GameCube, Wii, Wii U and Switch replace their drawn colour strips; the others replace their Game Pass / EA Play / Gold badges. New table rows for Switch 2 (switch2, nswitch2, ns2) and PS4 (ps4, playstation4).
+- The 20 PNGs are committed byte for byte from E's zip (`xbsx_cover_strips_v2.zip`, sha256 21e1b8c0…14b8b8), each checked against its SHA256SUMS; pw / ph from its SIZES.txt (equal to each file's pixel size). Xbox family strips, X|S badges, N64 and every other system unchanged.
+  - Files: `Global/sysbadges.js`, `assets/images/sysbadge/spine/` (20 new PNGs).
+
+## build 339
 
 - **X|S letters thinner, to match the S** (E: "love the way the S looks"): the traced stencil letters (P C G D M N W) were thinned evenly to the S's stroke weight (about 0.16 of the letter height, were about 0.21) and re-traced; their shapes and stencil gaps are kept. The S is unchanged.
 - **X|S divider bar much thinner** (E: "way too thick"): about 0.055 of the letter height, as on the real X|S mark (about 2 px on a Home Tall tile, 1 px in the grid; was 5 px). The gaps beside it are unchanged.
