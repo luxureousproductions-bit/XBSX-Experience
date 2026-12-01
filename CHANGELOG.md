@@ -6,7 +6,12 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 342) · version 1.0
+## Unreleased — main (build 343) · version 1.0
+
+- **K-A (Kids to Adults) ESRB rating.** `x-esrb: K-A` (also KA, K A or Kids to Adults, any case) now shows E's K-A box (`assets/images/esrb/KA.png`, 275 x 385, from `xbsx_build343_esrb_ka.zip`, sha256 79186e5e…8c3c, checked against its SHA256SUMS and committed byte for byte) with KIDS TO ADULTS beside it, the descriptors and interactive lines as for any rating, and an ESRB pill reading Kids To Adults. Before, K-A was not a known code, so those games showed the Not Rated block. The other ratings, NR and the Unrated games setting are unchanged.
+  - Files: `GameDetails/GameView.qml`, `assets/images/esrb/KA.png` (new).
+
+## build 342
 
 - **Badges and strips** (E's art from `xbsx_build342_strips.zip`, sha256 363e6490…38e0e, each PNG checked against its SHA256SUMS and committed byte for byte):
   - Master System: back to the Game Pass badge MASTER / SYSTEM (`mastersystem.png` removed).

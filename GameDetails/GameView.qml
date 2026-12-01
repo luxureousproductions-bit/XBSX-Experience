@@ -97,12 +97,12 @@ id: root
     // Pegasus has no age-rating field, so it is read from the game's
     // metadata extras, which stock Pegasus and Pegasus X both hand to themes
     // (game.extra, the x- prefix dropped):
-    //   x-esrb: M                                   EC, E, E10+, T, M, AO or RP
+    //   x-esrb: M                                   EC, E, E10+, T, M, AO, K-A or RP
     //                                               (the full names work too:
     //                                                Everyone 10+, Mature 17+, ...)
     //   x-esrb-descriptors: Blood and Gore, Intense Violence, Strong Language
     //   x-esrb-interactive: In-Game Purchases, Users Interact
-    // The box art is assets/images/esrb/<code>.png (EC, E, E10, T, M, AO, RP).
+    // The box art is assets/images/esrb/<code>.png (EC, E, E10, T, M, AO, KA, RP).
     // No x-esrb, or a value not on that list: no ESRB block at all. A missing
     // picture: the block's text alone.
     function esrbCode(v) {
@@ -111,11 +111,12 @@ id: root
                     "E10": "E10", "E10+": "E10", "EVERYONE 10+": "E10", "EVERYONE 10": "E10",
                     "T": "T", "TEEN": "T", "M": "M", "MATURE": "M", "MATURE 17+": "M", "M17+": "M",
                     "AO": "AO", "ADULTS ONLY": "AO", "ADULTS ONLY 18+": "AO", "AO18+": "AO",
-                    "RP": "RP", "RATING PENDING": "RP" };
+                    "RP": "RP", "RATING PENDING": "RP",
+                    "KA": "KA", "K-A": "KA", "K A": "KA", "KIDS TO ADULTS": "KA" };   // (build 343)
         return map[k] || "";
     }
     readonly property var esrbNames: ({ EC: "EARLY CHILDHOOD", E: "EVERYONE", E10: "EVERYONE 10+", T: "TEEN",
-                                        M: "MATURE 17+", AO: "ADULTS ONLY 18+", RP: "RATING PENDING" })
+                                        M: "MATURE 17+", AO: "ADULTS ONLY 18+", RP: "RATING PENDING", KA: "KIDS TO ADULTS" })
     readonly property string esrb: cardGame && cardGame.extra ? esrbCode(cheevosData.extraValue(cardGame.extra, "esrb")) : ""
     readonly property string esrbDescriptors: esrb !== "" ? cheevosData.extraValue(cardGame.extra, "esrb-descriptors").trim() : ""
     readonly property string esrbInteractive: esrb !== "" ? cheevosData.extraValue(cardGame.extra, "esrb-interactive").trim() : ""
