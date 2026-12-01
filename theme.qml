@@ -1749,14 +1749,36 @@ id: root
     }
     // A game's system shortName, for the drawn system badge (build 333,
     // Global/sysbadges.js); "" for an app (it keeps its category plate).
+    // A game's own system collection (build 342), for its tile's system badge
+    // or strip. A game in several collections lists them in Pegasus's order
+    // (A-Z: a PSX game also in a GBA collection came back gba first), so
+    // get(0) gave the wrong system. Now: one of `prefer` (the collections a
+    // filter has picked) when the game is in one; else the collection whose
+    // shortName is a folder in the game's file path (roms/psx/...); else
+    // get(0) as before. (game.files and shortName are stock Pegasus FE.)
+    function gameSystemCollection(g, prefer) {
+        if (!g || !g.collections || g.collections.count < 1) return null;
+        var n = g.collections.count, i, k;
+        if (n === 1) return g.collections.get(0);
+        if (prefer) for (k = 0; k < prefer.length; k++)
+            for (i = 0; i < n; i++) if (prefer[k] && g.collections.get(i) === prefer[k]) return g.collections.get(i);
+        var path = (g.files && g.files.count > 0) ? String(g.files.get(0).path || "").toLowerCase() : "";
+        if (path !== "") {
+            var segs = path.split(/[\/\\]/);
+            for (i = 0; i < n; i++) {
+                var sn = String(g.collections.get(i).shortName || "").toLowerCase();
+                if (sn !== "" && segs.indexOf(sn) >= 0) return g.collections.get(i);
+            }
+        }
+        return g.collections.get(0);
+    }
     function systemShortOf(g) {
         if (!g) return "";
         // An Android app tile: games and emulators get drawn badges (build
         // 334); other apps keep their category plate.
         // (build 339: Pegasus-imported Android apps get the APPS badge, were the plate)
         if (!onDesktop && isAppEntry(g)) return hasGenre(g, "emulator") ? "@emulators" : isPegasusImport(g) ? "@apps" : "@androidgames";
-        if (!g.collections || g.collections.count < 1) return "";
-        var c = g.collections.get(0);
+        var c = gameSystemCollection(g, null);   // (build 342: was get(0))
         return c && c.shortName ? String(c.shortName) : "";
     }
     function tileSystemLogo(g) {

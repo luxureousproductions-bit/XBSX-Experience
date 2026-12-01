@@ -55,12 +55,12 @@ add(["arcade", "mame", "fbneo", "fba", "cps", "cps1", "cps2", "cps3", "naomi", "
 
 // 3. Game Pass look (two stacked words)
 add(["gb", "gameboy"],                                  { f: "pass", t: "GAME BOY" });
-add(["gbc", "gameboycolor"],                            { f: "spine", img: "gbc", pw: 168, ph: 960, share: 179 / 1024 });   // build 340: cover strip (E's art)
-add(["gba", "gameboyadvance"],                          { f: "spine", img: "gba", pw: 240, ph: 1375, share: 179 / 1024 });   // build 340: cover strip (E's art)
-add(["dreamcast", "dc"],                                { f: "spine", img: "dreamcast", pw: 128, ph: 732, share: 179 / 1024 });   // build 340: cover strip (E's art)
-add(["ngp", "ngpc", "neogeopocket", "neogeopocketcolor"], { f: "pass", t: "NEO GEO", t2: "POCKET" });
+add(["gbc", "gameboycolor"],                            { f: "ea", mark: "GB", markStyle: "glyph", name: "Color" });   // build 342
+add(["gba", "gameboyadvance"],                          { f: "spine", img: "gba", pw: 207, ph: 894 });   // build 342
+add(["dreamcast", "dc"],                                { f: "spine", img: "dreamcast", pw: 165, ph: 887 });   // build 342
+add(["ngp", "ngpc", "neogeopocket", "neogeopocketcolor"], { f: "pass", t: "NGP", t2: "COLOR" });   // build 342
 add(["segacd", "megacd", "scd"],                        { f: "spine", img: "segacd", pw: 232, ph: 1325, share: 179 / 1024 });   // build 340: cover strip (E's art)
-add(["mastersystem", "sms"],                            { f: "spine", img: "mastersystem", pw: 97, ph: 555, share: 179 / 1024 });   // build 340: cover strip (E's art)
+add(["mastersystem", "sms"],                            { f: "pass", t: "MASTER", t2: "SYSTEM" });   // build 342
 add(["virtualboy", "vb"],                               { f: "pass", t: "VIRTUAL", t2: "BOY" });
 // Android (build 334): app tiles the drawer knows as games or emulators (the
 // theme passes "@androidgames" / "@emulators"), and an Android collection.
@@ -78,7 +78,7 @@ add(["ps4", "playstation4"],                            { f: "spine", img: "ps4"
 add(["psp"],                                            { f: "spine", img: "psp", pw: 214, ph: 1222, share: 179 / 1024 });   // build 340: cover strip (E's art)
 add(["psvita", "vita", "psv"],                          { f: "spine", img: "psvita", pw: 78, ph: 448, share: 179 / 1024 });   // build 340: cover strip (E's art)
 add(["pcengine", "pce", "tg16", "turbografx16", "turbografx", "pcenginecd", "tg-cd"], { f: "ea", mark: "PC", markStyle: "font", name: "Engine" });
-add(["saturn", "ss", "segasaturn"],                     { f: "spine", img: "saturn", pw: 101, ph: 580, share: 179 / 1024 });   // build 340: cover strip (E's art)
+add(["saturn", "ss", "segasaturn"],                     { f: "xs", a: "S", b: "S" });   // build 342
 
 // 5. Xbox 360 look (case spine)
 // The Xbox family (build 334): E's own spine art, img: the file in
@@ -87,9 +87,9 @@ add(["xbox"],                                           { f: "spine", img: "xbox
 add(["xbox360", "x360"],                                { f: "spine", img: "xbox360",    pw: 179, ph: 1024 });
 add(["xboxone", "xone"],                                { f: "spine", img: "xboxone",    pw: 112, ph: 640 });
 add(["xboxseries", "xboxseriesx", "xboxseriess", "xboxseriesxs", "xsx", "xss"], { f: "spine", img: "xboxseries", pw: 114, ph: 640 });
-add(["gc", "gamecube", "ngc"],                          { f: "spine", img: "gc", pw: 88, ph: 518 });   // build 340: cover strip (E's art)
+add(["gc", "gamecube", "ngc"],                          { f: "spine", img: "gc", pw: 176, ph: 1036 });   // build 342
 add(["wii"],                                            { f: "spine", img: "wii", pw: 105, ph: 518 });   // build 340: cover strip (E's art)
-add(["wiiu"],                                           { f: "spine", img: "wiiu", pw: 68, ph: 505 });   // build 340: cover strip (E's art)
+add(["wiiu"],                                           { f: "spine", img: "wiiu", pw: 76, ph: 410 });   // build 342
 add(["switch", "nswitch", "ns"],                        { f: "spine", img: "switch", pw: 217, ph: 1240, share: 179 / 1024 });   // build 340: cover strip (E's art)
 add(["switch2", "nswitch2", "ns2"],                     { f: "spine", img: "switch2", pw: 217, ph: 1240, share: 179 / 1024 });   // build 340: new row, cover strip (E's art)
 

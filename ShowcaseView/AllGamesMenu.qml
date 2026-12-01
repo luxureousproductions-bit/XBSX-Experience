@@ -1244,8 +1244,11 @@ id: root
             if (appsPage && appTab !== "all") return "";
             return cat === "emulator" ? "@emulators" : cat === "game" ? "@androidgames" : "@apps";   // (build 339: apps too)
         }
-        if (scoped || !g.collections || g.collections.count < 1) return "";
-        var c = g.collections.get(0);
+        if (scoped) return "";
+        // (build 342: the filter's picked system wins, else the game's own; was get(0))
+        var pick = [];
+        for (var k = 0; k < systemsPick.length; k++) pick.push(api.collections.get(systemsPick[k]));
+        var c = gameSystemCollection(g, pick);
         return c && c.shortName ? String(c.shortName) : "";
     }
     function appCatOf(g) { var e = appEpoch; return appCat[shelfId(g)]; }
@@ -1571,10 +1574,15 @@ id: root
     // sorted A–Z for as long as this screen lives; with that sort chosen,
     // the grid reads it as it is (libFast) and its own sorter stays off.
     // Any other sort runs over it as before.
+    // Build 342: by the shown title (any case), sortBy only to break ties
+    // (A-Z went by sortBy alone, which needn't match the title shown).
     SortFilterProxyModel {
     id: libSorted
         sourceModel: listAllGames.games
-        sorters: StringSorter { roleName: "sortBy"; caseSensitivity: Qt.CaseInsensitive }
+        sorters: [
+            StringSorter { roleName: "title";  caseSensitivity: Qt.CaseInsensitive; priority: 1 },
+            StringSorter { roleName: "sortBy"; caseSensitivity: Qt.CaseInsensitive; priority: 0 }
+        ]
     }
     // Set imperatively (showRail, setSys, selectSystem), around the page or
     // scope change, so the source and the sorter never swap in the wrong
@@ -1589,13 +1597,24 @@ id: root
         sourceModel: systemIndex >= 0 ? api.collections.get(systemIndex).games : pageOn ? pageExact : libFast ? libSorted : listAllGames.games
         // By title: A to Z ignoring upper/lower case (see ListCollectionGames)
         sorters: [
+            // A-Z / Z-A (sortField "sortBy"): by the shown title, any case,
+            // sortBy only as the tie-break (build 342; was sortBy alone).
             StringSorter {
-                roleName: sortField
+                roleName: sortField === "sortBy" ? "title" : sortField
                 caseSensitivity: Qt.CaseInsensitive
                 sortOrder: sortDir
+                priority: 1
                 // Off while All games reads libSorted in the same order.
                 enabled: (sortField === "sortBy" || sortField === "title")
                          && !(libFast && sortField === "sortBy" && sortDir === Qt.AscendingOrder)
+            },
+            StringSorter {
+                roleName: "sortBy"
+                caseSensitivity: Qt.CaseInsensitive
+                sortOrder: sortDir
+                priority: 0
+                enabled: sortField === "sortBy"
+                         && !(libFast && sortDir === Qt.AscendingOrder)
             },
             RoleSorter {
                 roleName:  sortField

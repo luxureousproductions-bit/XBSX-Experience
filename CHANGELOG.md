@@ -6,7 +6,23 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 341) · version 1.0
+## Unreleased — main (build 342) · version 1.0
+
+- **Badges and strips** (E's art from `xbsx_build342_strips.zip`, sha256 363e6490…38e0e, each PNG checked against its SHA256SUMS and committed byte for byte):
+  - Master System: back to the Game Pass badge MASTER / SYSTEM (`mastersystem.png` removed).
+  - Game Boy Advance: new brushed-metal curved strip, 207 x 894, no share.
+  - Game Boy Color: EA Play badge, GB roundel + Color (`gbc.png` removed).
+  - Wii U: new strip (whole logo, no rating box), 76 x 410, no share.
+  - Saturn: X|S badge S|S, drawn with the current X|S letters (`saturn.png` removed).
+  - PlayStation: new strip (PlayStation centred), 113 x 645, share kept.
+  - Dreamcast: new black curved strip, 165 x 887, no share.
+  - Neo Geo Pocket (Color): Game Pass badge NGP / COLOR.
+  - GameCube: new 2x clean rebuild, 176 x 1036, no share.
+- **Fix: a game in more than one collection showed the wrong system's strip or badge** (e.g. Crash Bandicoot and Castlevania showing GBA). Cause: the tile took the game's first collection, and Pegasus lists a game's collections A-Z, so a PSX game also in a GBA collection came back GBA first (confirmed in the harness: gba,psx). Not tile reuse. A shared helper now picks the system: a system ticked in the Filter wins, else the collection whose short name is a folder in the game's file path, else the first as before. Used by the Full library and Home.
+- **All games A-Z / Z-A sort by the shown title** (any case), the sort name only to break ties; they sorted by the sort name alone, which can differ from the title (a game whose sort name is a short name lands in the wrong place). The fast A-Z path and the other sorts are unchanged.
+  - Files: `Global/sysbadges.js`, `theme.qml`, `ShowcaseView/AllGamesMenu.qml`, `assets/images/sysbadge/spine/` (gba, wiiu, psx, dreamcast, gc replaced; mastersystem, gbc, saturn removed).
+
+## build 341
 
 - **The 17 straight cover strips from build 340 are now exactly as thick as the Xbox headers** (Switch, Switch 2, 3DS, GBA, GBC, SNES, Master System, Sega CD, Saturn, Dreamcast, PSX, PS2, PS3, PS4, PSP, PS Vita, Atari 2600). Cause: a strip's thickness was its own file's width / height times the tile's short side, and the 340 files had their own ratios (PSX 0.124, PS2 0.158; Xbox 0.1748). E's new files are all 179:1024 (nothing scaled: background added evenly on both long edges, white added at Master System's far end), committed byte for byte from `xbsx_cover_strips_v3_341.zip` (sha256 71ba3679…bcc60, every file checked against its SHA256SUMS). Their rows take the new pw / ph and `share: 179 / 1024`, and the strip uses a row's share when it has one (else pw / ph as before), so they match the Xbox 360 strip at every tile size. GameCube, Wii, Wii U, the Xbox family and everything else unchanged.
   - Files: `Global/sysbadges.js`, `Global/SystemBadge.qml`, `assets/images/sysbadge/spine/` (17 PNGs replaced).
