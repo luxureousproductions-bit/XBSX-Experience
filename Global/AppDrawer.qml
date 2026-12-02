@@ -284,7 +284,7 @@ id: root
         moveOpen = false; movePicked = false;
         popOpen = false;
         popInAnim.stop(); popOutAnim.stop(); moveInAnim.stop(); moveOutAnim.stop();
-        popT = 0; popDim = 0; moveT = 0; moveDim = 0;
+        popT = 0; popDim = 0; moveT = 0; moveDim = 0; moveShift = 0;
     }
     // Mouse Back / right-click (theme.qml routes them here while open):
     // close the innermost thing — Create new group, the group list, More
@@ -472,12 +472,15 @@ id: root
         popFlick.contentY = 0;
         popOpen = true;
         popOutAnim.stop();
-        popInAnim.restart();
+        popInAnim.stop();
+        popT = 0;                    // always from its start (a close is instant)
+        popInAnim.start();
     }
     // B: back to the Guide, on My games & apps.
     function closePop() {
         popOpen = false;
         popInAnim.stop();
+        popT = 0;                    // gone at once (build 349); the Guide brightens
         popOutAnim.restart();
         zone = zoneNav;
         navIndex = 1;
@@ -564,17 +567,19 @@ id: root
         }
         return null;
     }
-    // The Guide dims, then the panel fades and slides in (about 0.15 s).
-    SequentialAnimation {
-    id: popInAnim
-        NumberAnimation { target: root; property: "popDim"; to: 1; duration: 60; easing.type: Easing.OutCubic }
-        NumberAnimation { target: root; property: "popT"; to: 1; duration: 150; easing.type: Easing.OutCubic }
-    }
+    // Build 349, from E's console footage (sheet A): the panel comes in from
+    // the right (GuidePanel: about vpx(33) right of its spot), sliding left
+    // over 0.28 s with a strong ease-out and fading in over the first 0.1 s;
+    // the Guide stays put and dims over 0.15 s from the same moment. popT is
+    // linear time (GuidePanel eases the slide out of it). Closing (B): the
+    // panel goes at once and the Guide brightens over 0.15 s. Each animation
+    // runs from wherever it is, so A/B mashed mid-way can't leave it stuck.
     ParallelAnimation {
-    id: popOutAnim
-        NumberAnimation { target: root; property: "popT"; to: 0; duration: 110; easing.type: Easing.OutCubic }
-        NumberAnimation { target: root; property: "popDim"; to: 0; duration: 110; easing.type: Easing.OutCubic }
+    id: popInAnim
+        NumberAnimation { target: root; property: "popT"; to: 1; duration: 280 }
+        NumberAnimation { target: root; property: "popDim"; to: 1; duration: 150 }
     }
+    NumberAnimation { id: popOutAnim; target: root; property: "popDim"; to: 0; duration: 150 }
 
     // ── Create a new group (build 346) / Rename (build 347) ───────────────
     // A box over the pop-out with the theme's keyboard docked in it. The
@@ -681,7 +686,9 @@ id: root
         movePicked = false;
         moveOpen = true;
         moveOutAnim.stop();
-        moveInAnim.restart();
+        moveInAnim.stop();
+        moveT = 0;
+        moveInAnim.start();
     }
     function moveStep(step) {
         var ni = moveIndex + step;
@@ -715,21 +722,30 @@ id: root
         }
         moveOpen = false;
         moveInAnim.stop();
+        moveT = 0;                   // gone at once (build 349)
         moveOutAnim.restart();
         buildPop();                                       // the new order, the first group open
         popOpenGroup = popGroups.length > 0 ? 0 : -1;
         popIndex = popRowOf("move", -1);
         popEnsure();
     }
-    SequentialAnimation {
+    // Build 349 (sheets B and C): Move groups comes in from the right
+    // (about vpx(64)), sliding left over 0.3 s, fading in over the first
+    // 0.07 s; at the same moment My games & apps slides vpx(24) left
+    // (moveShift, 0.28 s ease-out) and parks there, dimming over 0.15 s. B:
+    // Move groups goes at once; My games & apps slides back right (0.23 s)
+    // and brightens (0.15 s). Move groups' own spot doesn't move.
+    property real moveShift: 0
+    ParallelAnimation {
     id: moveInAnim
-        NumberAnimation { target: root; property: "moveDim"; to: 1; duration: 60; easing.type: Easing.OutCubic }
-        NumberAnimation { target: root; property: "moveT"; to: 1; duration: 150; easing.type: Easing.OutCubic }
+        NumberAnimation { target: root; property: "moveT"; to: 1; duration: 300 }
+        NumberAnimation { target: root; property: "moveShift"; to: 1; duration: 280; easing.type: Easing.OutCubic }
+        NumberAnimation { target: root; property: "moveDim"; to: 1; duration: 150 }
     }
     ParallelAnimation {
     id: moveOutAnim
-        NumberAnimation { target: root; property: "moveT"; to: 0; duration: 110; easing.type: Easing.OutCubic }
-        NumberAnimation { target: root; property: "moveDim"; to: 0; duration: 110; easing.type: Easing.OutCubic }
+        NumberAnimation { target: root; property: "moveShift"; to: 0; duration: 230; easing.type: Easing.OutCubic }
+        NumberAnimation { target: root; property: "moveDim"; to: 0; duration: 150 }
     }
 
     // ── Animation ─────────────────────────────────────────────────────────
@@ -1291,6 +1307,7 @@ ListView {
         title: "My games & apps"
         t: root.popT * root.slide
         dim: root.moveDim
+        shift: -vpx(24) * root.moveShift     // parked left under Move groups (build 349)
         onDimClicked: { if (root.moveOpen && !root.movePicked) { playBack(); root.moveBack(); } }
 
         Flickable {
@@ -1537,6 +1554,8 @@ ListView {
         height: root.height - y + radius
         title: "Move groups"
         t: root.moveT * root.slide
+        slideFrom: vpx(64)
+        fadeFrac: 0.23
 
         Column {
             y: vpx(27)

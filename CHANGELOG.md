@@ -6,7 +6,17 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 348) · version 1.0
+## Unreleased — main (build 349) · version 1.0
+
+- **Guide: My games & apps and Move groups slide in from the right, as on the console** (E's frame sheets A–C). Timing and direction only; no layout, position, dim strength or navigation changed.
+  - **My games & apps opens:** the panel starts about vpx(33) right of its spot and slides left over 0.28 s with a strong ease-out, fading in over the first 0.1 s. The Guide stays put and dims over 0.15 s from the same moment (it used to dim first, then the panel came in from the left).
+  - **Move groups opens:** it starts about vpx(64) right and slides left over 0.3 s, fading in over the first 0.07 s. At the same moment My games & apps slides vpx(24) left (0.28 s, ease-out) and parks there, dimming over 0.15 s. Move groups' resting spot is unchanged.
+  - **B in Move groups:** Move groups goes in one frame. My games & apps slides back right (0.23 s) and brightens (0.15 s).
+  - **B in My games & apps:** the pop-out goes in one frame and the Guide brightens over 0.15 s; nothing slides left.
+  - Only translate and opacity animate. Each animation runs from wherever it is, and an open always restarts from the start, so mashing A/B mid-way leaves nothing stuck, shifted or half-dimmed. HQ mode doesn't change these timings.
+  - Files: `Global/GuidePanel.qml`, `Global/AppDrawer.qml`.
+
+## build 348
 
 - **Guide: no name bar on group tiles.** In My games & apps, a game tile in an open group no longer shows its title bar, focused or not (`titleMode: "Never"`, as the recent rows already have). The library's and Home's tiles keep the Game tile titles setting.
   - Files: `Global/AppDrawer.qml`.

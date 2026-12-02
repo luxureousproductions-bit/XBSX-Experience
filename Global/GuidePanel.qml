@@ -3,7 +3,10 @@
 // Move groups; Global/AppDrawer.qml places them): flat in the menu's panel
 // colour, rounded at the top, running off the foot of the screen, its
 // title top left. t (0 hidden … 1 in) fades it in and slides it in from the
-// left; dim darkens it while another panel stacks over it. What it holds
+// right (build 349, as on the console): t is linear time, and the slide
+// eases out of it (cubic) while the fade is done in the first fadeFrac of
+// it. shift moves it sideways while it's parked under another panel; dim
+// darkens it while another panel stacks over it. What it holds
 // sits under the title. (Sizes: the console's at 1080p, in the theme's
 // 720p vpx.)
 
@@ -15,17 +18,22 @@ id: gp
     property string title: ""
     property real t: 0
     property real dim: 0
-    // How far it slides in from.
-    property real slideFrom: vpx(27)
+    // How far right of its spot it starts (build 349).
+    property real slideFrom: vpx(33)
+    // The part of t the fade-in takes.
+    property real fadeFrac: 0.36
+    // Sideways offset while parked under another panel (px; negative = left).
+    property real shift: 0
     default property alias content: body.data
     // A click on it while it is dimmed (the host goes back to it).
     signal dimClicked()
 
     radius: vpx(14)
     color: menuPal.panel
-    opacity: t
+    // Only opacity and a translate move (no re-layout).
+    opacity: Math.min(1, t / fadeFrac)
     visible: t > 0.001
-    transform: Translate { x: -gp.slideFrom * (1 - gp.t) }
+    transform: Translate { x: gp.slideFrom * Math.pow(1 - gp.t, 3) + gp.shift }
 
     // Clicks and the wheel stop here, so the Guide's scrim under the panel
     // doesn't take them (it closes the Guide).
