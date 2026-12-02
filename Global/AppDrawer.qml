@@ -1510,6 +1510,7 @@ ListView {
                         selected: tileRow.current && root.popCol === index
                         artMode: "Boxfront"
                         showLogo: false
+                        titleMode: "Never"           // no name bar, even on focus (build 348)
                         playVideo: false
                         systemName: (homeBadges && gameData) ? systemShortOf(gameData) : ""
                         systemBadge: (homeBadges && gameData) ? systemBadgeSource(gameData) : ""

@@ -6,7 +6,12 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 347) · version 1.0
+## Unreleased — main (build 348) · version 1.0
+
+- **Guide: no name bar on group tiles.** In My games & apps, a game tile in an open group no longer shows its title bar, focused or not (`titleMode: "Never"`, as the recent rows already have). The library's and Home's tiles keep the Game tile titles setting.
+  - Files: `Global/AppDrawer.qml`.
+
+## build 347
 
 - **Guide: My games & apps showed no groups (bug in 346).** The pop-out read `homeGroups` (memory `HomeGroups`, theme.qml), which is the Add to Home list. It is empty until a group is added to Home, so on E's Odin the pop-out had no groups. The library's Groups page didn't read a stored list either: it was a fixed `pageGroups: ["fav", "list:goto", "list:pins"]` (AllGamesMenu.qml), so your own groups never showed there and its order couldn't be changed.
   - **One group list.** `theme.qml groupListKeys()` builds it: Favorites, Go-to games, Pins, then your own groups (memory `Groups`). The order is saved in one new memory key, `GroupOrder`. With nothing saved it defaults to the three, then your own A–Z, and a new group goes last. The library's Groups page (`buildGroups`, its rail count) and the Guide pop-out both use it. Every group shows in the Guide with no opt-in, empty ones with 0. Progressing, Backlogged and Completed stay out, as before. The groups' contents stay where they were. `HomeGroups` / Add to Home is separate and unchanged. No data is moved or copied.
