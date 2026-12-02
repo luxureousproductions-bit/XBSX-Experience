@@ -1738,6 +1738,87 @@ id: root
         return "";
     }
     function ownGroupNamesAll() { var e = homeEpoch, m = api.memory.has("Groups") ? api.memory.get("Groups") : {}, a = []; for (var k in m) a.push(k); a.sort(); return a; }
+
+    // ── The group list (build 347) ────────────────────────────────────────
+    // ONE list for the library's Groups page and the Guide's My games &
+    // apps: Favorites, Go-to games, Pins, then your own groups ("Groups"),
+    // in the order Move groups saves in "GroupOrder" (either screen). A key
+    // the saved order doesn't have (nothing saved yet, a new group) follows
+    // it: the three, then your own A-Z. A gone group's key is skipped. The
+    // shelf's three lists stay out of it, as on the Groups page before.
+    // The groups themselves stay where they were (favorite flags, GoTo,
+    // HomePins, Groups); HomeGroups (Add to Home) is separate.
+    property int groupListEpoch: 0
+    function groupListKeys() {
+        var e = homeEpoch, le = groupListEpoch, i;
+        var all = ["fav", "list:goto", "list:pins"], own = ownGroupNamesAll();
+        for (i = 0; i < own.length; i++) all.push("own:" + own[i]);
+        var have = {}, used = {}, out = [];
+        for (i = 0; i < all.length; i++) have[all[i]] = true;
+        var saved = api.memory.has("GroupOrder") ? api.memory.get("GroupOrder") : null;
+        if (saved && saved.length !== undefined)
+            for (i = 0; i < saved.length; i++) {
+                var k = saved[i];
+                if (typeof k === "string" && have[k] === true && !used[k]) { out.push(k); used[k] = true; }
+            }
+        for (i = 0; i < all.length; i++) if (!used[all[i]]) out.push(all[i]);
+        return out;
+    }
+    function saveGroupOrder(keys) { api.memory.set("GroupOrder", keys.slice()); groupListEpoch++; }
+    function groupOwnIds(name) { var m = api.memory.has("Groups") ? api.memory.get("Groups") : {}; return (m[name] || []).slice(); }
+    // Why a name can't be used for a group of yours: "" when it can.
+    function groupNameProblem(name, except) {
+        var n = String(name || "").trim(), l = n.toLowerCase();
+        if (n === "") return "empty";
+        if (l === "favorites" || l === "go-to games" || l === "pins") return "taken";
+        var own = ownGroupNamesAll();
+        for (var i = 0; i < own.length; i++) if (own[i].toLowerCase() === l && own[i] !== except) return "taken";
+        return "";
+    }
+    // A new group of yours (the library's newOwnGroup and the Guide's Create
+    // both come here): an existing name just takes the game.
+    function addOwnGroup(name, g) {
+        name = (name || "").trim(); if (name === "") return false;
+        var m0 = api.memory.has("Groups") ? api.memory.get("Groups") : {}, m = {};
+        for (var k in m0) m[k] = m0[k].slice();
+        if (!m[name]) m[name] = [];
+        if (g) { var id = shelfId(g); if (id && m[name].indexOf(id) < 0) m[name].push(id); }
+        api.memory.set("Groups", m);
+        homeEpoch++; groupListEpoch++;
+        return true;
+    }
+    // Rename: same games, same place in the order (and on Home, if it's
+    // there). False when the new name is empty or taken.
+    function renameOwnGroup(from, to) {
+        to = (to || "").trim();
+        if (to === from) return true;
+        if (groupNameProblem(to, from) !== "") return false;
+        var m0 = api.memory.has("Groups") ? api.memory.get("Groups") : {}, m = {};
+        if (!m0[from]) return false;
+        for (var k in m0) m[k === from ? to : k] = m0[k].slice();
+        api.memory.set("Groups", m);
+        var ok = "own:" + from, nk = "own:" + to;
+        var order = groupListKeys().map(function(x) { return x === ok ? nk : x; });
+        api.memory.set("GroupOrder", order);
+        var hi = homeGroups.indexOf(ok);
+        if (hi >= 0) { var hl = homeGroups.slice(); hl[hi] = nk; homeGroups = hl; api.memory.set("HomeGroups", hl); }
+        homeEpoch++; groupListEpoch++;
+        return true;
+    }
+    // Delete: the group only (its games stay), out of the order and off Home.
+    function deleteOwnGroup(name) {
+        var m0 = api.memory.has("Groups") ? api.memory.get("Groups") : {}, m = {};
+        for (var k in m0) if (k !== name) m[k] = m0[k].slice();
+        api.memory.set("Groups", m);
+        var key = "own:" + name;
+        if (api.memory.has("GroupOrder")) {
+            var o = api.memory.get("GroupOrder"), l = [];
+            if (o && o.length !== undefined) for (var i = 0; i < o.length; i++) if (o[i] !== key) l.push(o[i]);
+            api.memory.set("GroupOrder", l);
+        }
+        if (homeGroupOn(key)) toggleHomeGroup(key);
+        homeEpoch++; groupListEpoch++;
+    }
     // The badge plate for a game's system (assets/images/sysbadge), and the
     // logo it falls back to, for tiles outside My games & apps.
     function systemBadgeSource(g) {

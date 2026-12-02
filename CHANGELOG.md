@@ -6,7 +6,21 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 346) · version 1.0
+## Unreleased — main (build 347) · version 1.0
+
+- **Guide: My games & apps showed no groups (bug in 346).** The pop-out read `homeGroups` (memory `HomeGroups`, theme.qml), which is the Add to Home list. It is empty until a group is added to Home, so on E's Odin the pop-out had no groups. The library's Groups page didn't read a stored list either: it was a fixed `pageGroups: ["fav", "list:goto", "list:pins"]` (AllGamesMenu.qml), so your own groups never showed there and its order couldn't be changed.
+  - **One group list.** `theme.qml groupListKeys()` builds it: Favorites, Go-to games, Pins, then your own groups (memory `Groups`). The order is saved in one new memory key, `GroupOrder`. With nothing saved it defaults to the three, then your own A–Z, and a new group goes last. The library's Groups page (`buildGroups`, its rail count) and the Guide pop-out both use it. Every group shows in the Guide with no opt-in, empty ones with 0. Progressing, Backlogged and Completed stay out, as before. The groups' contents stay where they were. `HomeGroups` / Add to Home is separate and unchanged. No data is moved or copied.
+  - **Create** (Guide and library) saves through `theme.qml addOwnGroup`; the library's `newOwnGroup` now calls it. The group shows in both. Home's 6-group limit no longer applies. An empty name or one already used (including Favorites, Go-to games, Pins) is refused. The library has no limit of its own on the number of groups.
+  - **Move groups** saves to `GroupOrder` from the Guide's panel and from the library's new Move groups page, so both show the new order.
+  - **Tiles:** an open group in the Guide shows all of its games (346 stopped at 20).
+- **Rename and Delete group.** Menu on a group header (Guide pop-out), or on a group's header line (the library's Add to Home button row), opens Rename, Move groups and Delete group; Rename and Delete appear on your own groups only.
+  - **Rename** uses the Create box with its rules (Guide) or the library's keyboard. It is limited to 40 characters there too, and an empty or used name is refused. It keeps the games and the group's place in the order, and its Home row if it has one (`theme.qml renameOwnGroup`). The library's Manage › Your groups rename uses it too.
+  - **Delete group** asks first with the library's Remove confirmation (DELETE GROUP / CANCEL, on CANCEL). It removes only the group, never the games, takes it out of the order and off Home (`theme.qml deleteOwnGroup`). Manage's delete uses it too.
+  - **Remove from group:** in one of your own groups, a tile's More options has this extra row (Guide and library).
+- **Bigger recent tiles.** The Guide's four recent rows follow E's footage (image 02). The box art or app plate is a square about 17% of the panel's width (94 px at 1080p), inset 15 px. Rows are at least 108 px apart and grow to fit. The name stays centred beside the tile, and the outline hugs the row, 9 px in from the panel and 6 px round the tile. All sizes scale with the panel's width. The rest of the Guide is unchanged.
+  - Files: `theme.qml`, `ShowcaseView/AllGamesMenu.qml`, `Global/AppDrawer.qml`.
+
+## build 346
 
 - **Guide, Home tab: recents and the My games & apps pop-out** (step 1 of the Guide build-out, from E's Xbox Series X footage).
   - **Recents.** The app list under Home / My games & apps is now your last four played, games and Android apps together, newest first (the theme's recently-played list, `Lists/ListLastPlayed.qml`, Pegasus' lastPlayed across all collections, apps and emulators left in). Fewer than four played shows only those, with no empty rows. Each row keeps the drawer's row height and icon size: a game is the theme's square tile on its box art, with the system badge when Settings › Home › System badges is on; an app is its icon on its plate (`AppArt.qml`). The focused row has the accent outline, A launches through the drawer's launch path, X opens a recent game's Game card, and Menu opens More options. The divider and the quick buttons row are unchanged.

@@ -46,7 +46,7 @@ id: root
             return true;
         }
         if (button === "details") { if (gamesFocused && currentGame) detailsCurrent(); else openFilters(); return true; }
-        if (button === "menu")    { if (tileHasSheet()) openShelfSheet(); return true; }
+        if (button === "menu")    { if (tileHasSheet() || groupHeaderMenu()) openShelfSheet(); return true; }
         if (button === "filters") { openSearch(); return true; }
         return false;
     }
@@ -545,8 +545,8 @@ id: root
         var key = manageRows[manageRow].key, it = manageList[manageIndex]; if (!it) return;
         if (key === "groups") {
             playToggle();
-            var m = {}; for (var k in ownGroups) if (k !== it.group) m[k] = ownGroups[k].slice();
-            saveGroups(m); Qt.callLater(buildManage);
+            deleteOwnGroup(it.group);           // (build 347: out of the group order and off Home too)
+            reloadOwnGroups(); Qt.callLater(buildManage);
         }
     }
     property string renameFrom: ""
@@ -693,13 +693,15 @@ id: root
         if (i >= 0) m[name].splice(i, 1); else m[name].push(id);
         saveGroups(m);
     }
+    // (Build 347: the saving is theme.qml addOwnGroup, which the Guide's
+    // Create a new group uses too.)
     function newOwnGroup(name, g) {
-        name = (name || "").trim(); if (name === "") return;
-        var m = {}; for (var k in ownGroups) m[k] = ownGroups[k].slice();
-        if (!m[name]) m[name] = [];
-        if (g) { var id = shelfId(g); if (id && m[name].indexOf(id) < 0) m[name].push(id); }
-        saveGroups(m);
+        if (!addOwnGroup(name, g)) return;
+        reloadOwnGroups();
     }
+    // Your groups from memory again: the Guide (and theme.qml's rename and
+    // delete) change them behind this page's copy.
+    function reloadOwnGroups() { ownGroups = api.memory.has("Groups") ? api.memory.get("Groups") : ({}); groupsEpoch++; }
     function decadeOf(g) { var y = g.releaseYear; return y > 0 ? Math.floor(y / 10) * 10 : 0; }
     function groupHas(key, g) {
         if (!g) return false;
@@ -723,16 +725,15 @@ id: root
     }
     // The Groups page, as on the console: a row per group, its first ten
     // games, "See all" past ten, then "+" to add more.
-    // The page shows the three default groups: Favorites, Go-to games (the
-    // Games page's list) and Pins. The shelf's three groups, your own and
+    // Build 347: the rows are theme.qml's group list (groupListKeys), the
+    // one the Guide's My games & apps shows: Favorites, Go-to games, Pins
+    // and your own groups, in the saved order. The shelf's three groups and
     // the automatic ones stay in memory and in More options › Add to a
-    // group; they just aren't rows here. pageGroups lists the keys the page
-    // shows, so bringing them back is one line.
+    // group; they aren't rows here.
     property var groupSecs: []
     property int groupsBuiltShelf: -1
     property int groupsBuiltLists: -1
     readonly property int groupMax: 10
-    readonly property var pageGroups: ["fav", "list:goto", "list:pins"]
     // Favorites, in C++ (a role filter): no pass over the library.
     SortFilterProxyModel {
     id: favGames
@@ -741,7 +742,9 @@ id: root
         sorters: RoleSorter { roleName: "sortBy" }
     }
     function buildGroups() {
-        var out = [];
+        var out = [], pageGroups = groupListKeys();
+        reloadOwnGroups();
+        var idx = null;
         for (var p = 0; p < pageGroups.length; p++) {
             var key = pageGroups[p];
             if (key === "fav") {
@@ -752,6 +755,11 @@ id: root
                 var lk = key.substring(5), la = listRowArray(lk);
                 out.push({ key: key, name: listInfo[lk].name, count: la.length, rows: la.slice(0, groupMax),
                            canAdd: la.length < (lk === "pins" ? homePinCap : listCap), more: la.length > groupMax });
+            } else if (key.indexOf("own:") === 0) {
+                var on = key.substring(4), oids = ownGroups[on] || [], oa = [];
+                if (!idx) idx = idRows();
+                for (var oi = 0; oi < oids.length; oi++) if (idx[oids[oi]] !== undefined) oa.push(idx[oids[oi]]);
+                out.push({ key: key, name: on, count: oa.length, rows: oa.slice(0, groupMax), canAdd: true, more: oa.length > groupMax });
             }
         }
         groupsBuiltAt = groupsEpoch; groupsBuiltShelf = shelfEpoch; groupsBuiltLists = listsEpoch; groupsFresh = true;
@@ -761,6 +769,12 @@ id: root
         groupGrid.clampCol();
     }
     property int groupCount: 0
+    // The group list changed elsewhere (the Guide over this page, or a
+    // rename / delete / new order): the rows follow (build 347).
+    readonly property int groupListWatch: groupListEpoch
+    onGroupListWatchChanged: if (groupsGrid) Qt.callLater(buildGroups)
+    // The rail's Groups count: the whole list (build 347).
+    readonly property int groupCountAll: { var ge = groupsEpoch, le = groupListEpoch; return groupListKeys().length; }
     // Group tiles: fanart, else box art, else a screenshot (the logo goes on top).
     function tileArtOf(g) {
         var a = g.assets;
@@ -855,9 +869,11 @@ id: root
     function finishName(ok) {
         naming = false;
         var nm = nameDraft.trim();
+        // Rename (build 347): theme.qml renameOwnGroup keeps the games and the
+        // group's place (and its Home row); an empty or used name is refused.
         if (ok && nm !== "" && renameFrom !== "" && nm !== renameFrom) {
-            var m = {}; for (var k in ownGroups) m[k === renameFrom ? nm : k] = ownGroups[k].slice();
-            saveGroups(m);
+            if (renameOwnGroup(renameFrom, nm)) reloadOwnGroups();
+            else { naming = true; playBack(); showToast(groupNameProblem(nm, renameFrom) === "taken" ? "A group is already called " + nm : "Type a name"); return; }
         } else if (ok && nm !== "" && renameFrom === "") newOwnGroup(nm, nameFor);
         renameFrom = "";
         if (managePage) { buildManage(); focusChrome("mlist"); }
@@ -884,11 +900,56 @@ id: root
     // Add to Home, our shelf, Remove, and (under a rule) Customize games &
     // apps. "Add to a group" and an app's Category open a page of their own
     // in the same pop-up (sheetPage); B steps back out of it.
-    property string sheetPage: ""          // "" (main) | "groups" | "category"
+    property string sheetPage: ""          // "" (main) | "groups" | "category" | "gmove"
+    // Build 347: Menu on a group's header line opens the sheet for the
+    // GROUP (sheetGroup, its key): Rename and Delete group (your own groups
+    // only) and Move groups, a page of the group names where A picks one up,
+    // Up / Down move it, A drops it (theme.qml saveGroupOrder: the order the
+    // Guide shows too) and B puts it back.
+    property string sheetGroup: ""
+    property string sheetGroupName: ""
+    property var gMoveList: []
+    property bool gMovePicked: false
+    property int gMoveFrom: 0
+    function ownGroupKeyHere() {
+        if (!groupsPage) return "";
+        if (groupKey.indexOf("own:") === 0) return groupKey;
+        if (groupsGrid && !groupGrid.onHeader) { var e = groupSecs[groupGrid.currentIndex]; if (e && e.key.indexOf("own:") === 0) return e.key; }
+        return "";
+    }
+    function openGroupSheet(key, name) {
+        playAccept();
+        sheetGroup = key; sheetGroupName = name;
+        sheetPage = "";
+        shelfPick = 0;
+        shelfOpen = true;
+        shelfSheet.forceActiveFocus();
+    }
+    function gMoveStep(step) {
+        var ni = shelfPick + step;
+        if (ni < 0 || ni >= gMoveList.length) return false;
+        if (gMovePicked) { var l = gMoveList.slice(), it = l[shelfPick]; l.splice(shelfPick, 1); l.splice(ni, 0, it); gMoveList = l; }
+        shelfPick = ni;
+        return true;
+    }
     readonly property string fluentDir: "../assets/images/fluent/"
     readonly property var shelfSheetItems: {
         var e = shelfEpoch, ge = groupsEpoch, ae = appEpoch, he = hiddenEpoch, le = listsEpoch, sp = sheetPage;
         var a = [], i;
+        if (sheetGroup !== "") {                 // a group's sheet (build 347)
+            if (sp === "gmove") {
+                var ml = gMoveList;
+                for (i = 0; i < ml.length; i++)
+                    a.push({ mv: ml[i], text: homeGroupName(ml[i]),
+                             icon: gMovePicked && i === shelfPick ? fluentDir + "arrow_sort_up.svg" : "" });
+                return a;
+            }
+            var own = sheetGroup.indexOf("own:") === 0;
+            if (own) a.push({ act: "grename", text: "Rename", icon: fluentDir + "pencil.svg" });
+            a.push({ act: "gmove", text: "Move groups", icon: fluentDir + "arrow_sort_down.svg", sub: true });
+            if (own) a.push({ act: "gdelete", text: "Delete group", icon: fluentDir + "dismiss.svg" });
+            return a;
+        }
         if (!currentGame) return a;
         if (sp === "groups") {
             a.push({ group: "list:goto", text: listInfo.goto.name, icon: "../assets/images/icon_games.svg" });
@@ -909,6 +970,9 @@ id: root
         a.push({ act: "goto", text: inList("goto", currentGame) ? "Remove from Go-to games" : "Add to Go-to games",
                  icon: inList("goto", currentGame) ? fluentDir + "subtract_circle.svg" : "../assets/images/icon_games.svg" });
         a.push({ act: "groups", text: "Add to a group", icon: fluentDir + "add.svg", sub: true });
+        // Inside one of your groups: take the game out of it (build 347).
+        var ogk = ownGroupKeyHere();
+        if (ogk !== "") a.push({ act: "ungroup", text: "Remove from group", icon: fluentDir + "subtract_circle.svg", group0: ogk });
         var pinned = homePinned(shelfId(currentGame));
         a.push({ act: "home",   text: pinned ? "Remove from Home" : "Add to Home", icon: fluentDir + (pinned ? "subtract_circle.svg" : "home_add.svg") });
         if (scoped && systemIndex >= 0 && api.collections.get(systemIndex)) {
@@ -937,12 +1001,21 @@ id: root
     }
     // A real tile is focused (not the "Add games" cell, not an empty tab):
     // it has More options, so Start is the theme's.
+    // On a group's header line (its Add to Home button): Menu opens the
+    // group's sheet (build 347).
+    function groupHeaderMenu() { return groupsGrid && groupGrid.focus && groupGrid.onHeader && !!groupSecs[groupGrid.currentIndex]; }
     function tileHasSheet() {
         if (!currentGame) return false;
         if (groupGrid.focus) return true;
         return gamegrid.focus && displayModel.count > 0 && !onAddCell();
     }
     function openShelfSheet() {
+        // Menu on a group's header line: the group's sheet (build 347).
+        if (groupsGrid && groupGrid.onHeader) {
+            var ge = groupSecs[groupGrid.currentIndex];
+            if (ge) openGroupSheet(ge.key, ge.name);
+            return;
+        }
         if (!currentGame) return;
         playAccept();
         sheetPage = "";
@@ -958,6 +1031,11 @@ id: root
     }
     // B: out of a page to the main list, else closed.
     function sheetBack() {
+        if (sheetPage === "gmove" && gMovePicked) {          // put it back
+            var l = gMoveList.slice(), it0 = l[shelfPick]; l.splice(shelfPick, 1); l.splice(gMoveFrom, 0, it0);
+            gMoveList = l; shelfPick = gMoveFrom; gMovePicked = false; playBack();
+            return;
+        }
         if (sheetPage !== "") {
             var from = sheetPage; playBack(); sheetPage = "";
             for (var i = 0; i < shelfSheetItems.length; i++) if (shelfSheetItems[i].act === from) { shelfPick = i; break; }
@@ -967,11 +1045,28 @@ id: root
     }
     function closeShelfSheet() {
         playBack(); shelfOpen = false; sheetPage = "";
+        if (sheetGroup !== "") { sheetGroup = ""; gMovePicked = false; if (groupsGrid) buildGroups(); focusGames(); return; }
         if (groupsGrid && (groupsBuiltAt !== groupsEpoch || groupsBuiltShelf !== shelfEpoch || groupsBuiltLists !== listsEpoch)) buildGroups();
         focusGames();
     }
     function pickShelf(i) {
-        var it = shelfSheetItems[i]; if (!it || !currentGame) return;
+        var it = shelfSheetItems[i];
+        if (it && sheetGroup !== "") {                       // a group's sheet (build 347)
+            if (it.mv !== undefined) {
+                playToggle();
+                if (!gMovePicked) { gMovePicked = true; gMoveFrom = i; return; }
+                gMovePicked = false;
+                saveGroupOrder(gMoveList);
+                return;
+            }
+            if (it.act === "gmove") { gMoveList = groupListKeys(); gMovePicked = false; openSheetPage("gmove"); shelfPick = 0; return; }
+            var gname = sheetGroup.substring(4);
+            shelfOpen = false; sheetPage = ""; sheetGroup = "";
+            if (it.act === "grename") { renameFrom = gname; openNameEntry(null); return; }
+            if (it.act === "gdelete") { openGroupDelete(gname); return; }
+            return;
+        }
+        if (!it || !currentGame) return;
         if (it.group === "__new") { openNameEntry(currentGame); return; }
         if (it.group) { playToggle(); toggleGroup(it.group, currentGame); return; }   // stays open: tick more
         if (it.cat) {
@@ -1001,6 +1096,16 @@ id: root
             return;
         }
         if (it.act === "remove") { shelfOpen = false; openRemove(currentGame); return; }
+        if (it.act === "ungroup") {
+            var un = it.group0.substring(4);
+            if (inOwnGroup(un, currentGame)) toggleOwnGroup(un, currentGame);
+            playToggle(); showToast("Removed from " + un);
+            shelfOpen = false; sheetPage = "";
+            if (groupsGrid) buildGroups();
+            focusGames();
+            Qt.callLater(syncCurrentGame);
+            return;
+        }
         if (it.act === "restore") {
             playAccept();
             appLib.setHideMode(drawerKeyOf(currentGame), "none");
@@ -1017,8 +1122,12 @@ id: root
     property bool removeOpen: false
     property var removeGame: null
     property int removePick: 0
+    // Build 347: the same confirmation deletes a group of yours (Delete
+    // group): DELETE GROUP / CANCEL; the group goes, its games stay.
+    property string removeGroupName: ""
     readonly property bool removeIsApp: !!removeGame && appCatOf(removeGame) !== undefined && !isPcGameEntry(removeGame)
-    readonly property var removeOpts: removeIsApp
+    readonly property var removeOpts: removeGroupName !== "" ? [{ mode: "group", text: "DELETE GROUP" }, { mode: "", text: "CANCEL" }]
+        : removeIsApp
         ? [{ mode: "library", text: "REMOVE FROM LIBRARY" }, { mode: "drawer", text: "REMOVE FROM APP DRAWER" },
            { mode: "both", text: "REMOVE FROM BOTH" }, { mode: "", text: "CANCEL" }]
         : [{ mode: "library", text: "REMOVE" }, { mode: "", text: "CANCEL" }]
@@ -1030,10 +1139,28 @@ id: root
         currentHelpbarModel = null;
         removeDlg.forceActiveFocus();
     }
-    function closeRemove() { playBack(); removeOpen = false; removeGame = null; focusGames(); }
+    function openGroupDelete(name) {
+        playAccept();
+        removeGame = null;
+        removeGroupName = name;
+        removePick = removeOpts.length - 1;
+        removeOpen = true;
+        currentHelpbarModel = null;
+        removeDlg.forceActiveFocus();
+    }
+    function closeRemove() { playBack(); removeOpen = false; removeGame = null; removeGroupName = ""; focusGames(); }
     function pickRemove(i) {
         var o = removeOpts[i]; if (!o) return;
         if (o.mode === "") { closeRemove(); return; }
+        if (o.mode === "group") {
+            playAccept();
+            deleteOwnGroup(removeGroupName);
+            reloadOwnGroups();
+            removeOpen = false; removeGroupName = "";
+            if (groupsGrid) buildGroups();
+            focusGames();
+            return;
+        }
         playAccept();
         appLib.setHideMode(drawerKeyOf(removeGame), o.mode);
         removeOpen = false; removeGame = null;
@@ -1881,7 +2008,7 @@ id: root
                             anchors { right: parent.right; rightMargin: vpx(30); verticalCenter: parent.verticalCenter }
                             text: index === 0 ? root.groupDigits(root.listIds("goto").length)
                                 : index === 1 ? root.groupDigits(root.appCounts.all || 0)
-                                : root.groupDigits(root.pageGroups.length)
+                                : root.groupDigits(root.groupCountAll)
                             color: railRow.ink; opacity: 0.75
                             font.family: bodyFont.name; font.pixelSize: fpx(15)
                         }
@@ -2211,7 +2338,7 @@ id: root
         Rectangle { anchors.fill: parent; color: "#000000"; opacity: 0.6 }
         Text {
             anchors { horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: root.railW / 2; bottom: nameKb.top; bottomMargin: vpx(24) }
-            text: "Name the group"
+            text: root.renameFrom !== "" ? "Rename the group" : "Name the group"
             color: "white"; font.family: bodyFont.name; font.pixelSize: fpx(22)
         }
         Loader {
@@ -2222,8 +2349,8 @@ id: root
             sourceComponent: Component {
                 VirtualKeyboard {
                     text: root.nameDraft
-                    title: "New group"
-                    onTextEdited: root.nameDraft = newText
+                    title: root.renameFrom !== "" ? "Rename group" : "New group"
+                    onTextEdited: if (newText.length <= 40) root.nameDraft = newText      // (build 347: the Guide's limit)
                     onAccepted: root.finishName(true)
                     onCancelled: root.finishName(false)
                 }
@@ -2387,11 +2514,13 @@ id: root
                     wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight   // a long name takes two lines
                     text: root.sheetPage === "groups" ? "Add to a group"
                         : root.sheetPage === "category" ? "Category"
+                        : root.sheetPage === "gmove" ? "Move groups"
+                        : root.sheetGroup !== "" ? root.sheetGroupName
                         : (currentGame ? currentGame.title : "")
                     color: menuPal.ink; font.family: bodyFont.name; font.pixelSize: fpx(24)
                 }
                 Text {
-                    visible: root.sheetPage !== ""
+                    visible: root.sheetPage !== "" && root.sheetGroup === ""
                     x: vpx(14); width: parent.width - vpx(28); elide: Text.ElideRight
                     text: currentGame ? currentGame.title : ""
                     color: menuPal.dim; font.family: bodyFont.name; font.pixelSize: fpx(14)
@@ -2460,8 +2589,8 @@ id: root
             }
             }
         }
-        Keys.onUpPressed:   if (shelfPick > 0) { shelfPick--; playNav(); }
-        Keys.onDownPressed: if (shelfPick < shelfSheetItems.length - 1) { shelfPick++; playNav(); }
+        Keys.onUpPressed:   { if (sheetPage === "gmove") { if (gMoveStep(-1)) playNav(); } else if (shelfPick > 0) { shelfPick--; playNav(); } }
+        Keys.onDownPressed: { if (sheetPage === "gmove") { if (gMoveStep(1)) playNav(); } else if (shelfPick < shelfSheetItems.length - 1) { shelfPick++; playNav(); } }
         Keys.onRightPressed: { var it = shelfSheetItems[shelfPick]; if (it && it.sub) pickShelf(shelfPick); }
         Keys.onLeftPressed:  if (sheetPage !== "") sheetBack()
         Keys.onPressed: {
@@ -2489,14 +2618,16 @@ id: root
             Text {
             id: removeTitle
                 x: vpx(92); y: vpx(58); width: parent.width - vpx(184)
-                text: "You're about to remove " + (removeGame ? removeGame.title : "")
+                text: root.removeGroupName !== "" ? "You're about to delete " + root.removeGroupName
+                    : "You're about to remove " + (removeGame ? removeGame.title : "")
                 elide: Text.ElideRight
                 color: menuPal.ink; font.family: bodyFont.name; font.pixelSize: fpx(36)
             }
             Text {
                 x: removeTitle.x; anchors { top: removeTitle.bottom; topMargin: vpx(14) }
                 width: removeTitle.width; wrapMode: Text.WordWrap
-                text: removeIsApp ? "Choose where it goes. You can bring it back from Filter \u203A Hidden, or the App drawer's Hide options."
+                text: root.removeGroupName !== "" ? "The group goes. Its games stay in your library."
+                    : removeIsApp ? "Choose where it goes. You can bring it back from Filter \u203A Hidden, or the App drawer's Hide options."
                                   : "It leaves your library. You can bring it back from Filter \u203A Hidden."
                 color: menuPal.ink; opacity: 0.85; font.family: bodyFont.name; font.pixelSize: fpx(16)
             }
@@ -3903,7 +4034,7 @@ id: root
         // Only on a tile (it has More options); elsewhere Start is left to
         // Pegasus' own menu.
         if (event.key === 1048587 && !event.isAutoRepeat) {
-            if (panelUp || !tileHasSheet()) return;
+            if (panelUp || !(tileHasSheet() || groupHeaderMenu())) return;
             event.accepted = true;
             openShelfSheet();
             return;

@@ -222,6 +222,16 @@ id: root
     // scrolling moves in whole rows and stays aligned. vpx(90) only applies
     // before the list has been laid out.
     property real rowHeight: list.height > 0 ? Math.floor(list.height / 4) : vpx(90)
+    // The recents' tiles (build 347), from E's console footage (image 02):
+    // at 1080p the panel is ~540 px, the box art a 94 px square inset 15 px,
+    // rows 108 px apart, the focus outline 9 px in from the panel and 6 px
+    // round the tile. Scaled by the panel's width, the way the Guide
+    // scales. A row grows to fit its tile; never smaller than before.
+    readonly property real recentK: panelWidth / 540
+    readonly property real recentTile: Math.round(94 * recentK)
+    readonly property real recentRowH: Math.max(rowHeight, Math.round(108 * recentK), recentTile + Math.round(16 * recentK))
+    readonly property real recentOutlineX: Math.round(9 * recentK)
+    readonly property real recentPad: Math.round(6 * recentK)
 
 
     property bool open: false
@@ -268,6 +278,7 @@ id: root
     // animation: the drawer opens clean, whatever was up when it closed.
     function resetLayers() {
         createOpen = false;
+        delOpen = false;
         groupPickOpen = false;
         quickOpen = false; quickApp = null; quickMode = "item";
         moveOpen = false; movePicked = false;
@@ -279,6 +290,7 @@ id: root
     // close the innermost thing — Create new group, the group list, More
     // options, Move groups, My games & apps, then the drawer.
     function backPress() {
+        if (delOpen)       { playBack(); closeDelete(); return; }
         if (createOpen)    { playBack(); closeCreate(); return; }
         if (groupPickOpen) { playBack(); closeGroupPick(); return; }
         if (quickOpen)     { playBack(); closeQuickMenu(); return; }
@@ -297,7 +309,7 @@ id: root
             if (!hit) return false;
             popIndex = hit.row; popCol = hit.col;
             playToggle();
-            openItemMenu(hit.tile.gameData, hit.tile);
+            openItemMenu(hit.tile.gameData, hit.tile, popGroupKeyAt(hit.row));
             return true;
         }
         if (!list.visible || !onHome) return false;
@@ -374,9 +386,12 @@ id: root
     readonly property int appCount: recents.length
 
     // ── My games & apps pop-out (build 346) ───────────────────────────────
-    // A second panel over the Guide: See all, your Home groups (theme.qml
-    // homeGroups, in Home's order; one open at a time, its games as square
-    // tiles, four a row), Create a new group, Move groups.
+    // A second panel over the Guide: See all, your groups (one open at a
+    // time, its games as square tiles, four a row), Create a new group,
+    // Move groups. Build 347: the groups are theme.qml's group list
+    // (groupListKeys), the one the library's Groups page shows: Favorites,
+    // Go-to games, Pins and your own, in the saved order. (346 read Home's
+    // HomeGroups, the Add to Home list, which is empty until you use it.)
     property bool popOpen: false
     property real popT: 0          // the panel: 0 hidden … 1 in
     property real popDim: 0        // the Guide behind it
@@ -405,33 +420,37 @@ id: root
         out.push({ t: "move" });
         return out;
     }
-    // Favorites, the way Home's Favorites row reads them.
+    // Favorites: every game with the favorite flag (the library counts the
+    // same), newest played first.
     Loader {
     id: popFavs
         active: root.open
-        sourceComponent: Component { ListFavorites { hideRows: libraryHideRows } }
+        sourceComponent: Component { ListFavorites { } }
     }
-    // A group's games, in the group's own order (homeGroupIds, which keeps
-    // Home's 20), found through the theme's id index (idRows).
+    // A group's games, all of them (no cap), in the group's own order, found
+    // through the theme's id index (idRows), as the library finds them.
     function groupGames(key) {
         var out = [], i;
         if (key === "fav") {
             var fl = popFavs.item;
-            var n = fl ? Math.min(20, fl.games.count) : 0;
+            var n = fl ? fl.games.count : 0;
             for (i = 0; i < n; i++) { var fg = fl.currentGame(i); if (fg) out.push(fg); }
             return out;
         }
-        var ids = homeGroupIds(key), rows = idRows(), hid = libraryHideRows;
+        var ids = key.indexOf("own:") === 0 ? groupOwnIds(key.substring(4))
+                : key === "list:goto" ? loadIdList("GoTo", 20)
+                : key === "list:pins" ? homePinGames() : [];
+        var rows = idRows();
         for (i = 0; i < ids.length; i++) {
             var r = rows[ids[i]];
-            if (r === undefined || hid[r] === true) continue;
+            if (r === undefined) continue;
             var g = api.allGames.get(r);
             if (g) out.push(g);
         }
         return out;
     }
     function buildPop() {
-        var keys = homeGroups, out = [];
+        var keys = groupListKeys(), out = [];
         for (var i = 0; i < keys.length; i++)
             out.push({ key: keys[i], name: homeGroupName(keys[i]), items: groupGames(keys[i]) });
         popGroups = out;
@@ -497,6 +516,11 @@ id: root
         popEnsure();
         return true;
     }
+    // The key of the group a pop-out row belongs to ("" for See all etc.).
+    function popGroupKeyAt(i) {
+        var r = popRows[i];
+        return (r && r.g !== undefined && popGroups[r.g]) ? popGroups[r.g].key : "";
+    }
     function popFocusedGame() {
         var r = popRows[popIndex];
         if (!r || r.t !== "tiles" || !popGroups[r.g]) return null;
@@ -552,27 +576,34 @@ id: root
         NumberAnimation { target: root; property: "popDim"; to: 0; duration: 110; easing.type: Easing.OutCubic }
     }
 
-    // ── Create a new group (build 346) ────────────────────────────────────
+    // ── Create a new group (build 346) / Rename (build 347) ───────────────
     // A box over the pop-out with the theme's keyboard docked in it. The
     // name starts as "Group N" (the next free number), selected, so typing
-    // replaces it. Confirm makes an empty group (the "Groups" memory key the
-    // theme's groups live in) and puts it on Home's list, last; B makes
-    // nothing. Home shows homeGroupCap groups at most: with that many, the
-    // box says so and Confirm does nothing.
+    // replaces it. Confirm makes an empty group through theme.qml
+    // addOwnGroup (the library's newOwnGroup saves through it too), so it
+    // is in the library's Groups as well; B makes nothing. Rename (Menu on
+    // one of your groups) is the same box, starting from the group's name,
+    // and saves through theme.qml renameOwnGroup. An empty name, or one a
+    // group already has, is refused: the box says so.
     property bool createOpen: false
     property string createText: ""
     property bool createSel: false
+    property string createFrom: ""            // the group being renamed ("" = Create)
     readonly property int createMax: 40
-    readonly property bool groupsFull: { var e = homeEpoch; return homeGroups.length >= homeGroupCap; }
+    readonly property string createProblem: { var e = homeEpoch, le = groupListEpoch; return createOpen ? groupNameProblem(createText, createFrom) : ""; }
     function nextGroupName() {
-        var m = api.memory.has("Groups") ? api.memory.get("Groups") : {}, taken = {}, i;
-        for (var k in m) taken[k.toLowerCase()] = true;
-        for (i = 0; i < homeGroups.length; i++) taken[homeGroupName(homeGroups[i]).toLowerCase()] = true;
-        for (i = 1; i < 1000; i++) if (!taken["group " + i]) return "Group " + i;
+        for (var i = 1; i < 1000; i++) if (groupNameProblem("Group " + i, "") === "") return "Group " + i;
         return "Group";
     }
     function openCreate() {
+        createFrom = "";
         createText = nextGroupName();
+        createSel = true;
+        createOpen = true;
+    }
+    function openRename(name) {
+        createFrom = name;
+        createText = name;
         createSel = true;
         createOpen = true;
     }
@@ -593,28 +624,50 @@ id: root
     }
     function confirmCreate() {
         var name = createText.trim();
-        if (name === "" || groupsFull) return false;
-        var m0 = api.memory.has("Groups") ? api.memory.get("Groups") : {}, m = {};
-        for (var k in m0) m[k] = m0[k].slice();
-        if (!m[name]) m[name] = [];
-        api.memory.set("Groups", m);
-        var key = "own:" + name;
-        if (!homeGroupOn(key)) toggleHomeGroup(key);              // on Home's list, last
-        else homeEpoch++;
-        createOpen = false;
+        if (groupNameProblem(name, createFrom) !== "") return false;
         var openKey = (popOpenGroup >= 0 && popGroups[popOpenGroup]) ? popGroups[popOpenGroup].key : "";
+        var rowKind = createFrom !== "" ? "hdr" : "new";
+        if (createFrom !== "") {
+            if (!renameOwnGroup(createFrom, name)) return false;
+            if (openKey === "own:" + createFrom) openKey = "own:" + name;
+        } else if (!addOwnGroup(name, null)) return false;
+        var focusKey = createFrom !== "" ? "own:" + name : "";
+        createOpen = false;
         buildPop();
         popOpenGroup = groupIndexOf(openKey);
-        popIndex = popRowOf("new", -1);
+        popIndex = rowKind === "hdr" ? popRowOf("hdr", groupIndexOf(focusKey)) : popRowOf("new", -1);
         popEnsure();
         root.forceActiveFocus();
         return true;
     }
 
+    // ── Delete group (build 347) ──────────────────────────────────────────
+    // The theme's Remove confirmation (the library's, full width): DELETE
+    // GROUP / CANCEL, the cursor on CANCEL. The group goes (theme.qml
+    // deleteOwnGroup: out of the order, off Home); its games stay.
+    property bool delOpen: false
+    property string delName: ""
+    property int delPick: 1
+    function openDelete(name) { delName = name; delPick = 1; delOpen = true; }
+    function closeDelete() { delOpen = false; delName = ""; }
+    function confirmDelete() {
+        var key = "own:" + delName;
+        var openKey = (popOpenGroup >= 0 && popGroups[popOpenGroup]) ? popGroups[popOpenGroup].key : "";
+        var at = groupIndexOf(key);
+        deleteOwnGroup(delName);
+        closeDelete();
+        buildPop();
+        popOpenGroup = groupIndexOf(openKey);
+        popIndex = popRowOf("hdr", Math.min(Math.max(0, at), popGroups.length - 1));
+        if (popGroups.length === 0) popIndex = popRowOf("new", -1);
+        popEnsure();
+    }
+
     // ── Move groups (build 346) ───────────────────────────────────────────
     // A third panel: the groups by name. A picks one up, Up / Down move it,
-    // A drops it there (saved to HomeGroups, so Home has the same order),
-    // B puts it back. B with nothing picked up: back to the pop-out.
+    // A drops it there, B puts it back. B with nothing picked up: back to
+    // the pop-out. Build 347: the order is theme.qml's group order
+    // (saveGroupOrder, "GroupOrder"), the library's Groups page's too.
     property bool moveOpen: false
     property real moveT: 0
     property real moveDim: 0
@@ -623,7 +676,7 @@ id: root
     property bool movePicked: false
     property int moveFrom: 0
     function openMove() {
-        moveList = homeGroups.slice();
+        moveList = groupListKeys();
         moveIndex = 0;
         movePicked = false;
         moveOpen = true;
@@ -647,7 +700,7 @@ id: root
         if (!movePicked) { movePicked = true; moveFrom = moveIndex; return true; }
         movePicked = false;
         var l = moveList.slice();
-        homeGroups = l; homeEpoch++; api.memory.set("HomeGroups", l);
+        saveGroupOrder(l);
         return true;
     }
     function moveBack() {
@@ -994,18 +1047,21 @@ ListView {
 
             delegate: Item {
                 width: ListView.view.width
-                height: root.rowHeight
+                height: root.recentRowH
 
                 // Requires the cursor to actually be in the list — otherwise
                 // the top row stayed lit while focus was up on the nav.
                 readonly property bool current: ListView.isCurrentItem
                                                 && root.zone === root.zoneApps
 
+                // (Build 347: the outline hugs the bigger tile, recentPad
+                // round it; see recentTile.)
                 Rectangle {
+                    readonly property real vgap: Math.max(vpx(2), (root.recentRowH - root.recentTile) / 2 - root.recentPad)
                     anchors {
                         fill: parent
-                        leftMargin: vpx(12); rightMargin: vpx(12)
-                        topMargin: vpx(3); bottomMargin: vpx(3)
+                        leftMargin: root.recentOutlineX; rightMargin: root.recentOutlineX
+                        topMargin: vgap; bottomMargin: vgap
                     }
                     radius: vpx(4)
                     color: parent.current ? root.colRowSel : "transparent"
@@ -1018,7 +1074,7 @@ ListView {
 
                     Row {
                         anchors {
-                            left: parent.left; leftMargin: root.rowInset
+                            left: parent.left; leftMargin: root.recentPad
                             right: parent.right; rightMargin: vpx(10)
                             verticalCenter: parent.verticalCenter
                         }
@@ -1032,12 +1088,12 @@ ListView {
                         Loader {
                             readonly property var entry: modelData
                             anchors.verticalCenter: parent.verticalCenter
-                            width: root.iconSize; height: root.iconSize
+                            width: root.recentTile; height: root.recentTile
                             sourceComponent: modelData.app ? recentAppTile : recentGameTile
                         }
 
                         Text {
-                            width: parent.width - root.iconSize - vpx(12) - vpx(16)
+                            width: parent.width - root.recentTile - vpx(12) - vpx(16)
                             anchors.verticalCenter: parent.verticalCenter
                             text: modelData.title
                             color: root.ink
@@ -1267,6 +1323,35 @@ ListView {
         }
     }
 
+    // Four-way arrows for Move groups: the theme has no icon for it, so a
+    // plain outline at the Fluent icons' weight (1.5 of 24). (Build 347: a
+    // component, for the group menu's Move groups too.)
+    Component {
+    id: moveGlyph
+        Canvas {
+            readonly property color ink: root.ink
+            onInkChanged: requestPaint()
+            onWidthChanged: requestPaint()
+            onPaint: {
+                var c = getContext("2d"), s = width / 24;
+                c.reset();
+                c.scale(s, s);
+                c.strokeStyle = ink;
+                c.lineWidth = 1.5;
+                c.lineCap = "round";
+                c.lineJoin = "round";
+                c.beginPath();
+                c.moveTo(12, 3);   c.lineTo(12, 21);
+                c.moveTo(3, 12);   c.lineTo(21, 12);
+                c.moveTo(9.5, 5.5);   c.lineTo(12, 3);  c.lineTo(14.5, 5.5);
+                c.moveTo(9.5, 18.5);  c.lineTo(12, 21); c.lineTo(14.5, 18.5);
+                c.moveTo(5.5, 9.5);   c.lineTo(3, 12);  c.lineTo(5.5, 14.5);
+                c.moveTo(18.5, 9.5);  c.lineTo(21, 12); c.lineTo(18.5, 14.5);
+                c.stroke();
+            }
+        }
+    }
+
     // See all, Create a new group, Move groups: a glyph and a label.
     Component {
     id: popActionRow
@@ -1305,31 +1390,11 @@ ListView {
                     layer.enabled: root.lightMenu
                     layer.effect: ColorOverlay { color: root.ink }
                 }
-                // Four-way arrows: the theme has no icon for it, so a plain
-                // outline at the Fluent icons' weight (1.5 of 24).
-                Canvas {
+                // Four-way arrows (moveGlyph, below).
+                Loader {
                     anchors.fill: parent
-                    visible: actRow.row.t === "move"
-                    readonly property color ink: root.ink
-                    onInkChanged: requestPaint()
-                    onWidthChanged: requestPaint()
-                    onPaint: {
-                        var c = getContext("2d"), s = width / 24;
-                        c.reset();
-                        c.scale(s, s);
-                        c.strokeStyle = ink;
-                        c.lineWidth = 1.5;
-                        c.lineCap = "round";
-                        c.lineJoin = "round";
-                        c.beginPath();
-                        c.moveTo(12, 3);   c.lineTo(12, 21);
-                        c.moveTo(3, 12);   c.lineTo(21, 12);
-                        c.moveTo(9.5, 5.5);   c.lineTo(12, 3);  c.lineTo(14.5, 5.5);
-                        c.moveTo(9.5, 18.5);  c.lineTo(12, 21); c.lineTo(14.5, 18.5);
-                        c.moveTo(5.5, 9.5);   c.lineTo(3, 12);  c.lineTo(5.5, 14.5);
-                        c.moveTo(18.5, 9.5);  c.lineTo(21, 12); c.lineTo(18.5, 14.5);
-                        c.stroke();
-                    }
+                    active: actRow.row.t === "move"
+                    sourceComponent: moveGlyph
                 }
             }
             Text {
@@ -1616,22 +1681,44 @@ ListView {
                           icon: "../assets/images/icon_power.svg", scale: 0.9 });
             return pw;
         }
+        // A group's menu (build 347: Menu on a group header): Rename and
+        // Delete group on your own groups only, Move groups on any.
+        if (quickMode === "group") {
+            var own = !!(quickApp && quickApp.groupKey && quickApp.groupKey.indexOf("own:") === 0), ga = [];
+            if (own) ga.push({ label: "Rename", act: "grename", icon: "../assets/images/fluent/pencil.svg", scale: 0.95 });
+            ga.push({ label: "Move groups", act: "gmove", icon: "", moveIcon: true });
+            if (own) ga.push({ label: "Delete group", act: "gdelete", icon: "../assets/images/fluent/dismiss.svg", scale: 0.95 });
+            return ga;
+        }
         var app = !!(quickApp && quickApp.app);
-        return [
+        var out = [
             { label: app ? "App card" : "Game card", act: "card",
               icon: app ? "../assets/images/fluent/tiles.svg" : "../assets/images/fluent/controller.svg", scale: 1.0 },
             { label: "Add to a group", act: "groups", sub: true,
               icon: "../assets/images/fluent/add.svg", scale: 0.95 }
         ];
+        // A tile in one of your groups (build 347): take it out of the group.
+        if (quickApp && quickApp.inGroup && quickApp.inGroup.indexOf("own:") === 0)
+            out.push({ label: "Remove from group", act: "ungroup", icon: "../assets/images/fluent/subtract_circle.svg", scale: 0.95 });
+        return out;
     }
-    readonly property bool itemMenu: quickMode === "item"
+    readonly property bool itemMenu: quickMode === "item" || quickMode === "group"
 
-    function openItemMenu(g, anchorItem) {
+    function openItemMenu(g, anchorItem, inGroup) {
         if (!g) return;
         quickMode = "item";
-        quickApp = { title: g.title || "", g: g, app: isAppEntry(g) };
+        quickApp = { title: g.title || "", g: g, app: isAppEntry(g), inGroup: inGroup || "" };
         quickIndex = 0;
         // Pop-out sits beside the panel, level with the item it acts on.
+        quickAnchorY = anchorItem ? anchorItem.mapToItem(root, 0, 0).y : root.height / 2;
+        quickOpen = true;
+    }
+    // Menu on a group header (build 347).
+    function openGroupMenu(gi, anchorItem) {
+        var grp = popGroups[gi]; if (!grp) return;
+        quickMode = "group";
+        quickApp = { title: grp.name, groupKey: grp.key };
+        quickIndex = 0;
         quickAnchorY = anchorItem ? anchorItem.mapToItem(root, 0, 0).y : root.height / 2;
         quickOpen = true;
     }
@@ -1659,8 +1746,24 @@ ListView {
             launchItem(lg);
             return;
         }
+        if (a && quickMode === "group") {
+            var gk = quickApp ? quickApp.groupKey : "";
+            closeQuickMenu();
+            if (a.act === "gmove") { openMove(); return; }
+            if (gk.indexOf("own:") !== 0) return;
+            if (a.act === "grename") { openRename(gk.substring(4)); return; }
+            if (a.act === "gdelete") { openDelete(gk.substring(4)); return; }
+            return;
+        }
         var g = quickApp ? quickApp.g : null;
         if (!a || !g) { closeQuickMenu(); return; }
+        if (a.act === "ungroup") {
+            var un = quickApp.inGroup;
+            if (groupKeyHas(un, g)) toggleGroupKey(un, g);
+            closeQuickMenu();
+            refreshPop();
+            return;
+        }
         if (a.act === "groups") { openGroupPick(); return; }     // the menu stays up
         if (a.act === "card") { closeQuickMenu(); openCard(g); }
     }
@@ -1787,6 +1890,7 @@ ListView {
                             width: vpx(22); height: vpx(22)
                             Image {
                                 anchors.centerIn: parent
+                                visible: modelData.moveIcon !== true
                                 width: vpx(20) * (modelData.scale !== undefined ? modelData.scale : 1)
                                 height: width
                                 source: modelData.icon
@@ -1796,6 +1900,13 @@ ListView {
                                 // White glyphs: dark on the Light background.
                                 layer.enabled: root.lightMenu
                                 layer.effect: ColorOverlay { color: root.ink }
+                                opacity: 0.9
+                            }
+                            Loader {
+                                anchors.centerIn: parent
+                                width: Math.round(vpx(20)); height: width
+                                active: modelData.moveIcon === true
+                                sourceComponent: moveGlyph
                                 opacity: 0.9
                             }
                         }
@@ -1961,7 +2072,7 @@ ListView {
             Text {
             id: createTitle
                 x: createBox.pad; y: vpx(11)
-                text: "Create new group"
+                text: root.createFrom !== "" ? "Rename group" : "Create new group"
                 color: root.ink
                 font.family: subtitleFont.name
                 font.pixelSize: fpx(21)
@@ -2012,8 +2123,8 @@ ListView {
             id: createNote
                 anchors { left: createField.left; right: createCount.left; rightMargin: vpx(16) }
                 y: createField.y + createField.height + vpx(4)
-                visible: root.groupsFull
-                text: "Home shows " + homeGroupCap + " groups at most. Remove one from Home to add another."
+                visible: root.createProblem !== ""
+                text: root.createProblem === "taken" ? "A group already has this name." : "Type a name for the group."
                 color: menuPal.dim
                 font.family: subtitleFont.name
                 font.pixelSize: fpx(13)
@@ -2050,12 +2161,64 @@ ListView {
         }
     }
 
+    // ── Delete group: the confirmation (build 347) ────────────────────────
+    // The library's Remove confirmation, as it draws it (full width).
+    Item {
+    id: delLayer
+        anchors.fill: parent
+        visible: root.delOpen
+        Rectangle { anchors.fill: parent; color: "#000000"; opacity: 0.6
+            MouseArea { anchors.fill: parent; hoverEnabled: true; onWheel: wheel.accepted = true; onClicked: { playBack(); root.closeDelete(); } } }
+        Rectangle {
+            x: 0; width: parent.width
+            y: vpx(90); height: parent.height - vpx(180)
+            color: menuPal.light ? "#F2F2F2" : "#262626"
+            MouseArea { anchors.fill: parent; hoverEnabled: true; onWheel: wheel.accepted = true }
+            Text {
+            id: delTitle
+                x: vpx(92); y: vpx(58); width: parent.width - vpx(184)
+                text: "You're about to delete " + root.delName
+                elide: Text.ElideRight
+                color: menuPal.ink; font.family: bodyFont.name; font.pixelSize: fpx(36)
+            }
+            Text {
+                x: delTitle.x; anchors { top: delTitle.bottom; topMargin: vpx(14) }
+                width: delTitle.width; wrapMode: Text.WordWrap
+                text: "The group goes. Its games stay in your library."
+                color: menuPal.ink; opacity: 0.85; font.family: bodyFont.name; font.pixelSize: fpx(16)
+            }
+            Row {
+                x: delTitle.x; anchors { bottom: parent.bottom; bottomMargin: vpx(52) }
+                spacing: vpx(8)
+                Repeater {
+                    model: ["DELETE GROUP", "CANCEL"]
+                    delegate: Rectangle {
+                        readonly property bool cur: index === root.delPick
+                        width: Math.max(vpx(200), delBtnText.implicitWidth + vpx(56)); height: vpx(62)
+                        color: cur ? (menuPal.light ? "#FFFFFF" : "#3C3C3C") : (menuPal.light ? "#E2E2E2" : "#333333")
+                        // The frame RAFocus draws there (RetroAchievements/RAFocus.qml).
+                        Loader { anchors.fill: parent; active: parent.cur; z: 5
+                                 sourceComponent: Item { FocusFrame { anchors.fill: parent; artRadius: vpx(4); glowStrength: tileHaloLive ? 0.45 : 0 } } }
+                        Text {
+                        id: delBtnText
+                            anchors.centerIn: parent
+                            text: modelData
+                            color: menuPal.ink; font.family: bodyFont.name; font.pixelSize: fpx(15); font.bold: true
+                        }
+                        MouseArea { anchors.fill: parent; onClicked: { root.delPick = index; if (index === 0) { playAccept(); root.confirmDelete(); } else { playBack(); root.closeDelete(); } } }
+                    }
+                }
+            }
+        }
+    }
+
     // ── Navigation ────────────────────────────────────────────────────────
     // Vertical moves cross zones. Up from the first recent goes back to the
     // nav rows; Down past the last drops into the action bar.
     Keys.onUpPressed: {
         event.accepted = true;
         if (createOpen) return;
+        if (delOpen) return;
         if (quickOpen) {
             if (groupPickOpen) { if (groupPickIndex > 0) { groupPickIndex--; playNav(); } return; }
             if (quickIndex > 0) { quickIndex--; playNav(); }
@@ -2084,6 +2247,7 @@ ListView {
     Keys.onDownPressed: {
         event.accepted = true;
         if (createOpen) return;
+        if (delOpen) return;
         if (quickOpen) {
             if (groupPickOpen) { if (groupPickIndex < groupPickKeys.length - 1) { groupPickIndex++; playNav(); } return; }
             if (quickIndex < quickActions.length - 1) { quickIndex++; playNav(); }
@@ -2113,6 +2277,7 @@ ListView {
     Keys.onLeftPressed: {
         event.accepted = true;
         if (createOpen) return;
+        if (delOpen) { if (delPick > 0) { delPick--; playNav(); } return; }
         if (quickOpen) {
             if (groupPickOpen) { playBack(); closeGroupPick(); }      // back to the menu
             return;
@@ -2128,6 +2293,7 @@ ListView {
     Keys.onRightPressed: {
         event.accepted = true;
         if (createOpen) return;
+        if (delOpen) { if (delPick < 1) { delPick++; playNav(); } return; }
         if (quickOpen) {
             var qa = quickActions[quickIndex];
             if (!groupPickOpen && qa && qa.sub === true) { playNav(); openGroupPick(); }
@@ -2147,6 +2313,14 @@ ListView {
         // stops here.
         if (createOpen) { event.accepted = true; return; }
         if (event.isAutoRepeat) return;
+
+        // Delete group's confirmation (build 347): A picks, B is Cancel.
+        if (delOpen) {
+            event.accepted = true;
+            if (api.keys.isAccept(event)) { if (delPick === 0) { playAccept(); confirmDelete(); } else { playBack(); closeDelete(); } }
+            else if (api.keys.isCancel(event)) { playBack(); closeDelete(); }
+            return;
+        }
 
         // Modal: the quick menu takes everything while it's up.
         if (quickOpen) {
@@ -2183,10 +2357,13 @@ ListView {
             if (api.keys.isAccept(event)) popAccept();
             else if (api.keys.isCancel(event)) { playBack(); closePop(); }
             else if (isQuickKey(event)) {
-                var pg = popFocusedGame();
+                var pg = popFocusedGame(), pr = popRows[popIndex];
                 if (pg) {
                     playToggle();
-                    openItemMenu(pg, popRep.itemAt(popIndex));
+                    openItemMenu(pg, popRep.itemAt(popIndex), popGroupKeyAt(popIndex));
+                } else if (pr && pr.t === "hdr") {             // a group's menu (build 347)
+                    playToggle();
+                    openGroupMenu(pr.g, popRep.itemAt(popIndex));
                 }
             }
             return;
