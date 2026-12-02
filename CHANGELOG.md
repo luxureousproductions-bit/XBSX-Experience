@@ -6,7 +6,22 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 349) · version 1.0
+## Unreleased — main (build 350) · version 1.0
+
+- **Guide: the Game activity tab, first working pass** (E's console footage 3:17.5–4:25.6, R01–R10). Its game is your most recently played (Home's recents, first).
+  - **The tab:** "Game activity", then rows for Achievements (trophy count and score, or "No achievements"), More achievements, Stats, a divider, Friends who play, Looking for Group, Events and Go to official club. The game's art fills the panel's foot, darkened under its name in capitals. The tab icon is now the controller outline.
+  - **Hints:** on Achievements, View turns the achievement tracker on or off.
+  - **Pop-outs** (in from the right, as My games & apps; the Guide dims to 0.6; B closes at once and returns to the row):
+    - Achievements: two rings, the Mythic Achievement tile, the Achievement tracker row (switch + gear), the Default row and the game's locked achievements. The focused one opens with its description and unlock rate, with Y / X / View hints.
+    - Recent achievements: All achievements opens the game's own RetroAchievements or Steam page; Next achievements; the last 30 days' unlocks.
+    - Stats: time played.
+    - Friends who play.
+  - **Achievement tracker settings** (the gear): location, number of achievements, transparency, and a preview. They are only saved settings for now, because the theme can't draw over a running game.
+  - **Data:** loaded when the tab first opens and kept for the session. It uses the same requests the game card and the Steam page make (RetroAchievements, Steam), without changing what the achievements page shows.
+  - **Placeholders:** Looking for Group, Events, Go to official club, the Mythic tile, Default and its lock, Next achievements, A on an achievement, X and View on an achievement.
+  - Files: `Global/AppDrawer.qml`, new `Global/GuideActivityData.qml`, `Global/GuideActivityTab.qml`, `Global/GuideAchievementsPop.qml`, `Global/GuideTrackerDialog.qml`, new `assets/icons/guide/club.svg`.
+
+## build 349
 
 - **Guide: My games & apps and Move groups slide in from the right, as on the console** (E's frame sheets A–C). Timing and direction only; no layout, position, dim strength or navigation changed.
   - **My games & apps opens:** the panel starts about vpx(33) right of its spot and slides left over 0.28 s with a strong ease-out, fading in over the first 0.1 s. The Guide stays put and dims over 0.15 s from the same moment (it used to dim first, then the panel came in from the left).

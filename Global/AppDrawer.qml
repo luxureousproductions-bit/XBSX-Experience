@@ -47,6 +47,7 @@ import QtQuick.Window 2.15
 import QtGraphicalEffects 1.15
 import "../Lists"
 import "../utils.js" as Utils
+import "../RetroAchievements" as RAx
 
 FocusScope {
 id: root
@@ -116,15 +117,19 @@ id: root
         { key: "home",     label: "Home",             icon: "../assets/images/Xbox-logo2-tight.png",       scale: 1.0 },
         { key: "people",   label: "People",           icon: "../assets/images/fluent/people_community.svg", scale: 1.08 },
         { key: "parties",  label: "Parties & chats",  icon: "../assets/images/fluent/headset.svg",         scale: 0.98 },
-        { key: "activity", label: "Game activity",    icon: "../assets/images/fluent/trophy.svg",          scale: 1.0 }
+        { key: "activity", label: "Game activity",    icon: "../assets/images/fluent/controller.svg",      scale: 1.0 }   // (build 350: the console's controller outline; was the trophy)
     ]
     readonly property int guideHome: 1
     property int guideTab: guideHome
     readonly property bool onHome: guideTab === guideHome
+    readonly property int guideActivity: 4
+    readonly property bool onActivity: guideTab === guideActivity
     readonly property real guideTabWidth: (panelWidth - tabStripInset * 2) / guideTabs.length
     function switchGuide(i) {
         if (i < 0 || i >= guideTabs.length || i === guideTab) return false;
         guideTab = i;
+        // Game activity (build 350): its game is read the first time.
+        if (i === guideActivity) actData.open(actGame());
         return true;
     }
     // LB / RB, from anywhere in the panel. Wraps, as the category strip did.
@@ -270,6 +275,8 @@ id: root
         guideTab = guideHome;
         zone = zoneNav;
         navIndex = 0;
+        actRow = 0;
+        trackerLoad();
         resetLayers();
         open = true;
         forceActiveFocus();
@@ -285,11 +292,14 @@ id: root
         popOpen = false;
         popInAnim.stop(); popOutAnim.stop(); moveInAnim.stop(); moveOutAnim.stop();
         popT = 0; popDim = 0; moveT = 0; moveDim = 0; moveShift = 0;
+        actInAnim.stop(); actOutAnim.stop(); actPop = ""; actT = 0; actDim = 0; actDialog.close();
     }
     // Mouse Back / right-click (theme.qml routes them here while open):
     // close the innermost thing — Create new group, the group list, More
     // options, Move groups, My games & apps, then the drawer.
     function backPress() {
+        if (actDialog.visible) { playBack(); actDialog.back(); return; }
+        if (actPop !== "") { playBack(); closeAct(); return; }
         if (delOpen)       { playBack(); closeDelete(); return; }
         if (createOpen)    { playBack(); closeCreate(); return; }
         if (groupPickOpen) { playBack(); closeGroupPick(); return; }
@@ -302,6 +312,7 @@ id: root
     // options (as Menu does); with a menu open, close it. False = not
     // handled here.
     function contextAt(x, y) {
+        if (actPop !== "" || actDialog.visible) { backPress(); return true; }
         if (quickOpen || createOpen) { backPress(); return true; }
         if (moveOpen) return false;
         if (popOpen) {
@@ -580,6 +591,79 @@ id: root
         NumberAnimation { target: root; property: "popDim"; to: 1; duration: 150 }
     }
     NumberAnimation { id: popOutAnim; target: root; property: "popDim"; to: 0; duration: 150 }
+
+    // ── Game activity (build 350) ─────────────────────────────────────────
+    // The tab's game: your most recently played (Home's recents, first);
+    // its achievements are read the first time the tab opens (actData, kept
+    // for the session). Rows: Achievements, More achievements, Stats,
+    // Friends who play, Looking for Group, Events, Go to official club; the
+    // first four open a pop-out over the Guide (GuidePanel, as My games &
+    // apps: in from the right, the Guide dims to 0.6, B closes at once), the
+    // last three are placeholders (A does nothing).
+    GuideActivityData { id: actData }
+    function actGame() { var r = recents; return r.length > 0 ? r[0].g : null; }
+    property int actRow: 0
+    property string actPop: ""            // "" | "ach" | "recent" | "stats" | "friends"
+    property real actT: 0
+    property real actDim: 0
+    property int recentPick: 0            // Recent achievements: All (0) / Next (1)
+    // The achievement tracker's switch (api.memory "achTrackerEnabled"): the
+    // Achievements row's View hint and the pop-out's switch.
+    property bool trackerOn: false
+    function trackerLoad() { trackerOn = api.memory.has("achTrackerEnabled") && api.memory.get("achTrackerEnabled") === true; }
+    function trackerToggle() { trackerOn = !trackerOn; api.memory.set("achTrackerEnabled", trackerOn); }
+    function actAccept() {
+        var kinds = ["ach", "recent", "stats", "friends"];
+        if (actRow < kinds.length) { playAccept(); openAct(kinds[actRow]); }
+        // Looking for Group, Events, Go to official club: placeholders, no sound.
+    }
+    function openAct(k) {
+        actData.open(actGame());
+        actPop = k;
+        recentPick = 0;
+        if (k === "ach") achPop.reset();
+        actOutAnim.stop();
+        actInAnim.stop();
+        actT = 0;
+        actInAnim.start();
+    }
+    // B: the pop-out goes at once; the Guide brightens.
+    function closeAct() {
+        actPop = "";
+        actInAnim.stop();
+        actT = 0;
+        actOutAnim.restart();
+    }
+    // All achievements: the theme's own page for the game (RetroAchievements
+    // or Steam); nothing for a game with neither.
+    function actAllAchievements() {
+        if (actData.source === "ra" && actData.raId > 0) { var id = actData.raId; closeDrawer(false); raGameProgressScreen(id); return true; }
+        if (actData.source === "steam" && actData.steamAppId > 0) { var app = actData.steamAppId; closeDrawer(false); playAccept(); steamEntryScreen(app); return true; }
+        return false;
+    }
+    // Y on an achievement: the RetroAchievements tips live on the game's
+    // achievements page (each achievement's details): when this one has
+    // some, that page.
+    function actTips() {
+        var a = achPop.focusedAch;
+        if (!a || actData.source !== "ra" || !(a.ID > 0)) return false;
+        var t = cheevosData.tipsFor(a.ID);
+        if (!t || !t.items || t.items.length === 0) return false;
+        var id = actData.raId; closeDrawer(false); raGameProgressScreen(id);
+        return true;
+    }
+    function fmtPlayTime(sec) {
+        var m = Math.floor((sec || 0) / 60), h = Math.floor(m / 60);
+        m = m % 60;
+        return h > 0 ? h + "h " + m + "m" : m + "m";
+    }
+    // As 349's: from the right over 0.28 s, the Guide dims over 0.15 s.
+    ParallelAnimation {
+    id: actInAnim
+        NumberAnimation { target: root; property: "actT"; to: 1; duration: 280 }
+        NumberAnimation { target: root; property: "actDim"; to: 1; duration: 150 }
+    }
+    NumberAnimation { id: actOutAnim; target: root; property: "actDim"; to: 0; duration: 150 }
 
     // ── Create a new group (build 346) / Rename (build 347) ───────────────
     // A box over the pop-out with the theme's keyboard docked in it. The
@@ -1276,6 +1360,20 @@ ListView {
                 }
             }
         }
+        // ── Game activity (build 350) ─────────────────────────────────────
+        GuideActivityTab {
+        id: actTab
+            anchors.fill: parent
+            visible: root.onActivity
+            ad: actData
+            current: root.actRow
+            focused: root.onActivity
+            behind: root.actPop !== ""
+            panelRadius: root.panelRadius
+            rowsTop: guideHeading.y + guideHeading.height + vpx(8)
+            onRowClicked: { if (root.actPop !== "") return; root.actRow = i; root.actAccept(); }
+        }
+
         // The Guide dims while My games & apps is over it (build 346); a
         // click on it goes back to it.
         Rectangle {
@@ -1283,14 +1381,19 @@ ListView {
             z: 50
             radius: root.panelRadius
             color: "#000000"
-            opacity: 0.5 * root.popDim
+            // (Build 350: a Game activity pop-out dims it to 0.6.)
+            opacity: Math.max(0.5 * root.popDim, 0.4 * root.actDim)
             visible: opacity > 0.001
             MouseArea {
                 anchors.fill: parent
-                enabled: root.popOpen
+                enabled: root.popOpen || root.actPop !== ""
+                onPressed: if (root.actPop !== "" && !root.popOpen) { mouse.accepted = true; }
                 hoverEnabled: true
                 onWheel: wheel.accepted = true
-                onClicked: { if (root.moveOpen || root.createOpen || root.quickOpen) return; playBack(); root.closePop(); }
+                onClicked: {
+                    if (root.actPop !== "") { if (!actDialog.visible) { playBack(); root.closeAct(); } return; }
+                    if (root.moveOpen || root.createOpen || root.quickOpen) return; playBack(); root.closePop();
+                }
             }
         }
     }
@@ -1605,12 +1708,143 @@ ListView {
         }
     }
 
+    // ── Game activity's pop-outs (build 350) ──────────────────────────────
+    // One stacked panel (GuidePanel, as My games & apps): Achievements,
+    // Recent achievements, Stats, Friends who play.
+    GuidePanel {
+    id: actPanel
+        x: panel.x + root.popInset
+        y: panel.y
+        width: root.panelWidth
+        height: root.height - y + radius
+        title: root.actPop === "ach" ? "Achievements" : root.actPop === "recent" ? "Recent achievements"
+             : root.actPop === "stats" ? "Stats" : root.actPop === "friends" ? "Friends who play" : ""
+        t: root.actT * root.slide
+        readonly property string gameCaps: actData.game ? String(actData.game.title).toUpperCase() : ""
+        readonly property real inset: vpx(21)
+
+        GuideAchievementsPop {
+        id: achPop
+            anchors.fill: parent
+            visible: root.actPop === "ach"
+            ad: actData
+            trackerOn: root.trackerOn
+        }
+
+        // Recent achievements: All achievements, Next achievements, then
+        // the last 30 days' unlocks (actData.recentDays), newest first.
+        Column {
+            visible: root.actPop === "recent"
+            width: parent.width
+            y: vpx(2)
+            Repeater {
+                model: ["All achievements", "Next achievements"]
+                delegate: Item {
+                    width: actPanel.width; height: vpx(49)
+                    readonly property bool cur: root.recentPick === index
+                    Rectangle {
+                        anchors { fill: parent; leftMargin: vpx(5); rightMargin: vpx(5) }
+                        visible: parent.cur
+                        radius: vpx(6)
+                        color: root.colRowSel
+                        border.width: vpx(2); border.color: theme.accent
+                        AccentHalo { active: parent.parent.cur; targetRadius: parent.radius }
+                    }
+                    Text { x: actPanel.inset; anchors.verticalCenter: parent.verticalCenter; text: modelData; color: root.ink; font.family: subtitleFont.name; font.pixelSize: fpx(17) }
+                    MouseArea { anchors.fill: parent; onClicked: { root.recentPick = index; if (index === 0) root.actAllAchievements(); } }
+                }
+            }
+            Text {
+                visible: text !== ""
+                x: actPanel.inset; width: actPanel.width - actPanel.inset * 2
+                topPadding: vpx(4)
+                text: !actData.game || (actData.phase === 2 && !actData.has) ? "This game doesn't have achievements"
+                    : (actData.phase === 3 || actData.slow) && !actData.has ? "Couldn't load achievements"
+                    : actData.has && actData.recent.length === 0 ? "No recent achievements" : ""
+                color: menuPal.dim; font.family: subtitleFont.name; font.pixelSize: fpx(17)
+                wrapMode: Text.WordWrap
+            }
+            Repeater {
+                model: actData.has ? actData.recent : []
+                delegate: Item {
+                    width: actPanel.width; height: vpx(69)
+                    Text {
+                        x: actPanel.inset; y: vpx(16); width: parent.width - actPanel.inset * 2 - vpx(70)
+                        text: modelData.Title; color: root.ink; font.family: subtitleFont.name; font.pixelSize: fpx(17); elide: Text.ElideRight
+                    }
+                    Row {
+                        anchors { right: parent.right; rightMargin: vpx(22) }
+                        y: vpx(18); spacing: vpx(5)
+                        Image {
+                            visible: cheevosData.rarityTier(modelData.Rarity).rank >= 3
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: Math.round(vpx(13)); height: width
+                            source: "../assets/images/fluent/diamond.svg"
+                            sourceSize: Qt.size(Math.round(vpx(26)), Math.round(vpx(26)))
+                            layer.enabled: root.lightMenu
+                            layer.effect: ColorOverlay { color: root.ink }
+                        }
+                        RAx.PointsGlyph { visible: actData.hasScore; anchors.verticalCenter: parent.verticalCenter; letter: "P"; size: vpx(13); fill: root.ink; textColor: root.colPanel }
+                        Text { visible: actData.hasScore; anchors.verticalCenter: parent.verticalCenter; text: modelData.Points; color: root.ink; font.family: subtitleFont.name; font.pixelSize: fpx(17) }
+                    }
+                    // The unlock date, where the bar is on the Achievements list.
+                    Text {
+                        x: actPanel.inset; y: vpx(40)
+                        text: "Unlocked on " + Qt.formatDate(new Date(modelData.DateEarned), "M/d/yyyy")
+                        color: menuPal.dim; font.family: subtitleFont.name; font.pixelSize: fpx(15)
+                    }
+                }
+            }
+        }
+
+        // Stats: Time played (no rank: the theme has no friends to rank by).
+        Column {
+            visible: root.actPop === "stats"
+            width: parent.width
+            Text { x: actPanel.inset; width: parent.width - actPanel.inset * 2; text: actPanel.gameCaps; color: menuPal.dim; font.family: subtitleFont.name; font.pixelSize: fpx(17); elide: Text.ElideRight }
+            Item { width: 1; height: vpx(18) }
+            Item {
+                width: actPanel.width; height: vpx(121)
+                Rectangle {
+                    anchors { fill: parent; leftMargin: vpx(5); rightMargin: vpx(5) }
+                    radius: vpx(6)
+                    color: root.colRowSel
+                    border.width: vpx(2); border.color: theme.accent
+                    AccentHalo { active: root.actPop === "stats"; targetRadius: parent.radius }
+                }
+                Column {
+                    x: actPanel.inset; y: vpx(14)
+                    spacing: vpx(2)
+                    Text { text: "Time played"; color: root.ink; font.family: subtitleFont.name; font.pixelSize: fpx(17) }
+                    Text { text: root.fmtPlayTime(actData.game ? actData.game.playTime : 0); color: root.ink; font.family: subtitleFont.name; font.pixelSize: fpx(31) }
+                }
+            }
+        }
+
+        // Friends who play: not in the theme yet.
+        Column {
+            visible: root.actPop === "friends"
+            width: parent.width
+            Text { x: actPanel.inset; width: parent.width - actPanel.inset * 2; text: actPanel.gameCaps; color: menuPal.dim; font.family: subtitleFont.name; font.pixelSize: fpx(17); elide: Text.ElideRight }
+            Item { width: 1; height: vpx(24) }
+            Text { x: actPanel.inset; text: "Friends aren't available yet"; color: menuPal.dim; font.family: subtitleFont.name; font.pixelSize: fpx(17) }
+        }
+    }
+
     // ── Hints ─────────────────────────────────────────────────────────────
     // Beside the topmost panel, where the guide puts its prompts. They
     // follow focus (build 346): a recent game, X Game card and Menu More
     // options; a recent app or a tile, More options; Move groups, A Move
     // group, then A Confirm / B Cancel.
     readonly property var hintRows: {
+        // Game activity (build 350): the Achievements row, View for the
+        // tracker; a focused achievement, Y / X / View; nothing else.
+        if (onActivity) {
+            if (actDialog.visible) return [];
+            if (actPop === "ach") return achPop.focusedAch ? [{ b: "filters", t: "Search for help" }, { b: "details", t: "Make this a favorite" }, { b: "view", t: "Find a group" }] : [];
+            if (actPop !== "") return [];
+            return actRow === 0 ? [{ b: "view", t: trackerOn ? "Turn achievement tracker off" : "Turn achievement tracker on" }] : [];
+        }
         if (!onHome || createOpen || quickOpen) return [];
         if (moveOpen) return movePicked ? [{ b: "accept", t: "Confirm" }, { b: "cancel", t: "Cancel" }]
                                         : (moveList.length > 0 ? [{ b: "accept", t: "Move group" }] : []);
@@ -1625,6 +1859,7 @@ ListView {
 
         x: (root.moveOpen ? movePanel.x + movePanel.width
             : root.popOpen ? popPanel.x + popPanel.width
+            : root.actPop !== "" ? actPanel.x + actPanel.width
             : panel.x + panel.width) + vpx(30)
         y: panel.y + vpx(97)            // (build 346: was vpx(34), over the page's own top row)
         width: Math.max(0, root.width - x - vpx(20))
@@ -1642,6 +1877,7 @@ ListView {
                     // Menu: the theme's Start badge; A / B / X: the button
                     // help bar's controller glyphs.
                     source: modelData.b === "menu" ? "../assets/images/kb_badge_start_white.svg"
+                          : modelData.b === "view" ? "../assets/images/controller/10.png"      // View (Select: button a)
                           : "../assets/images/controller/" + Utils.processButtonArt(modelData.b) + ".png"
                     sourceSize { width: Math.round(vpx(26) * 2); height: Math.round(vpx(26) * 2) }
                     fillMode: Image.PreserveAspectFit
@@ -2232,11 +2468,73 @@ ListView {
         }
     }
 
+    // The achievement tracker's settings (build 350): over everything.
+    GuideTrackerDialog {
+    id: actDialog
+        ad: actData
+    }
+
+    // ── Game activity's keys (build 350) ──────────────────────────────────
+    // The D-pad: true when it was Game activity's to take (the sound is
+    // played here).
+    function actKey(dir) {
+        if (!onActivity) return false;
+        var moved = false;
+        if (actDialog.visible) {
+            moved = dir === "up" ? actDialog.up() : dir === "down" ? actDialog.down() : actDialog.side(dir === "left" ? -1 : 1);
+        } else if (actPop === "ach") {
+            moved = dir === "up" ? achPop.up() : dir === "down" ? achPop.down() : achPop.side(dir === "left" ? -1 : 1);
+        } else if (actPop === "recent") {
+            if (dir === "up" && recentPick > 0) { recentPick--; moved = true; }
+            else if (dir === "down" && recentPick < 1) { recentPick++; moved = true; }
+        } else if (actPop === "") {
+            if (dir === "up" && actRow > 0) { actRow--; moved = true; }        // no wrap
+            else if (dir === "down" && actRow < 6) { actRow++; moved = true; }
+        }
+        if (moved) playNav();
+        return true;
+    }
+    // Every other key on Game activity: true when taken.
+    function actPressed(event) {
+        var view = event.key === 1048586;                 // View (Select)
+        if (actDialog.visible) {
+            event.accepted = true;
+            if (api.keys.isAccept(event)) {
+                var r = actDialog.accept();
+                if (r === "chose") playToggle(); else if (r !== "") playAccept();
+            } else if (api.keys.isCancel(event)) { playBack(); actDialog.back(); }
+            return true;
+        }
+        if (actPop !== "") {
+            event.accepted = true;
+            if (api.keys.isCancel(event)) { playBack(); closeAct(); return true; }
+            if (actPop === "ach") {
+                if (api.keys.isAccept(event)) {
+                    var a = achPop.accept();
+                    if (a === "toggle") { playToggle(); trackerToggle(); }
+                    else if (a === "gear") { playAccept(); actDialog.open(); }
+                    // the Mythic tile, Default, the lock, an achievement: placeholders
+                } else if (api.keys.isFilters(event) && achPop.focusedAch) {
+                    actTips();                            // Y: the tips, when there are some
+                }
+                // X (Make this a favorite) and View (Find a group): placeholders.
+                return true;
+            }
+            if (actPop === "recent" && api.keys.isAccept(event) && recentPick === 0) actAllAchievements();
+            return true;                                  // LB / RB, Menu: nothing while a pop-out is up
+        }
+        // The tab.
+        if (api.keys.isAccept(event)) { event.accepted = true; actAccept(); return true; }
+        if (view && actRow === 0) { event.accepted = true; playToggle(); trackerToggle(); return true; }
+        return false;                                     // B, LB / RB, View elsewhere: as on the other tabs
+    }
+
     // ── Navigation ────────────────────────────────────────────────────────
     // Vertical moves cross zones. Up from the first recent goes back to the
     // nav rows; Down past the last drops into the action bar.
     Keys.onUpPressed: {
         event.accepted = true;
+        if (actKey("up")) return;
         if (createOpen) return;
         if (delOpen) return;
         if (quickOpen) {
@@ -2266,6 +2564,7 @@ ListView {
     }
     Keys.onDownPressed: {
         event.accepted = true;
+        if (actKey("down")) return;
         if (createOpen) return;
         if (delOpen) return;
         if (quickOpen) {
@@ -2296,6 +2595,7 @@ ListView {
     // to a group (in and out). The recents are one column.
     Keys.onLeftPressed: {
         event.accepted = true;
+        if (actKey("left")) return;
         if (createOpen) return;
         if (delOpen) { if (delPick > 0) { delPick--; playNav(); } return; }
         if (quickOpen) {
@@ -2312,6 +2612,7 @@ ListView {
     }
     Keys.onRightPressed: {
         event.accepted = true;
+        if (actKey("right")) return;
         if (createOpen) return;
         if (delOpen) { if (delPick < 1) { delPick++; playNav(); } return; }
         if (quickOpen) {
@@ -2333,6 +2634,10 @@ ListView {
         // stops here.
         if (createOpen) { event.accepted = true; return; }
         if (event.isAutoRepeat) return;
+
+        // Game activity (build 350): its tab, pop-outs and the tracker's
+        // settings.
+        if (onActivity && actPressed(event)) return;
 
         // Delete group's confirmation (build 347): A picks, B is Cancel.
         if (delOpen) {
