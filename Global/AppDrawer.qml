@@ -30,13 +30,23 @@
 // took the category strip out of it; the drawer as it was, strip and all,
 // is AppDrawerClassic.qml (Settings > Guide Menu > App drawer). The other four are empty for now: a heading, nothing else.
 //
-// Controls: up/down move · A launch · B close · LB/RB change Guide tab.
+// Build 346: Home's list is your last four played (games and apps together,
+// newest first, Pegasus' lastPlayed), and A on My games & apps opens the
+// console's pop-out over the Guide (Global/GuidePanel.qml): See all, your
+// Home groups (one open at a time, its games as square tiles), Create a new
+// group and Move groups. Menu on a recent or a tile: More options (Game
+// card, Add to a group).
+//
+// Controls: up/down move · A launch · B close · LB/RB change Guide tab ·
+//           X Game card (a recent game) · Menu More options.
 
 import QtQuick 2.15
 import QtQuick.Window 2.15
 // For OpacityMask — used to round the app icons. Bundled with Pegasus, and
 // already used elsewhere in this theme.
 import QtGraphicalEffects 1.15
+import "../Lists"
+import "../utils.js" as Utils
 
 FocusScope {
 id: root
@@ -123,14 +133,8 @@ id: root
         switchGuide((guideTab + step + n) % n);
         playNav();
     }
-    property int tabIndex: 0
     property int navIndex: 0
     property int actionIndex: 0
-
-    // Hidden apps are hidden for a reason, so the Hidden tab is off by default
-    // — otherwise the section advertises exactly what you asked to tuck away.
-    // This toggle is the way back in.
-    property bool showHiddenTab: false
 
     // (Build 260: the Hidden tile left this row. Hidden apps are brought
     // back from Full library › Manage › Hidden apps, through the same
@@ -156,12 +160,6 @@ id: root
         var a = actions[i];
         if (!a) return;
         if (a.act === "power") { playAccept(); openPowerMenu(); return; }   // pops out; the drawer stays
-        if (a.act === "toggleHidden") {
-            // Stays open: this one changes the panel rather than leaving it.
-            showHiddenTab = !showHiddenTab;
-            playToggle();
-            return;
-        }
         closeDrawer(false);
         if (a.act === "discover")          navDiscover();
         else if (a.act === "achievements") navAchievements();
@@ -174,10 +172,6 @@ id: root
     property real iconGap: vpx(12)       // icon column -> label
     property real navIconSize: vpx(28)   // nav glyphs, drawn inside the icon column
     property real tabStripInset: vpx(10)
-    // Divides the available width, so the icons spread evenly however many
-    // tabs are showing.
-    readonly property real tabWidth:
-        (panelWidth - tabStripInset * 2) / Math.max(1, tabs.length)
 
     // Emitted when a nav row is chosen; the host decides where each one goes.
     signal navHome()
@@ -188,42 +182,7 @@ id: root
         { label: "My games & apps",  icon: "../assets/images/icon_gamesandapps.svg", scale: 1.02 }
     ]
 
-    // Tab strip. The logo is real; the rest are throwaway shapes drawn with
-    // plain Rectangles until the strip's actual contents are decided.
-    //
-    // Rectangles rather than Canvas: Canvas doesn't render in this build (the
-    // same reason every keyboard glyph is an SVG). An entry with `icon` draws
-    // that image; one with `shape` draws the named placeholder.
-    // Six sections normally. Hidden is appended only while something is
-    // actually hidden — a permanent seventh tab that reads "(0)" most of the
-    // time is clutter, and a setting would mean configuring something almost
-    // nobody touches. It can't live in the quick menu either: that menu acts on
-    // the highlighted row, and a hidden app isn't in any list to highlight.
-    //
-    // Appended last on purpose, so its appearing and disappearing never shifts
-    // the index of any other tab.
     readonly property bool pcMode: lib ? lib.pcMode : false
-    readonly property var tabs: {
-        var base = pcMode ? [
-            { icon: "../assets/images/Xbox-logo2-tight.png", filter: "all",      label: "All" },
-            { icon: "../assets/images/icon_heart.svg",     filter: "favorite", label: "Favorites", scale: 0.77 },
-            { icon: "../assets/images/icon_games.svg",     filter: "game",     label: "Games", scale: 1.03 },
-            { icon: "../assets/images/icon_emulator.svg",  filter: "emulator", label: "Emulators", scale: 1.34 },
-            { icon: "../assets/images/icon_launchers.svg", filter: "launcher", label: "Launchers", scale: 0.92 },
-            { icon: "../assets/images/icon_apps.svg",      filter: "app",      label: "Apps", scale: 0.86 },
-            { icon: "../assets/images/icon_tools.svg",     filter: "tool",     label: "Tools", scale: 0.96 }
-        ] : [
-            { icon: "../assets/images/Xbox-logo2-tight.png", filter: "all",      label: "All" },
-            { icon: "../assets/images/icon_heart.svg",  filter: "favorite", label: "Favorites", scale: 0.77 },
-            { icon: "../assets/images/icon_games.svg",  filter: "game",     label: "Games", scale: 1.03 },
-            { icon: "../assets/images/icon_emulator.svg", filter: "emulator", label: "Emulators", scale: 1.34 },
-            { icon: "../assets/images/icon_system.svg", filter: "system",   label: "System", scale: 0.96 },
-            { icon: "../assets/images/icon_other.svg",  filter: "other",    label: "Other", scale: 1.02 }
-        ];
-        if (hiddenCount > 0 && showHiddenTab)
-            base.push({ icon: "../assets/images/icon_hidden.svg", filter: "hidden", label: "Hidden", scale: 0.84 });
-        return base;
-    }
 
     // ── Data ──────────────────────────────────────────────────────────────
     // Everything about WHICH apps there are, and what you've favourited,
@@ -248,24 +207,12 @@ id: root
     function packageOf(g)         { return lib.packageOf(g); }
     function artFor(g)            { return lib.artFor(g); }
 
-    // Counted against the live collection rather than the saved list, so stale
-    // entries for uninstalled apps can't keep the tab alive forever.
-    readonly property int hiddenCount: {
-        var hid = hiddenPkgs;
-        var idx = appIndex;
-        var n = 0;
-        for (var i = 0; i < idx.length; i++)
-            if (hid[idx[i].pkg] === true) n++;
-        return n;
-    }
-
-    // Unhiding the last app removes the tab under the cursor; step back so the
-    // index can't dangle past the end.
-    onTabsChanged: if (tabIndex >= tabs.length) tabIndex = tabs.length - 1;
-
     // Closes first, so the drawer isn't sitting open over the screen it just
     // navigated to.
+    // (Build 346: My games & apps opens its pop-out instead, over the
+    // Guide; the pop-out's See all is where it went, the full library: 2.)
     function triggerNav(i) {
+        if (i === 1) { playAccept(); openPop(); return; }
         closeDrawer(false);
         if (i === 0) navHome();
         else         navLibrary();
@@ -313,29 +260,55 @@ id: root
         guideTab = guideHome;
         zone = zoneNav;
         navIndex = 0;
+        resetLayers();
         open = true;
         forceActiveFocus();
     }
+    // Everything stacked over the Guide (build 346), shut at once with no
+    // animation: the drawer opens clean, whatever was up when it closed.
+    function resetLayers() {
+        createOpen = false;
+        groupPickOpen = false;
+        quickOpen = false; quickApp = null; quickMode = "item";
+        moveOpen = false; movePicked = false;
+        popOpen = false;
+        popInAnim.stop(); popOutAnim.stop(); moveInAnim.stop(); moveOutAnim.stop();
+        popT = 0; popDim = 0; moveT = 0; moveDim = 0;
+    }
     // Mouse Back / right-click (theme.qml routes them here while open):
-    // close the innermost thing — hide panel, quick menu, then the drawer.
+    // close the innermost thing — Create new group, the group list, More
+    // options, Move groups, My games & apps, then the drawer.
     function backPress() {
-        if (hideOpen)  { playBack(); closeHidePanel(); return; }
-        if (quickOpen) { playBack(); closeQuickMenu(); return; }
+        if (createOpen)    { playBack(); closeCreate(); return; }
+        if (groupPickOpen) { playBack(); closeGroupPick(); return; }
+        if (quickOpen)     { playBack(); closeQuickMenu(); return; }
+        if (moveOpen)      { playBack(); moveBack(); return; }
+        if (popOpen)       { playBack(); closePop(); return; }
         closeDrawer(true);
     }
-    // Right-click at (x, y) in the drawer: over an app, its quick menu (as
-    // Start does); with a menu open, close it. False = not handled here.
+    // Right-click at (x, y) in the drawer: over a recent or a tile, its More
+    // options (as Menu does); with a menu open, close it. False = not
+    // handled here.
     function contextAt(x, y) {
-        if (quickOpen) { backPress(); return true; }
-        if (!list.visible) return false;
+        if (quickOpen || createOpen) { backPress(); return true; }
+        if (moveOpen) return false;
+        if (popOpen) {
+            var hit = popTileAt(x, y);
+            if (!hit) return false;
+            popIndex = hit.row; popCol = hit.col;
+            playToggle();
+            openItemMenu(hit.tile.gameData, hit.tile);
+            return true;
+        }
+        if (!list.visible || !onHome) return false;
         var p = list.mapFromItem(root, x, y);
         if (p.x < 0 || p.y < 0 || p.x > list.width || p.y > list.height) return false;
         var i = list.indexAt(p.x + list.contentX, p.y + list.contentY);
-        if (i < 0) return false;
+        if (i < 0 || !recents[i]) return false;
         zone = zoneApps;
         list.currentIndex = i;
         playToggle();
-        openQuickMenu();
+        openItemMenu(recents[i].g, list.currentItem);
         return true;
     }
 
@@ -352,59 +325,358 @@ id: root
         previousFocusItem = null;
         closed(byUser);
     }
-    function chooseCurrent() {
-        if (list.currentIndex < 0 || list.currentIndex >= filteredApps.length) return;
-        var e = filteredApps[list.currentIndex];
-        var g = e ? e.g : null;
+    // Launching suspends Pegasus; close now so returning doesn't land back
+    // in a half-open drawer. Deliberately NOT restoring focus here: the
+    // host's launch path moves to the launch screen, whose own binding
+    // claims focus.
+    function launchItem(g) {
         if (!g) return;
-        // Launching suspends Pegasus; close now so returning doesn't land back
-        // in a half-open drawer.
         open = false;
-        // Deliberately NOT restoring focus here: the host's launch path moves
-        // to the launch screen, whose own binding claims focus.
         previousFocusItem = null;
         appChosen(g);
     }
-
-
-
-    // Rebuilt when the collection, the active tab, or any saved state changes.
-    // A plain JS array is used as the ListView model because a Pegasus GameList
-    // can't be filtered in place.
-    readonly property string activeFilter: {
-        var t = tabs[tabIndex];
-        return (t && t.filter !== undefined) ? t.filter : "all";
+    function chooseCurrent() {
+        var e = recents[list.currentIndex];
+        if (e) launchItem(e.g);
     }
-    readonly property int appCount: filteredApps.length
+    // The theme's game details (theme.qml gameDetails, which plays its own
+    // accept), after the Guide has handed focus back.
+    function openCard(g) {
+        if (!g) return;
+        closeDrawer(false);
+        gameDetails(g);
+    }
 
-    // Single entry point for tab changes (tab strip click and LB/RB).
-    function switchTab(i) { tabIndex = i; }
-
-    readonly property var filteredApps: {
-        var out = [];
-        var idx = appIndex;
-        var want = activeFilter;
-        var fav = favoritePkgs, hid = hiddenPkgs, cats = categoryMap;
-        for (var i = 0; i < idx.length; i++) {
-            var e = idx[i];
-            // Hidden apps are gone from every tab except Hidden itself,
-            // otherwise there'd be no way to get them back.
-            if (want !== "hidden" && hid[e.pkg] === true) continue;
-            // Power entries live behind the Power tile, not in any tab.
-            if (cats[e.pkg] === "power") continue;
-            if (want === "all") { out.push(e); continue; }
-            if (want === "favorite") { if (fav[e.pkg] === true) out.push(e); continue; }
-            if (want === "hidden")   { if (hid[e.pkg] === true) out.push(e); continue; }
-            if (cats[e.pkg] === want) out.push(e);
+    // ── Recents (build 346) ───────────────────────────────────────────────
+    // Your last four played, games and apps together, newest first: the
+    // theme's own recently-played list (Lists/ListLastPlayed.qml, Pegasus'
+    // lastPlayed across every collection) with apps and emulators left in.
+    // Never-played entries sort last and are skipped, so fewer than four
+    // played shows fewer rows. Re-read each time the Guide opens.
+    ListLastPlayed {
+    id: recentSrc
+        max: 8
+        omitApplication: false
+        omitEmulator: false
+        hideRows: libraryHideRows
+    }
+    readonly property var recents: {
+        var o = root.open, n = recentSrc.games.count, out = [];
+        for (var i = 0; i < n && out.length < 4; i++) {
+            var g = recentSrc.currentGame(i);
+            if (!g) continue;
+            var d = g.lastPlayed, t = d ? d.getTime() : NaN;
+            if (isNaN(t) || t <= 0) continue;
+            out.push({ g: g, title: g.title, app: isAppEntry(g) });
         }
         return out;
     }
-    // Selecting a different tab restarts the list at the top.
-    onActiveFilterChanged: list.currentIndex = 0
+    readonly property int appCount: recents.length
 
-    function initialFor(g) {
-        if (!g || !g.title || g.title.length === 0) return "?";
-        return g.title.charAt(0).toUpperCase();
+    // ── My games & apps pop-out (build 346) ───────────────────────────────
+    // A second panel over the Guide: See all, your Home groups (theme.qml
+    // homeGroups, in Home's order; one open at a time, its games as square
+    // tiles, four a row), Create a new group, Move groups.
+    property bool popOpen: false
+    property real popT: 0          // the panel: 0 hidden … 1 in
+    property real popDim: 0        // the Guide behind it
+    property var popGroups: []     // [{ key, name, items: [Game] }]
+    property int popOpenGroup: -1
+    property int popIndex: 0       // the row (popRows)
+    property int popCol: 0         // the tile, on a tile row
+    readonly property int popCols: 4
+    // Its left edge, right of the Guide's: 77 px at 1080p (4%). (The sizes
+    // below are the console's at 1080p, in the theme's 720p vpx.)
+    readonly property real popInset: Math.round(width * 0.04)
+    readonly property real popTileInset: vpx(10)
+    readonly property real popTileGap: vpx(8)
+    readonly property real popTile: Math.floor((panelWidth - popTileInset * 2 - popTileGap * (popCols - 1)) / popCols)
+    readonly property real popRowH: vpx(48)
+    readonly property var popRows: {
+        var out = [{ t: "see" }], gs = popGroups;
+        for (var i = 0; i < gs.length; i++) {
+            out.push({ t: "hdr", g: i });
+            if (i !== popOpenGroup) continue;
+            for (var f = 0; f < gs[i].items.length; f += popCols)
+                out.push({ t: "tiles", g: i, first: f, n: Math.min(popCols, gs[i].items.length - f),
+                           top: f === 0, last: f + popCols >= gs[i].items.length });
+        }
+        out.push({ t: "new" });
+        out.push({ t: "move" });
+        return out;
+    }
+    // Favorites, the way Home's Favorites row reads them.
+    Loader {
+    id: popFavs
+        active: root.open
+        sourceComponent: Component { ListFavorites { hideRows: libraryHideRows } }
+    }
+    // A group's games, in the group's own order (homeGroupIds, which keeps
+    // Home's 20), found through the theme's id index (idRows).
+    function groupGames(key) {
+        var out = [], i;
+        if (key === "fav") {
+            var fl = popFavs.item;
+            var n = fl ? Math.min(20, fl.games.count) : 0;
+            for (i = 0; i < n; i++) { var fg = fl.currentGame(i); if (fg) out.push(fg); }
+            return out;
+        }
+        var ids = homeGroupIds(key), rows = idRows(), hid = libraryHideRows;
+        for (i = 0; i < ids.length; i++) {
+            var r = rows[ids[i]];
+            if (r === undefined || hid[r] === true) continue;
+            var g = api.allGames.get(r);
+            if (g) out.push(g);
+        }
+        return out;
+    }
+    function buildPop() {
+        var keys = homeGroups, out = [];
+        for (var i = 0; i < keys.length; i++)
+            out.push({ key: keys[i], name: homeGroupName(keys[i]), items: groupGames(keys[i]) });
+        popGroups = out;
+    }
+    function groupIndexOf(key) {
+        for (var i = 0; i < popGroups.length; i++) if (popGroups[i].key === key) return i;
+        return -1;
+    }
+    function popRowOf(t, g) {
+        var rs = popRows;
+        for (var i = 0; i < rs.length; i++) if (rs[i].t === t && (g < 0 || rs[i].g === g)) return i;
+        return 0;
+    }
+    function openPop() {
+        buildPop();
+        popOpenGroup = popGroups.length > 0 ? 0 : -1;    // the first group open
+        popIndex = 0;                                     // on See all
+        popCol = 0;
+        popFlick.contentY = 0;
+        popOpen = true;
+        popOutAnim.stop();
+        popInAnim.restart();
+    }
+    // B: back to the Guide, on My games & apps.
+    function closePop() {
+        popOpen = false;
+        popInAnim.stop();
+        popOutAnim.restart();
+        zone = zoneNav;
+        navIndex = 1;
+    }
+    // After a group changed (Add to a group, Create): the same group open,
+    // the cursor where it was as far as the rows allow.
+    function refreshPop() {
+        if (!popOpen) return;
+        var key = (popOpenGroup >= 0 && popGroups[popOpenGroup]) ? popGroups[popOpenGroup].key : "";
+        buildPop();
+        popOpenGroup = groupIndexOf(key);
+        popIndex = Math.min(popIndex, popRows.length - 1);
+        var r = popRows[popIndex];
+        if (r && r.t === "tiles") popCol = Math.min(popCol, r.n - 1);
+        popEnsure();
+    }
+    // Up / Down, row by row. Onto a tile row from a header (or the rows
+    // under the tiles), the first tile.
+    function popMove(step) {
+        var ni = popIndex + step;
+        if (ni < 0 || ni >= popRows.length) return false;
+        var from = popRows[popIndex], to = popRows[ni];
+        if (to.t === "tiles") popCol = (from && from.t === "tiles") ? Math.min(popCol, to.n - 1) : 0;
+        popIndex = ni;
+        popEnsure();
+        return true;
+    }
+    // Left / Right, through the open group's tiles (on to the next row).
+    function popSide(step) {
+        var r = popRows[popIndex];
+        if (!r || r.t !== "tiles") return false;
+        var at = r.first + popCol, to = at + step, items = popGroups[r.g].items;
+        if (to < 0 || to >= items.length) return false;
+        popIndex += Math.floor(to / popCols) - Math.floor(at / popCols);
+        popCol = to % popCols;
+        popEnsure();
+        return true;
+    }
+    function popFocusedGame() {
+        var r = popRows[popIndex];
+        if (!r || r.t !== "tiles" || !popGroups[r.g]) return null;
+        return popGroups[r.g].items[r.first + popCol] || null;
+    }
+    function popAccept() {
+        var r = popRows[popIndex];
+        if (!r) return;
+        if (r.t === "see")  { triggerNav(2); return; }               // the full library (its own accept)
+        if (r.t === "new")  { playAccept(); openCreate(); return; }
+        if (r.t === "move") { playAccept(); openMove(); return; }
+        if (r.t === "hdr") {
+            playToggle();
+            popOpenGroup = popOpenGroup === r.g ? -1 : r.g;          // one open at a time
+            popIndex = popRowOf("hdr", r.g);
+            popEnsure();
+            return;
+        }
+        if (r.t === "tiles") launchItem(popFocusedGame());          // (the launch plays its accept)
+    }
+    // Keeps the focused row in view (the rows run past the screen's foot
+    // once a long group is open).
+    function popEnsure() { Qt.callLater(popScroll); }
+    function popScroll() {
+        var it = popRep.itemAt(popIndex);
+        if (!it) return;
+        var pad = vpx(24), h = popFlick.height, y = popFlick.contentY;
+        if (popIndex === 0) y = 0;
+        else if (it.y - pad < y) y = it.y - pad;
+        else if (it.y + it.height + pad > y + h) y = it.y + it.height + pad - h;
+        popFlick.contentY = Math.max(0, Math.min(y, Math.max(0, popFlick.contentHeight - h)));
+    }
+    // The tile under a point (right-click), or null.
+    function popTileAt(x, y) {
+        for (var i = 0; i < popRep.count; i++) {
+            var rowItem = popRep.itemAt(i);
+            if (!rowItem || !rowItem.item || rowItem.item.tileAt === undefined) continue;
+            var p = rowItem.item.mapFromItem(root, x, y);
+            var t = rowItem.item.tileAt(p.x, p.y);
+            if (t) return { row: i, col: t.col, tile: t.tile };
+        }
+        return null;
+    }
+    // The Guide dims, then the panel fades and slides in (about 0.15 s).
+    SequentialAnimation {
+    id: popInAnim
+        NumberAnimation { target: root; property: "popDim"; to: 1; duration: 60; easing.type: Easing.OutCubic }
+        NumberAnimation { target: root; property: "popT"; to: 1; duration: 150; easing.type: Easing.OutCubic }
+    }
+    ParallelAnimation {
+    id: popOutAnim
+        NumberAnimation { target: root; property: "popT"; to: 0; duration: 110; easing.type: Easing.OutCubic }
+        NumberAnimation { target: root; property: "popDim"; to: 0; duration: 110; easing.type: Easing.OutCubic }
+    }
+
+    // ── Create a new group (build 346) ────────────────────────────────────
+    // A box over the pop-out with the theme's keyboard docked in it. The
+    // name starts as "Group N" (the next free number), selected, so typing
+    // replaces it. Confirm makes an empty group (the "Groups" memory key the
+    // theme's groups live in) and puts it on Home's list, last; B makes
+    // nothing. Home shows homeGroupCap groups at most: with that many, the
+    // box says so and Confirm does nothing.
+    property bool createOpen: false
+    property string createText: ""
+    property bool createSel: false
+    readonly property int createMax: 40
+    readonly property bool groupsFull: { var e = homeEpoch; return homeGroups.length >= homeGroupCap; }
+    function nextGroupName() {
+        var m = api.memory.has("Groups") ? api.memory.get("Groups") : {}, taken = {}, i;
+        for (var k in m) taken[k.toLowerCase()] = true;
+        for (i = 0; i < homeGroups.length; i++) taken[homeGroupName(homeGroups[i]).toLowerCase()] = true;
+        for (i = 1; i < 1000; i++) if (!taken["group " + i]) return "Group " + i;
+        return "Group";
+    }
+    function openCreate() {
+        createText = nextGroupName();
+        createSel = true;
+        createOpen = true;
+    }
+    function closeCreate() {
+        createOpen = false;
+        root.forceActiveFocus();
+    }
+    // The keyboard's edit, with the selection: a key typed over it
+    // replaces it, a delete clears it.
+    function createEdited(t) {
+        if (createSel) {
+            createSel = false;
+            if (t.length <= createText.length) { createText = ""; return; }
+            t = t.substring(createText.length);
+        }
+        if (t.length > createMax) return;
+        createText = t;
+    }
+    function confirmCreate() {
+        var name = createText.trim();
+        if (name === "" || groupsFull) return false;
+        var m0 = api.memory.has("Groups") ? api.memory.get("Groups") : {}, m = {};
+        for (var k in m0) m[k] = m0[k].slice();
+        if (!m[name]) m[name] = [];
+        api.memory.set("Groups", m);
+        var key = "own:" + name;
+        if (!homeGroupOn(key)) toggleHomeGroup(key);              // on Home's list, last
+        else homeEpoch++;
+        createOpen = false;
+        var openKey = (popOpenGroup >= 0 && popGroups[popOpenGroup]) ? popGroups[popOpenGroup].key : "";
+        buildPop();
+        popOpenGroup = groupIndexOf(openKey);
+        popIndex = popRowOf("new", -1);
+        popEnsure();
+        root.forceActiveFocus();
+        return true;
+    }
+
+    // ── Move groups (build 346) ───────────────────────────────────────────
+    // A third panel: the groups by name. A picks one up, Up / Down move it,
+    // A drops it there (saved to HomeGroups, so Home has the same order),
+    // B puts it back. B with nothing picked up: back to the pop-out.
+    property bool moveOpen: false
+    property real moveT: 0
+    property real moveDim: 0
+    property var moveList: []
+    property int moveIndex: 0
+    property bool movePicked: false
+    property int moveFrom: 0
+    function openMove() {
+        moveList = homeGroups.slice();
+        moveIndex = 0;
+        movePicked = false;
+        moveOpen = true;
+        moveOutAnim.stop();
+        moveInAnim.restart();
+    }
+    function moveStep(step) {
+        var ni = moveIndex + step;
+        if (ni < 0 || ni >= moveList.length) return false;
+        if (movePicked) {
+            var l = moveList.slice(), it = l[moveIndex];
+            l.splice(moveIndex, 1);
+            l.splice(ni, 0, it);
+            moveList = l;
+        }
+        moveIndex = ni;
+        return true;
+    }
+    function moveAccept() {
+        if (moveList.length === 0) return false;
+        if (!movePicked) { movePicked = true; moveFrom = moveIndex; return true; }
+        movePicked = false;
+        var l = moveList.slice();
+        homeGroups = l; homeEpoch++; api.memory.set("HomeGroups", l);
+        return true;
+    }
+    function moveBack() {
+        if (movePicked) {
+            var l = moveList.slice(), it = l[moveIndex];
+            l.splice(moveIndex, 1);
+            l.splice(moveFrom, 0, it);
+            moveList = l;
+            moveIndex = moveFrom;
+            movePicked = false;
+            return;
+        }
+        moveOpen = false;
+        moveInAnim.stop();
+        moveOutAnim.restart();
+        buildPop();                                       // the new order, the first group open
+        popOpenGroup = popGroups.length > 0 ? 0 : -1;
+        popIndex = popRowOf("move", -1);
+        popEnsure();
+    }
+    SequentialAnimation {
+    id: moveInAnim
+        NumberAnimation { target: root; property: "moveDim"; to: 1; duration: 60; easing.type: Easing.OutCubic }
+        NumberAnimation { target: root; property: "moveT"; to: 1; duration: 150; easing.type: Easing.OutCubic }
+    }
+    ParallelAnimation {
+    id: moveOutAnim
+        NumberAnimation { target: root; property: "moveT"; to: 0; duration: 110; easing.type: Easing.OutCubic }
+        NumberAnimation { target: root; property: "moveDim"; to: 0; duration: 110; easing.type: Easing.OutCubic }
     }
 
     // ── Animation ─────────────────────────────────────────────────────────
@@ -666,31 +938,6 @@ id: root
             visible: root.onHome
         }
 
-        // Empty state — most likely the system apps option isn't enabled yet,
-        // which is worth saying rather than showing a blank panel.
-        Text {
-            anchors {
-                top: headerRule.bottom; topMargin: vpx(28)
-                left: parent.left; leftMargin: vpx(20)
-                right: parent.right; rightMargin: vpx(20)
-            }
-            visible: root.appCount === 0 && root.onHome
-            text: (root.activeCollections && root.activeCollections.length > 0)
-                  ? (root.activeFilter === "all"
-                     ? "No apps in the selected collections."
-                     : "Nothing in this category yet.")
-                  : root.pcMode
-                    ? "No PC Apps collection yet.\nCopy extras/pc-apps into a Pegasus game folder, "
-                      + "uncomment what you have, and restart Pegasus."
-                    : "No collections are set to appear here.\nSettings > Systems, "
-                      + "then set a collection's App Drawer option to Include."
-            color: menuPal.dim
-            font.family: subtitleFont.name
-            font.pixelSize: fpx(15)
-            wrapMode: Text.WordWrap
-            lineHeight: 1.3
-        }
-
                 // HQ: pre-decode every app icon once, on first open, into Qt's image
         // cache. Tab switches swap the model and rebuild the delegates, and
         // even a cached pixmap loaded asynchronously arrives a frame late —
@@ -734,7 +981,7 @@ ListView {
             // dozen tiny decoded icons, but meant every open rebuilt all the
             // delegates and re-decoded every icon — they visibly popped in one
             // by one. A dozen 64px images is negligible; the reopen cost isn't.
-            model: root.filteredApps
+            model: root.recents          // (build 346: was the app list)
             currentIndex: 0
             // Keeps the focused row off the very edge when scrolling.
             preferredHighlightBegin: height * 0.25
@@ -749,8 +996,8 @@ ListView {
                 width: ListView.view.width
                 height: root.rowHeight
 
-                // Requires the cursor to actually be in the app list — otherwise
-                // the top row stayed lit while focus was up on the tabs or nav.
+                // Requires the cursor to actually be in the list — otherwise
+                // the top row stayed lit while focus was up on the nav.
                 readonly property bool current: ListView.isCurrentItem
                                                 && root.zone === root.zoneApps
 
@@ -777,109 +1024,16 @@ ListView {
                         }
                         spacing: root.iconGap
 
-                        // Icon, or a letter tile when the app has no art. The
-                        // tile keeps every row the same visual weight so a
-                        // partly-scraped list doesn't look broken.
-                        Item {
-                        id: iconBox
-
-                            width: root.iconSize; height: root.iconSize
+                        // The square tile (build 346): a game is the theme's
+                        // square tile (Global/DynamicGridItem.qml) on its box
+                        // art, with the system badge where Home's tiles have
+                        // one (Settings > Home > System badges); an app its
+                        // icon on its plate (Global/AppArt.qml).
+                        Loader {
+                            readonly property var entry: modelData
                             anchors.verticalCenter: parent.verticalCenter
-
-                            // Fixed for the life of the row. The mask layer and
-                            // the plate key off THIS rather than the image's
-                            // load status: binding the layer to status meant it
-                            // was created at the moment the async texture
-                            // arrived, and in a recycled delegate that race
-                            // sometimes captured an empty layer — the blank
-                            // tiles that appeared at random.
-                            readonly property bool hasArt: modelData.art !== ""
-
-                            // Plate behind the art. Icons arrive with
-                            // transparent corners, so without this the tile
-                            // shows the row through them instead of reading as
-                            // a solid square.
-                            Rectangle {
-                                anchors.fill: parent
-                                visible: iconBox.hasArt
-                                radius: root.iconRadius
-                                color: root.iconPlate
-                            }
-
-                            // Masked so the art is cropped square with rounded
-                            // corners like the Xbox tiles. PreserveAspectFit
-                            // would letterbox anything non-square, and
-                            // clip: true can only cut rectangles.
-                            Item {
-                            id: iconClip
-
-                                anchors.fill: parent
-                                visible: iconBox.hasArt
-                                layer.enabled: iconBox.hasArt
-                                layer.effect: OpacityMask {
-                                    maskSource: Rectangle {
-                                        width: iconBox.width
-                                        height: iconBox.height
-                                        radius: root.iconRadius
-                                    }
-                                }
-
-                                Image {
-                                    id: appIcon
-                                    anchors.fill: parent
-                                    source: modelData.art
-                                    // The theme-wide icon request (theme.qml appIconPx):
-                                    // the same size and fill mode as the library's
-                                    // tiles and AppColors, so one decode (and on
-                                    // Android one provider round trip) serves them
-                                    // all. Icons are square, so Fit draws exactly
-                                    // what Crop did; a wide PC header sits whole.
-                                    sourceSize { width: appIconPx; height: appIconPx }
-                                    fillMode: Image.PreserveAspectFit
-                                    // Scales about the centre; the surrounding
-                                    // layer clips the overflow.
-                                    scale: root.pcMode ? 1 : root.iconZoom
-                                    // Async is safe here: the blank-tile race
-                                    // came from layer.enabled tracking load
-                                    // status, and that's keyed to hasArt now.
-                                    // Sync decode blocked the UI thread once
-                                    // per row created.
-                                    // Always async. A synchronous load in HQ was measured
-                                    // stalling the UI thread ~50ms on big tabs — the decode
-                                    // was not consistently hitting the warm cache, and a
-                                    // sync miss decodes from disk on the UI thread. Async
-                                    // can never stall; with the cache warm it completes in
-                                    // the same or next frame, which is not a visible pop.
-                                    asynchronous: true
-                                    smooth: true
-                                    // No load fade here. In HQ the icons are pre-decoded and
-                                    // loaded synchronously, so they're simply present the frame
-                                    // their row is — there's no pop to hide. A fade on this
-                                    // property actively hurt: a reused row's status passes
-                                    // through Loading on every tab switch even on a cache hit,
-                                    // so every row blinked out and in on every switch, which is
-                                    // what read as sluggish tabbing.
-                                    opacity: 1
-                                }
-                            }
-
-                            // Letter tile — also covers art that failed to load,
-                            // so a broken path leaves a labelled tile rather
-                            // than an empty plate.
-                            Rectangle {
-                                anchors.fill: parent
-                                visible: !iconBox.hasArt || appIcon.status === Image.Error
-                                radius: root.iconRadius
-                                color: accentA(0.22)
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: modelData.initial
-                                    color: root.ink
-                                    font.family: titleFont.name
-                                    font.pixelSize: fpx(19)
-                                    font.bold: true
-                                }
-                            }
+                            width: root.iconSize; height: root.iconSize
+                            sourceComponent: modelData.app ? recentAppTile : recentGameTile
                         }
 
                         Text {
@@ -893,36 +1047,51 @@ ListView {
                             maximumLineCount: 2
                             wrapMode: Text.WordWrap
                         }
-
-                        // Favourite marker — visible in every tab, so the state
-                        // is readable without opening the quick menu.
-                        Rectangle {
-                            anchors.verticalCenter: parent.verticalCenter
-                            visible: root.favoritePkgs[modelData.pkg] === true
-                            width: vpx(8); height: vpx(8)
-                            radius: width / 2
-                            color: theme.accent
-                        }
                     }
 
                     MouseArea {
                         anchors.fill: parent
                         hoverEnabled: settings.MouseHover == "Yes"
                         function hoverPick() {
-                            if (!pointerMoved() || root.quickOpen) return;
+                            if (!pointerMoved() || root.quickOpen || root.popOpen) return;
                             if (root.zone === root.zoneApps && list.currentIndex === index) return;
                             root.zone = root.zoneApps; list.currentIndex = index; playNav();
                         }
                         onEntered: hoverPick()
                         onPositionChanged: hoverPick()   // entered can arrive before the pointer tracker (theme.qml pointerMoved)
-                        // Right-click (the quick menu) is caught by theme.qml's
+                        // Right-click (More options) is caught by theme.qml's
                         // mouse-back layer, which hands it to contextAt().
                         onClicked: {
+                            root.zone = root.zoneApps;
                             list.currentIndex = index;
                             root.chooseCurrent();
                         }
                     }
                 }
+            }
+        }
+
+        Component {
+        id: recentGameTile
+            DynamicGridItem {
+                gameData: parent ? parent.entry.g : null
+                artMode: "Boxfront"
+                showLogo: false
+                titleMode: "Never"
+                playVideo: false
+                selected: false
+                systemName: (homeBadges && gameData) ? systemShortOf(gameData) : ""
+                systemBadge: (homeBadges && gameData) ? systemBadgeSource(gameData) : ""
+                systemLogo: (homeBadges && gameData) ? tileSystemLogo(gameData) : ""
+                enabled: false               // the row takes the clicks
+            }
+        }
+        Component {
+        id: recentAppTile
+            AppArt {
+                icon: parent ? root.artFor(parent.entry.g) : ""
+                title: parent ? parent.entry.title : ""
+                radius: root.iconRadius
             }
         }
 
@@ -1035,118 +1204,396 @@ ListView {
                 }
             }
         }
+        // The Guide dims while My games & apps is over it (build 346); a
+        // click on it goes back to it.
+        Rectangle {
+            anchors.fill: parent
+            z: 50
+            radius: root.panelRadius
+            color: "#000000"
+            opacity: 0.5 * root.popDim
+            visible: opacity > 0.001
+            MouseArea {
+                anchors.fill: parent
+                enabled: root.popOpen
+                hoverEnabled: true
+                onWheel: wheel.accepted = true
+                onClicked: { if (root.moveOpen || root.createOpen || root.quickOpen) return; playBack(); root.closePop(); }
+            }
+        }
     }
 
-    // ── Input ─────────────────────────────────────────────────────────────
-    // Vertical movement crosses zones; the app list is skipped entirely when
-    // it's empty, so an unconfigured collection can't strand the cursor.
-    // ── Hints ─────────────────────────────────────────────────────────────
-    // Sits beside the panel, where the guide puts its prompts. The section
-    // label lives here rather than inside the panel so the panel is nothing but
-    // tabs, nav and list.
-    Column {
-    id: hints
+    // ── My games & apps (build 346) ───────────────────────────────────────
+    // Stacked over the Guide, its left edge peeking out: the Guide's width
+    // and top, running off the foot of the screen.
+    GuidePanel {
+    id: popPanel
+        x: panel.x + root.popInset
+        y: panel.y
+        width: root.panelWidth
+        height: root.height - y + radius
+        title: "My games & apps"
+        t: root.popT * root.slide
+        dim: root.moveDim
+        onDimClicked: { if (root.moveOpen && !root.movePicked) { playBack(); root.moveBack(); } }
 
-        anchors {
-            left: panel.right; leftMargin: vpx(30)
-            top: panel.top; topMargin: vpx(34)
-            right: parent.right; rightMargin: vpx(20)
+        Flickable {
+        id: popFlick
+            anchors { fill: parent; bottomMargin: popPanel.radius + vpx(8) }
+            contentWidth: width
+            contentHeight: popColumn.height + vpx(16)
+            clip: true
+            interactive: contentHeight > height
+            boundsBehavior: Flickable.StopAtBounds
+            Behavior on contentY { enabled: !popFlick.moving; NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+
+            Column {
+            id: popColumn
+                width: popFlick.width
+                Repeater {
+                id: popRep
+                    model: root.popRows
+                    delegate: Loader {
+                        readonly property var row: modelData
+                        readonly property int rowIndex: index
+                        readonly property bool current: root.popIndex === index
+                        width: popColumn.width
+                        sourceComponent: modelData.t === "tiles" ? popTilesRow
+                                       : modelData.t === "hdr"   ? popHeaderRow
+                                       :                           popActionRow
+                    }
+                }
+            }
         }
-        spacing: vpx(12)
-        // Fades in with the panel rather than popping.
-        opacity: root.slide
-        visible: root.onHome        // (the category and its count: Home's)
+    }
 
-        // Xbox button + the section you're in, with a live count.
-        Row {
-            spacing: vpx(12)
-            Image {
+    // See all, Create a new group, Move groups: a glyph and a label.
+    Component {
+    id: popActionRow
+        Item {
+        id: actRow
+            readonly property var row: parent ? parent.row : ({})
+            readonly property int rowIndex: parent ? parent.rowIndex : -1
+            readonly property bool current: parent ? parent.current : false
+            height: root.popRowH
+            // The focused row's outline, as the Guide's rows draw it.
+            Rectangle {
+                anchors {
+                    fill: parent
+                    leftMargin: vpx(5); rightMargin: vpx(5)
+                    topMargin: vpx(2); bottomMargin: vpx(2)
+                }
+                radius: vpx(6)
+                color: actRow.current ? root.colRowSel : "transparent"
+                border.width: actRow.current ? vpx(2) : 0
+                border.color: theme.accent
+                AccentHalo { active: actRow.current; targetRadius: parent.radius }
+            }
+            Item {
+                x: vpx(19); width: Math.round(vpx(17)); height: width
                 anchors.verticalCenter: parent.verticalCenter
-                // Follows the active tab. Falls back to the logo for any tab
-                // still on a drawn placeholder — none are, currently.
-                readonly property var tab: root.tabs[root.tabIndex]
-                readonly property real iconScale:
-                    (tab && tab.scale !== undefined) ? tab.scale : 1
-                width: vpx(26) * iconScale
-                height: width
-                source: (tab && tab.icon !== undefined)
-                        ? tab.icon : "../assets/images/Xbox-logo2-tight.png"
-                sourceSize { width: Math.round(width * 2); height: Math.round(width * 2) }
-                fillMode: Image.PreserveAspectFit
-                smooth: true
-                // White glyphs: dark on the Light background.
-                layer.enabled: root.lightMenu
-                layer.effect: ColorOverlay { color: root.ink }
+                Image {
+                    anchors.centerIn: parent
+                    visible: actRow.row.t !== "move"
+                    // Whole pixels: a fractional size cut the thin stroke in
+                    // the Light tint layer.
+                    width: Math.round(actRow.row.t === "see" ? vpx(17) : vpx(16)); height: width
+                    source: actRow.row.t === "see" ? "../assets/images/icon_gamesandapps.svg" : "../assets/images/fluent/add.svg"
+                    sourceSize { width: Math.round(width * 2); height: Math.round(width * 2) }
+                    fillMode: Image.PreserveAspectFit
+                    smooth: true
+                    layer.enabled: root.lightMenu
+                    layer.effect: ColorOverlay { color: root.ink }
+                }
+                // Four-way arrows: the theme has no icon for it, so a plain
+                // outline at the Fluent icons' weight (1.5 of 24).
+                Canvas {
+                    anchors.fill: parent
+                    visible: actRow.row.t === "move"
+                    readonly property color ink: root.ink
+                    onInkChanged: requestPaint()
+                    onWidthChanged: requestPaint()
+                    onPaint: {
+                        var c = getContext("2d"), s = width / 24;
+                        c.reset();
+                        c.scale(s, s);
+                        c.strokeStyle = ink;
+                        c.lineWidth = 1.5;
+                        c.lineCap = "round";
+                        c.lineJoin = "round";
+                        c.beginPath();
+                        c.moveTo(12, 3);   c.lineTo(12, 21);
+                        c.moveTo(3, 12);   c.lineTo(21, 12);
+                        c.moveTo(9.5, 5.5);   c.lineTo(12, 3);  c.lineTo(14.5, 5.5);
+                        c.moveTo(9.5, 18.5);  c.lineTo(12, 21); c.lineTo(14.5, 18.5);
+                        c.moveTo(5.5, 9.5);   c.lineTo(3, 12);  c.lineTo(5.5, 14.5);
+                        c.moveTo(18.5, 9.5);  c.lineTo(21, 12); c.lineTo(18.5, 14.5);
+                        c.stroke();
+                    }
+                }
             }
             Text {
+                x: vpx(51)
+                width: parent.width - x - vpx(14)
                 anchors.verticalCenter: parent.verticalCenter
-                text: {
-                    var t = root.tabs[root.tabIndex];
-                    return (t && t.label ? t.label : "") + "  (" + root.filteredApps.length + ")";
-                }
+                text: actRow.row.t === "see" ? "See all" : actRow.row.t === "new" ? "Create a new group" : "Move groups"
                 color: root.ink
                 font.family: subtitleFont.name
                 font.pixelSize: fpx(17)
                 elide: Text.ElideRight
             }
-        }
-
-        // Only meaningful with an app highlighted — the quick menu acts on the
-        // current row, so it's hidden in the tab and nav zones.
-        Row {
-            spacing: vpx(12)
-            visible: root.zone === root.zoneApps && root.filteredApps.length > 0
-            Image {
-                anchors.verticalCenter: parent.verticalCenter
-                width: vpx(24); height: vpx(24)
-                source: "../assets/images/kb_badge_start_white.svg"
-                sourceSize { width: Math.round(vpx(24) * 2); height: Math.round(vpx(24) * 2) }
-                fillMode: Image.PreserveAspectFit
-                smooth: true
-                // White glyphs: dark on the Light background.
-                layer.enabled: root.lightMenu
-                layer.effect: ColorOverlay { color: root.ink }
-            }
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: "More options"
-                color: root.ink; opacity: 0.85
-                font.family: subtitleFont.name
-                font.pixelSize: fpx(17)
-                elide: Text.ElideRight
+            MouseArea {
+                anchors.fill: parent
+                onClicked: { root.popIndex = actRow.rowIndex; root.popAccept(); }
             }
         }
     }
 
-    // ── Quick menu ────────────────────────────────────────────────────────
-    // Opened with Start on the highlighted app. Modal: while it's up the
-    // drawer's own key handling defers to it entirely.
+    // A group: its name, how many, and a chevron (up open, down closed).
+    Component {
+    id: popHeaderRow
+        Item {
+        id: hdrRow
+            readonly property var row: parent ? parent.row : ({})
+            readonly property int rowIndex: parent ? parent.rowIndex : -1
+            readonly property bool current: parent ? parent.current : false
+            readonly property var grp: root.popGroups[row.g] || null
+            readonly property bool isOpen: row.g === root.popOpenGroup
+            height: root.popRowH
+            // The focused row's outline, as the Guide's rows draw it.
+            Rectangle {
+                anchors {
+                    fill: parent
+                    leftMargin: vpx(5); rightMargin: vpx(5)
+                    topMargin: vpx(2); bottomMargin: vpx(2)
+                }
+                radius: vpx(6)
+                color: hdrRow.current ? root.colRowSel : "transparent"
+                border.width: hdrRow.current ? vpx(2) : 0
+                border.color: theme.accent
+                AccentHalo { active: hdrRow.current; targetRadius: parent.radius }
+            }
+            Text {
+                x: vpx(20)
+                width: hdrCount.x - x - vpx(8)
+                anchors.verticalCenter: parent.verticalCenter
+                text: hdrRow.grp ? hdrRow.grp.name : ""
+                color: root.ink
+                font.family: subtitleFont.name
+                font.pixelSize: fpx(17)
+                elide: Text.ElideRight
+            }
+            Text {
+            id: hdrCount
+                anchors { right: chev.left; rightMargin: vpx(10); verticalCenter: parent.verticalCenter }
+                text: hdrRow.grp ? String(hdrRow.grp.items.length) : ""
+                color: root.ink
+                opacity: 0.8
+                font.family: subtitleFont.name
+                font.pixelSize: fpx(17)
+            }
+            Image {
+            id: chev
+                anchors { right: parent.right; rightMargin: vpx(29); verticalCenter: parent.verticalCenter }
+                width: Math.round(vpx(14)); height: width
+                source: "../assets/images/fluent/chevron_down.svg"
+                sourceSize { width: Math.round(width * 2); height: Math.round(width * 2) }
+                rotation: hdrRow.isOpen ? 180 : 0
+                smooth: true
+                layer.enabled: root.lightMenu
+                layer.effect: ColorOverlay { color: root.ink }
+            }
+            MouseArea {
+                anchors.fill: parent
+                onClicked: { root.popIndex = hdrRow.rowIndex; root.popAccept(); }
+            }
+        }
+    }
+
+    // One row of the open group's tiles: the theme's square tile (as Home's
+    // group rows draw it), four across.
+    Component {
+    id: popTilesRow
+        Item {
+        id: tileRow
+            readonly property var row: parent ? parent.row : ({})
+            readonly property int rowIndex: parent ? parent.rowIndex : -1
+            readonly property bool current: parent ? parent.current : false
+            readonly property var items: root.popGroups[row.g] ? root.popGroups[row.g].items : []
+            height: (row.top ? vpx(7) : 0) + root.popTile + root.popTileGap + (row.last ? vpx(3) : 0)
+            // For a right-click: the tile under (x, y), or null.
+            function tileAt(px, py) {
+                for (var i = 0; i < tileRep.count; i++) {
+                    var t = tileRep.itemAt(i);
+                    if (!t) continue;
+                    var p = t.mapFromItem(tileRow, px, py);
+                    if (p.x >= 0 && p.y >= 0 && p.x <= t.width && p.y <= t.height) return { col: i, tile: t };
+                }
+                return null;
+            }
+            Row {
+                x: root.popTileInset
+                y: tileRow.row.top ? vpx(7) : 0
+                spacing: root.popTileGap
+                Repeater {
+                id: tileRep
+                    model: tileRow.row.n || 0
+                    delegate: DynamicGridItem {
+                        gameData: tileRow.items[tileRow.row.first + index] || null
+                        width: root.popTile
+                        height: root.popTile
+                        selected: tileRow.current && root.popCol === index
+                        artMode: "Boxfront"
+                        showLogo: false
+                        playVideo: false
+                        systemName: (homeBadges && gameData) ? systemShortOf(gameData) : ""
+                        systemBadge: (homeBadges && gameData) ? systemBadgeSource(gameData) : ""
+                        systemLogo: (homeBadges && gameData) ? tileSystemLogo(gameData) : ""
+                        // Hover / a click: the tile plays its own click.
+                        onHighlighted: if (!root.moveOpen && !root.quickOpen && !root.createOpen) { root.popIndex = tileRow.rowIndex; root.popCol = index; }
+                        onActivated: {
+                            if (root.moveOpen || root.quickOpen || root.createOpen) return;
+                            if (selected) root.launchItem(gameData);
+                            else { root.popIndex = tileRow.rowIndex; root.popCol = index; }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // ── Move groups (build 346) ───────────────────────────────────────────
+    GuidePanel {
+    id: movePanel
+        x: popPanel.x + vpx(27)
+        y: panel.y
+        width: root.panelWidth
+        height: root.height - y + radius
+        title: "Move groups"
+        t: root.moveT * root.slide
+
+        Column {
+            y: vpx(27)
+            width: parent.width
+            Repeater {
+                model: root.moveList
+                delegate: Item {
+                id: mvRow
+                    width: movePanel.width
+                    height: root.popRowH + vpx(3)
+                    readonly property bool current: root.moveIndex === index
+                    readonly property bool lifted: current && root.movePicked
+                    // Picked up: it stands a little proud of the list.
+                    // The focused row's outline, as the Guide's rows draw it.
+                    Rectangle {
+                        anchors {
+                            fill: parent
+                            leftMargin: mvRow.lifted ? vpx(1) : vpx(5); rightMargin: mvRow.lifted ? vpx(1) : vpx(5)
+                            topMargin: vpx(2); bottomMargin: vpx(2)
+                        }
+                        radius: vpx(6)
+                        color: mvRow.current ? root.colRowSel : "transparent"
+                        border.width: mvRow.current ? vpx(2) : 0
+                        border.color: theme.accent
+                        AccentHalo { active: mvRow.current; targetRadius: parent.radius }
+                    }
+                    Text {
+                        x: mvRow.lifted ? vpx(16) : vpx(20)
+                        width: parent.width - x - vpx(20)
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: homeGroupName(modelData)
+                        color: root.ink
+                        font.family: subtitleFont.name
+                        font.pixelSize: fpx(17)
+                        elide: Text.ElideRight
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        onClicked: {
+                            if (root.movePicked) return;
+                            if (root.moveIndex !== index) { root.moveIndex = index; playNav(); return; }
+                            playToggle(); root.moveAccept();
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // ── Hints ─────────────────────────────────────────────────────────────
+    // Beside the topmost panel, where the guide puts its prompts. They
+    // follow focus (build 346): a recent game, X Game card and Menu More
+    // options; a recent app or a tile, More options; Move groups, A Move
+    // group, then A Confirm / B Cancel.
+    readonly property var hintRows: {
+        if (!onHome || createOpen || quickOpen) return [];
+        if (moveOpen) return movePicked ? [{ b: "accept", t: "Confirm" }, { b: "cancel", t: "Cancel" }]
+                                        : (moveList.length > 0 ? [{ b: "accept", t: "Move group" }] : []);
+        if (popOpen) return popFocusedGame() ? [{ b: "menu", t: "More options" }] : [];
+        var e = zone === zoneApps ? recents[list.currentIndex] : null;
+        if (!e) return [];
+        return e.app ? [{ b: "menu", t: "More options" }]
+                     : [{ b: "details", t: "Game card" }, { b: "menu", t: "More options" }];
+    }
+    Column {
+    id: hints
+
+        x: (root.moveOpen ? movePanel.x + movePanel.width
+            : root.popOpen ? popPanel.x + popPanel.width
+            : panel.x + panel.width) + vpx(30)
+        y: panel.y + vpx(97)            // (build 346: was vpx(34), over the page's own top row)
+        width: Math.max(0, root.width - x - vpx(20))
+        spacing: vpx(12)
+        // Fades in with the panel rather than popping.
+        opacity: root.slide
+
+        Repeater {
+            model: root.hintRows
+            delegate: Row {
+                spacing: vpx(12)
+                Image {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: vpx(26); height: vpx(26)
+                    // Menu: the theme's Start badge; A / B / X: the button
+                    // help bar's controller glyphs.
+                    source: modelData.b === "menu" ? "../assets/images/kb_badge_start_white.svg"
+                          : "../assets/images/controller/" + Utils.processButtonArt(modelData.b) + ".png"
+                    sourceSize { width: Math.round(vpx(26) * 2); height: Math.round(vpx(26) * 2) }
+                    fillMode: Image.PreserveAspectFit
+                    smooth: true
+                    // White glyph: dark on the Light background.
+                    layer.enabled: root.lightMenu && modelData.b === "menu"
+                    layer.effect: ColorOverlay { color: root.ink }
+                }
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: modelData.t
+                    color: root.ink; opacity: 0.85
+                    font.family: subtitleFont.name
+                    font.pixelSize: fpx(17)
+                }
+            }
+        }
+    }
+
+    // ── More options ──────────────────────────────────────────────────────
+    // Menu on a recent or a tile (build 346): the item's name, then Game
+    // card (App card for an app: the same game details page) and Add to a
+    // group. The Power tile (PC) uses the same pop-up for its list. Modal:
+    // while it's up the drawer's own key handling defers to it entirely.
     property bool quickOpen: false
     property real quickAnchorY: 0
     property int quickIndex: 0
-    property var quickApp: null
+    property var quickApp: null          // { title, g, app } (Power: { title })
     // Start. api.keys has no binding for it, so the raw code is used — the
     // same one the virtual keyboard uses.
     property int quickMenuKey: 1048587
     // Start on a controller; the Menu (context) key on a keyboard.
     function isQuickKey(event) { return event.key === quickMenuKey || event.key === Qt.Key_Menu; }
 
-    // Human-readable name for a category key, used in the menu header.
-    function categoryLabel(cat) {
-        if (cat === "launcher") return "Launchers";
-        if (cat === "app")      return "Apps";
-        if (cat === "tool")     return "Tools";
-        if (cat === "power")    return "Power";
-        if (cat === "game")     return "Games";
-        if (cat === "emulator") return "Emulators";
-        if (cat === "system")   return "System";
-        if (cat === "favorite") return "Favorites";
-        return "Other";
-    }
-
-    // "app" = the quick menu for the highlighted entry; "power" = the Power
+    // "item" = More options for a recent or a tile; "power" = the Power
     // tile's list (PC).
-    property string quickMode: "app"
+    property string quickMode: "item"
     readonly property var powerApps: {
         var out = [], idx = appIndex, cats = categoryMap;
         for (var i = 0; i < idx.length; i++) if (cats[idx[i].pkg] === "power") out.push(idx[i]);
@@ -1169,99 +1616,36 @@ ListView {
                           icon: "../assets/images/icon_power.svg", scale: 0.9 });
             return pw;
         }
-        var pkg = root.quickApp ? root.quickApp.pkg : "";
-        if (pcMode) return [
-            { label: root.isFavorite(pkg) ? "Remove from Favorites" : "Add to Favorites",
-              act: "fav",  icon: "../assets/images/icon_heart.svg",     scale: 0.90 },
-            { label: "Hide", act: "hidemenu", sub: true,
-              detail: root.hideModeLabel(root.hideMode(pkg)),
-              icon: "../assets/images/icon_hidden.svg",    scale: 0.95 },
-            { label: "Move to Games",     act: "cat", cat: "game",     icon: "../assets/images/icon_games.svg",     scale: 1.15 },
-            { label: "Move to Emulators", act: "cat", cat: "emulator", icon: "../assets/images/icon_emulator.svg",  scale: 1.45 },
-            { label: "Move to Launchers", act: "cat", cat: "launcher", icon: "../assets/images/icon_launchers.svg", scale: 1.0 },
-            { label: "Move to Apps",      act: "cat", cat: "app",      icon: "../assets/images/icon_apps.svg",      scale: 0.95 },
-            { label: "Move to Tools",     act: "cat", cat: "tool",     icon: "../assets/images/icon_tools.svg",     scale: 1.05 },
-            { label: "Reset to automatic", act: "reset", icon: "../assets/images/icon_reset.svg", scale: 1.05 }
-        ];
+        var app = !!(quickApp && quickApp.app);
         return [
-            { label: root.isFavorite(pkg) ? "Remove from Favorites" : "Add to Favorites",
-              act: "fav",  icon: "../assets/images/icon_heart.svg",     scale: 0.90 },
-            // Opens the Hide panel beside the menu; detail shows where it's
-            // hidden right now.
-            { label: "Hide", act: "hidemenu", sub: true,
-              detail: root.hideModeLabel(root.hideMode(pkg)),
-              icon: "../assets/images/icon_hidden.svg",    scale: 0.95 },
-            { label: "Move to Games",      act: "cat", cat: "game",
-              icon: "../assets/images/icon_games.svg",    scale: 1.15 },
-            { label: "Move to Emulators",  act: "cat", cat: "emulator",
-              icon: "../assets/images/icon_emulator.svg", scale: 1.45 },
-            { label: "Move to System",     act: "cat", cat: "system",
-              icon: "../assets/images/icon_system.svg",   scale: 1.05 },
-            { label: "Move to Other",      act: "cat", cat: "other",
-              icon: "../assets/images/icon_other.svg",    scale: 1.10 },
-            { label: "Reset to automatic", act: "reset",
-              icon: "../assets/images/icon_reset.svg",    scale: 1.05 }
+            { label: app ? "App card" : "Game card", act: "card",
+              icon: app ? "../assets/images/fluent/tiles.svg" : "../assets/images/fluent/controller.svg", scale: 1.0 },
+            { label: "Add to a group", act: "groups", sub: true,
+              icon: "../assets/images/fluent/add.svg", scale: 0.95 }
         ];
     }
-    function hideModeLabel(m) {
-        if (m === "drawer")  return "Drawer";
-        if (m === "library") return "Library";
-        if (m === "both")    return "Both";
-        return "";
-    }
+    readonly property bool itemMenu: quickMode === "item"
 
-    // ── Hide panel (slides out beside the menu) ──────────────────────────
-    property bool hideOpen: false
-    property int  hideIndex: 0
-    readonly property var hideOptions: {
-        var pkg = root.quickApp ? root.quickApp.pkg : "";
-        var opts = [
-            { label: "App drawer only", mode: "drawer"  },
-            { label: "Library only",    mode: "library" },
-            { label: "Both",            mode: "both"    }
-        ];
-        if (root.hideMode(pkg) !== "none") opts.push({ label: "Unhide", mode: "none" });
-        return opts;
-    }
-    function openHidePanel() {
-        var cur = hideMode(quickApp ? quickApp.pkg : "");
-        hideIndex = 0;
-        for (var i = 0; i < hideOptions.length; i++)
-            if (hideOptions[i].mode === cur) { hideIndex = i; break; }
-        hideOpen = true;
-    }
-    function closeHidePanel() { hideOpen = false; }
-    function runHideOption() {
-        var o = hideOptions[hideIndex];
-        var pkg = quickApp ? quickApp.pkg : "";
-        if (o && pkg !== "") setHideMode(pkg, o.mode);
-        hideOpen = false;
-        closeQuickMenu();
-        // Hiding from the drawer can remove the row under the cursor.
-        if (list.currentIndex >= filteredApps.length)
-            list.currentIndex = Math.max(0, filteredApps.length - 1);
-    }
-
-    function openQuickMenu() {
-        if (zone !== zoneApps) return;
-        if (list.currentIndex < 0 || list.currentIndex >= filteredApps.length) return;
-        quickApp = filteredApps[list.currentIndex];   // cached entry, not a raw Game
+    function openItemMenu(g, anchorItem) {
+        if (!g) return;
+        quickMode = "item";
+        quickApp = { title: g.title || "", g: g, app: isAppEntry(g) };
         quickIndex = 0;
-        // Pop-out sits beside the guide, level with the app it acts on.
-        quickAnchorY = list.currentItem ? list.currentItem.mapToItem(root, 0, 0).y : root.height / 2;
+        // Pop-out sits beside the panel, level with the item it acts on.
+        quickAnchorY = anchorItem ? anchorItem.mapToItem(root, 0, 0).y : root.height / 2;
         quickOpen = true;
     }
     function closeQuickMenu() {
-        hideOpen = false;
+        groupPickOpen = false;
         quickOpen = false;
         quickApp = null;
-        quickMode = "app";
+        quickMode = "item";
     }
     // The Power tile (PC): Sleep, Restart, Shut down… from your PC Apps file.
     function openPowerMenu() {
         if (powerApps.length === 0) return;
         quickMode = "power";
-        quickApp = { title: "Power", pkg: "" };
+        quickApp = { title: "Power" };
         quickIndex = 0;
         var t = actionBar.mapToItem(root, 0, 0);
         quickAnchorY = t.y + actionBar.height - vpx(60) * powerApps.length;
@@ -1270,25 +1654,39 @@ ListView {
     function runQuickAction() {
         var a = quickActions[quickIndex];
         if (a && a.act === "launch") {
-            var g = a.entry ? a.entry.g : null;
+            var lg = a.entry ? a.entry.g : null;
             closeQuickMenu();
-            if (!g) return;
-            open = false;
-            previousFocusItem = null;
-            appChosen(g);
+            launchItem(lg);
             return;
         }
-        var pkg = quickApp ? quickApp.pkg : "";
-        if (!a || pkg === "") { closeQuickMenu(); return; }
-        if (a.act === "hidemenu") { openHidePanel(); return; }   // menu stays up
-        if (a.act === "fav")       toggleFavorite(pkg);
-        else if (a.act === "cat")  setCategory(pkg, a.cat);
-        else if (a.act === "reset") clearCategory(pkg);
-        closeQuickMenu();
-        // The list may have shrunk under the cursor — hiding an app removes it
-        // from the current tab, reclassifying can too.
-        if (list.currentIndex >= filteredApps.length)
-            list.currentIndex = Math.max(0, filteredApps.length - 1);
+        var g = quickApp ? quickApp.g : null;
+        if (!a || !g) { closeQuickMenu(); return; }
+        if (a.act === "groups") { openGroupPick(); return; }     // the menu stays up
+        if (a.act === "card") { closeQuickMenu(); openCard(g); }
+    }
+
+    // ── Add to a group ────────────────────────────────────────────────────
+    // Beside More options: the groups the library's Add to a group lists
+    // (Go-to games, Pins, the shelf, your own), a check on the ones the
+    // item is in. A adds or takes it out (theme.qml toggleGroupKey); B or
+    // Left goes back to the menu.
+    property bool groupPickOpen: false
+    property int groupPickIndex: 0
+    readonly property var groupPickKeys: {
+        var e = homeEpoch, l = ["list:goto", "list:pins", "shelf:playing", "shelf:next", "shelf:done"];
+        var own = ownGroupNamesAll();
+        for (var i = 0; i < own.length; i++) l.push("own:" + own[i]);
+        return l;
+    }
+    function openGroupPick() { groupPickIndex = 0; groupPickOpen = true; }
+    function closeGroupPick() { groupPickOpen = false; }
+    // -> false when the list was full
+    function runGroupPick() {
+        var key = groupPickKeys[groupPickIndex], g = quickApp ? quickApp.g : null;
+        if (!key || !g) return false;
+        var res = toggleGroupKey(key, g);
+        refreshPop();
+        return res !== "full" && res !== "";
     }
 
     Rectangle {
@@ -1309,10 +1707,9 @@ ListView {
     Rectangle {
     id: quickMenu
 
-        // Xbox guide pop-out: attached to the guide's right edge, level with
-        // the highlighted app, sliding out from behind the guide. ~480 px wide
-        // at 1080p with 64 px rows, like the guide's own menus.
-        x: panel.x + panel.width + vpx(8)
+        // Xbox guide pop-out: beside the topmost panel, level with the item
+        // it acts on, sliding out from behind it.
+        x: (root.popOpen ? popPanel.x + popPanel.width : panel.x + panel.width) + vpx(8)
         y: Math.max(panel.y, Math.min(root.height - height - vpx(20), root.quickAnchorY - vpx(50)))
         width: vpx(320)
         height: quickCol.height + vpx(24)
@@ -1334,41 +1731,21 @@ ListView {
             anchors { top: parent.top; topMargin: vpx(12); left: parent.left; right: parent.right }
             spacing: vpx(2)
 
-            // Header: which app this menu is acting on, and where it currently
-            // sits, so a reclassification can be judged before it's made.
+            // Header: the item's name, cut with an ellipsis.
             Item {
                 width: quickCol.width
-                height: hdrRow.height + vpx(14)
-
-                Row {
-                id: hdrRow
-
+                height: hdrTitle.height + (root.itemMenu ? vpx(16) : vpx(14))
+                Text {
+                id: hdrTitle
                     anchors { left: parent.left; leftMargin: vpx(20)
                               right: parent.right; rightMargin: vpx(20)
-                              top: parent.top }
-                    spacing: vpx(10)
-
-                    Text {
-                        id: hdrTitle
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: Math.min(implicitWidth, hdrRow.width - hdrCat.width - vpx(10))
-                        text: root.quickApp ? root.quickApp.title : ""
-                        color: root.ink
-                        font.family: titleFont.name
-                        font.pixelSize: fpx(19)
-                        font.bold: true
-                        elide: Text.ElideRight
-                    }
-                    Text {
-                        id: hdrCat
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: (root.quickApp && root.quickMode === "app")
-                              ? root.categoryLabel(root.categoryMap[root.quickApp.pkg]) : ""
-                        color: theme.accent
-                        font.family: subtitleFont.name
-                        font.pixelSize: fpx(15)
-                        font.bold: true
-                    }
+                              top: parent.top; topMargin: root.itemMenu ? vpx(4) : 0 }
+                    text: root.quickApp ? root.quickApp.title : ""
+                    color: root.ink
+                    font.family: titleFont.name
+                    font.pixelSize: fpx(19)
+                    font.bold: !root.itemMenu
+                    elide: Text.ElideRight
                 }
             }
 
@@ -1432,12 +1809,12 @@ ListView {
                             elide: Text.ElideRight
                         }
                     }
-                    // Hide row: where it's hidden now, and a chevron for the panel.
+                    // Add to a group: a chevron for the list beside it.
                     Text {
                         anchors { right: parent.right; rightMargin: vpx(24)
                                   verticalCenter: parent.verticalCenter }
                         visible: modelData.sub === true
-                        text: (modelData.detail ? modelData.detail + "   " : "") + "\u203A"
+                        text: "›"
                         color: theme.accent
                         font.family: subtitleFont.name
                         font.pixelSize: fpx(16)
@@ -1446,7 +1823,7 @@ ListView {
                     MouseArea {
                         anchors.fill: parent
                         hoverEnabled: settings.MouseHover == "Yes"
-                        function hoverPick() { if (pointerMoved() && root.quickIndex !== index && !root.hideOpen) { root.quickIndex = index; playNav(); } }
+                        function hoverPick() { if (pointerMoved() && root.quickIndex !== index && !root.groupPickOpen) { root.quickIndex = index; playNav(); } }
                         onEntered: hoverPick()
                         onPositionChanged: hoverPick()   // entered can arrive before the pointer tracker updates (theme.qml pointerMoved); the next nudge counts
                         onClicked: { root.quickIndex = index; root.runQuickAction(); }
@@ -1456,34 +1833,33 @@ ListView {
         }
     }
 
-    // Hide panel: slides out to the right of the menu. A picks, B/Left goes
-    // back to the menu; the current choice carries a check mark.
+    // Add to a group: slides out to the right of the menu.
     Rectangle {
-    id: hidePanel
+    id: groupPanel
 
-        // Cascades from the Hide row, the way the guide's sub-menus do.
+        // Cascades from its row, the way the guide's sub-menus do.
         x: quickMenu.x + quickMenu.width + vpx(8)
         y: {
             var r = quickRep.itemAt(root.quickIndex);
             var top = r ? quickMenu.y + quickCol.y + r.y - vpx(42) : quickMenu.y;
             return Math.max(vpx(20), Math.min(root.height - height - vpx(20), top));
         }
-        width: vpx(260)
-        height: hideCol.height + vpx(24)
+        width: vpx(300)
+        height: groupCol.height + vpx(24)
         radius: vpx(6)
         color: root.colMenu
         border.width: Math.max(1, vpx(1))
         border.color: menuPal.edge
         visible: opacity > 0.001
-        opacity: root.hideOpen ? 1 : 0
+        opacity: root.groupPickOpen ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }
         transform: Translate {
-            x: root.hideOpen ? 0 : -vpx(24)
+            x: root.groupPickOpen ? 0 : -vpx(24)
             Behavior on x { NumberAnimation { duration: 170; easing.type: Easing.OutCubic } }
         }
 
         Column {
-        id: hideCol
+        id: groupCol
 
             anchors { top: parent.top; topMargin: vpx(12); left: parent.left; right: parent.right }
             spacing: vpx(2)
@@ -1492,7 +1868,7 @@ ListView {
                 x: vpx(20)
                 height: vpx(30)
                 verticalAlignment: Text.AlignVCenter
-                text: "Hide"
+                text: "Add to a group"
                 color: theme.accent
                 font.family: subtitleFont.name
                 font.pixelSize: fpx(15)
@@ -1500,34 +1876,35 @@ ListView {
             }
 
             Repeater {
-                model: root.hideOptions
+                model: root.groupPickKeys
                 delegate: Item {
-                    width: hideCol.width
+                    width: groupCol.width
                     height: vpx(43)
-                    readonly property bool current: root.hideIndex === index
-                    readonly property bool chosen:
-                        root.quickApp && root.hideMode(root.quickApp.pkg) === modelData.mode
+                    readonly property bool current: root.groupPickIndex === index
+                    readonly property bool chosen: { var e = homeEpoch; return root.quickApp && root.quickApp.g ? groupKeyHas(modelData, root.quickApp.g) : false; }
 
                     Rectangle {
-                    id: hPlate
+                    id: gPlate
                         anchors { fill: parent; leftMargin: vpx(10); rightMargin: vpx(10)
                                   topMargin: vpx(1); bottomMargin: vpx(1) }
                         radius: vpx(4)
                         color: parent.current ? root.colMenuSel : "transparent"
                     }
                     Loader {
-                        anchors.fill: hPlate
+                        anchors.fill: gPlate
                         active: parent.current
                         z: 2
                         sourceComponent: Item { FocusFrame { anchors.fill: parent; artRadius: vpx(4); glowStrength: tileHaloLive ? 0.45 : 0 } }   // glow honours Frame glow
                     }
                     Text {
                         anchors { left: parent.left; leftMargin: vpx(22)
+                                  right: parent.right; rightMargin: vpx(52)
                                   verticalCenter: parent.verticalCenter }
-                        text: modelData.label
+                        text: homeGroupName(modelData)
                         color: root.ink
                         font.family: subtitleFont.name
                         font.pixelSize: fpx(16)
+                        elide: Text.ElideRight
                     }
                     // The check: an SVG in your color (Android's fonts have no ✓).
                     Image {
@@ -1542,7 +1919,131 @@ ListView {
                     }
                     MouseArea {
                         anchors.fill: parent
-                        onClicked: { root.hideIndex = index; root.runHideOption(); }
+                        onClicked: { root.groupPickIndex = index; if (root.runGroupPick()) playToggle(); else playBack(); }
+                    }
+                }
+            }
+        }
+    }
+
+    // ── Create new group (build 346) ──────────────────────────────────────
+    // A dark box over everything, the name field, the counter, and the
+    // theme's keyboard docked under them.
+    Item {
+    id: createLayer
+        anchors.fill: parent
+        visible: root.createOpen
+
+        Rectangle {
+            anchors.fill: parent
+            color: "#000000"
+            opacity: 0.5
+            MouseArea {
+                anchors.fill: parent
+                hoverEnabled: true
+                onWheel: wheel.accepted = true
+                onClicked: { playBack(); root.closeCreate(); }
+            }
+        }
+
+        Rectangle {
+        id: createBox
+            readonly property real pad: vpx(15)
+            width: Math.max(vpx(673), createKb.width + pad * 2)
+            height: createKb.y + createKb.height + pad
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: vpx(201)
+            radius: vpx(4)
+            // The keyboard's own panel colour (Global/VirtualKeyboard.qml).
+            color: menuPal.light ? "#E8E8E8" : "#0D0D0D"
+            MouseArea { anchors.fill: parent }        // a click in the box stays in it
+
+            Text {
+            id: createTitle
+                x: createBox.pad; y: vpx(11)
+                text: "Create new group"
+                color: root.ink
+                font.family: subtitleFont.name
+                font.pixelSize: fpx(21)
+            }
+            Rectangle {
+            id: createField
+                x: createBox.pad
+                y: createTitle.y + createTitle.height + vpx(7)
+                width: createBox.width - createBox.pad * 2
+                height: vpx(32)
+                color: "#FFFFFF"
+                border.width: vpx(2)
+                border.color: theme.accent
+                clip: true
+                // The selection: the whole name, in your colour.
+                Rectangle {
+                    visible: root.createSel && root.createText !== ""
+                    x: vpx(6)
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: createName.implicitWidth + vpx(3)
+                    height: createName.implicitHeight
+                    color: theme.accent
+                }
+                Text {
+                id: createName
+                    x: vpx(8)
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: root.createText
+                    color: "#1A1A1A"
+                    font.family: subtitleFont.name
+                    font.pixelSize: fpx(17)
+                }
+                TextMetrics {
+                id: createCaretAt
+                    font.family: subtitleFont.name
+                    font.pixelSize: fpx(17)
+                    text: root.createText.slice(0, createKb.item ? createKb.item.caret : root.createText.length)
+                }
+                Rectangle {
+                    visible: !root.createSel
+                    x: vpx(8) + createCaretAt.advanceWidth
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: vpx(2); height: createName.implicitHeight
+                    color: "#1A1A1A"
+                }
+            }
+            Text {
+            id: createNote
+                anchors { left: createField.left; right: createCount.left; rightMargin: vpx(16) }
+                y: createField.y + createField.height + vpx(4)
+                visible: root.groupsFull
+                text: "Home shows " + homeGroupCap + " groups at most. Remove one from Home to add another."
+                color: menuPal.dim
+                font.family: subtitleFont.name
+                font.pixelSize: fpx(13)
+                elide: Text.ElideRight
+            }
+            Text {
+            id: createCount
+                anchors.right: createField.right
+                y: createField.y + createField.height + vpx(4)
+                text: root.createText.length + "/" + root.createMax
+                color: menuPal.dim
+                font.family: subtitleFont.name
+                font.pixelSize: fpx(13)
+            }
+            Loader {
+            id: createKb
+                active: root.createOpen
+                x: (createBox.width - width) / 2
+                y: createCount.y + createCount.height + vpx(10)
+                onLoaded: item.forceActiveFocus()
+                sourceComponent: Component {
+                    VirtualKeyboard {
+                        text: root.createText
+                        showTextField: false
+                        panelOpacity: 0
+                        onTextEdited: root.createEdited(newText)
+                        onAccepted: root.confirmCreate()
+                        onCancelled: root.closeCreate()
+                        // Moving the caret (LB / RB) drops the selection.
+                        onCaretChanged: if (root.createSel && caret !== root.createText.length) root.createSel = false
                     }
                 }
             }
@@ -1550,16 +2051,18 @@ ListView {
     }
 
     // ── Navigation ────────────────────────────────────────────────────────
-    // Vertical moves cross zones. The app list wraps top-to-bottom so a long
-    // list can be circled without backing out of it, but Up from the first row
-    // still exits to the nav rows — otherwise there'd be no way back up.
+    // Vertical moves cross zones. Up from the first recent goes back to the
+    // nav rows; Down past the last drops into the action bar.
     Keys.onUpPressed: {
         event.accepted = true;
+        if (createOpen) return;
         if (quickOpen) {
-            if (hideOpen) { if (hideIndex > 0) { hideIndex--; playNav(); } return; }
+            if (groupPickOpen) { if (groupPickIndex > 0) { groupPickIndex--; playNav(); } return; }
             if (quickIndex > 0) { quickIndex--; playNav(); }
             return;
         }
+        if (moveOpen) { if (moveStep(-1)) playNav(); return; }
+        if (popOpen)  { if (popMove(-1)) playNav(); return; }
         if (!onHome) return;                 // an empty tab: nothing to move in
         if (zone === zoneActions) {
             if (appCount > 0) { zone = zoneApps; list.currentIndex = list.count - 1; }
@@ -1574,19 +2077,20 @@ ListView {
             return;
         }
         if (zone === zoneNav) {
-            // (Home's first row is the top: the category strip above it is gone)
             if (navIndex > 0) { navIndex--; playNav(); }
             return;
         }
-        // Already at the top.
     }
     Keys.onDownPressed: {
         event.accepted = true;
+        if (createOpen) return;
         if (quickOpen) {
-            if (hideOpen) { if (hideIndex < hideOptions.length - 1) { hideIndex++; playNav(); } return; }
+            if (groupPickOpen) { if (groupPickIndex < groupPickKeys.length - 1) { groupPickIndex++; playNav(); } return; }
             if (quickIndex < quickActions.length - 1) { quickIndex++; playNav(); }
             return;
         }
+        if (moveOpen) { if (moveStep(1)) playNav(); return; }
+        if (popOpen)  { if (popMove(1)) playNav(); return; }
         if (!onHome) return;
         if (zone === zoneTabs) { zone = zoneNav; navIndex = 0; playNav(); return; }
         if (zone === zoneNav) {
@@ -1597,77 +2101,67 @@ ListView {
             return;
         }
         if (zone === zoneActions) return;      // bottom of the panel
-        // Past the end of the list, drop into the action bar; Up comes back.
+        // Past the last recent, drop into the action bar; Up comes back.
         if (list.currentIndex < list.count - 1) { list.currentIndex++; playNav(); return; }
         zone = zoneActions;
         actionIndex = 0;
         playNav();
     }
 
-    // Left/Right page through the app list, wrapping at both ends. LB/RB
-    // change Guide tab. (zoneTabs is never entered now: no category strip.)
+    // Left / Right: the action bar, the pop-out's tiles, More options' Add
+    // to a group (in and out). The recents are one column.
     Keys.onLeftPressed: {
         event.accepted = true;
+        if (createOpen) return;
         if (quickOpen) {
-            if (hideOpen) { playBack(); closeHidePanel(); }      // back to the menu
+            if (groupPickOpen) { playBack(); closeGroupPick(); }      // back to the menu
             return;
         }
+        if (moveOpen) return;
+        if (popOpen) { if (popSide(-1)) playNav(); return; }
         if (!onHome) return;
-        if (zone === zoneTabs) { cycleTab(-1); return; }
         if (zone === zoneActions) {
             if (actionIndex > 0) { actionIndex--; playNav(); }
             return;
         }
-        if (zone !== zoneApps) return;
-        if (list.count < 1) return;
-        if (list.currentIndex > 0) list.currentIndex = Math.max(0, list.currentIndex - 8);
-        else list.currentIndex = list.count - 1;      // wrap to the bottom
-        playNav();
     }
     Keys.onRightPressed: {
         event.accepted = true;
+        if (createOpen) return;
         if (quickOpen) {
             var qa = quickActions[quickIndex];
-            if (!hideOpen && qa && qa.sub === true) { playNav(); openHidePanel(); }
+            if (!groupPickOpen && qa && qa.sub === true) { playNav(); openGroupPick(); }
             return;
         }
+        if (moveOpen) return;
+        if (popOpen) { if (popSide(1)) playNav(); return; }
         if (!onHome) return;
-        if (zone === zoneTabs) { cycleTab(1); return; }
         if (zone === zoneActions) {
             if (actionIndex < actions.length - 1) { actionIndex++; playNav(); }
             return;
         }
-        if (zone !== zoneApps) return;
-        if (list.count < 1) return;
-        if (list.currentIndex < list.count - 1)
-            list.currentIndex = Math.min(list.count - 1, list.currentIndex + 8);
-        else list.currentIndex = 0;                   // wrap to the top
-        playNav();
-    }
-
-    // The category strip, with the cursor on it (Left / Right).
-    function cycleTab(step) {
-        var n = tabs.length;
-        switchTab((tabIndex + step + n) % n);
-        playNav();
     }
 
     Keys.onPressed: {
+        // Create new group: the keyboard has focus; anything it passes up
+        // stops here.
+        if (createOpen) { event.accepted = true; return; }
         if (event.isAutoRepeat) return;
 
         // Modal: the quick menu takes everything while it's up.
         if (quickOpen) {
             event.accepted = true;
-            if (hideOpen) {
-                if (api.keys.isAccept(event))        { playAccept(); runHideOption(); }
-                else if (api.keys.isCancel(event))   { playBack(); closeHidePanel(); }
+            if (groupPickOpen) {
+                if (api.keys.isAccept(event))        { if (runGroupPick()) playToggle(); else playBack(); }
+                else if (api.keys.isCancel(event))   { playBack(); closeGroupPick(); }
                 else if (isQuickKey(event)) { playBack(); closeQuickMenu(); }
                 return;
             }
             if (api.keys.isAccept(event)) {
-                // (Launch: the launch plays the accept itself, theme.qml launchAppFromDrawer)
+                // (Launch and Game card play their own accept: theme.qml
+                // launchAppFromDrawer, gameDetails.)
                 var ql = quickActions[quickIndex];
-                if (!(ql && ql.act === "launch" && ql.entry && ql.entry.g)) playAccept();
+                if (!(ql && (ql.act === "card" || (ql.act === "launch" && ql.entry && ql.entry.g)))) playAccept();
                 runQuickAction();
             }
             else if (api.keys.isCancel(event)) { playBack(); closeQuickMenu(); }
@@ -1675,13 +2169,42 @@ ListView {
             return;
         }
 
-        // Start opens the quick menu on the highlighted app.
-        // On another zone (nav, tabs, actions) Start is left to Pegasus.
+        // Move groups: A picks up / confirms, B puts back / closes.
+        if (moveOpen) {
+            event.accepted = true;
+            if (api.keys.isAccept(event))      { if (moveList.length > 0) { playToggle(); moveAccept(); } }
+            else if (api.keys.isCancel(event)) { playBack(); moveBack(); }
+            return;
+        }
+
+        // My games & apps: A on a row, B back to the Guide, Menu on a tile.
+        if (popOpen) {
+            event.accepted = true;
+            if (api.keys.isAccept(event)) popAccept();
+            else if (api.keys.isCancel(event)) { playBack(); closePop(); }
+            else if (isQuickKey(event)) {
+                var pg = popFocusedGame();
+                if (pg) {
+                    playToggle();
+                    openItemMenu(pg, popRep.itemAt(popIndex));
+                }
+            }
+            return;
+        }
+
+        // Menu opens More options on the highlighted recent; X its Game
+        // card. On another zone (nav, actions) Menu is left to Pegasus.
+        var cur = (onHome && zone === zoneApps) ? recents[list.currentIndex] : null;
         if (isQuickKey(event)) {
-            if (!onHome || zone !== zoneApps || list.currentIndex < 0 || list.currentIndex >= filteredApps.length) return;
+            if (!cur) return;
             event.accepted = true;
             playToggle();
-            openQuickMenu();
+            openItemMenu(cur.g, list.currentItem);
+            return;
+        }
+        if (api.keys.isDetails(event) && cur && !cur.app) {
+            event.accepted = true;
+            openCard(cur.g);
             return;
         }
 
@@ -1691,7 +2214,6 @@ ListView {
             if (zone === zoneNav) triggerNav(navIndex);
             else if (zone === zoneApps) chooseCurrent();
             else if (zone === zoneActions) runAction(actionIndex);
-            // Tabs are placeholders — nothing bound yet.
             return;
         }
         if (api.keys.isCancel(event)) {

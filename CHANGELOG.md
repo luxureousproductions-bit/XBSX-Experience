@@ -6,7 +6,19 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 345) · version 1.0
+## Unreleased — main (build 346) · version 1.0
+
+- **Guide, Home tab: recents and the My games & apps pop-out** (step 1 of the Guide build-out, from E's Xbox Series X footage).
+  - **Recents.** The app list under Home / My games & apps is now your last four played, games and Android apps together, newest first (the theme's recently-played list, `Lists/ListLastPlayed.qml`, Pegasus' lastPlayed across all collections, apps and emulators left in). Fewer than four played shows only those, with no empty rows. Each row keeps the drawer's row height and icon size: a game is the theme's square tile on its box art, with the system badge when Settings › Home › System badges is on; an app is its icon on its plate (`AppArt.qml`). The focused row has the accent outline, A launches through the drawer's launch path, X opens a recent game's Game card, and Menu opens More options. The divider and the quick buttons row are unchanged.
+  - **My games & apps.** A on the row no longer leaves the Guide. A panel stacks over it (the Guide's width and top, its left edge 4% of the screen right of the Guide's, flat panel colour, running off the foot). The Guide dims, then the panel fades and slides in over about 0.15 s, with focus on See all. The rows are See all (the full library, where the row went before), one header per Home group (`homeGroups`, in Home's order, Favorites included, each with its name, count and an up/down chevron), Create a new group, and Move groups. A on a header opens it and closes the one that was open; the first group is open on arrival. An open group's games show as the theme's square tile, four a row, and the D-pad moves through them. A on a tile launches it, Menu opens More options, and B returns to the My games & apps row.
+  - **Create a new group.** A box over the pop-out: "Create new group", the name field prefilled "Group N" (the next free number) and selected so typing replaces it, a counter (max 40), and the theme's keyboard docked under it. Confirm adds an empty group to the "Groups" store and puts it last on Home's list; B makes nothing. When Home already shows its 6 groups, the box says so and Confirm does nothing.
+  - **Move groups.** A third panel, about 40 px further right, listing the groups by name. A picks one up, Up/Down moves it, A drops it there (saved to HomeGroups, so Home has the same order), and B puts it back. B with nothing picked up returns to the pop-out in the new order, with the first group open.
+  - **More options** (Menu on a recent or a tile): the drawer's quick menu, titled with the item's name. The rows are Game card (App card for an app: the same game details page) and Add to a group (Go-to games, Pins, the shelf and your own groups, with a check on the ones the item is in, as the library lists them). The app list's old quick menu (Favorites, Hide, Move to …) went with the list; those stay in the library.
+  - **Hints** beside the topmost panel follow focus: a recent game shows X Game card and Menu More options; a recent app or a tile shows More options; Move groups shows A Move group, then A Confirm and B Cancel. They moved down beside the panel, clear of the page's top row. The category and count line went with the app list.
+  - Not in this build: remote play, Move within group, More options on group headers, Add to Home, Manage, Quit, XBOX Support.
+  - Files: `Global/AppDrawer.qml`, `Global/GuidePanel.qml` (new: the stacked panel).
+
+## build 345
 
 - **Guide: "Quit game" row removed** (E dropped the idea). Build 344's change to `Global/AppDrawer.qml` is reverted: the row, its detection (api.device.quitLastGame / lastGameQuittable) and its A handler are gone, and the Guide's Home tab has its two rows again (Home, My games & apps), as in build 343. The file is identical to build 343's.
   - Files: `Global/AppDrawer.qml`.
