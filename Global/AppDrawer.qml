@@ -117,7 +117,7 @@ id: root
         { key: "home",     label: "Home",             icon: "../assets/images/Xbox-logo2-tight.png",       scale: 1.0 },
         { key: "people",   label: "People",           icon: "../assets/images/fluent/people_community.svg", scale: 1.08 },
         { key: "parties",  label: "Parties & chats",  icon: "../assets/images/fluent/headset.svg",         scale: 0.98 },
-        { key: "activity", label: "Game activity",    icon: "../assets/images/fluent/controller.svg",      scale: 1.0 }   // (build 350: the console's controller outline; was the trophy)
+        { key: "activity", label: "Game activity",    icon: "../assets/images/icon_games.svg",             scale: 1.03 }  // (build 351: the App drawer's Games icon)
     ]
     readonly property int guideHome: 1
     property int guideTab: guideHome
@@ -292,13 +292,15 @@ id: root
         popOpen = false;
         popInAnim.stop(); popOutAnim.stop(); moveInAnim.stop(); moveOutAnim.stop();
         popT = 0; popDim = 0; moveT = 0; moveDim = 0; moveShift = 0;
-        actInAnim.stop(); actOutAnim.stop(); actPop = ""; actT = 0; actDim = 0; actDialog.close();
+        actInAnim.stop(); actOutAnim.stop(); actPop = ""; actT = 0; actDim = 0; actDialog.close(); soonOpen = false;
     }
     // Mouse Back / right-click (theme.qml routes them here while open):
     // close the innermost thing — Create new group, the group list, More
     // options, Move groups, My games & apps, then the drawer.
     function backPress() {
+        if (soonOpen) { playBack(); closeSoon(); return; }
         if (actDialog.visible) { playBack(); actDialog.back(); return; }
+        if (actPop === "ach" && achPop.back()) { playBack(); return; }
         if (actPop !== "") { playBack(); closeAct(); return; }
         if (delOpen)       { playBack(); closeDelete(); return; }
         if (createOpen)    { playBack(); closeCreate(); return; }
@@ -614,9 +616,40 @@ id: root
     function trackerToggle() { trackerOn = !trackerOn; api.memory.set("achTrackerEnabled", trackerOn); }
     function actAccept() {
         var kinds = ["ach", "recent", "stats", "friends"];
-        if (actRow < kinds.length) { playAccept(); openAct(kinds[actRow]); }
-        // Looking for Group, Events, Go to official club: placeholders, no sound.
+        if (actRow < kinds.length) { playAccept(); openAct(kinds[actRow]); return; }
+        // Looking for Group, Events: "Coming soon" (build 351).
+        if (actRow === 4 || actRow === 5) { playAccept(); openSoon(actTabRowY(actRow)); return; }
+        // Go to official club (build 351): the game's Welcome page in the
+        // achievements hub, as the game card's own club button opens it
+        // (RetroAchievements, else Steam); nothing for no game or neither.
+        if (actRow === 6) actClub();
     }
+    function actClub() {
+        var g = actData.game;
+        if (!g) return;
+        if (actData.source === "ra" && actData.raId > 0) {
+            closeDrawer(false); playAccept();
+            currentGame = g;                      // the hub reads the game from it (theme.qml raEntryScreen)
+            raEntryScreen("Welcome");
+        } else if (actData.source === "steam" && actData.steamAppId > 0) {
+            var app = actData.steamAppId;
+            closeDrawer(false); playAccept();
+            steamEntryScreen(app, "Welcome");
+        }
+    }
+    // A tab row's top, on the screen (the "Coming soon" box beside it).
+    function actTabRowY(r) {
+        return panel.y + actTab.rowsTop + actTab.achH + Math.max(0, r - 1) * actTab.rowH + (r >= 3 ? actTab.sepH : 0);
+    }
+
+    // ── "Coming soon" (build 351) ─────────────────────────────────────────
+    // One small box, the More options pop-up's look, for what isn't built
+    // yet: the achievement tracker's switch and gear, Looking for Group,
+    // Events. A or B closes it; the cursor stays where it was.
+    property bool soonOpen: false
+    property real soonY: 0
+    function openSoon(y) { soonY = y; soonOpen = true; }
+    function closeSoon() { soonOpen = false; }
     function openAct(k) {
         actData.open(actGame());
         actPop = k;
@@ -2468,6 +2501,28 @@ ListView {
         }
     }
 
+    // "Coming soon" (build 351): beside the panel in front, level with what
+    // was pressed, in the More options pop-up's look.
+    Rectangle {
+        visible: root.soonOpen
+        x: (root.actPop !== "" ? actPanel.x + actPanel.width : panel.x + panel.width) + vpx(8)
+        y: Math.max(panel.y, Math.min(root.height - height - vpx(20), root.soonY))
+        width: soonText.implicitWidth + vpx(48); height: vpx(56)
+        radius: vpx(6)
+        color: root.colMenu
+        border.width: Math.max(1, vpx(1))
+        border.color: menuPal.edge
+        Text {
+        id: soonText
+            anchors.centerIn: parent
+            text: "Coming soon"
+            color: root.ink
+            font.family: subtitleFont.name
+            font.pixelSize: fpx(17)
+        }
+        MouseArea { anchors.fill: parent; onClicked: { playBack(); root.closeSoon(); } }
+    }
+
     // The achievement tracker's settings (build 350): over everything.
     GuideTrackerDialog {
     id: actDialog
@@ -2479,6 +2534,7 @@ ListView {
     // played here).
     function actKey(dir) {
         if (!onActivity) return false;
+        if (soonOpen) return true;                        // the box takes the D-pad (nothing moves)
         var moved = false;
         if (actDialog.visible) {
             moved = dir === "up" ? actDialog.up() : dir === "down" ? actDialog.down() : actDialog.side(dir === "left" ? -1 : 1);
@@ -2497,6 +2553,12 @@ ListView {
     // Every other key on Game activity: true when taken.
     function actPressed(event) {
         var view = event.key === 1048586;                 // View (Select)
+        if (soonOpen) {
+            event.accepted = true;
+            if (api.keys.isAccept(event)) { playAccept(); closeSoon(); }
+            else if (api.keys.isCancel(event)) { playBack(); closeSoon(); }
+            return true;
+        }
         if (actDialog.visible) {
             event.accepted = true;
             if (api.keys.isAccept(event)) {
@@ -2507,13 +2569,20 @@ ListView {
         }
         if (actPop !== "") {
             event.accepted = true;
-            if (api.keys.isCancel(event)) { playBack(); closeAct(); return true; }
+            if (api.keys.isCancel(event)) {
+                if (actPop === "ach" && achPop.back()) { playBack(); return true; }   // the sort list closes
+                playBack(); closeAct(); return true;
+            }
             if (actPop === "ach") {
                 if (api.keys.isAccept(event)) {
                     var a = achPop.accept();
-                    if (a === "toggle") { playToggle(); trackerToggle(); }
-                    else if (a === "gear") { playAccept(); actDialog.open(); }
-                    // the Mythic tile, Default, the lock, an achievement: placeholders
+                    // Build 351: the tracker's switch and gear say "Coming soon"
+                    // (the switch's saved state and the settings dialog stay
+                    // in the code, unreachable from here).
+                    if (a === "toggle" || a === "gear") { playAccept(); openSoon(actPanel.y + achPop.y + (achPop.sortAnchor ? achPop.sortAnchor.mapToItem(achPop, 0, 0).y : vpx(200)) - vpx(49)); }
+                    else if (a === "sortOpen") playAccept();
+                    else if (a === "sort" || a === "lock") playToggle();
+                    // the Mythic tile, an achievement: placeholders
                 } else if (api.keys.isFilters(event) && achPop.focusedAch) {
                     actTips();                            // Y: the tips, when there are some
                 }

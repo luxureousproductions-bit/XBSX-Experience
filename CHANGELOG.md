@@ -6,7 +6,22 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 350) · version 1.0
+## Unreleased — main (build 351) · version 1.0
+
+- **Guide › Game activity: Achievements pop-out revisions.**
+  - **Sort:** the Default box opens a list (the tracker settings' look): Default, Progress, Gamerscore, Most Common, Most Rare. A picks and the list goes back to the top; B closes it unchanged. The choice isn't kept: each opening starts at Default.
+    - Progress has no data: neither RetroAchievements nor Steam reports per-achievement progress, so it keeps the game's order.
+    - Gamerscore uses RA points, most first. Steam has no points, so it keeps the game's order.
+    - Most Common and Most Rare use each achievement's real unlock rate. Those with no rate go last.
+    - Ties keep the game's order.
+  - **Lock:** A switches between Locked (the closed lock, as before, the default) and Unlocked (an open lock, new `assets/icons/guide/lock_open.svg`, the same weight as the closed one). The sort applies to either list. The list goes to the top and the cursor stays on the lock. An empty Unlocked list says "No unlocked achievements yet". An open unlocked row shows its unlock date in place of the lock and 0%.
+  - **Unlock rate:** an achievement only has a rate when its service gives one: RA's count of unlocks (softcore and hardcore) over its players in either mode (NumDistinctPlayersCasual), or Steam's global percentage. RA's 100% stand-in for a game with no player count is no longer treated as a rate.
+  - **Coming soon:** A on the tracker switch and its gear, and on Looking for Group and Events, shows a small "Coming soon" box (the More options pop-up's look); A or B closes it. The gear no longer dims while the tracker is Off. The settings dialog and the saved achTracker settings stay in the code. View on the Achievements row still turns the tracker on or off.
+- **Go to official club** opens the game's Welcome tab in the achievements hub, as the game card's own club button does: RetroAchievements first, else Steam. There is nothing for no game or a game on neither.
+- **The tab's icon** is the App drawer's Games icon (`icon_games.svg`). The Fluent controller outline stays, because More options' Game card row uses it.
+- Files: `Global/AppDrawer.qml`, `Global/GuideAchievementsPop.qml`, `Global/GuideActivityData.qml`, new `assets/icons/guide/lock_open.svg`.
+
+## build 350
 
 - **Guide: the Game activity tab, first working pass** (E's console footage 3:17.5–4:25.6, R01–R10). Its game is your most recently played (Home's recents, first).
   - **The tab:** "Game activity", then rows for Achievements (trophy count and score, or "No achievements"), More achievements, Stats, a divider, Friends who play, Looking for Group, Events and Go to official club. The game's art fills the panel's foot, darkened under its name in capitals. The tab icon is now the controller outline.

@@ -44,6 +44,13 @@ id: ad
         for (var i = 0; i < info.list.length; i++) if (!(info.list[i].DateEarned > 0)) out.push(info.list[i]);
         return out;
     }
+    // The unlocked ones, in the game's order (build 351: the pop-out's lock).
+    readonly property var unlocked: {
+        var out = [];
+        if (!info) return out;
+        for (var i = 0; i < info.list.length; i++) if (info.list[i].DateEarned > 0) out.push(info.list[i]);
+        return out;
+    }
     // The last recentDays days' unlocks, newest first.
     readonly property int recentDays: 30
     readonly property var recent: {
@@ -118,7 +125,7 @@ id: ad
             var l0 = [];
             for (var i = 0; i < cheevosData.raGameCheevos.count; i++) {
                 var r = cheevosData.raGameCheevos.get(i);
-                if (r.Set === "") l0.push(JSON.parse(JSON.stringify(r)));
+                if (r.Set === "") { var c0 = JSON.parse(JSON.stringify(r)); c0.HasRate = (cheevosData.currentGameDetails.Players || 0) > 0; l0.push(c0); }
             }
             var d0 = cheevosData.currentGameDetails;
             finish(key, build(l0, d0.Award === "mastered" && !cheevosData.isSubset(d0.Title), d0.PossibleScore || 0, d0.Title));
@@ -130,8 +137,12 @@ id: ad
             "u=" + encodeURIComponent(cheevosData.raUserName) + "&g=" + id + "&a=1",
             function(resp) {
                 var list = [], a = resp.Achievements || {};
-                var players = parseInt(resp.NumDistinctPlayersCasual) || 1;
-                for (var k in a) list.push(cheevosData._achItem(a[k], players, ""));
+                // The unlock rate: NumAwarded (every unlock, softcore and
+                // hardcore) over NumDistinctPlayersCasual (everyone who has
+                // played it, either mode), as the achievements page reads
+                // it. No player count: no rate (HasRate, build 351).
+                var players = parseInt(resp.NumDistinctPlayersCasual) || 0;
+                for (var k in a) { var it = cheevosData._achItem(a[k], players, ""); it.HasRate = players > 0; list.push(it); }
                 var inf = build(list, (resp.HighestAwardKind || "") === "mastered" && !cheevosData.isSubset(resp.Title || ""),
                                 parseInt(resp.PossibleScore) || 0, resp.Title || "");
                 var c = cache; c[key] = inf; cache = c;
@@ -158,7 +169,9 @@ id: ad
                 list.push({ "Title": hidden ? "Secret achievement" : (s.displayName || s.name),
                             "Description": hidden ? "Keep playing to unlock this secret achievement." : (s.description || ""),
                             "Points": 0, "BadgeName": "", "Icon": s.icon || "", "IconLocked": s.icongray || s.icon || "",
-                            "DisplayOrder": j, "DateEarned": earned, "Rarity": r > 0 ? r : 0, "ID": 0, "Source": "steam" });
+                            "DisplayOrder": j, "DateEarned": earned, "Rarity": r > 0 ? r : 0, "ID": 0, "Source": "steam",
+                            // Steam's global percentage, when it has one for it (build 351).
+                            "HasRate": pct.hasOwnProperty(s.name) });
             }
             var earnedN = 0; for (i = 0; i < list.length; i++) if (list[i].DateEarned > 0) earnedN++;
             var inf = build(list, list.length > 0 && earnedN >= list.length, 0, "");

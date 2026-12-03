@@ -34,7 +34,39 @@ id: pop
 
     readonly property var info: ad ? ad.info : null
     readonly property bool hasData: !!ad && ad.has
-    readonly property var locked: ad ? ad.locked : []
+    // Build 351: the list is the locked achievements (lockMode "locked", the
+    // lock closed) or the unlocked ones ("unlocked", the lock open), in the
+    // sort the Default box picks (sortKey: sortNames). Neither is kept:
+    // each opening starts Locked and Default.
+    property string lockMode: "locked"
+    property int sortKey: 0
+    readonly property var sortNames: ["Default", "Progress", "Gamerscore", "Most Common", "Most Rare"]
+    property bool sortOpen: false
+    property Item sortAnchor: null
+    property int sortPick: 0
+    // The game's order (DisplayOrder), and the other sorts on it: ties keep
+    // that order. Progress: neither RetroAchievements (GetGameInfoAndUser-
+    // Progress) nor Steam (GetPlayerAchievements) gives per-achievement
+    // progress, so it is the game's order. Gamerscore: RA points, most
+    // first (Steam has none: the game's order). Most Common / Most Rare: the
+    // unlock rate each one has (HasRate; none: last).
+    readonly property var locked: {
+        var src = ad ? (lockMode === "unlocked" ? ad.unlocked : ad.locked) : [], k = sortKey, out = [], i;
+        for (i = 0; i < src.length; i++) out.push({ a: src[i], i: i });
+        var score = !!ad && ad.hasScore;
+        out.sort(function(x, y) {
+            if (k === 2 && score) { var d = (y.a.Points || 0) - (x.a.Points || 0); if (d !== 0) return d; }
+            if (k === 3 || k === 4) {
+                var hx = x.a.HasRate === true, hy = y.a.HasRate === true;
+                if (hx !== hy) return hx ? -1 : 1;
+                if (hx && x.a.Rarity !== y.a.Rarity) return k === 3 ? y.a.Rarity - x.a.Rarity : x.a.Rarity - y.a.Rarity;
+            }
+            return x.i - y.i;
+        });
+        var r = [];
+        for (i = 0; i < out.length; i++) r.push(out[i].a);
+        return r;
+    }
     // The one grey line in place of the content, or "".
     readonly property string note: !ad || !ad.game ? "This game doesn't have achievements"
         : ad.phase === 2 && !ad.has ? "This game doesn't have achievements"
@@ -42,28 +74,48 @@ id: pop
     readonly property int firstStop: -3
     readonly property int lastStop: hasData ? locked.length - 1 : -3
 
-    function reset() { at = -3; col = 0; list.positionViewAtBeginning(); }
+    function reset() { at = -3; col = 0; lockMode = "locked"; sortKey = 0; sortOpen = false; list.positionViewAtBeginning(); }
     // Up / Down / Left / Right: true when the cursor moved.
     function up() {
+        if (sortOpen) { if (sortPick > 0) { sortPick--; return true; } return false; }
         if (!hasData || at <= firstStop) return false;
         at--; col = 0; ensure(); return true;
     }
     function down() {
+        if (sortOpen) { if (sortPick < sortNames.length - 1) { sortPick++; return true; } return false; }
         if (!hasData || at >= lastStop) return false;
         at++; col = 0; ensure(); return true;
     }
     function side(step) {
+        if (sortOpen) return false;
         if (!hasData || (at !== -2 && at !== -1)) return false;
         var c = col + step;
         if (c < 0 || c > 1) return false;
         col = c; return true;
     }
     // A: "toggle" (the switch), "gear", or "" (a placeholder: nothing).
+    // A: "toggle" / "gear" (the tracker's switch / gear), "sortOpen" (the
+    // Default box's list opened), "sort" (a sort picked), "lock" (the lock
+    // switched Locked / Unlocked), or "" (a placeholder: nothing).
     function accept() {
+        if (sortOpen) {
+            sortKey = sortPick; sortOpen = false;
+            list.positionViewAtBeginning();
+            return "sort";
+        }
         if (!hasData) return "";
         if (at === -2) return col === 0 ? "toggle" : "gear";
+        if (at === -1 && col === 0) { sortPick = sortKey; sortOpen = true; return "sortOpen"; }
+        if (at === -1 && col === 1) {
+            lockMode = lockMode === "locked" ? "unlocked" : "locked";
+            list.positionViewAtBeginning();          // back to the top; the cursor stays on the lock
+            return "lock";
+        }
         return "";
     }
+    // B with the Default box's list open: closed, nothing changed.
+    function back() { if (sortOpen) { sortOpen = false; return true; } return false; }
+
     readonly property var focusedAch: hasData && at >= 0 ? locked[at] : null
     function ensure() {
         Qt.callLater(function() {
@@ -72,7 +124,7 @@ id: pop
         });
     }
 
-    function rare(a) { return !!a && cheevosData.rarityTier(a.Rarity).rank >= 3; }   // Very / Ultra Rare (the page's diamond)
+    function rare(a) { return !!a && a.HasRate === true && cheevosData.rarityTier(a.Rarity).rank >= 3; }   // Very / Ultra Rare (the page's diamond)
 
     // The game's name.
     Text {
@@ -260,23 +312,24 @@ id: pop
                             width: Math.round(vpx(16)); height: width
                             source: "../assets/images/fluent/settings.svg"
                             sourceSize: Qt.size(Math.round(vpx(32)), Math.round(vpx(32)))
-                            opacity: pop.trackerOn ? 1 : 0.35
                             layer.enabled: menuPal.light
                             layer.effect: ColorOverlay { color: pop.ink }
                         }
                     }
                 }
-                // Default: a box with a chevron, then a lock (placeholders).
+                // The sort box (its list: below), then the lock (Locked /
+                // Unlocked). Build 351.
                 Item {
                 id: deflt
                     width: parent.width; height: vpx(49)
+                    Component.onCompleted: pop.sortAnchor = deflt
                     readonly property bool hot: pop.at === -1
                     Item {
                         anchors { left: parent.left; top: parent.top; bottom: parent.bottom; right: lockBox.left; rightMargin: vpx(2) }
                         FocusRing { cur: deflt.hot && pop.col === 0; rightInset: 0 }
                         Text {
                             x: pop.inset; anchors.verticalCenter: parent.verticalCenter
-                            text: "Default"; color: pop.ink; font.family: subtitleFont.name; font.pixelSize: fpx(17)
+                            text: pop.sortNames[pop.sortKey]; color: pop.ink; font.family: subtitleFont.name; font.pixelSize: fpx(17)
                         }
                         Image {
                             anchors { right: parent.right; rightMargin: vpx(14); verticalCenter: parent.verticalCenter }
@@ -295,7 +348,7 @@ id: pop
                         Image {
                             anchors.centerIn: parent
                             width: Math.round(vpx(15)); height: width
-                            source: "../assets/images/fluent/lock.svg"
+                            source: pop.lockMode === "unlocked" ? "../assets/icons/guide/lock_open.svg" : "../assets/images/fluent/lock.svg"
                             sourceSize: Qt.size(Math.round(vpx(30)), Math.round(vpx(30)))
                             layer.enabled: menuPal.light
                             layer.effect: ColorOverlay { color: pop.ink }
@@ -310,7 +363,7 @@ id: pop
             Text {
                 visible: pop.hasData && pop.locked.length === 0
                 x: pop.inset; y: vpx(12)
-                text: "You've unlocked every achievement"
+                text: pop.lockMode === "unlocked" ? "No unlocked achievements yet" : "You've unlocked every achievement"
                 color: pop.dim; font.family: subtitleFont.name; font.pixelSize: fpx(16)
             }
         }
@@ -320,7 +373,7 @@ id: pop
             width: list.width
             readonly property var a: pop.locked[index] || ({})
             readonly property bool hot: pop.at === index
-            readonly property bool hasRate: a.Rarity > 0 && a.Rarity < 100
+            readonly property bool hasRate: a.HasRate === true
             height: hot ? vpx(156) : vpx(69)
             FocusRing { cur: ach.hot; topInset: vpx(1); bottomInset: vpx(1) }
             Text {
@@ -356,9 +409,16 @@ id: pop
                     color: pop.ink; font.family: subtitleFont.name; font.pixelSize: fpx(17)
                 }
             }
-            // Open: the lock and its progress.
+            // Open: the lock and its progress (locked); the unlock date
+            // (unlocked, build 351).
+            Text {
+                visible: ach.hot && pop.lockMode === "unlocked"
+                x: pop.inset; y: vpx(40)
+                text: ach.a.DateEarned > 0 ? "Unlocked on " + Qt.formatDate(new Date(ach.a.DateEarned), "M/d/yyyy") : ""
+                color: pop.dim; font.family: subtitleFont.name; font.pixelSize: fpx(16)
+            }
             Item {
-                visible: ach.hot
+                visible: ach.hot && pop.lockMode !== "unlocked"
                 x: pop.inset; width: parent.width - pop.inset * 2 - vpx(1)
                 y: vpx(40); height: vpx(18)
                 Image {
@@ -393,6 +453,33 @@ id: pop
                     visible: ach.hasRate
                     text: (ach.a.Rarity || 0).toFixed(2) + "% of gamers unlocked this"
                     color: pop.dim; font.family: subtitleFont.name; font.pixelSize: fpx(16)
+                }
+            }
+        }
+    }
+
+    // The Default box's list (build 351): the tracker settings' Number of
+    // achievements list, under the box.
+    Rectangle {
+        visible: pop.sortOpen && !!pop.sortAnchor
+        z: 10
+        readonly property point at: { var c = list.contentY; return pop.sortAnchor ? pop.sortAnchor.mapToItem(pop, 0, pop.sortAnchor.height) : Qt.point(0, 0); }
+        x: vpx(5); y: at.y + vpx(2)
+        width: parent.width - vpx(5) - vpx(52); height: sortCol.height + vpx(8)
+        color: menuPal.surface
+        border.width: Math.max(1, vpx(1)); border.color: menuPal.edge
+        Column {
+        id: sortCol
+            y: vpx(4); width: parent.width
+            Repeater {
+                model: pop.sortNames
+                delegate: Rectangle {
+                    readonly property bool cur: pop.sortPick === index
+                    width: sortCol.width; height: vpx(30)
+                    color: cur ? menuPal.cardSel : "transparent"
+                    border.width: cur ? vpx(2) : 0; border.color: theme.accent
+                    Text { x: vpx(10); anchors.verticalCenter: parent.verticalCenter; text: modelData; color: pop.ink; font.family: subtitleFont.name; font.pixelSize: fpx(16) }
+                    MouseArea { anchors.fill: parent; onClicked: { pop.sortPick = index; pop.accept(); playToggle(); } }
                 }
             }
         }
