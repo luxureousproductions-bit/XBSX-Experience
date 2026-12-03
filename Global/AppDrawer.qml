@@ -145,15 +145,18 @@ id: root
     // back from Full library › Manage › Hidden apps, through the same
     // appLib.setHideMode this drawer's Hide panel uses. showHiddenTab and
     // the Hidden category stay in the code, with nothing switching them on.)
+    // (Build 353: Notifications first, and each tile's name for its
+    // tooltip.)
     readonly property var actions: [
+        { act: "notifications", label: "Notifications", icon: "../assets/icons/guide/bell.svg", scale: 0.84 }
     ].concat(pcMode ? [] : [            // no Discover tile on Windows / Linux
-        { act: "discover",     icon: "../assets/images/icon_discover.svg", scale: 0.80 }
+        { act: "discover",     label: "Discover",     icon: "../assets/images/icon_discover.svg", scale: 0.80 }
     ]).concat([
-        { act: "achievements", icon: "../assets/images/trophy_outline.svg", iconFill: "../assets/images/trophy_fill.svg", scale: 0.92 },
-        { act: "search",       icon: "../assets/images/icon_search.svg",   scale: 0.84 },
-        { act: "settings",     icon: "../assets/images/settingsicon.svg",  iconFill: "../assets/images/settingsicon_fill.svg", scale: 0.92 }
+        { act: "achievements", label: "Achievements", icon: "../assets/images/trophy_outline.svg", iconFill: "../assets/images/trophy_fill.svg", scale: 0.92 },
+        { act: "search",       label: "Search",       icon: "../assets/images/icon_search.svg",   scale: 0.84 },
+        { act: "settings",     label: "Settings",     icon: "../assets/images/settingsicon.svg",  iconFill: "../assets/images/settingsicon_fill.svg", scale: 0.92 }
     ]).concat((pcMode && powerApps.length > 0)
-             ? [{ act: "power", icon: "../assets/images/icon_power.svg", scale: 0.84 }] : [])
+             ? [{ act: "power", label: "Power", icon: "../assets/images/icon_power.svg", scale: 0.84 }] : [])
 
     // The host owns navigation; the drawer just says which tile was pressed.
     signal navDiscover()
@@ -165,6 +168,7 @@ id: root
         var a = actions[i];
         if (!a) return;
         if (a.act === "power") { playAccept(); openPowerMenu(); return; }   // pops out; the drawer stays
+        if (a.act === "notifications") { playAccept(); openNotif(); return; }   // build 353: over the Guide
         closeDrawer(false);
         if (a.act === "discover")          navDiscover();
         else if (a.act === "achievements") navAchievements();
@@ -293,12 +297,14 @@ id: root
         popInAnim.stop(); popOutAnim.stop(); moveInAnim.stop(); moveOutAnim.stop();
         popT = 0; popDim = 0; moveT = 0; moveDim = 0; moveShift = 0;
         actInAnim.stop(); actOutAnim.stop(); actPop = ""; actT = 0; actDim = 0; actDialog.close(); soonOpen = false;
+        notifInAnim.stop(); notifOutAnim.stop(); notifOpen = false; notifT = 0; notifDim = 0;
     }
     // Mouse Back / right-click (theme.qml routes them here while open):
     // close the innermost thing — Create new group, the group list, More
     // options, Move groups, My games & apps, then the drawer.
     function backPress() {
         if (soonOpen) { playBack(); closeSoon(); return; }
+        if (notifOpen) { playBack(); closeNotif(); return; }
         if (actDialog.visible) { playBack(); actDialog.back(); return; }
         if (actPop === "ach" && achPop.back()) { playBack(); return; }
         if (actPop !== "") { playBack(); closeAct(); return; }
@@ -314,7 +320,7 @@ id: root
     // options (as Menu does); with a menu open, close it. False = not
     // handled here.
     function contextAt(x, y) {
-        if (actPop !== "" || actDialog.visible) { backPress(); return true; }
+        if (actPop !== "" || actDialog.visible || notifOpen) { backPress(); return true; }
         if (quickOpen || createOpen) { backPress(); return true; }
         if (moveOpen) return false;
         if (popOpen) {
@@ -593,6 +599,34 @@ id: root
         NumberAnimation { target: root; property: "popDim"; to: 1; duration: 150 }
     }
     NumberAnimation { id: popOutAnim; target: root; property: "popDim"; to: 0; duration: 150 }
+
+    // ── Notifications (build 353) ─────────────────────────────────────────
+    // The Home tab's bell tile: a pop-out over the Guide (GuidePanel, 349's
+    // timing: in from the right, the Guide dims, B closes at once).
+    // Global/GuideNotificationsPop.qml reads and draws the cards.
+    property bool notifOpen: false
+    property real notifT: 0
+    property real notifDim: 0
+    function openNotif() {
+        notifPop.open();
+        notifOpen = true;
+        notifOutAnim.stop();
+        notifInAnim.stop();
+        notifT = 0;
+        notifInAnim.start();
+    }
+    function closeNotif() {
+        notifOpen = false;
+        notifInAnim.stop();
+        notifT = 0;
+        notifOutAnim.restart();
+    }
+    ParallelAnimation {
+    id: notifInAnim
+        NumberAnimation { target: root; property: "notifT"; to: 1; duration: 280 }
+        NumberAnimation { target: root; property: "notifDim"; to: 1; duration: 150 }
+    }
+    NumberAnimation { id: notifOutAnim; target: root; property: "notifDim"; to: 0; duration: 150 }
 
     // ── Game activity (build 350) ─────────────────────────────────────────
     // The tab's game: your most recently played (Home's recents, first);
@@ -1413,6 +1447,59 @@ ListView {
                 }
             }
         }
+        // The focused tile's name above it (build 353, the console's
+        // tooltip, B4): a dark label with a thin white outline and a pointer
+        // centred on the tile. One Canvas, drawn when it moves or resizes.
+        Item {
+        id: actionTip
+            readonly property var a: root.actions[root.actionIndex]
+            visible: root.onHome && root.zone === root.zoneActions && !!a
+                     && !root.notifOpen && !root.popOpen && !root.quickOpen
+            readonly property real tileX: actionBar.x + root.actionIndex * (actionBar.tileSize + actionBar.spacing)
+            readonly property real cx: tileX + actionBar.tileSize / 2
+            readonly property real body: tipText.implicitHeight + vpx(8)
+            readonly property real point: vpx(5)
+            width: Math.ceil(tipText.implicitWidth + vpx(16))
+            height: Math.ceil(body + point)
+            x: Math.round(Math.max(vpx(4), Math.min(parent.width - width - vpx(4), cx - width / 2)))
+            y: Math.round(actionBar.y - height - vpx(3))
+            z: 2
+            Canvas {
+            id: tipShape
+                anchors.fill: parent
+                readonly property real px: actionTip.cx - actionTip.x
+                onPxChanged: requestPaint()
+                onWidthChanged: requestPaint()
+                onHeightChanged: requestPaint()
+                onPaint: {
+                    var c = getContext("2d"), lw = Math.max(1, Math.round(vpx(1)));
+                    var h = lw / 2, w = width - h, b = actionTip.body - h, r = vpx(3), p = actionTip.point, q = Math.max(r + p, Math.min(w - r - p, px));
+                    c.reset();
+                    c.beginPath();
+                    c.moveTo(h + r, h);
+                    c.lineTo(w - r, h); c.quadraticCurveTo(w, h, w, h + r);
+                    c.lineTo(w, b - r); c.quadraticCurveTo(w, b, w - r, b);
+                    c.lineTo(q + p, b); c.lineTo(q, b + p); c.lineTo(q - p, b);
+                    c.lineTo(h + r, b); c.quadraticCurveTo(h, b, h, b - r);
+                    c.lineTo(h, h + r); c.quadraticCurveTo(h, h, h + r, h);
+                    c.closePath();
+                    c.fillStyle = "#1E1E1E";
+                    c.fill();
+                    c.lineWidth = lw;
+                    c.strokeStyle = "#FFFFFF";
+                    c.stroke();
+                }
+            }
+            Text {
+            id: tipText
+                x: vpx(8); y: vpx(4)
+                text: actionTip.a ? (actionTip.a.label || "") : ""
+                color: "#FFFFFF"
+                font.family: subtitleFont.name
+                font.pixelSize: fpx(14)
+            }
+        }
+
         // ── Game activity (build 350) ─────────────────────────────────────
         GuideActivityTab {
         id: actTab
@@ -1435,15 +1522,16 @@ ListView {
             radius: root.panelRadius
             color: "#000000"
             // (Build 350: a Game activity pop-out dims it to 0.6.)
-            opacity: Math.max(0.5 * root.popDim, 0.4 * root.actDim)
+            opacity: Math.max(0.5 * root.popDim, 0.4 * root.actDim, 0.5 * root.notifDim)   // (build 353: Notifications as My games & apps)
             visible: opacity > 0.001
             MouseArea {
                 anchors.fill: parent
-                enabled: root.popOpen || root.actPop !== ""
+                enabled: root.popOpen || root.actPop !== "" || root.notifOpen
                 onPressed: if (root.actPop !== "" && !root.popOpen) { mouse.accepted = true; }
                 hoverEnabled: true
                 onWheel: wheel.accepted = true
                 onClicked: {
+                    if (root.notifOpen) { playBack(); root.closeNotif(); return; }
                     if (root.actPop !== "") { if (!actDialog.visible) { playBack(); root.closeAct(); } return; }
                     if (root.moveOpen || root.createOpen || root.quickOpen) return; playBack(); root.closePop();
                 }
@@ -1762,6 +1850,21 @@ ListView {
     }
 
     // ── Game activity's pop-outs (build 350) ──────────────────────────────
+    // ── Notifications' pop-out (build 353) ────────────────────────────────
+    GuidePanel {
+    id: notifPanel
+        x: panel.x + root.popInset
+        y: panel.y
+        width: root.panelWidth
+        height: root.height - y + radius
+        title: "Notifications"
+        t: root.notifT * root.slide
+        GuideNotificationsPop {
+        id: notifPop
+            anchors.fill: parent
+        }
+    }
+
     // One stacked panel (GuidePanel, as My games & apps): Achievements,
     // Recent achievements, Stats, Friends who play.
     GuidePanel {
@@ -2623,6 +2726,7 @@ ListView {
     // nav rows; Down past the last drops into the action bar.
     Keys.onUpPressed: {
         event.accepted = true;
+        if (notifOpen) { if (notifPop.step(-1)) playNav(); return; }
         if (actKey("up")) return;
         if (createOpen) return;
         if (delOpen) return;
@@ -2653,6 +2757,7 @@ ListView {
     }
     Keys.onDownPressed: {
         event.accepted = true;
+        if (notifOpen) { if (notifPop.step(1)) playNav(); return; }
         if (actKey("down")) return;
         if (createOpen) return;
         if (delOpen) return;
@@ -2684,6 +2789,7 @@ ListView {
     // to a group (in and out). The recents are one column.
     Keys.onLeftPressed: {
         event.accepted = true;
+        if (notifOpen) return;
         if (actKey("left")) return;
         if (createOpen) return;
         if (delOpen) { if (delPick > 0) { delPick--; playNav(); } return; }
@@ -2701,6 +2807,7 @@ ListView {
     }
     Keys.onRightPressed: {
         event.accepted = true;
+        if (notifOpen) return;
         if (actKey("right")) return;
         if (createOpen) return;
         if (delOpen) { if (delPick < 1) { delPick++; playNav(); } return; }
@@ -2723,6 +2830,18 @@ ListView {
         // stops here.
         if (createOpen) { event.accepted = true; return; }
         if (event.isAutoRepeat) return;
+
+        // Notifications (build 353): B closes; LB / RB 10 cards, LT / RT
+        // the first / last; A (a card) nothing yet. It takes every key.
+        if (notifOpen) {
+            event.accepted = true;
+            if (api.keys.isCancel(event)) { playBack(); closeNotif(); }
+            else if (api.keys.isPrevPage(event)) { if (notifPop.step(-10)) playNav(); }
+            else if (api.keys.isNextPage(event)) { if (notifPop.step(10)) playNav(); }
+            else if (api.keys.isPageUp(event))   { if (notifPop.step(-1000)) playNav(); }
+            else if (api.keys.isPageDown(event)) { if (notifPop.step(1000)) playNav(); }
+            return;
+        }
 
         // Game activity (build 350): its tab, pop-outs and the tracker's
         // settings.

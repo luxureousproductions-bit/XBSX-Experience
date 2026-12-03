@@ -6,7 +6,13 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 352) · version 1.0
+## Unreleased — main (build 353) · version 1.0
+
+- **Guide › Home: Notifications (first working version).** A fifth tile along the foot, first: Notifications, with a bell (new icon, assets/icons/guide/bell.svg). The five tiles share the row. A opens the Notifications pop-out over the Guide (349's timing: in from the right, the Guide dims, B closes at once): stacked cards, the console's look, each with an icon tile, its text and its age (5m, 1h, 101d, 2y). Up / Down move; LB / RB 10 cards (stopping at the ends), LT / RT the first / last. A on a card does nothing yet.
+  - **What's in it:** your own achievement unlocks of the last 30 days, newest first, up to 20: RetroAchievements (GetUserRecentAchievements, as Social's feed asks it) and Steam (the newest unlocks of the five games with the latest, read as a game card's Recent Achievements). Read when the pop-out opens, kept 5 minutes. "No new notifications" when there are none. Nothing polls, and nothing shows outside the theme (no toasts over a game, no Android notifications). No friend cards yet.
+- **Guide › Home: tooltips.** The focused tile's name shows above it: a dark label with a thin white outline and a pointer centred on the tile.
+
+## build 352
 
 - **Guide › Game activity › Achievements: the open row fits its text.** The focused achievement grows to fit a description of two or more lines (with the rarity line under it), keeping the same bottom padding; a one-line description looks as before (vpx(156) is the least). The rows below move down, and the focused row stays in view. The description wraps in full (it was cut at two lines).
 - **Achievements: unlocked bars in the accent.** The bar under an unlocked achievement's title is filled the whole way in the theme's accent (open or closed rows); locked ones keep the grey track.
