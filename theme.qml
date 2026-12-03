@@ -3362,7 +3362,9 @@ id: root
             right: parent.right; rightMargin: settingsPos ? vpx(63) : globalMargin
             bottom: parent.bottom; bottomMargin: settingsPos ? vpx(37) : 0
         }
+        // (Build 355: not on Home, as the console; its news reader keeps its own. The code stays.)
         visible: settings.HideButtonHelp === "No" && root.state !== "launchgamescreen" && !gameCardInFront
+                 && !(root.state === "showcasescreen" && !!showcaseLoader.item && showcaseLoader.item.hintsOff === true)
 
         // Pinned bottom-left, away from the right-hand prompts. Shown on every
         // screen because Select opens the drawer from anywhere — the root key

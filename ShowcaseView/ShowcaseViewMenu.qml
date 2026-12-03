@@ -758,6 +758,14 @@ id: root
     readonly property real navPlateAlpha: 0.33
     readonly property real navIconRest: vpx(17)
     readonly property real navLine: vpx(73)
+    // Build 355, Home's layout from E's Xbox capture (D1-D3, 1536x864, px /
+    // 1.2 = vpx): the rows 5 px further right (left edges 84, not 79), the
+    // top row's bottom at 631 (vpx(526)), the wide row 29 px under it.
+    readonly property real homeShiftX: vpx(5 / 1.2)
+    readonly property real homeRowBottom: vpx(526)
+    // Button help is hidden on Home (build 355, as the console): theme.qml
+    // reads this. Home's own prompts only; the news reader keeps its own.
+    readonly property bool hintsOff: currentHelpbarModel === gridviewHelpModel
     Item {
     id: header
 
@@ -792,7 +800,8 @@ id: root
         Item {
         id: raHeaderCard
 
-            anchors { left: parent.left; leftMargin: homeMargin; verticalCenter: parent.top; verticalCenterOffset: homeTopLine }
+            // (Build 355: 3 px lower at 1536x864, the console's avatar centre at 87.)
+            anchors { left: parent.left; leftMargin: homeMargin; verticalCenter: parent.top; verticalCenterOffset: homeTopLine + vpx(3 / 1.2) }
             width: vpx(300); height: vpx(64)
             visible: settings.XboxLogo === "RetroAchievements"
 
@@ -875,11 +884,12 @@ id: root
 
             // The room up to the first nav button: the name gives way first.
             readonly property real room: Math.max(vpx(120), parent.width / 2 - root.navStep * 2 - vpx(18) - homeMargin - vpx(28))
-            readonly property real nameRoom: room - vpx(37) - vpx(10)
+            readonly property real nameRoom: room - vpx(37) - vpx(10 + 4 / 1.2)
 
             Row {
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: vpx(10)
+                // (Build 355: the text 4 px further right at 1536x864, from 140; vpx(10) before.)
+                spacing: vpx(10 + 4 / 1.2)
                 opacity: raHeaderCard.fade
 
                 // Circular avatar, the console's gamerpic: 56 px across at
@@ -906,13 +916,7 @@ id: root
                             }
                         }
                     }
-                    Rectangle {
-                        anchors.fill: parent
-                        color: "transparent"
-                        border.color: theme.accent
-                        border.width: vpx(2)
-                        radius: width / 2
-                    }
+                    // (Build 355: no accent ring, as the console's gamerpic.)
                 }
 
                 // Name over its score line, as the console shows gamertag
@@ -929,7 +933,7 @@ id: root
                         text: raHeaderCard.pName
                         color: showcaseText
                         font.family: subtitleFont.name
-                        font.pixelSize: fpxCurve(17, "raHeader")
+                        font.pixelSize: fpxCurve(17, "raHeader") * 0.9      // (build 355: 10% smaller, the console's)
                         elide: Text.ElideRight
                         width: Math.min(implicitWidth, raHeaderCard.nameRoom)        // a long name is cut short before anything reaches the nav
                     }
@@ -938,8 +942,8 @@ id: root
                         visible: raHeaderCard.pScoreOn
                         Image {
                             source: "../assets/images/fluent/" + raHeaderCard.pIcon + ".svg"
-                            width: vpx(13); height: width
-                            sourceSize: Qt.size(Math.round(hrpx(26)), Math.round(hrpx(26)))
+                            width: vpx(13 * 16 / 11); height: width                // (build 355: 16 px at 1536x864, from 11; vpx(13) before)
+                            sourceSize: Qt.size(Math.round(hrpx(38)), Math.round(hrpx(38)))
                             anchors.verticalCenter: parent.verticalCenter
                             opacity: showcaseWhiteBackground ? 0.8 : 1
                         }
@@ -947,7 +951,7 @@ id: root
                             text: raHeaderCard.pScore
                             color: showcaseText
                             font.family: subtitleFont.name
-                            font.pixelSize: fpxCurve(15, "raHeader")
+                            font.pixelSize: fpxCurve(15, "raHeader") * 16 / 13     // (build 355: cap height 16 px at 1536x864, from 13)
                             anchors.verticalCenter: parent.verticalCenter
                         }
                     }
@@ -1201,7 +1205,9 @@ id: root
         // promo row's bottom padding), as on the console.
         Item {
             width: parent.width
-            height: Math.max(homeTopLine + vpx(40), (settings.HideButtonHelp === "No" ? vpx(496) : vpx(526)) - topRow.height)
+            // (Build 355: the hints are hidden on Home, so always the
+            // console's 526; was 496 with them showing.)
+            height: Math.max(homeTopLine + vpx(40), homeRowBottom - topRow.height)
         }
 
         // ── Top row: Jump back in ──────────────────────────────────────────
@@ -1223,7 +1229,11 @@ id: root
             readonly property real growth: 5 / 3
             readonly property int fitN: Math.max(n, 7)
             readonly property real small: (homeContentW - (fitN - 1) * gap) / (growth + fitN - 1)
-            readonly property real big: small * growth
+            // Build 355: the focused tile 5 px smaller than the 5:3 it grew
+            // to (201 px at 1536x864, the console's; 206 before), the small
+            // ones as they were.
+            readonly property real bigOld: small * growth
+            readonly property real big: bigOld - vpx(5 / 1.2)
             readonly property bool grown: activeFocus && tiles.length > 0
             // Tile pitch. With focus, the gap is the console's and the grown
             // tile takes the rest. Without, the same tiles spread so the row
@@ -1341,7 +1351,7 @@ id: root
 
             Item {
             id: tileStrip
-                x: homeMargin; width: homeContentW; height: parent.height
+                x: homeMargin + homeShiftX; width: homeContentW; height: parent.height
                 Repeater {
                     model: topRow.tiles.length
                     delegate: Item {
@@ -1464,7 +1474,9 @@ id: root
                         Item {
                         id: nameBar
                             anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-                            height: Math.max(vpx(26), topRow.big * 0.17, nameText.contentHeight + vpx(12))
+                            // (Build 355: 10 px above and below the text at 1536x864, the
+                            // console's 65 px band for two lines; vpx(12) in all before.)
+                            height: Math.max(vpx(26), topRow.big * 0.17, nameText.contentHeight + vpx(20 / 1.2))
                             opacity: tile.big ? 1 : 0
                             visible: opacity > 0
                             Behavior on opacity { NumberAnimation { duration: 120 } }
@@ -1477,12 +1489,14 @@ id: root
                             }
                             Text {
                             id: nameText
-                                anchors { left: parent.left; leftMargin: vpx(8); right: parent.right; rightMargin: vpx(6); verticalCenter: parent.verticalCenter }
+                                anchors { left: parent.left; leftMargin: vpx(8 - 1 / 1.2); right: parent.right; rightMargin: vpx(6); verticalCenter: parent.verticalCenter }   // (build 355: vpx(8) before)
                                 text: tile.isSys ? (tile.coll ? tile.coll.name : "") : (tile.game ? tile.game.title : "")
                                 color: "white"; font.family: subtitleFont.name
                                 // textCurves.topRowName, capped so two lines fit the bar
                                 // without covering much more than a third of the tile.
-                                font.pixelSize: Math.min(fpxCurve(11, "topRowName"), topRow.big * 0.12)
+                                // Build 355: 18% smaller (lines 22.5 px apart at 1536x864,
+                                // the console's; 27.5 before).
+                                font.pixelSize: Math.min(fpxCurve(11, "topRowName"), topRow.bigOld * 0.12) * 0.82
                                 wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
                             }
                         }
@@ -1516,7 +1530,7 @@ id: root
             property int myIndex: ObjectModel.index
             // The console's promo tiles: 398 x 225 at 1080p (0.565), 36 apart, 32
             // below the row.
-            readonly property real topPad: vpx(21)
+            readonly property real topPad: vpx(29 / 1.2)          // (build 355: 29 px at 1536x864; vpx(21) before)
             readonly property real gap: vpx(24)
             readonly property real boxW: (homeContentW - gap * 3) / 4
             readonly property real boxH: boxW * 0.565
@@ -1545,7 +1559,7 @@ id: root
             Keys.onPressed: { if (api.keys.isAccept(event) && !event.isAutoRepeat) { event.accepted = true; activateCurrent(); } }
 
             Item {
-                x: homeMargin; y: promoRow.topPad; width: homeContentW; height: promoRow.boxH
+                x: homeMargin + homeShiftX; y: promoRow.topPad; width: homeContentW; height: promoRow.boxH
                 Repeater {
                 id: promoTiles
                     model: 4

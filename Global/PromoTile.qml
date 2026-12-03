@@ -83,7 +83,11 @@ id: plate
         // At the scale of the tiles' name bars and the row titles (build
         // 171; the label was 19 and read much bigger than everything else).
         // A two-line headline gets a taller band than a one-line label.
-        height: plate.labelLines > 1 ? parent.height * 0.6 : Math.max(vpx(36), parent.height * 0.26)
+        // (Build 355: a label that wraps to a second line gets a band tall
+        // enough for it, 10 px over its first line.)
+        height: plate.labelLines > 1 ? parent.height * 0.6
+              : labelText.lineCount > 1 ? Math.max(vpx(36), parent.height * 0.26, labelText.height + vpx(18) + vpx(10))
+              : Math.max(vpx(36), parent.height * 0.26)
         Rectangle { anchors { left: parent.left; right: parent.right; top: parent.top } height: parent.height - plate.r
             // A headline (two lines) gets a deeper band: a story picture
             // often carries its own words right where the headline sits.
@@ -95,8 +99,10 @@ id: plate
         Row {
         id: labelLine
             // The console's: 26 px text at 1080p, 29 px in from the left, its
-            // baseline 25 px above the tile's bottom (build 178).
-            anchors { left: parent.left; leftMargin: vpx(19); bottom: parent.bottom; bottomMargin: vpx(13) }
+            // baseline 25 px above the tile's bottom (build 178). Build 355,
+            // from E's Xbox capture (1536x864): 15 px in (23 before), the
+            // last baseline 21 px up (15 before); vpx(19) / vpx(13) before.
+            anchors { left: parent.left; leftMargin: vpx(15 / 1.2); bottom: parent.bottom; bottomMargin: vpx(13 + 6 / 1.2) }
             spacing: vpx(8)
             Image {
                 visible: plate.icon !== ""
@@ -107,12 +113,14 @@ id: plate
                 smooth: true; asynchronous: true
             }
             Text {
+            id: labelText
                 anchors.verticalCenter: parent.verticalCenter
-                width: plate.width - vpx(31) - (plate.icon !== "" ? vpx(22) : 0)
+                width: plate.width - vpx(15 / 1.2 + 12) - (plate.icon !== "" ? vpx(22) : 0)     // (build 355: the same 12 on the right)
                 text: plate.shownLabel
                 color: "white"; font.family: subtitleFont.name; font.pixelSize: plate.labelLines > 1 ? fpxCurve(15, "promoLabel") : fpxCurve(16, "promoLabel")
-                wrapMode: plate.labelLines > 1 ? Text.WordWrap : Text.NoWrap
-                maximumLineCount: plate.labelLines
+                // Build 355: two lines, as the console's (one before, unless a headline).
+                wrapMode: Text.WordWrap
+                maximumLineCount: Math.max(2, plate.labelLines)
                 elide: Text.ElideRight
             }
         }

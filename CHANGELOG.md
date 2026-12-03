@@ -6,7 +6,19 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 354) · version 1.0
+## Unreleased — main (build 355) · version 1.0
+
+- **Home: the console's layout (from E's Xbox capture, D1-D3, 1536x864).**
+  - **Top row:** lower, its bottom at 631 (vpx(526); vpx(496) before with button help showing). The small tiles keep their size and gaps.
+  - **Focused tile:** 5 px smaller (201; 206 before), still bottom-aligned, with the same focus ring.
+  - **Focused tile's title:** 18% smaller, 10 px above and below it in its band (65 px for two lines; 70 before), 1 px further left. Still two lines at most.
+  - **Rows:** both 5 px further right (left edges 84; 79 before). The gaps are unchanged.
+  - **Wide row:** lower, 29 px under the top row (25 before). Its size and gaps are unchanged.
+  - **Wide tiles' text:** 15 px in from the left (23 before), the last baseline 6 px higher, and a label may wrap to two lines (same font size; the band grows to fit the second line).
+  - **Profile:** the avatar 3 px lower and without the accent ring; the gamertag 10% smaller and its text 4 px further right; the gamerscore line bigger (icon 16 px, from 11; number about 23% bigger).
+  - **Button help** (Guide / More options / Refresh) is hidden on Home, as on the console; everywhere else it shows as before. The news reader on Home keeps its own. The hint code stays.
+
+## build 354
 
 - **Game card: a softer header shadow.** The title block's and the ESRB block's shadow: radius vpx(8) → vpx(4), samples 17 → 9, spread 0.3 → 0, strength 0.85 → 0.5 (black under light text, white under dark text); offset vpx(1) and cached as before.
 - **Game card: a light dim over the art.** One plain layer over the fanart / screenshot, under the header and the scanlines: black at 0.18 under light text, white at 0.18 under dark text (artDimAlpha / artDimColor in GameView.qml). The dim behind the card is unchanged.
