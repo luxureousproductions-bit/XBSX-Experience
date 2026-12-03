@@ -747,7 +747,17 @@ id: root
     readonly property real homeTopLine: vpx(72)
     // The nav icons' spacing: 88 px centre to centre at 1080p, the console's
     // (build 178; was 81).
-    readonly property real navStep: vpx(88 / 1.5)
+    // (Build 354: 62 px at 1536x864 on the console, vpx(52); was vpx(88 / 1.5).)
+    readonly property real navStep: vpx(62 / 1.2)
+    // Build 354, the console's resting plate (C1, measured at 1536x864, px /
+    // 1.2 = vpx): each nav icon in a soft see-through circle, black at 33%
+    // (white on the Light background, where the icons are black), no
+    // outline; the icon at rest 17 px tall (its file's box vpx(17): the
+    // glyph fills about 0.85 of it), centres vpx(73) down. Focused, the
+    // button looks as before (NavPill's disc and ring, the icon at 2/3).
+    readonly property real navPlateAlpha: 0.33
+    readonly property real navIconRest: vpx(17)
+    readonly property real navLine: vpx(73)
     Item {
     id: header
 
@@ -962,10 +972,12 @@ id: root
         // press moves onto one: Left / Right, LB / RB, Up from the rows, hover.)
         id: homebutton
             color: "transparent"
-            NavPill { focused: homebutton.focus; restPlate: false; light: showcaseWhiteBackground; icon: "../assets/images/icon_gamesandapps.svg"; iconFilled: "../assets/images/icon_gamesandapps_fill.svg" }
+            Rectangle { anchors.fill: parent; radius: width / 2; visible: !homebutton.focus
+                        color: showcaseWhiteBackground ? Qt.rgba(1, 1, 1, navPlateAlpha) : Qt.rgba(0, 0, 0, navPlateAlpha) }   // build 354: the resting plate
+            NavPill { focused: homebutton.focus; restPlate: false; light: showcaseWhiteBackground; iconSize: homebutton.focus ? Math.round(width * 2 / 3) : Math.round(navIconRest); icon: "../assets/images/icon_gamesandapps.svg"; iconFilled: "../assets/images/icon_gamesandapps_fill.svg" }
 
             width:  vpx(36); height: vpx(36); radius: height / 2
-            anchors { verticalCenter: parent.top; verticalCenterOffset: homeTopLine; horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: -navStep * 2 }
+            anchors { verticalCenter: parent.top; verticalCenterOffset: navLine; horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: -navStep * 2 }
 
             onFocusChanged: {
                 if (focus) mainList.currentIndex = -1;
@@ -989,10 +1001,12 @@ id: root
         Rectangle {
         id: discoverbutton
             color: "transparent"
-            NavPill { focused: discoverbutton.focus; restPlate: false; light: showcaseWhiteBackground; icon: "../assets/images/icon_discover.svg" }
+            Rectangle { anchors.fill: parent; radius: width / 2; visible: !discoverbutton.focus
+                        color: showcaseWhiteBackground ? Qt.rgba(1, 1, 1, navPlateAlpha) : Qt.rgba(0, 0, 0, navPlateAlpha) }   // build 354: the resting plate
+            NavPill { focused: discoverbutton.focus; restPlate: false; light: showcaseWhiteBackground; iconSize: discoverbutton.focus ? Math.round(width * 2 / 3) : Math.round(navIconRest); icon: "../assets/images/icon_discover.svg" }
 
             width:  vpx(36); height: vpx(36); radius: height / 2
-            anchors { verticalCenter: parent.top; verticalCenterOffset: homeTopLine; horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: -navStep }
+            anchors { verticalCenter: parent.top; verticalCenterOffset: navLine; horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: -navStep }
 
             onFocusChanged: {
                 if (focus) mainList.currentIndex = -1;
@@ -1017,10 +1031,12 @@ id: root
         Rectangle {
         id: achievementsbutton
             color: "transparent"
-            NavPill { focused: achievementsbutton.focus; restPlate: false; light: showcaseWhiteBackground; icon: "../assets/images/trophy_outline.svg"; iconFilled: "../assets/images/trophy_fill.svg" }
+            Rectangle { anchors.fill: parent; radius: width / 2; visible: !achievementsbutton.focus
+                        color: showcaseWhiteBackground ? Qt.rgba(1, 1, 1, navPlateAlpha) : Qt.rgba(0, 0, 0, navPlateAlpha) }   // build 354: the resting plate
+            NavPill { focused: achievementsbutton.focus; restPlate: false; light: showcaseWhiteBackground; iconSize: achievementsbutton.focus ? Math.round(width * 2 / 3) : Math.round(navIconRest); icon: "../assets/images/trophy_outline.svg"; iconFilled: "../assets/images/trophy_fill.svg" }
 
             width:  vpx(36); height: vpx(36); radius: height / 2
-            anchors { verticalCenter: parent.top; verticalCenterOffset: homeTopLine; horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: 0 }
+            anchors { verticalCenter: parent.top; verticalCenterOffset: navLine; horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: 0 }
 
             onFocusChanged: {
                 if (focus) mainList.currentIndex = -1;
@@ -1047,10 +1063,12 @@ id: root
         Rectangle {
         id: searchbutton
             color: "transparent"
-            NavPill { focused: searchbutton.focus; restPlate: false; light: showcaseWhiteBackground; icon: "../assets/images/icon_search.svg" }
+            Rectangle { anchors.fill: parent; radius: width / 2; visible: !searchbutton.focus
+                        color: showcaseWhiteBackground ? Qt.rgba(1, 1, 1, navPlateAlpha) : Qt.rgba(0, 0, 0, navPlateAlpha) }   // build 354: the resting plate
+            NavPill { focused: searchbutton.focus; restPlate: false; light: showcaseWhiteBackground; iconSize: searchbutton.focus ? Math.round(width * 2 / 3) : Math.round(navIconRest); icon: "../assets/images/icon_search.svg" }
 
             width:  vpx(36); height: vpx(36); radius: height / 2
-            anchors { verticalCenter: parent.top; verticalCenterOffset: homeTopLine; horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: navStep }
+            anchors { verticalCenter: parent.top; verticalCenterOffset: navLine; horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: navStep }
 
             onFocusChanged: {
                 if (focus) mainList.currentIndex = -1;
@@ -1075,10 +1093,12 @@ id: root
         Rectangle {
         id: settingsbutton
             color: "transparent"
-            NavPill { focused: settingsbutton.focus; restPlate: false; light: showcaseWhiteBackground; icon: "../assets/images/settingsicon.svg"; iconFilled: "../assets/images/settingsicon_fill.svg" }
+            Rectangle { anchors.fill: parent; radius: width / 2; visible: !settingsbutton.focus
+                        color: showcaseWhiteBackground ? Qt.rgba(1, 1, 1, navPlateAlpha) : Qt.rgba(0, 0, 0, navPlateAlpha) }   // build 354: the resting plate
+            NavPill { focused: settingsbutton.focus; restPlate: false; light: showcaseWhiteBackground; iconSize: settingsbutton.focus ? Math.round(width * 2 / 3) : Math.round(navIconRest); icon: "../assets/images/settingsicon.svg"; iconFilled: "../assets/images/settingsicon_fill.svg" }
 
             width:  vpx(36); height: vpx(36); radius: height / 2
-            anchors { verticalCenter: parent.top; verticalCenterOffset: homeTopLine; horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: navStep * 2 }
+            anchors { verticalCenter: parent.top; verticalCenterOffset: navLine; horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: navStep * 2 }
 
             onFocusChanged: {
                 if (focus) mainList.currentIndex = -1;

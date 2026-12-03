@@ -1014,6 +1014,14 @@ id: root
     }
 
 
+    // The light dim over the art (build 354), under the header's text:
+    // black under light text, white under dark text (the Light
+    // background's). Its strength and colours: artDimAlpha / artDimColor.
+    Rectangle {
+        anchors.fill: parent
+        color: artDimColor
+    }
+
     // Scanlines
     Image {
     id: scanlines
@@ -1042,16 +1050,22 @@ id: root
     // the header shows.
     readonly property color headInk: Qt.darker(theme.text, 1.0)     // (theme.text can be a string: this makes it a color)
     readonly property color headShadow: (0.299 * headInk.r + 0.587 * headInk.g + 0.114 * headInk.b) > 0.5
-                                        ? Qt.rgba(0, 0, 0, 0.85) : Qt.rgba(1, 1, 1, 0.85)
+                                        ? Qt.rgba(0, 0, 0, 0.5) : Qt.rgba(1, 1, 1, 0.5)     // (build 354: 0.85 before)
+    // The light dim over the card's art (build 354): starting points, to be
+    // judged on the device. One place to change them.
+    readonly property real artDimAlpha: 0.18
+    readonly property color artDimColor: (0.299 * headInk.r + 0.587 * headInk.g + 0.114 * headInk.b) > 0.5
+                                         ? Qt.rgba(0, 0, 0, artDimAlpha) : Qt.rgba(1, 1, 1, artDimAlpha)
     Component {
     id: headShadowFx
         DropShadow {
             cached: true                     // blurred once per change, not every frame
             horizontalOffset: 0
             verticalOffset: vpx(1)
-            radius: vpx(8)
-            samples: 17
-            spread: 0.3
+            // Build 354: softer (radius vpx(8), samples 17, spread 0.3 before).
+            radius: vpx(4)
+            samples: 9
+            spread: 0
             color: headShadow
         }
     }

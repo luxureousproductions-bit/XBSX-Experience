@@ -6,7 +6,13 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 353) · version 1.0
+## Unreleased — main (build 354) · version 1.0
+
+- **Game card: a softer header shadow.** The title block's and the ESRB block's shadow: radius vpx(8) → vpx(4), samples 17 → 9, spread 0.3 → 0, strength 0.85 → 0.5 (black under light text, white under dark text); offset vpx(1) and cached as before.
+- **Game card: a light dim over the art.** One plain layer over the fanart / screenshot, under the header and the scanlines: black at 0.18 under light text, white at 0.18 under dark text (artDimAlpha / artDimColor in GameView.qml). The dim behind the card is unchanged.
+- **Home: the nav's resting plate, as on the console (C1).** Each nav icon sits in a soft see-through circle at rest: black at 33% (white at 33% on the Light background, where the icons are black), no outline. The icons at rest are smaller (17 px box, about 0.4 of the circle; 2/3 before), the centres closer (vpx(52); vpx(58.7) before) and a touch lower (vpx(73); vpx(72) before). Focused, a button looks as before. Other screens' nav is unchanged.
+
+## build 353
 
 - **Guide › Home: Notifications (first working version).** A fifth tile along the foot, first: Notifications, with a bell (new icon, assets/icons/guide/bell.svg). The five tiles share the row. A opens the Notifications pop-out over the Guide (349's timing: in from the right, the Guide dims, B closes at once): stacked cards, the console's look, each with an icon tile, its text and its age (5m, 1h, 101d, 2y). Up / Down move; LB / RB 10 cards (stopping at the ends), LT / RT the first / last. A on a card does nothing yet.
   - **What's in it:** your own achievement unlocks of the last 30 days, newest first, up to 20: RetroAchievements (GetUserRecentAchievements, as Social's feed asks it) and Steam (the newest unlocks of the five games with the latest, read as a game card's Recent Achievements). Read when the pop-out opens, kept 5 minutes. "No new notifications" when there are none. Nothing polls, and nothing shows outside the theme (no toasts over a game, no Android notifications). No friend cards yet.
