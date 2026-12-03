@@ -919,6 +919,26 @@ id: root
         radius: root.panelRadius
         color: root.colPanel
 
+        // The accent fade (build 352, the console's Home tab, F01): plain
+        // panel down to 48% of its height, the accent rising to full strength
+        // (58% dark, 40% light) by 90%, flat to the foot. Every tab but Game
+        // activity (its art band). One plain gradient, under everything.
+        Rectangle {
+        id: accentFade
+            anchors.fill: parent
+            radius: root.panelRadius
+            visible: !root.onActivity
+            readonly property real peak: menuPal.light ? 0.40 : 0.58
+            // (A color property: theme.accent can be a string.)
+            readonly property color acc: theme.accent
+            gradient: Gradient {
+                GradientStop { position: 0.0;  color: "transparent" }
+                GradientStop { position: 0.48; color: Qt.rgba(accentFade.acc.r, accentFade.acc.g, accentFade.acc.b, 0) }
+                GradientStop { position: 0.90; color: Qt.rgba(accentFade.acc.r, accentFade.acc.g, accentFade.acc.b, accentFade.peak) }
+                GradientStop { position: 1.0;  color: Qt.rgba(accentFade.acc.r, accentFade.acc.g, accentFade.acc.b, accentFade.peak) }
+            }
+        }
+
         // No border: the reference has none. An outline here read as a card
         // sitting on the screen rather than part of the shell.
 

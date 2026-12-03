@@ -374,7 +374,12 @@ id: pop
             readonly property var a: pop.locked[index] || ({})
             readonly property bool hot: pop.at === index
             readonly property bool hasRate: a.HasRate === true
-            height: hot ? vpx(156) : vpx(69)
+            // Open: vpx(156) when the description is one line (with the
+            // rarity line under it); more lines add their height, the
+            // bottom padding staying the same (build 352).
+            readonly property real lineH: rateText.height
+            readonly property real openH: vpx(156) + (descText.height + (hasRate ? vpx(4) + rateText.height : 0)) - (lineH * 2 + vpx(4))
+            height: hot ? Math.max(vpx(156), openH) : vpx(69)
             FocusRing { cur: ach.hot; topInset: vpx(1); bottomInset: vpx(1) }
             Text {
                 x: pop.inset; y: ach.hot ? vpx(14) : vpx(16)
@@ -436,7 +441,8 @@ id: pop
                 x: pop.inset; width: parent.width - pop.inset * 2 - vpx(1)
                 y: ach.hot ? vpx(70) : vpx(46)
                 height: Math.max(1, vpx(2))
-                color: pop.track
+                // Unlocked: filled in the accent (build 352); locked: the track.
+                color: ach.a.DateEarned > 0 ? theme.accent : pop.track
             }
             Column {
                 visible: ach.hot
@@ -444,12 +450,14 @@ id: pop
                 y: vpx(85)
                 spacing: vpx(4)
                 Text {
+                id: descText
                     width: parent.width
                     text: ach.a.Description || ""
                     color: pop.dim; font.family: subtitleFont.name; font.pixelSize: fpx(16)
-                    wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
+                    wrapMode: Text.WordWrap
                 }
                 Text {
+                id: rateText
                     visible: ach.hasRate
                     text: (ach.a.Rarity || 0).toFixed(2) + "% of gamers unlocked this"
                     color: pop.dim; font.family: subtitleFont.name; font.pixelSize: fpx(16)

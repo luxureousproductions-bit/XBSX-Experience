@@ -6,7 +6,13 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 351) · version 1.0
+## Unreleased — main (build 352) · version 1.0
+
+- **Guide › Game activity › Achievements: the open row fits its text.** The focused achievement grows to fit a description of two or more lines (with the rarity line under it), keeping the same bottom padding; a one-line description looks as before (vpx(156) is the least). The rows below move down, and the focused row stays in view. The description wraps in full (it was cut at two lines).
+- **Achievements: unlocked bars in the accent.** The bar under an unlocked achievement's title is filled the whole way in the theme's accent (open or closed rows); locked ones keep the grey track.
+- **Guide: the accent fade.** Every Guide tab but Game activity (Home, People, Parties & chats, Profile & system) has the console's accent fade behind it: plain panel down to 48% of the panel's height, the accent rising to full strength by 90% and flat to the foot (58% in dark, 40% in light). One plain gradient; the pop-outs don't have it, and Game activity keeps its art band.
+
+## build 351
 
 - **Guide › Game activity: Achievements pop-out revisions.**
   - **Sort:** the Default box opens a list (the tracker settings' look): Default, Progress, Gamerscore, Most Common, Most Rare. A picks and the list goes back to the top; B closes it unchanged. The choice isn't kept: each opening starts at Default.
