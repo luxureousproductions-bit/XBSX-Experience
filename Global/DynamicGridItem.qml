@@ -49,8 +49,12 @@ id: root
 
     property bool selected
     // One corner radius for every rounded piece of the tile; the focus
-    // frame (Global/FocusFrame.qml) is drawn concentric with it.
-    readonly property real artRadius: vpx(6)
+    // frame (Global/FocusFrame.qml) is drawn concentric with it. (Build 356:
+    // settable, for the Guide's recent rows; vpx(6) everywhere else.)
+    property real artRadius: vpx(6)
+    // How far the art sits inside the tile's frame (build 356: settable, for
+    // the Guide's recent rows, where it fills the tile; vpx(2) everywhere else).
+    property real artInset: vpx(2)
     property var gameData: modelData
 
     // Apps imported by Pegasus, matched on file path — "android:<package>".
@@ -373,7 +377,7 @@ id: root
         id: screenshot
 
             anchors.fill: parent
-            anchors.margins: vpx(2)
+            anchors.margins: root.artInset
             // Fast corners: this Image only decodes; artFx below draws it.
             visible: !appTile.visible && !root.fastArt
             // HQ: dissolve in on load. Starts hidden and lifts on Ready with a

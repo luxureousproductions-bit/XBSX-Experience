@@ -6,7 +6,13 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 355) · version 1.0
+## Unreleased — main (build 356) · version 1.0
+
+- **Guide › Home: recent games as big as recent apps.** A game's art in the recent rows now fills its square the way an app's icon does (it was drawn at the resting tiles' 0.95 scale and 2 px inside its frame), cropped as before, so all the rows line up. The corners of both are 28% less round (17 px at 1080p; apps 23, games 9 before). Global/DynamicGridItem.qml: artRadius and the new artInset are settable, with the same defaults everywhere else.
+- **Game card: tooltips with a white outline.** The buttons' tooltips have the Guide tooltips' thin white outline (1 px, radius vpx(3)), running round the notch.
+- **Home: the focused tile and its title back to build 354's size.** The rest of 355's layout stays.
+
+## build 355
 
 - **Home: the console's layout (from E's Xbox capture, D1-D3, 1536x864).**
   - **Top row:** lower, its bottom at 631 (vpx(526); vpx(496) before with button help showing). The small tiles keep their size and gaps.

@@ -1229,11 +1229,8 @@ id: root
             readonly property real growth: 5 / 3
             readonly property int fitN: Math.max(n, 7)
             readonly property real small: (homeContentW - (fitN - 1) * gap) / (growth + fitN - 1)
-            // Build 355: the focused tile 5 px smaller than the 5:3 it grew
-            // to (201 px at 1536x864, the console's; 206 before), the small
-            // ones as they were.
-            readonly property real bigOld: small * growth
-            readonly property real big: bigOld - vpx(5 / 1.2)
+            // (Build 356: back to 354's 5:3; 355 made it 5 px smaller.)
+            readonly property real big: small * growth
             readonly property bool grown: activeFocus && tiles.length > 0
             // Tile pitch. With focus, the gap is the console's and the grown
             // tile takes the rest. Without, the same tiles spread so the row
@@ -1494,9 +1491,8 @@ id: root
                                 color: "white"; font.family: subtitleFont.name
                                 // textCurves.topRowName, capped so two lines fit the bar
                                 // without covering much more than a third of the tile.
-                                // Build 355: 18% smaller (lines 22.5 px apart at 1536x864,
-                                // the console's; 27.5 before).
-                                font.pixelSize: Math.min(fpxCurve(11, "topRowName"), topRow.bigOld * 0.12) * 0.82
+                                // (Build 356: back to 354's size; 355 made it 18% smaller.)
+                                font.pixelSize: Math.min(fpxCurve(11, "topRowName"), topRow.big * 0.12)
                                 wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
                             }
                         }

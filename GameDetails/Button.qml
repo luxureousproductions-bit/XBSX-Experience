@@ -148,6 +148,9 @@ id: root
             width: vpx(10); height: width
             rotation: 45
             color: "#000000"
+            // Build 356: the Guide's tooltip outline (build 353): thin white.
+            border.width: Math.max(1, Math.round(vpx(1)))
+            border.color: "#FFFFFF"
             anchors { horizontalCenter: parent.horizontalCenter; verticalCenter: parent.bottom }
         }
         Rectangle {
@@ -155,6 +158,16 @@ id: root
             width: tipText.implicitWidth + vpx(16); height: tipText.implicitHeight + vpx(10)
             radius: vpx(3)
             color: "#000000"
+            border.width: Math.max(1, Math.round(vpx(1)))
+            border.color: "#FFFFFF"
+            // (Build 356) The outline runs round the notch, not across it:
+            // the box's bottom edge is covered where the notch meets it.
+            Rectangle {
+                readonly property real lw: Math.max(1, Math.round(vpx(1)))
+                width: tipNotch.width * Math.SQRT2 - lw * 3; height: lw
+                anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom }
+                color: "#000000"
+            }
             Text {
             id: tipText
                 anchors.centerIn: parent

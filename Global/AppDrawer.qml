@@ -73,6 +73,9 @@ id: root
     // proportions, so the rows that now fill the list grow as one piece.
     property real iconSize: Math.round(rowHeight * 64 / 90)
     property real iconRadius: Math.round(iconSize * 12 / 64)
+    // The recent rows' corners, apps and games alike (build 356: 28% less
+    // than the apps' iconRadius, and the games' vpx(6), were).
+    readonly property real recentRadius: Math.round(iconRadius * 0.72)
     // Pegasus renders Android adaptive icons as circles with transparent
     // corners, so a circular source sits inside the square tile still looking
     // round. A circle needs ~1.41x to cover the square it's inscribed in;
@@ -1323,6 +1326,12 @@ ListView {
                 titleMode: "Never"
                 playVideo: false
                 selected: false
+                // Build 356: the art fills the tile (as an app's icon does),
+                // with the same corners: not shrunk to the resting tiles'
+                // scale (hqRestScale, 0.95 / 0.92) nor inset in its frame.
+                scale: 1
+                artInset: 0
+                artRadius: root.recentRadius
                 systemName: (homeBadges && gameData) ? systemShortOf(gameData) : ""
                 systemBadge: (homeBadges && gameData) ? systemBadgeSource(gameData) : ""
                 systemLogo: (homeBadges && gameData) ? tileSystemLogo(gameData) : ""
@@ -1334,7 +1343,7 @@ ListView {
             AppArt {
                 icon: parent ? root.artFor(parent.entry.g) : ""
                 title: parent ? parent.entry.title : ""
-                radius: root.iconRadius
+                radius: root.recentRadius             // (build 356: iconRadius before)
             }
         }
 
