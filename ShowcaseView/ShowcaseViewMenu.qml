@@ -772,6 +772,14 @@ id: root
         width: parent.width
         height: vpx(90)
         z: 10
+        // Build 360: the whole header (profile, nav, clock and the rest)
+        // fades away once you're below the promo row (the ads / Game Pass /
+        // news tiles), and back when you're on it, the top row or the nav.
+        // (No more LB / RB across the nav icons: the D-pad / stick.)
+        readonly property bool up: mainList.currentIndex <= promoRow.myIndex
+        opacity: up ? 1 : 0
+        enabled: up
+        Behavior on opacity { NumberAnimation { duration: 200 } }
         Image {
         id: logo
 
@@ -991,8 +999,6 @@ id: root
             Keys.onPressed: {
                 if (api.keys.isAccept(event) && !event.isAutoRepeat) { event.accepted = true; fullLibraryScreen(); }
                 if (api.keys.isCancel(event) && !event.isAutoRepeat) { event.accepted = true; if (mainList.navJump) { mainList.navJump = false; mainList.currentIndex = mainList.savedRow; } mainList.focus = true; }
-                if (api.keys.isNextPage(event) && !event.isAutoRepeat) { event.accepted = true; playNav(); discoverbutton.focus = true; }
-                if (api.keys.isPrevPage(event) && !event.isAutoRepeat) { event.accepted = true; playNav(); settingsbutton.focus = true; }
             }
             MouseArea {
             id: homeMouse
@@ -1021,8 +1027,6 @@ id: root
             Keys.onPressed: {
                 if (api.keys.isAccept(event) && !event.isAutoRepeat) { event.accepted = true; discoverScreen(); }
                 if (api.keys.isCancel(event) && !event.isAutoRepeat) { event.accepted = true; if (mainList.navJump) { mainList.navJump = false; mainList.currentIndex = mainList.savedRow; } mainList.focus = true; }
-                if (api.keys.isNextPage(event) && !event.isAutoRepeat) { event.accepted = true; playNav(); achievementsbutton.focus = true; }
-                if (api.keys.isPrevPage(event) && !event.isAutoRepeat) { event.accepted = true; playNav(); homebutton.focus = true; }
             }
             MouseArea {
             id: discoverMouse
@@ -1051,8 +1055,6 @@ id: root
             Keys.onPressed: {
                 if (api.keys.isAccept(event) && !event.isAutoRepeat) { event.accepted = true; achievementsScreen(true); }   // (build 359: Gaming)
                 if (api.keys.isCancel(event) && !event.isAutoRepeat) { event.accepted = true; if (mainList.navJump) { mainList.navJump = false; mainList.currentIndex = mainList.savedRow; } mainList.focus = true; }
-                if (api.keys.isNextPage(event) && !event.isAutoRepeat) { event.accepted = true; playNav(); searchbutton.focus = true; }
-                if (api.keys.isPrevPage(event) && !event.isAutoRepeat) { event.accepted = true; playNav(); discoverbutton.focus = true; }
             }
             MouseArea {
             id: achievementsMouse
@@ -1083,8 +1085,6 @@ id: root
             Keys.onPressed: {
                 if (api.keys.isAccept(event) && !event.isAutoRepeat) { event.accepted = true; openLibrarySearch(); }
                 if (api.keys.isCancel(event) && !event.isAutoRepeat) { event.accepted = true; if (mainList.navJump) { mainList.navJump = false; mainList.currentIndex = mainList.savedRow; } mainList.focus = true; }
-                if (api.keys.isNextPage(event) && !event.isAutoRepeat) { event.accepted = true; playNav(); settingsbutton.focus = true; }
-                if (api.keys.isPrevPage(event) && !event.isAutoRepeat) { event.accepted = true; playNav(); achievementsbutton.focus = true; }
             }
             MouseArea {
             id: searchMouse
@@ -1112,8 +1112,6 @@ id: root
             Keys.onPressed: {
                 if (api.keys.isAccept(event) && !event.isAutoRepeat) { event.accepted = true; settingsScreen(); }
                 if (api.keys.isCancel(event) && !event.isAutoRepeat) { event.accepted = true; if (mainList.navJump) { mainList.navJump = false; mainList.currentIndex = mainList.savedRow; } mainList.focus = true; }
-                if (api.keys.isNextPage(event) && !event.isAutoRepeat) { event.accepted = true; playNav(); homebutton.focus = true; }
-                if (api.keys.isPrevPage(event) && !event.isAutoRepeat) { event.accepted = true; playNav(); searchbutton.focus = true; }
             }
             MouseArea {
             id: settingsMouse
@@ -1822,7 +1820,24 @@ id: root
             focus: selected
             width: root.width
             height: vpx(60) + vpx(26)
-            function activateCurrent() { playAccept(); mainList.currentIndex = 1; }
+            // (Build 360) All the way up, on the top row's first tile,
+            // however many rows are on. It used to glide to the list's
+            // origin as it was when the glide began: from this far down the
+            // rows above weren't made yet, the origin moved as they were,
+            // and the page came to rest above the top (nothing on screen).
+            // Now the list itself is put at its beginning, as the wrap from
+            // the last row already did.
+            function activateCurrent() {
+                playAccept();
+                topRow.cur = 0; topRow.savedCur = 0;
+                glideTop.stop();
+                mainList.glideMode();
+                mainList.navJump = true;                 // (no glide from the index change)
+                mainList.currentIndex = topRow.myIndex;
+                mainList.navJump = false;
+                mainList.positionViewAtBeginning();
+                mainList.snapMode = ListView.SnapOneItem;
+            }
             function helpAction(button) { if (button === "accept") { activateCurrent(); return true; } return false; }
             Keys.onPressed: { if (api.keys.isAccept(event) && !event.isAutoRepeat) { event.accepted = true; activateCurrent(); } }
             onSelectedChanged: if (selected) { sysTileBgActive = false; }
@@ -1993,6 +2008,9 @@ id: root
             currentIndex = dest;
         }
         Keys.onDownPressed: {
+            // (Build 360) Back to top is the bottom: Down does nothing (it
+            // wrapped round to the top row).
+            if (currentIndex === backTop.myIndex) return;
             navPreset(navNextEnabled(currentIndex, 1), navRowCenterX());   // seat nearest column before moving
             playNav();
             // Leaving the top zone (index >= 1): restore ApplyRange BEFORE the

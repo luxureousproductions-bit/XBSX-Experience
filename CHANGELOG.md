@@ -6,7 +6,13 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 359) · version 1.0
+## Unreleased — main (build 360) · version 1.0
+
+- **Home: the header fades below the promo row.** The whole header (the profile or logo top left, the nav icons, the clock and the other indicators) fades out once you move below the ads / Game Pass / news tiles, and back in on them, the top row or the nav.
+- **Home: no LB / RB across the nav icons.** The D-pad / stick moves along them; the bumpers do nothing there. (LB / RB from the rows still jump up to the nav, as before; the Guide's bumpers are unchanged.)
+- **Home: Back to top.** Down on it does nothing (it wrapped to the top row). A always lands at the very top on the top row's first tile, however many collection rows are on: it glided to where the top had been when the glide began, and from far down (more rows) that left the page scrolled above the top, with nothing on screen.
+
+## build 359
 
 - **RetroAchievements shortcuts open Gaming.** Home's RetroAchievements nav icon and the Guide's Achievements tile open the Achievements page on its Gaming tab with RetroAchievements picked (when you're signed in to it), not Welcome. The Guide's My full profile and a game's Go to official club still open Welcome. B goes back as before.
 - **Gaming: RetroAchievements shows your RA profile.** With RetroAchievements picked, the top left shows your RetroAchievements avatar, username and points, whatever "Profile shown on Home" says (as Steam and Xbox show theirs). All, Steam, Xbox and the other tabs are unchanged.
