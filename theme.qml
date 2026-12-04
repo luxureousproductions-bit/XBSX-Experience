@@ -2573,15 +2573,22 @@ id: root
     onRaGameOpenChanged: raGameTab = "Progress"
     // The game a details page opened RA for: Progress finds it on RA first.
     property var raDetailsGame: null
-    // From Home, the nav bar or the App Drawer: Welcome.
-    function achievementsScreen() {
+    // From Home, the nav bar or the App Drawer: Welcome. (Build 359: Home's
+    // nav icon and the Guide's Achievements tile pass gaming: straight to
+    // Gaming, RetroAchievements picked when you're signed in to it.)
+    function achievementsScreen(gaming) {
         playAccept();
         steamFromDetails = false;
         raGameOpen = false; raDetailsGame = null;
+        var raIn = cheevosData.raUserName !== "";
         // Steam only (no RA sign-in): straight to Gaming, Steam's list.
-        raOverviewTab = (cheevosData.raUserName === "" && (steamData.configured || xboxData.configured)) ? 2 : 0;
+        raOverviewTab = gaming === true || (!raIn && (steamData.configured || xboxData.configured)) ? 2 : 0;
+        raGamingStart = gaming === true && raIn ? "ra" : "";
         navigator.go("achievementsscreen");
     }
+    // Build 359: the source Gaming starts on, once (AchievementsView takes
+    // it when it opens, and clears it); "" its own default.
+    property string raGamingStart: ""
     // From Home's RetroAchievements box: straight to that RA game's Progress.
     function raGameProgressScreen(gameID) {
         playAccept();
@@ -3678,6 +3685,11 @@ id: root
         onNavAchievements: {
             if (root.state === "achievementsscreen") return;
             achievementsScreen();
+        }
+        // (Build 359) The Guide's Achievements tile: straight to Gaming.
+        onNavAchievementsGaming: {
+            if (root.state === "achievementsscreen") return;
+            achievementsScreen(true);
         }
         // Search opens the shared overlay on top of whatever screen is
         // showing; the drawer has already handed focus back by this point,

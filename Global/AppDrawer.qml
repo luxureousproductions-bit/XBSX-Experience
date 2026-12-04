@@ -167,6 +167,7 @@ id: root
     // The host owns navigation; the drawer just says which tile was pressed.
     signal navDiscover()
     signal navAchievements()
+    signal navAchievementsGaming()       // (build 359) the Achievements tile: Gaming, RetroAchievements
     signal navSearch()
     signal navSettings()
 
@@ -177,7 +178,7 @@ id: root
         if (a.act === "notifications") { playAccept(); openNotif(); return; }   // build 353: over the Guide
         closeDrawer(false);
         if (a.act === "discover")          navDiscover();
-        else if (a.act === "achievements") navAchievements();
+        else if (a.act === "achievements") navAchievementsGaming();     // (build 359: Gaming; My full profile keeps Welcome)
         else if (a.act === "search")       navSearch();
         else if (a.act === "settings")     navSettings();
     }

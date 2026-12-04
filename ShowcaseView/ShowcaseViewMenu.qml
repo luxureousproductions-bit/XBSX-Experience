@@ -1049,7 +1049,7 @@ id: root
             Keys.onLeftPressed:  { playNav(); discoverbutton.focus = true; }
             Keys.onRightPressed:  { playNav(); searchbutton.focus = true; }
             Keys.onPressed: {
-                if (api.keys.isAccept(event) && !event.isAutoRepeat) { event.accepted = true; achievementsScreen(); }
+                if (api.keys.isAccept(event) && !event.isAutoRepeat) { event.accepted = true; achievementsScreen(true); }   // (build 359: Gaming)
                 if (api.keys.isCancel(event) && !event.isAutoRepeat) { event.accepted = true; if (mainList.navJump) { mainList.navJump = false; mainList.currentIndex = mainList.savedRow; } mainList.focus = true; }
                 if (api.keys.isNextPage(event) && !event.isAutoRepeat) { event.accepted = true; playNav(); searchbutton.focus = true; }
                 if (api.keys.isPrevPage(event) && !event.isAutoRepeat) { event.accepted = true; playNav(); discoverbutton.focus = true; }
@@ -1058,7 +1058,7 @@ id: root
             id: achievementsMouse
                 anchors.fill: parent; hoverEnabled: settings.MouseHover == "Yes"
                 onEntered: { if (!achievementsbutton.focus) playNavHover(achievementsMouse); achievementsbutton.focus = true; } onExited: achievementsbutton.focus = false;
-                onClicked: achievementsScreen();
+                onClicked: achievementsScreen(true);
             }
         }
 
@@ -2051,7 +2051,7 @@ id: root
         if (button !== "accept") return false;
         if (homebutton.activeFocus)         fullLibraryScreen();
         else if (discoverbutton.activeFocus)     discoverScreen();
-        else if (achievementsbutton.activeFocus) achievementsScreen();
+        else if (achievementsbutton.activeFocus) achievementsScreen(true);
         else if (searchbutton.activeFocus)       openLibrarySearch();
         else if (settingsbutton.activeFocus)     settingsScreen();
         return true;

@@ -323,7 +323,11 @@ id: header
     }
     readonly property bool whoRotating: whoList.length > 1
     readonly property real whoFade: whoRotating ? rotFade : 1
+    // Gaming with RetroAchievements picked (build 359): RA's, as Steam and
+    // Xbox show theirs.
+    property bool raPicked: false
     readonly property string who: steamOnly ? "steam" : xboxOnly ? "xbox"
+        : raPicked && src === "ra" ? "ra"
         : whoList.length > 0 ? (whoList.indexOf(tileSvc) >= 0 ? tileSvc : whoList[0])
         : profileXbox ? "xbox" : "ra"
     Repeater {

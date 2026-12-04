@@ -303,6 +303,9 @@ id: root
         // own) has the short header: the game's icon and title, and the tabs.
         mode: tabName === "Welcome" || raGameOpen ? "compact" : (tabName === "Social" ? "band" : "stats")
         gameMarkAlways: raGameOpen && tabName !== "Welcome"
+        // Gaming with RetroAchievements picked: your RA profile top left,
+        // whatever "Profile shown on Home" says (build 359).
+        raPicked: tabName === "Gaming" && !raGameOpen && gamingTab.source === "ra"
         // Inside a game: its small icon and title at the top left, as on
         // the console's hub tabs.
         gameTitle: raGameOpen ? (cheevosData.currentGameDetails.Title || "") : ""
@@ -490,7 +493,12 @@ id: root
     // Social's Friends list, on that friend; the summary, the list.
     readonly property var popupAsk: friendPopupAsk
     onPopupAskChanged: Qt.callLater(takePopup)
-    Component.onCompleted: Qt.callLater(takePopup)
+    Component.onCompleted: {
+        Qt.callLater(takePopup);
+        // (Build 359) Opened from Home's nav icon or the Guide's Achievements
+        // tile: Gaming starts on RetroAchievements.
+        if (raGamingStart !== "") { gamingTab.source = raGamingStart; raGamingStart = ""; }
+    }
     function takePopup() {
         var c = friendPopupAsk;
         if (!c) return;

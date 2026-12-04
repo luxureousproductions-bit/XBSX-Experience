@@ -6,7 +6,12 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 358) · version 1.0
+## Unreleased — main (build 359) · version 1.0
+
+- **RetroAchievements shortcuts open Gaming.** Home's RetroAchievements nav icon and the Guide's Achievements tile open the Achievements page on its Gaming tab with RetroAchievements picked (when you're signed in to it), not Welcome. The Guide's My full profile and a game's Go to official club still open Welcome. B goes back as before.
+- **Gaming: RetroAchievements shows your RA profile.** With RetroAchievements picked, the top left shows your RetroAchievements avatar, username and points, whatever "Profile shown on Home" says (as Steam and Xbox show theirs). All, Steam, Xbox and the other tabs are unchanged.
+
+## build 358
 
 - **Guide: "Coming soon" is a tooltip.** Everything not built yet says "Coming soon" while it's focused, in the Home tiles' white-outlined tooltip (build 353): beside the panel in front, level with the row, its pointer on the left aimed at the row (the console's). A on it does nothing; the box that A opened and B had to close is gone. Game activity: Looking for Group, Events, the achievement tracker's switch and gear. Profile & system: below.
 - **Guide › Profile & system (the console's, P01-P18).**
