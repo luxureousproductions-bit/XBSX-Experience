@@ -48,6 +48,7 @@ import QtGraphicalEffects 1.15
 import "../Lists"
 import "../utils.js" as Utils
 import "../RetroAchievements" as RAx
+import "../RetroAchievements/raEmblems.js" as Emb
 
 FocusScope {
 id: root
@@ -133,6 +134,8 @@ id: root
         guideTab = i;
         // Game activity (build 350): its game is read the first time.
         if (i === guideActivity) actData.open(actGame());
+        // Profile & system (build 358): the account row first.
+        if (i === guideProfile) profRow = 0;
         return true;
     }
     // LB / RB, from anywhere in the panel. Wraps, as the category strip did.
@@ -299,14 +302,15 @@ id: root
         popOpen = false;
         popInAnim.stop(); popOutAnim.stop(); moveInAnim.stop(); moveOutAnim.stop();
         popT = 0; popDim = 0; moveT = 0; moveDim = 0; moveShift = 0;
-        actInAnim.stop(); actOutAnim.stop(); actPop = ""; actT = 0; actDim = 0; actDialog.close(); soonOpen = false;
+        actInAnim.stop(); actOutAnim.stop(); actPop = ""; actT = 0; actDim = 0; actDialog.close();
+        profReset();
         notifInAnim.stop(); notifOutAnim.stop(); notifOpen = false; notifT = 0; notifDim = 0;
     }
     // Mouse Back / right-click (theme.qml routes them here while open):
     // close the innermost thing — Create new group, the group list, More
     // options, Move groups, My games & apps, then the drawer.
     function backPress() {
-        if (soonOpen) { playBack(); closeSoon(); return; }
+        if (onProfile && profBack()) { playBack(); return; }
         if (notifOpen) { playBack(); closeNotif(); return; }
         if (actDialog.visible) { playBack(); actDialog.back(); return; }
         if (actPop === "ach" && achPop.back()) { playBack(); return; }
@@ -323,7 +327,7 @@ id: root
     // options (as Menu does); with a menu open, close it. False = not
     // handled here.
     function contextAt(x, y) {
-        if (actPop !== "" || actDialog.visible || notifOpen) { backPress(); return true; }
+        if (actPop !== "" || actDialog.visible || notifOpen || profPop !== "") { backPress(); return true; }
         if (quickOpen || createOpen) { backPress(); return true; }
         if (moveOpen) return false;
         if (popOpen) {
@@ -654,8 +658,9 @@ id: root
     function actAccept() {
         var kinds = ["ach", "recent", "stats", "friends"];
         if (actRow < kinds.length) { playAccept(); openAct(kinds[actRow]); return; }
-        // Looking for Group, Events: "Coming soon" (build 351).
-        if (actRow === 4 || actRow === 5) { playAccept(); openSoon(actTabRowY(actRow)); return; }
+        // Looking for Group, Events: "Coming soon", a tooltip while focused
+        // (build 358: A does nothing).
+        if (actRow === 4 || actRow === 5) return;
         // Go to official club (build 351): the game's Welcome page in the
         // achievements hub, as the game card's own club button opens it
         // (RetroAchievements, else Steam); nothing for no game or neither.
@@ -674,19 +679,242 @@ id: root
             steamEntryScreen(app, "Welcome");
         }
     }
-    // A tab row's top, on the screen (the "Coming soon" box beside it).
+    // A tab row's top, on the screen (the "Coming soon" tooltip beside it).
     function actTabRowY(r) {
         return panel.y + actTab.rowsTop + actTab.achH + Math.max(0, r - 1) * actTab.rowH + (r >= 3 ? actTab.sepH : 0);
     }
 
-    // ── "Coming soon" (build 351) ─────────────────────────────────────────
-    // One small box, the More options pop-up's look, for what isn't built
-    // yet: the achievement tracker's switch and gear, Looking for Group,
-    // Events. A or B closes it; the cursor stays where it was.
-    property bool soonOpen: false
-    property real soonY: 0
-    function openSoon(y) { soonY = y; soonOpen = true; }
-    function closeSoon() { soonOpen = false; }
+    // (Build 358: the "Coming soon" box that A opened and B closed is gone;
+    // what isn't built yet says so in a tooltip while it's focused: soonTip.)
+
+    // ── Profile & system (build 358) ──────────────────────────────────────
+    // The console's Profile & system tab (E's footage, P01-P18): the
+    // account row, Add or switch, Sign out | Settings, Customize the guide |
+    // XBOX Support, Power. The account card (A on the account row), its
+    // Badge showcase and a badge's detail, and Who are you? (Add or switch)
+    // stack over the Guide as My games & apps and Move groups do (349's
+    // animations). What isn't built yet says "Coming soon" in a tooltip
+    // while focused (soonTip); A on it does nothing.
+    // Whose profile: Settings › Personalization › My profile's pick, read as
+    // the rest of the theme reads it (theme.qml profileXbox: Xbox when picked
+    // and signed in, else RetroAchievements).
+    readonly property int guideProfile: 0
+    readonly property bool onProfile: guideTab === guideProfile
+    readonly property string profAvatar: profileXbox ? xboxData.gamerpic : cheevosData.avatarUrl
+    readonly property string profTag: profileXbox ? xboxData.gamertag : cheevosData.raUserName
+    readonly property bool profScoreOn: profileXbox ? xboxData.gamerscore >= 0 : cheevosData.raUserName !== ""
+    readonly property string profScore: cheevosData.raFmt(profileXbox ? Math.max(0, xboxData.gamerscore) : cheevosData.hardcorePoints)
+    readonly property string profScoreIcon: "../assets/images/fluent/" + (profileXbox ? "gamerscore" : "points") + ".svg"
+    // The services you're signed in to, for the card's corner.
+    readonly property var profServices: {
+        var l = [];
+        if (steamData.configured) l.push("steam");
+        if (cheevosData.raUserName !== "") l.push("retroachievements");
+        if (xboxData.signedIn) l.push("xbox");
+        return l;
+    }
+    // The badges: the emblems the Achievements page's header shows for this
+    // profile (RetroAchievements/XboxEmblems.qml), only those it has earned:
+    // the milestone medal for the highest milestone reached (Gamerscore on
+    // Xbox, Hardcore points on RetroAchievements; none below the first, 1,000)
+    // and Mythic Achievements once there is one. Nothing else is made up.
+    readonly property var profBadges: {
+        var l = [], e = xboxEmblems.rev;
+        var v = profileXbox ? Math.max(0, xboxData.gamerscore) : Math.max(0, cheevosData.hardcorePoints);
+        if (profScoreOn && v >= xboxEmblems.tiers[0]) {
+            var t = xboxEmblems.tierFor(v);
+            if (profileXbox) l.push({ art: xboxEmblems.medal(v), hue: xboxEmblems.medalHue(v), name: "Gamerscore",
+                                      text: "Reached " + cheevosData.raFmt(t) + " gamerscore." });
+            else l.push({ art: xboxEmblems.ownMedal("ra") || Emb.dataUrl(Emb.medallion(theme.accent, "m")), hue: xboxEmblems.ownHue("ra"),
+                          file: xboxEmblems.ownMedal("ra") !== "", name: "RetroAchievements points",
+                          text: "Reached " + cheevosData.raFmt(t) + " Hardcore points." });
+        }
+        var m = profileXbox ? xboxData.completedGames : cheevosData.mythicCount;
+        if (m > 0) {
+            var f = xboxEmblems.mythic(true);
+            l.push({ art: f !== "" ? f : Emb.dataUrl(Emb.mythic(theme.accent, "y")), hue: xboxEmblems.mythicHue, file: f !== "",
+                     name: "Mythic Achievements", text: (profileXbox ? "Completed " : "Mastered ") + cheevosData.raFmt(m) + (m === 1 ? " game." : " games.") });
+        }
+        for (var i = 0; i < l.length; i++) if (l[i].file === undefined) l[i].file = l[i].art !== "";
+        return l.slice(0, 3);
+    }
+    readonly property bool profHasBadges: profBadges.length > 0
+
+    property int profRow: 0              // the tab: 0 account … 6 Power
+    // "" | "card" (the account card) | "who" (Who are you?)
+    property string profPop: ""
+    property real profT: 0
+    property real profDim: 0
+    property int cardRow: 0              // the card: -1 badges, 0 My full profile … 5 Appear online
+    property int whoRow: 0               // 0 you, 1 Add guest, 2 Add new
+    property bool showOpen: false        // Badge showcase, over the card
+    property real showT: 0
+    property real showDim: 0
+    property real showShift: 0
+    property int showRow: 0
+    property string showHint: ""         // "x" / "view": its Coming soon tooltip
+    property bool detailOpen: false      // a badge's detail
+    property real detailO: 0
+    property int detailRow: 1            // 0 Hide from profile, 1 Close
+
+    readonly property var profRows: [
+        { label: "" }, { label: "Add or switch" }, { label: "Sign out", soon: true },
+        { label: "Settings", icon: "../assets/images/fluent/settings.svg" },
+        { label: "Customize the guide", icon: "../assets/images/fluent/guide_customize.svg", soon: true },
+        { label: "XBOX Support", icon: "../assets/images/fluent/support.svg", soon: true },
+        { label: "Power", icon: "../assets/images/fluent/power.svg", soon: true }
+    ]
+    readonly property var cardRows: [
+        { label: "My full profile" }, { label: "My account" }, { label: "My subscriptions", soon: true },
+        { label: "Cloud playtime", soon: true }, { label: "My Rewards", soon: true }, { label: "Appear online", soon: true, chevron: true }
+    ]
+    // Sizes: the console's at 1080p, in the theme's 720p vpx.
+    readonly property real profAccH: vpx(143 * 2 / 3)
+    readonly property real profRowH: vpx(77 * 2 / 3)
+    readonly property real profSepH: vpx(26 * 2 / 3)
+    readonly property real profInset: vpx(20)
+    // A tab row's top and height, in the panel.
+    function profRowTop(r) {
+        if (r === 0) return 0;
+        return profAccH + (r - 1) * profRowH + (r >= 3 ? profSepH : 0) + (r >= 5 ? profSepH : 0);
+    }
+    function profRowHeight(r) { return r === 0 ? profAccH : profRowH; }
+    // The card: rows 73 px apart, the first centred 573 px down its panel.
+    readonly property real cardPitch: vpx(73 * 2 / 3)
+    readonly property real cardRowsTop: vpx(536 * 2 / 3)
+
+    function profReset() {
+        profInAnim.stop(); profOutAnim.stop(); showInAnim.stop(); showOutAnim.stop(); detailInAnim.stop();
+        profPop = ""; profT = 0; profDim = 0;
+        showOpen = false; showT = 0; showDim = 0; showShift = 0; showHint = "";
+        detailOpen = false; detailO = 0;
+    }
+    function openProf(k) {
+        profPop = k;
+        cardRow = 0; whoRow = 0;
+        profOutAnim.stop(); profInAnim.stop();
+        profT = 0;
+        profInAnim.start();
+    }
+    // B: the panel goes at once, the Guide brightens (349's close).
+    function closeProf() {
+        profPop = "";
+        profInAnim.stop();
+        profT = 0;
+        profOutAnim.restart();
+    }
+    function openShow() {
+        showOpen = true; showRow = 0; showHint = "";
+        showOutAnim.stop(); showInAnim.stop();
+        showT = 0;
+        showInAnim.start();
+    }
+    function closeShow() {
+        showOpen = false; showHint = "";
+        showInAnim.stop();
+        showT = 0;
+        showOutAnim.restart();
+    }
+    function openDetail() { detailOpen = true; detailRow = 1; detailO = 0; detailInAnim.restart(); }
+    function closeDetail() { detailInAnim.stop(); detailOpen = false; detailO = 0; }
+    // From the tab, the stack's innermost first: true when B was taken.
+    function profBack() {
+        if (detailOpen) { closeDetail(); return true; }
+        if (showOpen) { closeShow(); cardRow = -1; return true; }
+        if (profPop !== "") { var k = profPop; closeProf(); profRow = k === "who" ? 1 : 0; return true; }
+        return false;
+    }
+    ParallelAnimation {
+    id: profInAnim
+        NumberAnimation { target: root; property: "profT"; to: 1; duration: 280 }
+        NumberAnimation { target: root; property: "profDim"; to: 1; duration: 150 }
+    }
+    NumberAnimation { id: profOutAnim; target: root; property: "profDim"; to: 0; duration: 150 }
+    // The showcase over the card: Move groups' (349): the card parks left
+    // and dims.
+    ParallelAnimation {
+    id: showInAnim
+        NumberAnimation { target: root; property: "showT"; to: 1; duration: 300 }
+        NumberAnimation { target: root; property: "showShift"; to: 1; duration: 280; easing.type: Easing.OutCubic }
+        NumberAnimation { target: root; property: "showDim"; to: 1; duration: 150 }
+    }
+    ParallelAnimation {
+    id: showOutAnim
+        NumberAnimation { target: root; property: "showShift"; to: 0; duration: 230; easing.type: Easing.OutCubic }
+        NumberAnimation { target: root; property: "showDim"; to: 0; duration: 150 }
+    }
+    // A badge's detail fades in (the console's, 0.15 s).
+    NumberAnimation { id: detailInAnim; target: root; property: "detailO"; from: 0; to: 1; duration: 150 }
+
+    function profAccept() {
+        var r = profRow;
+        if (r === 0) { playAccept(); openProf("card"); return; }
+        if (r === 1) { playAccept(); openProf("who"); return; }
+        if (r === 3) { closeDrawer(false); navSettings(); return; }
+        // Sign out, Customize the guide, XBOX Support, Power: Coming soon.
+    }
+    function cardAccept() {
+        if (cardRow === -1) { playAccept(); openShow(); return; }
+        if (cardRow === 0) { closeDrawer(false); navAchievements(); return; }
+        if (cardRow === 1) {
+            closeDrawer(false);
+            settingsStartPage = profileXbox ? "Xbox" : "Sign-in & security";
+            navSettings();
+            return;
+        }
+        // My subscriptions, Cloud playtime, My Rewards, Appear online: Coming soon.
+    }
+    // The D-pad on Profile & system: true when it was the tab's to take.
+    function profKey(dir) {
+        if (!onProfile) return false;
+        var moved = false;
+        if (detailOpen) {
+            if (dir === "up" && detailRow > 0) { detailRow--; moved = true; }
+            else if (dir === "down" && detailRow < 1) { detailRow++; moved = true; }
+        } else if (showOpen) {
+            if (dir === "up" && showRow > 0) { showRow--; moved = true; }
+            else if (dir === "down" && showRow < profBadges.length - 1) { showRow++; moved = true; }
+            if (moved) showHint = "";
+        } else if (profPop === "card") {
+            var first = profHasBadges ? -1 : 0;
+            if (dir === "up" && cardRow > first) { cardRow--; moved = true; }
+            else if (dir === "down" && cardRow < cardRows.length - 1) { cardRow++; moved = true; }
+        } else if (profPop === "who") {
+            if (dir === "up" && whoRow > 0) { whoRow--; moved = true; }
+            else if (dir === "down" && whoRow < 2) { whoRow++; moved = true; }
+        } else {
+            if (dir === "up" && profRow > 0) { profRow--; moved = true; }          // no wrap
+            else if (dir === "down" && profRow < profRows.length - 1) { profRow++; moved = true; }
+        }
+        if (moved) playNav();
+        return true;
+    }
+    // Every other key on Profile & system: true when taken.
+    function profPressed(event) {
+        var view = event.key === 1048586;                 // View (Select)
+        if (detailOpen) {
+            event.accepted = true;
+            if (api.keys.isAccept(event) && detailRow === 1) { playBack(); closeDetail(); }
+            else if (api.keys.isCancel(event)) { playBack(); closeDetail(); }
+            return true;
+        }
+        if (showOpen) {
+            event.accepted = true;
+            if (api.keys.isAccept(event)) { showHint = ""; playAccept(); openDetail(); }
+            else if (api.keys.isCancel(event)) { playBack(); closeShow(); cardRow = -1; }
+            else if (api.keys.isDetails(event)) showHint = "x";     // Add to showcase: Coming soon
+            else if (view) showHint = "view";                       // Hide from profile: Coming soon
+            return true;
+        }
+        if (profPop !== "") {
+            event.accepted = true;
+            if (api.keys.isCancel(event)) { var k = profPop; playBack(); closeProf(); profRow = k === "who" ? 1 : 0; return true; }
+            if (api.keys.isAccept(event) && profPop === "card") cardAccept();
+            return true;                                  // LB / RB, Menu: nothing while a pop-out is up
+        }
+        if (api.keys.isAccept(event)) { event.accepted = true; profAccept(); return true; }
+        return false;                                     // B, LB / RB, View: as on the other tabs
+    }
     function openAct(k) {
         actData.open(actGame());
         actPop = k;
@@ -1037,7 +1265,37 @@ id: root
                 delegate: Item {
                     width: root.guideTabWidth; height: guideStrip.height
                     readonly property bool active: root.guideTab === index
+                    // Profile & system (build 358): your gamerpic in a small
+                    // circle with a thin ring, as the console's (P04); the
+                    // person glyph while there is none.
+                    readonly property bool pic: modelData.key === "profile" && root.profAvatar !== ""
+                    Item {
+                        visible: parent.pic
+                        anchors.centerIn: parent
+                        width: Math.round(vpx(30) * (modelData.scale !== undefined ? modelData.scale : 1)); height: width
+                        opacity: parent.active ? 1.0 : 0.5
+                        Image {
+                        id: tabPic
+                            anchors.fill: parent
+                            source: parent.visible ? root.profAvatar : ""
+                            sourceSize { width: Math.round(width * 2); height: Math.round(height * 2) }
+                            fillMode: Image.PreserveAspectCrop
+                            asynchronous: true; smooth: true
+                            layer.enabled: true
+                            layer.smooth: true
+                            layer.effect: OpacityMask { maskSource: Rectangle { width: tabPic.width; height: tabPic.height; radius: width / 2 } }
+                        }
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: width / 2
+                            color: "transparent"
+                            border.width: Math.max(1, Math.round(vpx(1)))
+                            border.color: root.ink
+                            opacity: 0.6
+                        }
+                    }
                     Image {
+                        visible: !parent.pic
                         anchors.centerIn: parent
                         width: vpx(30) * (modelData.scale !== undefined ? modelData.scale : 1)
                         height: width
@@ -1523,6 +1781,143 @@ ListView {
             onRowClicked: { if (root.actPop !== "") return; root.actRow = i; root.actAccept(); }
         }
 
+        // ── Profile & system (build 358) ──────────────────────────────────
+        // The account row (your name, then your gamerpic and gamertag),
+        // Add or switch, Sign out | Settings, Customize the guide | XBOX
+        // Support, Power. Sizes: the console's at 1080p (P01, P02).
+        Item {
+        id: profTab
+            anchors.fill: parent
+            visible: root.onProfile
+            readonly property real rowsTop: guideHeading.y + guideHeading.height + vpx(8)
+            readonly property bool behind: root.profPop !== ""
+            Repeater {
+                model: root.profRows
+                delegate: Item {
+                id: prow
+                    y: profTab.rowsTop + root.profRowTop(index)
+                    width: profTab.width
+                    height: root.profRowHeight(index)
+                    readonly property bool cur: root.onProfile && root.profRow === index
+                    // The dividers over Settings and XBOX Support.
+                    Rectangle {
+                        visible: index === 3 || index === 5
+                        x: root.profInset; width: parent.width - root.profInset * 2
+                        height: Math.max(1, Math.round(vpx(1.4)))
+                        y: -root.profSepH / 2 - height / 2
+                        color: menuPal.divider
+                    }
+                    // The focus ring, the Guide's (14 px in from the panel's
+                    // edges at 1080p).
+                    Rectangle {
+                        anchors { fill: parent; leftMargin: vpx(9); rightMargin: vpx(9) }
+                        radius: vpx(6)
+                        visible: prow.cur
+                        color: root.colRowSel
+                        border.width: vpx(2)
+                        border.color: theme.accent
+                        opacity: profTab.behind ? 0.35 : 1
+                        Behavior on opacity { NumberAnimation { duration: 150 } }
+                        AccentHalo { active: prow.cur && !profTab.behind; targetRadius: parent.radius }
+                    }
+                    // A row: its icon (when it has one) and its name.
+                    Row {
+                        visible: index > 0
+                        x: root.profInset
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: vpx(11)
+                        Image {
+                            visible: !!modelData.icon
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: visible ? Math.round(vpx(20)) : 0; height: width
+                            source: modelData.icon || ""
+                            sourceSize: Qt.size(Math.round(vpx(40)), Math.round(vpx(40)))
+                            smooth: true
+                            layer.enabled: visible && root.lightMenu
+                            layer.effect: ColorOverlay { color: root.ink }
+                        }
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: modelData.label
+                            color: root.ink
+                            font.family: subtitleFont.name
+                            font.pixelSize: fpx(17)
+                        }
+                    }
+                    // The account row: your name (Settings › Account › Your
+                    // name; no line without one), then the gamerpic, 40 px,
+                    // and the gamertag in grey.
+                    Item {
+                        visible: index === 0
+                        anchors.fill: parent
+                        Text {
+                        id: profNameText
+                            visible: shownName !== ""
+                            x: root.profInset; y: vpx(26.7) - height / 2
+                            width: parent.width - x * 2
+                            text: shownName
+                            color: root.ink
+                            font.family: subtitleFont.name
+                            font.pixelSize: fpx(17)
+                            elide: Text.ElideRight
+                        }
+                        Row {
+                            x: root.profInset
+                            y: (profNameText.visible ? vpx(60) : parent.height / 2) - height / 2
+                            spacing: vpx(12)
+                            Item {
+                                width: Math.round(vpx(40 * 2 / 3)); height: width
+                                anchors.verticalCenter: parent.verticalCenter
+                                Image {
+                                id: profRowPic
+                                    anchors.fill: parent
+                                    visible: root.profAvatar !== ""
+                                    source: root.onProfile ? root.profAvatar : ""
+                                    sourceSize: Qt.size(Math.round(vpx(54)), Math.round(vpx(54)))
+                                    fillMode: Image.PreserveAspectCrop
+                                    asynchronous: true; smooth: true
+                                    layer.enabled: visible
+                                    layer.smooth: true
+                                    layer.effect: OpacityMask { maskSource: Rectangle { width: profRowPic.width; height: profRowPic.height; radius: width / 2 } }
+                                }
+                                Rectangle {
+                                    visible: root.profAvatar === ""
+                                    anchors.fill: parent
+                                    radius: width / 2
+                                    color: menuPal.surface
+                                    Image {
+                                        anchors.centerIn: parent
+                                        width: Math.round(parent.width * 0.6); height: width
+                                        source: "../assets/images/fluent/person.svg"
+                                        sourceSize: Qt.size(Math.round(vpx(32)), Math.round(vpx(32)))
+                                        layer.enabled: root.lightMenu
+                                        layer.effect: ColorOverlay { color: root.ink }
+                                    }
+                                }
+                            }
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: Math.min(implicitWidth, profTab.width - root.profInset * 2 - vpx(40))
+                                text: root.profTag !== "" ? root.profTag : "Not signed in"
+                                color: menuPal.dim
+                                font.family: subtitleFont.name
+                                font.pixelSize: fpx(17)
+                                elide: Text.ElideRight
+                            }
+                        }
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        onClicked: {
+                            if (root.profPop !== "") return;
+                            if (root.profRow !== index) { root.profRow = index; playNav(); return; }
+                            root.profAccept();
+                        }
+                    }
+                }
+            }
+        }
+
         // The Guide dims while My games & apps is over it (build 346); a
         // click on it goes back to it.
         Rectangle {
@@ -1531,16 +1926,17 @@ ListView {
             radius: root.panelRadius
             color: "#000000"
             // (Build 350: a Game activity pop-out dims it to 0.6.)
-            opacity: Math.max(0.5 * root.popDim, 0.4 * root.actDim, 0.5 * root.notifDim)   // (build 353: Notifications as My games & apps)
+            opacity: Math.max(0.5 * root.popDim, 0.4 * root.actDim, 0.5 * root.notifDim, 0.5 * root.profDim)   // (build 353: Notifications as My games & apps; 358: Profile & system's pop-outs)
             visible: opacity > 0.001
             MouseArea {
                 anchors.fill: parent
-                enabled: root.popOpen || root.actPop !== "" || root.notifOpen
+                enabled: root.popOpen || root.actPop !== "" || root.notifOpen || root.profPop !== ""
                 onPressed: if (root.actPop !== "" && !root.popOpen) { mouse.accepted = true; }
                 hoverEnabled: true
                 onWheel: wheel.accepted = true
                 onClicked: {
                     if (root.notifOpen) { playBack(); root.closeNotif(); return; }
+                    if (root.profPop !== "") { if (root.profBack()) playBack(); return; }
                     if (root.actPop !== "") { if (!actDialog.visible) { playBack(); root.closeAct(); } return; }
                     if (root.moveOpen || root.createOpen || root.quickOpen) return; playBack(); root.closePop();
                 }
@@ -1996,12 +2392,541 @@ ListView {
         }
     }
 
+    // ── Profile & system's pop-outs (build 358) ───────────────────────────
+    // The account card (P06) and Who are you? (P11): where My games & apps
+    // sits, with its animation (349). What they hold is made only while
+    // they're open (Loaders). Sizes: the console's at 1080p, measured from
+    // the panel's top (the Guide's top: 28 px down).
+    GuidePanel {
+    id: cardPanel
+        x: panel.x + root.popInset
+        y: panel.y
+        width: root.panelWidth
+        height: root.height - y + radius
+        title: root.profPop === "who" ? "Who are you?" : ""
+        t: root.profT * root.slide
+        dim: root.showDim
+        shift: -vpx(24) * root.showShift     // parked left under the Badge showcase, as under Move groups
+        onDimClicked: { if (root.showOpen && !root.detailOpen) { playBack(); root.closeShow(); root.cardRow = -1; } }
+
+        // The account card.
+        Loader {
+            // (from the panel's top, not under its title)
+            anchors { fill: parent; topMargin: -vpx(50) }
+            active: root.profPop === "card"
+            sourceComponent: Item {
+            id: card
+                // Top left: your Gamerscore (RetroAchievements: Hardcore
+                // points), as Home shows it. Top right: the services you're
+                // signed in to.
+                Row {
+                    visible: root.profScoreOn
+                    x: vpx(21); y: vpx(28) - height / 2
+                    spacing: vpx(6)
+                    Image {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: Math.round(vpx(16)); height: width
+                        source: root.profScoreIcon
+                        sourceSize: Qt.size(Math.round(vpx(32)), Math.round(vpx(32)))
+                        opacity: root.lightMenu ? 0.8 : 1
+                        layer.enabled: root.lightMenu
+                        layer.effect: ColorOverlay { color: root.ink }
+                    }
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: root.profScore
+                        color: root.ink
+                        font.family: subtitleFont.name
+                        font.pixelSize: fpx(17)
+                    }
+                }
+                Row {
+                    anchors { right: parent.right; rightMargin: vpx(20) }
+                    y: vpx(28) - height / 2
+                    spacing: vpx(8)
+                    Repeater {
+                        model: root.profServices
+                        Image {
+                            width: Math.round(vpx(17)); height: width
+                            source: "../assets/images/fluent/" + modelData + ".svg"
+                            sourceSize: Qt.size(Math.round(vpx(34)), Math.round(vpx(34)))
+                            smooth: true
+                            layer.enabled: root.lightMenu
+                            layer.effect: ColorOverlay { color: root.ink }
+                        }
+                    }
+                }
+                // The gamerpic, 140 px across with a thin ring, centred 152
+                // px down; the gamertag in bold, your name in grey. (No
+                // status line: the theme has no presence of your own.)
+                Item {
+                    width: Math.round(vpx(140 * 2 / 3)); height: width
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: vpx(152 * 2 / 3) - height / 2
+                    Image {
+                    id: cardPic
+                        anchors.fill: parent
+                        visible: root.profAvatar !== ""
+                        source: root.profAvatar
+                        sourceSize: Qt.size(Math.round(width * 2), Math.round(height * 2))
+                        fillMode: Image.PreserveAspectCrop
+                        asynchronous: true; smooth: true
+                        layer.enabled: visible
+                        layer.smooth: true
+                        layer.effect: OpacityMask { maskSource: Rectangle { width: cardPic.width; height: cardPic.height; radius: width / 2 } }
+                    }
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: width / 2
+                        color: root.profAvatar === "" ? menuPal.surface : "transparent"
+                        border.width: Math.max(1, Math.round(vpx(1)))
+                        border.color: Qt.rgba(root.ink.r, root.ink.g, root.ink.b, 0.35)
+                        Image {
+                            visible: root.profAvatar === ""
+                            anchors.centerIn: parent
+                            width: Math.round(parent.width * 0.5); height: width
+                            source: "../assets/images/fluent/person.svg"
+                            sourceSize: Qt.size(Math.round(width * 2), Math.round(height * 2))
+                            layer.enabled: root.lightMenu
+                            layer.effect: ColorOverlay { color: root.ink }
+                        }
+                    }
+                }
+                Text {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: Math.min(implicitWidth, parent.width - vpx(40))
+                    y: vpx(264 * 2 / 3) - height / 2
+                    text: root.profTag !== "" ? root.profTag : "Not signed in"
+                    color: root.ink
+                    font.family: subtitleFont.name
+                    font.pixelSize: fpx(18)
+                    font.bold: true
+                    elide: Text.ElideRight
+                }
+                Text {
+                    visible: shownName !== ""
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: Math.min(implicitWidth, parent.width - vpx(40))
+                    y: vpx(297 * 2 / 3) - height / 2
+                    text: shownName
+                    color: menuPal.dim
+                    font.family: subtitleFont.name
+                    font.pixelSize: fpx(14)
+                    elide: Text.ElideRight
+                }
+                // The badges, one row: up to three, 80 px, 98 px apart,
+                // centred 420 px down.
+                Item {
+                id: badgeRow
+                    visible: root.profHasBadges
+                    x: 0; width: parent.width
+                    height: vpx(100 * 2 / 3)
+                    y: vpx(420 * 2 / 3) - height / 2
+                    readonly property bool cur: root.cardRow === -1
+                    Rectangle {
+                        anchors { fill: parent; leftMargin: vpx(10); rightMargin: vpx(10) }
+                        radius: vpx(6)
+                        visible: badgeRow.cur
+                        color: root.colRowSel
+                        border.width: vpx(2); border.color: theme.accent
+                        opacity: root.showOpen ? 0.35 : 1
+                        AccentHalo { active: badgeRow.cur && !root.showOpen; targetRadius: parent.radius }
+                    }
+                    Row {
+                        anchors.centerIn: parent
+                        spacing: vpx(18 * 2 / 3)
+                        Repeater {
+                            model: root.profBadges
+                            Image {
+                                width: Math.round(vpx(80 * 2 / 3)); height: width
+                                source: modelData.art
+                                sourceSize: Qt.size(Math.round(width * 2), Math.round(height * 2))
+                                fillMode: Image.PreserveAspectFit
+                                smooth: true; asynchronous: true
+                                // The file follows your accent, as on the Achievements page.
+                                layer.enabled: modelData.file && xboxEmblems.tintOn
+                                layer.smooth: true
+                                layer.effect: RAx.XboxEmblemTint { fileHue: modelData.hue }
+                            }
+                        }
+                    }
+                    MouseArea { anchors.fill: parent; onClicked: { if (root.showOpen) return; root.cardRow = -1; root.cardAccept(); } }
+                }
+                // My full profile … Appear online: 73 px apart, the focus
+                // ring 70 tall, 15 px in from the card's edges.
+                Repeater {
+                    model: root.cardRows
+                    delegate: Item {
+                    id: crow
+                        y: root.cardRowsTop + index * root.cardPitch
+                        width: card.width; height: root.cardPitch
+                        readonly property bool cur: root.cardRow === index
+                        Rectangle {
+                            anchors { left: parent.left; right: parent.right; leftMargin: vpx(10); rightMargin: vpx(10); verticalCenter: parent.verticalCenter }
+                            height: vpx(70 * 2 / 3)
+                            radius: vpx(6)
+                            visible: crow.cur
+                            color: root.colRowSel
+                            border.width: vpx(2); border.color: theme.accent
+                            AccentHalo { active: crow.cur && !root.showOpen; targetRadius: parent.radius }
+                        }
+                        Text {
+                            x: vpx(19); anchors.verticalCenter: parent.verticalCenter
+                            text: modelData.label
+                            color: root.ink
+                            font.family: subtitleFont.name
+                            font.pixelSize: fpx(17)
+                        }
+                        Image {
+                            visible: !!modelData.chevron
+                            anchors { right: parent.right; rightMargin: vpx(21); verticalCenter: parent.verticalCenter }
+                            width: Math.round(vpx(12)); height: width
+                            source: "../assets/images/fluent/chevron_down.svg"
+                            sourceSize: Qt.size(Math.round(vpx(24)), Math.round(vpx(24)))
+                            layer.enabled: root.lightMenu
+                            layer.effect: ColorOverlay { color: root.ink }
+                        }
+                        MouseArea {
+                            anchors.fill: parent
+                            onClicked: {
+                                if (root.showOpen) return;
+                                if (root.cardRow !== index) { root.cardRow = index; playNav(); return; }
+                                root.cardAccept();
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Who are you? (P11): you (signed in), then Add guest and Add new.
+        Loader {
+            anchors { fill: parent; topMargin: -vpx(50) }
+            active: root.profPop === "who"
+            sourceComponent: Item {
+            id: who
+                Item {
+                id: whoMe
+                    y: vpx(93 * 2 / 3); width: who.width; height: vpx(120 * 2 / 3)
+                    readonly property bool cur: root.whoRow === 0
+                    Rectangle {
+                        anchors { fill: parent; leftMargin: vpx(7); rightMargin: vpx(7) }
+                        radius: vpx(6)
+                        visible: whoMe.cur
+                        color: root.colRowSel
+                        border.width: vpx(2); border.color: theme.accent
+                        AccentHalo { active: whoMe.cur; targetRadius: parent.radius }
+                    }
+                    Item {
+                        width: Math.round(vpx(70 * 2 / 3)); height: width
+                        x: vpx(67 * 2 / 3) - width / 2
+                        anchors.verticalCenter: parent.verticalCenter
+                        Image {
+                        id: whoPic
+                            anchors.fill: parent
+                            visible: root.profAvatar !== ""
+                            source: root.profAvatar
+                            sourceSize: Qt.size(Math.round(width * 2), Math.round(height * 2))
+                            fillMode: Image.PreserveAspectCrop
+                            asynchronous: true; smooth: true
+                            layer.enabled: visible
+                            layer.smooth: true
+                            layer.effect: OpacityMask { maskSource: Rectangle { width: whoPic.width; height: whoPic.height; radius: width / 2 } }
+                        }
+                        Rectangle {
+                            visible: root.profAvatar === ""
+                            anchors.fill: parent
+                            radius: width / 2
+                            color: menuPal.surface
+                            Image {
+                                anchors.centerIn: parent
+                                width: Math.round(parent.width * 0.55); height: width
+                                source: "../assets/images/fluent/person.svg"
+                                sourceSize: Qt.size(Math.round(width * 2), Math.round(height * 2))
+                                layer.enabled: root.lightMenu
+                                layer.effect: ColorOverlay { color: root.ink }
+                            }
+                        }
+                    }
+                    Column {
+                        x: vpx(120 * 2 / 3); anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width - x - vpx(16)
+                        spacing: vpx(3)
+                        Text { width: parent.width; text: root.profTag !== "" ? root.profTag : "Not signed in"; color: root.ink; font.family: subtitleFont.name; font.pixelSize: fpx(17); elide: Text.ElideRight }
+                        Text { visible: root.profTag !== ""; text: "Signed in"; color: menuPal.dim; font.family: subtitleFont.name; font.pixelSize: fpx(17) }
+                    }
+                    MouseArea { anchors.fill: parent; onClicked: { if (root.whoRow !== 0) { root.whoRow = 0; playNav(); } } }
+                }
+                Repeater {
+                    model: [{ label: "Add guest", icon: "../assets/images/fluent/person_add.svg" }, { label: "Add new", icon: "../assets/images/fluent/add.svg" }]
+                    delegate: Item {
+                    id: wrow
+                        y: vpx((274 - 36.5) * 2 / 3) + index * root.cardPitch
+                        width: who.width; height: root.cardPitch
+                        readonly property bool cur: root.whoRow === index + 1
+                        Rectangle {
+                            anchors { left: parent.left; right: parent.right; leftMargin: vpx(7); rightMargin: vpx(7); verticalCenter: parent.verticalCenter }
+                            height: vpx(70 * 2 / 3)
+                            radius: vpx(6)
+                            visible: wrow.cur
+                            color: root.colRowSel
+                            border.width: vpx(2); border.color: theme.accent
+                            AccentHalo { active: wrow.cur; targetRadius: parent.radius }
+                        }
+                        Image {
+                            x: vpx(63 * 2 / 3) - width / 2; anchors.verticalCenter: parent.verticalCenter
+                            width: Math.round(vpx(20)); height: width
+                            source: modelData.icon
+                            sourceSize: Qt.size(Math.round(vpx(40)), Math.round(vpx(40)))
+                            smooth: true
+                            layer.enabled: root.lightMenu
+                            layer.effect: ColorOverlay { color: root.ink }
+                        }
+                        Text {
+                            x: vpx(114 * 2 / 3); anchors.verticalCenter: parent.verticalCenter
+                            text: modelData.label
+                            color: root.ink
+                            font.family: subtitleFont.name
+                            font.pixelSize: fpx(17)
+                        }
+                        MouseArea { anchors.fill: parent; onClicked: { if (root.whoRow !== index + 1) { root.whoRow = index + 1; playNav(); } } }
+                    }
+                }
+            }
+        }
+    }
+    // Who are you?'s rows, their centres on the screen (the tooltip).
+    function whoRowY(r) { return cardPanel.y + (r === 0 ? vpx(152 * 2 / 3) : vpx(274 * 2 / 3) + (r - 1) * cardPitch); }
+
+    // ── Badge showcase (build 358, P09) ───────────────────────────────────
+    // Over the card, as Move groups is over My games & apps (349): the
+    // card parks left and dims.
+    GuidePanel {
+    id: showPanel
+        x: cardPanel.x + vpx(27)
+        y: panel.y
+        width: root.panelWidth
+        height: root.height - y + radius
+        title: "Badge showcase"
+        t: root.showT * root.slide
+        slideFrom: vpx(64)
+        fadeFrac: 0.23
+
+        Loader {
+            anchors { fill: parent; topMargin: -vpx(50) }
+            active: root.showOpen
+            sourceComponent: Item {
+            id: show
+                Text {
+                    x: vpx(20); width: show.width - vpx(40)
+                    y: vpx(94 * 2 / 3) - vpx(13)
+                    text: "Add up to five badges to your showcase to ensure they are visible in your profile."
+                    color: menuPal.dim
+                    font.family: subtitleFont.name
+                    font.pixelSize: fpx(15)
+                    wrapMode: Text.WordWrap
+                    lineHeight: 1.1
+                }
+                Text {
+                    x: vpx(20); y: vpx(224 * 2 / 3) - height / 2
+                    text: "All badges"
+                    color: root.ink
+                    font.family: titleFont.name
+                    font.pixelSize: fpx(20)
+                }
+                Repeater {
+                    model: root.profBadges
+                    delegate: Item {
+                    id: brow
+                        y: vpx(259 * 2 / 3) + index * vpx(145 * 2 / 3)
+                        width: show.width; height: vpx(142 * 2 / 3)
+                        readonly property bool cur: root.showRow === index
+                        Rectangle {
+                            anchors { fill: parent; leftMargin: vpx(5); rightMargin: vpx(6) }
+                            radius: vpx(6)
+                            visible: brow.cur
+                            color: root.colRowSel
+                            border.width: vpx(2); border.color: theme.accent
+                            opacity: root.detailOpen ? 0.35 : 1
+                            AccentHalo { active: brow.cur && !root.detailOpen; targetRadius: parent.radius }
+                        }
+                        Image {
+                            width: Math.round(vpx(80 * 2 / 3)); height: width
+                            x: vpx(75 * 2 / 3) - width / 2; anchors.verticalCenter: parent.verticalCenter
+                            source: modelData.art
+                            sourceSize: Qt.size(Math.round(width * 2), Math.round(height * 2))
+                            fillMode: Image.PreserveAspectFit
+                            smooth: true; asynchronous: true
+                            layer.enabled: modelData.file && xboxEmblems.tintOn
+                            layer.smooth: true
+                            layer.effect: RAx.XboxEmblemTint { fileHue: modelData.hue }
+                        }
+                        Column {
+                            x: vpx(133 * 2 / 3); anchors.verticalCenter: parent.verticalCenter
+                            width: parent.width - x - vpx(16)
+                            spacing: vpx(4)
+                            Text { width: parent.width; text: modelData.name; color: root.ink; font.family: subtitleFont.name; font.pixelSize: fpx(17); elide: Text.ElideRight }
+                            Text { width: parent.width; text: modelData.text; color: menuPal.dim; font.family: subtitleFont.name; font.pixelSize: fpx(15); elide: Text.ElideRight }
+                        }
+                        MouseArea {
+                            anchors.fill: parent
+                            onClicked: {
+                                if (root.detailOpen) return;
+                                if (root.showRow !== index) { root.showRow = index; root.showHint = ""; playNav(); return; }
+                                root.showHint = ""; playAccept(); root.openDetail();
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // ── A badge's detail (build 358, P10) ─────────────────────────────────
+    // A wide dialog over everything (the console's 50-1868 x 183-890 at
+    // 1080p): the badge large on the left; on the right, a lighter column:
+    // your gamerpic and "<gamertag>'s badge", its name, its text, a divider,
+    // Hide from profile (Coming soon) and Close (focused). Fades in, 0.15 s.
+    readonly property real detailX: Math.round(width * 50 / 1920)
+    readonly property real detailY: Math.round(height * 183 / 1080)
+    readonly property real detailW: Math.round(width * 1818 / 1920)
+    readonly property real detailH: Math.round(height * 707 / 1080)
+    readonly property real detailColW: Math.round(width * 560 / 1920)
+    Rectangle {
+        anchors.fill: parent
+        visible: root.detailOpen
+        color: "#000000"
+        opacity: 0.6 * root.detailO
+        MouseArea { anchors.fill: parent; hoverEnabled: true; onWheel: wheel.accepted = true; onClicked: { playBack(); root.closeDetail(); } }
+    }
+    Loader {
+        x: root.detailX; y: root.detailY
+        width: root.detailW; height: root.detailH
+        active: root.detailOpen
+        opacity: root.detailO
+        sourceComponent: Rectangle {
+        id: det
+            readonly property var b: root.profBadges[root.showRow] || ({})
+            radius: root.panelRadius
+            color: root.colPanel
+            MouseArea { anchors.fill: parent; hoverEnabled: true; onWheel: wheel.accepted = true }
+            Image {
+                readonly property real box: Math.round(root.height * 556 / 1080)
+                width: box; height: box
+                x: (det.width - root.detailColW - width) / 2; anchors.verticalCenter: parent.verticalCenter
+                source: det.b.art || ""
+                sourceSize: Qt.size(box, box)
+                fillMode: Image.PreserveAspectFit
+                smooth: true; asynchronous: true
+                layer.enabled: !!det.b.file && xboxEmblems.tintOn
+                layer.smooth: true
+                layer.effect: RAx.XboxEmblemTint { fileHue: det.b.hue || 120 }
+            }
+            Rectangle {
+            id: detCol
+                anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
+                width: root.detailColW
+                radius: root.panelRadius
+                color: menuPal.surface
+                // (square on its left edge)
+                Rectangle { width: parent.radius; anchors { left: parent.left; top: parent.top; bottom: parent.bottom } color: parent.color }
+                Row {
+                    x: vpx(21); y: vpx(37) - height / 2
+                    spacing: vpx(12)
+                    Item {
+                        width: Math.round(vpx(70 * 2 / 3)); height: width
+                        anchors.verticalCenter: parent.verticalCenter
+                        Image {
+                        id: detPic
+                            anchors.fill: parent
+                            visible: root.profAvatar !== ""
+                            source: root.profAvatar
+                            sourceSize: Qt.size(Math.round(width * 2), Math.round(height * 2))
+                            fillMode: Image.PreserveAspectCrop
+                            asynchronous: true; smooth: true
+                            layer.enabled: visible
+                            layer.smooth: true
+                            layer.effect: OpacityMask { maskSource: Rectangle { width: detPic.width; height: detPic.height; radius: width / 2 } }
+                        }
+                    }
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: (root.profTag !== "" ? root.profTag + "'s" : "Your") + " badge"
+                        color: root.ink; font.family: subtitleFont.name; font.pixelSize: fpx(17)
+                    }
+                }
+                Text {
+                    x: vpx(21); width: parent.width - vpx(42)
+                    y: vpx(100.7) - height / 2
+                    text: det.b.name || ""
+                    color: root.ink; font.family: subtitleFont.name; font.pixelSize: fpx(17); font.bold: true
+                    elide: Text.ElideRight
+                }
+                Text {
+                    x: vpx(21); width: parent.width - vpx(42)
+                    y: vpx(156) - vpx(12)
+                    text: det.b.text || ""
+                    color: menuPal.dim; font.family: subtitleFont.name; font.pixelSize: fpx(16)
+                    wrapMode: Text.WordWrap
+                }
+                Rectangle {
+                    x: vpx(21); width: parent.width - vpx(42)
+                    y: vpx(183.3)
+                    height: Math.max(1, Math.round(vpx(1.4)))
+                    color: menuPal.divider
+                }
+                Repeater {
+                    model: [{ label: "Hide from profile", icon: "../assets/images/fluent/eye.svg" }, { label: "Close", icon: "../assets/images/fluent/dismiss.svg" }]
+                    delegate: Item {
+                    id: drow
+                        width: detCol.width; height: vpx(76 * 2 / 3)
+                        y: (index === 0 ? vpx(232) : vpx(282.7)) - height / 2
+                        readonly property bool cur: root.detailRow === index
+                        Rectangle {
+                            anchors { left: parent.left; right: parent.right; leftMargin: vpx(7); rightMargin: vpx(7); verticalCenter: parent.verticalCenter }
+                            height: vpx(74 * 2 / 3)
+                            radius: vpx(6)
+                            visible: drow.cur
+                            color: root.colRowSel
+                            border.width: vpx(2); border.color: theme.accent
+                            AccentHalo { active: drow.cur; targetRadius: parent.radius }
+                        }
+                        Image {
+                            x: vpx(41.3) - width / 2; anchors.verticalCenter: parent.verticalCenter
+                            width: Math.round(vpx(18)); height: width
+                            source: modelData.icon
+                            sourceSize: Qt.size(Math.round(vpx(36)), Math.round(vpx(36)))
+                            smooth: true
+                            layer.enabled: root.lightMenu
+                            layer.effect: ColorOverlay { color: root.ink }
+                        }
+                        Text {
+                            x: vpx(60.7); anchors.verticalCenter: parent.verticalCenter
+                            text: modelData.label
+                            color: root.ink; font.family: subtitleFont.name; font.pixelSize: fpx(17)
+                        }
+                        MouseArea {
+                            anchors.fill: parent
+                            onClicked: {
+                                if (root.detailRow !== index) { root.detailRow = index; playNav(); return; }
+                                if (index === 1) { playBack(); root.closeDetail(); }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     // ── Hints ─────────────────────────────────────────────────────────────
     // Beside the topmost panel, where the guide puts its prompts. They
     // follow focus (build 346): a recent game, X Game card and Menu More
     // options; a recent app or a tile, More options; Move groups, A Move
     // group, then A Confirm / B Cancel.
     readonly property var hintRows: {
+        // Profile & system (build 358): the Badge showcase's two, X Add to
+        // showcase and View Hide from profile (both Coming soon for now).
+        if (onProfile) return showOpen && !detailOpen ? [{ b: "details", t: "Add to showcase" }, { b: "view", t: "Hide from profile" }] : [];
         // Game activity (build 350): the Achievements row, View for the
         // tracker; a focused achievement, Y / X / View; nothing else.
         if (onActivity) {
@@ -2022,7 +2947,8 @@ ListView {
     Column {
     id: hints
 
-        x: (root.moveOpen ? movePanel.x + movePanel.width
+        x: (root.onProfile && root.showOpen ? showPanel.x + showPanel.width
+            : root.moveOpen ? movePanel.x + movePanel.width
             : root.popOpen ? popPanel.x + popPanel.width
             : root.actPop !== "" ? actPanel.x + actPanel.width
             : panel.x + panel.width) + vpx(30)
@@ -2033,6 +2959,7 @@ ListView {
         opacity: root.slide
 
         Repeater {
+        id: hintRep
             model: root.hintRows
             delegate: Row {
                 spacing: vpx(12)
@@ -2633,26 +3560,112 @@ ListView {
         }
     }
 
-    // "Coming soon" (build 351): beside the panel in front, level with what
-    // was pressed, in the More options pop-up's look.
-    Rectangle {
-        visible: root.soonOpen
-        x: (root.actPop !== "" ? actPanel.x + actPanel.width : panel.x + panel.width) + vpx(8)
-        y: Math.max(panel.y, Math.min(root.height - height - vpx(20), root.soonY))
-        width: soonText.implicitWidth + vpx(48); height: vpx(56)
-        radius: vpx(6)
-        color: root.colMenu
-        border.width: Math.max(1, vpx(1))
-        border.color: menuPal.edge
+    // ── "Coming soon" (build 358) ─────────────────────────────────────────
+    // What isn't built yet says so while it's focused, in the Home tiles'
+    // tooltip (build 353: the same fill, outline, radius, font and padding;
+    // shown at once, as those are). A row in a Guide list: beside the panel
+    // in front, level with the row, its pointer on the left aimed at the
+    // row's centre (the console's, P01 / P03: the tip 36 px right of the
+    // panel). The badge detail's Hide from profile: above it, pointing
+    // down, as the tiles'. Gone as soon as the focus moves or the Guide
+    // closes. A on what it marks does nothing.
+    //   Game activity: Looking for Group, Events; Achievements' tracker
+    //   switch and gear. Profile & system: Sign out, Customize the guide,
+    //   XBOX Support, Power; the card's My subscriptions, Cloud playtime,
+    //   My Rewards, Appear online; Who are you?'s Add guest, Add new; the
+    //   Badge showcase's X / View; the badge detail's Hide from profile.
+    readonly property var soonSpot: {
+        if (!open || slide < 0.999) return null;
+        var gap = vpx(24);
+        if (onActivity) {
+            if (actDialog.visible) return null;
+            if (actPop === "" && (actRow === 4 || actRow === 5))
+                return { x: panel.x + panel.width + gap, y: actTabRowY(actRow) + actTab.rowH / 2, d: "left" };
+            if (actPop === "ach" && actT > 0.999 && achPop.at === -2 && !achPop.sortOpen && achPop.sortAnchor) {
+                var c = achPop.col, p = achPop.sortAnchor.mapToItem(root, 0, 0);
+                return { x: actPanel.x + actPanel.width + gap, y: p.y - vpx(24), d: "left" };
+            }
+            return null;
+        }
+        if (!onProfile) return null;
+        if (detailOpen) return detailO > 0.999 && detailRow === 0
+            ? { x: detailX + detailW - detailColW / 2, y: detailY + vpx(232) - vpx(74 * 2 / 3) / 2, d: "down" } : null;
+        if (showOpen) {
+            if (showHint === "" || showT < 0.999) return null;
+            var it = hintRep.itemAt(showHint === "x" ? 0 : 1);
+            return it ? { x: hints.x + it.width + gap, y: hints.y + it.y + it.height / 2, d: "left" } : null;
+        }
+        if (profPop === "card") return profT > 0.999 && cardRow >= 0 && cardRows[cardRow].soon
+            ? { x: cardPanel.x + cardPanel.width + gap, y: cardPanel.y + cardRowsTop + (cardRow + 0.5) * cardPitch, d: "left" } : null;
+        if (profPop === "who") return profT > 0.999 && whoRow >= 1
+            ? { x: cardPanel.x + cardPanel.width + gap, y: whoRowY(whoRow), d: "left" } : null;
+        var r = profRows[profRow];
+        return r && r.soon ? { x: panel.x + panel.width + gap, y: panel.y + profTab.rowsTop + profRowTop(profRow) + profRowHeight(profRow) / 2, d: "left" } : null;
+    }
+    Item {
+    id: soonTip
+        readonly property var s: root.soonSpot
+        readonly property bool side: !!s && s.d === "left"
+        visible: !!s
+        z: 100
+        readonly property real point: vpx(5)
+        readonly property real bodyW: Math.ceil(soonText.implicitWidth + vpx(16))
+        readonly property real bodyH: Math.ceil(soonText.implicitHeight + vpx(8))
+        width: side ? bodyW + point : bodyW
+        height: side ? bodyH : bodyH + point
+        x: !s ? 0 : side ? Math.round(Math.min(root.width - width - vpx(4), s.x))
+                         : Math.round(Math.max(vpx(4), Math.min(root.width - width - vpx(4), s.x - width / 2)))
+        y: !s ? 0 : side ? Math.round(Math.max(vpx(4), Math.min(root.height - height - vpx(4), s.y - height / 2)))
+                         : Math.round(s.y - height - vpx(3))
+        Canvas {
+            anchors.fill: parent
+            // Where the pointer is aimed, from the tooltip's own corner.
+            readonly property real aim: !soonTip.s ? 0 : soonTip.side ? soonTip.s.y - soonTip.y : soonTip.s.x - soonTip.x
+            readonly property bool side: soonTip.side
+            onAimChanged: requestPaint()
+            onSideChanged: requestPaint()
+            onWidthChanged: requestPaint()
+            onHeightChanged: requestPaint()
+            onPaint: {
+                var c = getContext("2d"), lw = Math.max(1, Math.round(vpx(1)));
+                var h = lw / 2, r = vpx(3), p = soonTip.point;
+                c.reset();
+                c.beginPath();
+                if (side) {
+                    // The body right of the pointer; the pointer on its left edge.
+                    var l = p + h, w = width - h, b = height - h, q = Math.max(h + r + p, Math.min(b - r - p, aim));
+                    c.moveTo(l + r, h);
+                    c.lineTo(w - r, h); c.quadraticCurveTo(w, h, w, h + r);
+                    c.lineTo(w, b - r); c.quadraticCurveTo(w, b, w - r, b);
+                    c.lineTo(l + r, b); c.quadraticCurveTo(l, b, l, b - r);
+                    c.lineTo(l, q + p); c.lineTo(h, q); c.lineTo(l, q - p);
+                    c.lineTo(l, h + r); c.quadraticCurveTo(l, h, l + r, h);
+                } else {
+                    // Build 353's: the pointer under the body.
+                    var w2 = width - h, b2 = soonTip.bodyH - h, q2 = Math.max(r + p, Math.min(w2 - r - p, aim));
+                    c.moveTo(h + r, h);
+                    c.lineTo(w2 - r, h); c.quadraticCurveTo(w2, h, w2, h + r);
+                    c.lineTo(w2, b2 - r); c.quadraticCurveTo(w2, b2, w2 - r, b2);
+                    c.lineTo(q2 + p, b2); c.lineTo(q2, b2 + p); c.lineTo(q2 - p, b2);
+                    c.lineTo(h + r, b2); c.quadraticCurveTo(h, b2, h, b2 - r);
+                    c.lineTo(h, h + r); c.quadraticCurveTo(h, h, h + r, h);
+                }
+                c.closePath();
+                c.fillStyle = "#1E1E1E";
+                c.fill();
+                c.lineWidth = lw;
+                c.strokeStyle = "#FFFFFF";
+                c.stroke();
+            }
+        }
         Text {
         id: soonText
-            anchors.centerIn: parent
+            x: soonTip.side ? soonTip.point + vpx(8) : vpx(8); y: vpx(4)
             text: "Coming soon"
-            color: root.ink
+            color: "#FFFFFF"
             font.family: subtitleFont.name
-            font.pixelSize: fpx(17)
+            font.pixelSize: fpx(14)
         }
-        MouseArea { anchors.fill: parent; onClicked: { playBack(); root.closeSoon(); } }
     }
 
     // The achievement tracker's settings (build 350): over everything.
@@ -2666,7 +3679,6 @@ ListView {
     // played here).
     function actKey(dir) {
         if (!onActivity) return false;
-        if (soonOpen) return true;                        // the box takes the D-pad (nothing moves)
         var moved = false;
         if (actDialog.visible) {
             moved = dir === "up" ? actDialog.up() : dir === "down" ? actDialog.down() : actDialog.side(dir === "left" ? -1 : 1);
@@ -2685,12 +3697,6 @@ ListView {
     // Every other key on Game activity: true when taken.
     function actPressed(event) {
         var view = event.key === 1048586;                 // View (Select)
-        if (soonOpen) {
-            event.accepted = true;
-            if (api.keys.isAccept(event)) { playAccept(); closeSoon(); }
-            else if (api.keys.isCancel(event)) { playBack(); closeSoon(); }
-            return true;
-        }
         if (actDialog.visible) {
             event.accepted = true;
             if (api.keys.isAccept(event)) {
@@ -2708,10 +3714,11 @@ ListView {
             if (actPop === "ach") {
                 if (api.keys.isAccept(event)) {
                     var a = achPop.accept();
-                    // Build 351: the tracker's switch and gear say "Coming soon"
-                    // (the switch's saved state and the settings dialog stay
-                    // in the code, unreachable from here).
-                    if (a === "toggle" || a === "gear") { playAccept(); openSoon(actPanel.y + achPop.y + (achPop.sortAnchor ? achPop.sortAnchor.mapToItem(achPop, 0, 0).y : vpx(200)) - vpx(49)); }
+                    // The tracker's switch and gear: "Coming soon", a tooltip
+                    // while focused; A does nothing (build 358; the switch's
+                    // saved state and the settings dialog stay in the code,
+                    // unreachable from here).
+                    if (a === "toggle" || a === "gear") {}
                     else if (a === "sortOpen") playAccept();
                     else if (a === "sort" || a === "lock") playToggle();
                     // the Mythic tile, an achievement: placeholders
@@ -2737,6 +3744,7 @@ ListView {
         event.accepted = true;
         if (notifOpen) { if (notifPop.step(-1)) playNav(); return; }
         if (actKey("up")) return;
+        if (profKey("up")) return;
         if (createOpen) return;
         if (delOpen) return;
         if (quickOpen) {
@@ -2768,6 +3776,7 @@ ListView {
         event.accepted = true;
         if (notifOpen) { if (notifPop.step(1)) playNav(); return; }
         if (actKey("down")) return;
+        if (profKey("down")) return;
         if (createOpen) return;
         if (delOpen) return;
         if (quickOpen) {
@@ -2800,6 +3809,7 @@ ListView {
         event.accepted = true;
         if (notifOpen) return;
         if (actKey("left")) return;
+        if (profKey("left")) return;
         if (createOpen) return;
         if (delOpen) { if (delPick > 0) { delPick--; playNav(); } return; }
         if (quickOpen) {
@@ -2818,6 +3828,7 @@ ListView {
         event.accepted = true;
         if (notifOpen) return;
         if (actKey("right")) return;
+        if (profKey("right")) return;
         if (createOpen) return;
         if (delOpen) { if (delPick < 1) { delPick++; playNav(); } return; }
         if (quickOpen) {
@@ -2855,6 +3866,10 @@ ListView {
         // Game activity (build 350): its tab, pop-outs and the tracker's
         // settings.
         if (onActivity && actPressed(event)) return;
+
+        // Profile & system (build 358): its tab, card, showcase, badge
+        // detail and Who are you?.
+        if (onProfile && profPressed(event)) return;
 
         // Delete group's confirmation (build 347): A picks, B is Cancel.
         if (delOpen) {

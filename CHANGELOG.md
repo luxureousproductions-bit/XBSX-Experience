@@ -6,7 +6,18 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 357) · version 1.0
+## Unreleased — main (build 358) · version 1.0
+
+- **Guide: "Coming soon" is a tooltip.** Everything not built yet says "Coming soon" while it's focused, in the Home tiles' white-outlined tooltip (build 353): beside the panel in front, level with the row, its pointer on the left aimed at the row (the console's). A on it does nothing; the box that A opened and B had to close is gone. Game activity: Looking for Group, Events, the achievement tracker's switch and gear. Profile & system: below.
+- **Guide › Profile & system (the console's, P01-P18).**
+  - **Tab icon:** your gamerpic in a small ringed circle (the person glyph without one).
+  - **The tab:** the account row (your name, then your gamerpic and gamertag: the profile Home shows, Xbox or RetroAchievements), Add or switch, Sign out | Settings, Customize the guide | XBOX Support, Power. Focus starts on the account row. Settings opens the theme's Settings; Sign out, Customize the guide, XBOX Support and Power are Coming soon.
+  - **Account card** (A on the account row; My games & apps' animation): your Gamerscore / points, the services you're signed in to, your gamerpic, gamertag and name, your badges, then My full profile (the Achievements page), My account (Settings › Account, the shown profile's page), and My subscriptions, Cloud playtime, My Rewards, Appear online (Coming soon). No status line (the theme has no presence of your own).
+  - **Badges:** the Achievements page header's emblems you've earned: the milestone medal for your score (from 1,000) and Mythic Achievements (from one). A opens the Badge showcase (over the card, Move groups' animation; X Add to showcase and View Hide from profile are Coming soon); A on a badge opens its detail (fades in; Hide from profile Coming soon, Close).
+  - **Who are you?** (A on Add or switch): you, signed in; Add guest and Add new (Coming soon).
+  - New icons: power, customize the guide, XBOX Support, add guest (assets/images/fluent).
+
+## build 357
 
 - **Home: the focused tile's title no longer jumps.** The name is laid out once, at the focused tile's full width, and doesn't re-wrap while the tile grows or shrinks (it re-broke at every width in between, then settled; since 355's 1 px shift, a title like "Legend of Zelda, The: Tears of the Kingdom" settled on a different break than the in-between ones, so it visibly jumped). While the tile changes size, the bar cuts the name off at its edge.
 

@@ -3,5 +3,5 @@
 // exactly which theme build it came from. Bumped with every pushed change
 // (tools/bump_build.py does it: build +1, today's date).
 var branch = "main";
-var build  = 357;
-var date   = "2026-12-03";
+var build  = 358;
+var date   = "2026-12-04";
