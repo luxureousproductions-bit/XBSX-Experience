@@ -6,7 +6,13 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 360) · version 1.0
+## Unreleased — main (build 361) · version 1.0
+
+- **Settings › Account: RetroAchievements by name.** The RetroAchievements sign-in panel and page are titled "RetroAchievements" with its logo (they said "Sign-in & security" with a lock, the console's wording). On purpose, not the console's.
+- **Settings › Account: Steam, Xbox and Twitch are marked Experimental** (the first line of each page's description). RetroAchievements isn't.
+- **Settings › Account: where to get each credential.** A row on each page opens the page where it's got, in the browser: RetroAchievements, retroachievements.org/settings (Keys); Steam, steamcommunity.com/dev/apikey; Xbox, OpenXBL's sign-in (xbl.io/login) for the API key, or the Microsoft Entra admin center (entra.microsoft.com, App registrations) for the client ID, as the Xbox sign-in picked; Twitch, its developer console (dev.twitch.tv/console, Applications). The pages' instructions and sign-in are unchanged.
+
+## build 360
 
 - **Home: the header fades below the promo row.** The whole header (the profile or logo top left, the nav icons, the clock and the other indicators) fades out once you move below the ads / Game Pass / news tiles, and back in on them, the top row or the nav.
 - **Home: no LB / RB across the nav icons.** The D-pad / stick moves along them; the bumpers do nothing there. (LB / RB from the rows still jump up to the nav, as before; the Guide's bumpers are unchanged.)
