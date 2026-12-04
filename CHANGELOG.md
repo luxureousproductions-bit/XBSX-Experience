@@ -6,7 +6,13 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 362) · version 1.0
+## Unreleased — main (build 363) · version 1.0
+
+- **Home: LB / RB do nothing on the rows.** They jumped up to the nav bar, but below the promo row the header stays faded and switched off (build 360), so the nav showed and couldn't be used. Up reaches the nav, as before. (LT / RT, which on the Odin move a row down / up, are unchanged.)
+- **Guide › Profile & system: the same profile as Home.** The tab's picture, the account row and the account card follow Settings › Account › Profile › "Profile shown on Home", picked as Home's header does: RetroAchievements; Xbox when signed in; Steam when set up (achievements unlocked behind a trophy, as Home). A choice that isn't ready falls back to RetroAchievements; All shows the first ready in Home's order (Xbox, RetroAchievements, Steam), without taking turns. Steam's profile is read when the Guide opens if it hasn't been yet. Nobody signed in: the person silhouette. My account opens the chosen service's page; Steam has no badges.
+- **Guide › account card: the services' official logos** (assets/images/sources: Steam, RetroAchievements, Xbox's mark) in the top right, in place of the theme's own icons.
+
+## build 362
 
 - **Achievements › Gaming: RetroAchievements and Steam games in Xbox's box.** Every game's art on the Gaming list now sits in the console's nearly square box (1.12:1, as Xbox games already did), filled edge to edge and cropped, with no fade (RA and Steam had a 16:9 box fitting the art whole on its edge colour). Box art is still cropped from the top, where its title is; the text follows the box.
 

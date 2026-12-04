@@ -696,21 +696,46 @@ id: root
     // stack over the Guide as My games & apps and Move groups do (349's
     // animations). What isn't built yet says "Coming soon" in a tooltip
     // while focused (soonTip); A on it does nothing.
-    // Whose profile: Settings › Personalization › My profile's pick, read as
-    // the rest of the theme reads it (theme.qml profileXbox: Xbox when picked
-    // and signed in, else RetroAchievements).
+    // Whose profile (build 363): the one Home's header card shows (Settings
+    // › Account › Profile › Profile shown on Home; ShowcaseViewMenu.qml
+    // raHeaderCard), picked the same way: RetroAchievements; Xbox when
+    // signed in with a gamertag; Steam when set up with a persona name. A
+    // single choice that isn't ready falls back to RetroAchievements; All is
+    // the first ready in Home's order (Xbox, RetroAchievements, Steam), with
+    // no turns here. Nobody signed in: the person silhouette.
     readonly property int guideProfile: 0
     readonly property bool onProfile: guideTab === guideProfile
-    readonly property string profAvatar: profileXbox ? xboxData.gamerpic : cheevosData.avatarUrl
-    readonly property string profTag: profileXbox ? xboxData.gamertag : cheevosData.raUserName
-    readonly property bool profScoreOn: profileXbox ? xboxData.gamerscore >= 0 : cheevosData.raUserName !== ""
-    readonly property string profScore: cheevosData.raFmt(profileXbox ? Math.max(0, xboxData.gamerscore) : cheevosData.hardcorePoints)
-    readonly property string profScoreIcon: "../assets/images/fluent/" + (profileXbox ? "gamerscore" : "points") + ".svg"
-    // The services you're signed in to, for the card's corner.
+    readonly property string profChoice: { var e = settingsEpoch; return String(settingsStore.get("Profile shown on Home", "RetroAchievements")); }
+    readonly property bool profRaOk: cheevosData.raUserName !== ""
+    readonly property bool profXboxOk: xboxData.signedIn && xboxData.gamertag !== ""
+    readonly property bool profSteamOk: steamData.configured && steamData.persona !== ""
+    readonly property string profSvc: profChoice === "All" ? (profXboxOk ? "xbox" : profRaOk ? "ra" : profSteamOk ? "steam" : "ra")
+        : profChoice === "Xbox" && profXboxOk ? "xbox"
+        : profChoice === "Steam" && profSteamOk ? "steam" : "ra"
+    readonly property string profAvatar: profSvc === "xbox" ? xboxData.gamerpic : profSvc === "steam" ? steamData.avatar : cheevosData.avatarUrl
+    readonly property string profTag: profSvc === "xbox" ? xboxData.gamertag : profSvc === "steam" ? steamData.persona : cheevosData.raUserName
+    readonly property bool profScoreOn: profSvc === "xbox" ? xboxData.gamerscore >= 0
+        : profSvc === "steam" ? steamData.games.length > 0 : cheevosData.raUserName !== ""
+    // (RA: Hardcore points alone. Steam has no points: achievements
+    // unlocked, behind a trophy, as Home.)
+    readonly property string profScore: cheevosData.raFmt(profSvc === "xbox" ? Math.max(0, xboxData.gamerscore)
+        : profSvc === "steam" ? steamData.totalUnlocked : cheevosData.hardcorePoints)
+    readonly property string profScoreIcon: "../assets/images/fluent/" + (profSvc === "xbox" ? "gamerscore" : profSvc === "steam" ? "trophy" : "points") + ".svg"
+    // A profile that is wanted but not read yet (as Home's ensureProfile).
+    function profEnsure() {
+        if (cheevosData.raUserName !== "" && cheevosData.avatarUrl === "")
+            cheevosData.loadUserProfile();
+        if ((profChoice === "Steam" || profChoice === "All") && steamData.configured && steamData.persona === "")
+            steamData.loadOverview();
+    }
+    onProfChoiceChanged: if (open) profEnsure()
+    onOpenChanged: if (open) profEnsure()
+    // The services you're signed in to, for the card's corner (their
+    // official logos, assets/images/sources).
     readonly property var profServices: {
         var l = [];
         if (steamData.configured) l.push("steam");
-        if (cheevosData.raUserName !== "") l.push("retroachievements");
+        if (cheevosData.raUserName !== "") l.push("ra");
         if (xboxData.signedIn) l.push("xbox");
         return l;
     }
@@ -719,22 +744,25 @@ id: root
     // the milestone medal for the highest milestone reached (Gamerscore on
     // Xbox, Hardcore points on RetroAchievements; none below the first, 1,000)
     // and Mythic Achievements once there is one. Nothing else is made up.
+    readonly property bool profXbox: profSvc === "xbox"
     readonly property var profBadges: {
         var l = [], e = xboxEmblems.rev;
-        var v = profileXbox ? Math.max(0, xboxData.gamerscore) : Math.max(0, cheevosData.hardcorePoints);
+        // (Steam's profile: none. It has no points or mastery of its own here.)
+        if (profSvc === "steam") return l;
+        var v = profXbox ? Math.max(0, xboxData.gamerscore) : Math.max(0, cheevosData.hardcorePoints);
         if (profScoreOn && v >= xboxEmblems.tiers[0]) {
             var t = xboxEmblems.tierFor(v);
-            if (profileXbox) l.push({ art: xboxEmblems.medal(v), hue: xboxEmblems.medalHue(v), name: "Gamerscore",
+            if (profXbox) l.push({ art: xboxEmblems.medal(v), hue: xboxEmblems.medalHue(v), name: "Gamerscore",
                                       text: "Reached " + cheevosData.raFmt(t) + " gamerscore." });
             else l.push({ art: xboxEmblems.ownMedal("ra") || Emb.dataUrl(Emb.medallion(theme.accent, "m")), hue: xboxEmblems.ownHue("ra"),
                           file: xboxEmblems.ownMedal("ra") !== "", name: "RetroAchievements points",
                           text: "Reached " + cheevosData.raFmt(t) + " Hardcore points." });
         }
-        var m = profileXbox ? xboxData.completedGames : cheevosData.mythicCount;
+        var m = profXbox ? xboxData.completedGames : cheevosData.mythicCount;
         if (m > 0) {
             var f = xboxEmblems.mythic(true);
             l.push({ art: f !== "" ? f : Emb.dataUrl(Emb.mythic(theme.accent, "y")), hue: xboxEmblems.mythicHue, file: f !== "",
-                     name: "Mythic Achievements", text: (profileXbox ? "Completed " : "Mastered ") + cheevosData.raFmt(m) + (m === 1 ? " game." : " games.") });
+                     name: "Mythic Achievements", text: (profXbox ? "Completed " : "Mastered ") + cheevosData.raFmt(m) + (m === 1 ? " game." : " games.") });
         }
         for (var i = 0; i < l.length; i++) if (l[i].file === undefined) l[i].file = l[i].art !== "";
         return l.slice(0, 3);
@@ -859,7 +887,7 @@ id: root
         if (cardRow === 0) { closeDrawer(false); navAchievements(); return; }
         if (cardRow === 1) {
             closeDrawer(false);
-            settingsStartPage = profileXbox ? "Xbox" : "Sign-in & security";
+            settingsStartPage = profSvc === "xbox" ? "Xbox" : profSvc === "steam" ? "Steam" : "Sign-in & security";
             navSettings();
             return;
         }
@@ -2445,13 +2473,16 @@ ListView {
                     anchors { right: parent.right; rightMargin: vpx(20) }
                     y: vpx(28) - height / 2
                     spacing: vpx(8)
+                    // (Build 363: the services' official logos,
+                    // assets/images/sources, as Settings and the Gaming tab
+                    // draw them; Xbox's mark without its wordmark. White
+                    // files: the menu's ink on the light menu.)
                     Repeater {
                         model: root.profServices
-                        Image {
-                            width: Math.round(vpx(17)); height: width
-                            source: "../assets/images/fluent/" + modelData + ".svg"
-                            sourceSize: Qt.size(Math.round(vpx(34)), Math.round(vpx(34)))
-                            smooth: true
+                        RAx.SourceLogo {
+                            anchors.verticalCenter: parent.verticalCenter
+                            key: modelData
+                            size: Math.round(vpx(17))
                             layer.enabled: root.lightMenu
                             layer.effect: ColorOverlay { color: root.ink }
                         }

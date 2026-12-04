@@ -2119,15 +2119,12 @@ id: root
         }
         // B is left to Pegasus, which opens its own menu (themes, settings,
         // quit). Discover is on the nav bar.
-        // LB / RB — jump straight up to the nav bar from the content area
-        if ((api.keys.isPrevPage(event) || api.keys.isNextPage(event)) && !event.isAutoRepeat) {
+        // LB / RB do nothing on Home's rows (build 363): the jump to the nav
+        // bar landed on a header that stays faded and disabled below the
+        // promo row (build 360), so the nav couldn't be used. Taken here so
+        // Pegasus doesn't act on them either. Up reaches the nav bar.
+        if (api.keys.isPrevPage(event) || api.keys.isNextPage(event)) {
             event.accepted = true;
-            if (mainList.activeFocus) {
-                playNav();
-                mainList.savedRow = mainList.currentIndex;   // remember where we were
-                mainList.navJump  = true;                    // don't glide the page to the top
-                homebutton.focus  = true;
-            }
         }
     }
 
