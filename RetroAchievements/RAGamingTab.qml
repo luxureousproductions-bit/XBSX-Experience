@@ -671,12 +671,12 @@ id: tab
                 readonly property string fanart: tab.fanartArt && local ? (local.assets.background || local.assets.screenshot || "") : ""
                 RAMythicFrame {
                 id: artBox
-                    // RA and Steam: a 16:9 box; box art or a square icon whole,
-                    // on its own edge colour (fitNarrow). Xbox: the console's
-                    // nearly square box (as before build 224), filled edge to
-                    // edge, cropped, no fade. The text follows its own box.
-                    height: parent.height; width: Math.round(height * (card.xboxGame ? 1.12 : 16 / 9))
-                    fitNarrow: !card.xboxGame
+                    // Every source (build 362: RA and Steam too, were a 16:9
+                    // box fitting the art whole on its edge colour): the
+                    // console's nearly square box (1.12:1), filled edge to
+                    // edge, cropped, no fade. The text follows its box.
+                    height: parent.height; width: Math.round(height * 1.12)
+                    fitNarrow: false
                     radius: vpx(4)
                     cropY: card.fanart === "" && card.boxArt !== "" ? 0 : 0.5
                     mastered: card.mastered

@@ -6,7 +6,11 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 361) · version 1.0
+## Unreleased — main (build 362) · version 1.0
+
+- **Achievements › Gaming: RetroAchievements and Steam games in Xbox's box.** Every game's art on the Gaming list now sits in the console's nearly square box (1.12:1, as Xbox games already did), filled edge to edge and cropped, with no fade (RA and Steam had a 16:9 box fitting the art whole on its edge colour). Box art is still cropped from the top, where its title is; the text follows the box.
+
+## build 361
 
 - **Settings › Account: RetroAchievements by name.** The RetroAchievements sign-in panel and page are titled "RetroAchievements" with its logo (they said "Sign-in & security" with a lock, the console's wording). On purpose, not the console's.
 - **Settings › Account: Steam, Xbox and Twitch are marked Experimental** (the first line of each page's description). RetroAchievements isn't.
