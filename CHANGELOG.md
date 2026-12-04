@@ -6,7 +6,11 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 356) · version 1.0
+## Unreleased — main (build 357) · version 1.0
+
+- **Home: the focused tile's title no longer jumps.** The name is laid out once, at the focused tile's full width, and doesn't re-wrap while the tile grows or shrinks (it re-broke at every width in between, then settled; since 355's 1 px shift, a title like "Legend of Zelda, The: Tears of the Kingdom" settled on a different break than the in-between ones, so it visibly jumped). While the tile changes size, the bar cuts the name off at its edge.
+
+## build 356
 
 - **Guide › Home: recent games as big as recent apps.** A game's art in the recent rows now fills its square the way an app's icon does (it was drawn at the resting tiles' 0.95 scale and 2 px inside its frame), cropped as before, so all the rows line up. The corners of both are 28% less round (17 px at 1080p; apps 23, games 9 before). Global/DynamicGridItem.qml: artRadius and the new artInset are settable, with the same defaults everywhere else.
 - **Game card: tooltips with a white outline.** The buttons' tooltips have the Guide tooltips' thin white outline (1 px, radius vpx(3)), running round the notch.

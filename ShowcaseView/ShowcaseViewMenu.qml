@@ -1477,6 +1477,10 @@ id: root
                             opacity: tile.big ? 1 : 0
                             visible: opacity > 0
                             Behavior on opacity { NumberAnimation { duration: 120 } }
+                            // (Build 357) The name is laid out at the focused
+                            // tile's full width; while the tile grows or shrinks
+                            // the bar cuts it off instead of re-wrapping it.
+                            clip: true
                             readonly property real r: Math.min(topRow.cornerR, height)
                             Rectangle { anchors { left: parent.left; right: parent.right; top: parent.top } height: parent.height - parent.r; color: "#99000000" }
                             Item {
@@ -1486,7 +1490,11 @@ id: root
                             }
                             Text {
                             id: nameText
-                                anchors { left: parent.left; leftMargin: vpx(8 - 1 / 1.2); right: parent.right; rightMargin: vpx(6); verticalCenter: parent.verticalCenter }   // (build 355: vpx(8) before)
+                                anchors { left: parent.left; leftMargin: vpx(8 - 1 / 1.2); verticalCenter: parent.verticalCenter }   // (build 355: vpx(8) before)
+                                // (Build 357: one width, the big tile's, so the
+                                // lines never break differently mid-animation;
+                                // vpx(6) on the right as before.)
+                                width: topRow.big - vpx(8 - 1 / 1.2) - vpx(6)
                                 text: tile.isSys ? (tile.coll ? tile.coll.name : "") : (tile.game ? tile.game.title : "")
                                 color: "white"; font.family: subtitleFont.name
                                 // textCurves.topRowName, capped so two lines fit the bar
