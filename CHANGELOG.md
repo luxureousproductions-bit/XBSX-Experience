@@ -6,7 +6,13 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 363) · version 1.0
+## Unreleased — main (build 364) · version 1.0
+
+- **Achievements › Gaming: Steam art whole, and sharper.** A Steam game's own art is no longer cropped in the nearly square box (logos like The Room's or Watch_Dogs' were cut): it's drawn whole on its own edge colour with a soft blend, as Gaming's narrow art was before 362. It's now Steam's portrait library picture (600x900 at 2x), else the header, else, for newer games whose pictures live at a hashed address (Gears of War: Reloaded fell back to its 32 px icon), the header the Store's appdetails gives (asked once per game, only after both failed; kept, a miss asked again after a week), else the icon. Your own box art or fanart for a Steam game, RetroAchievements and Xbox art: unchanged.
+- **Settings › Account: "Experimental" is a tooltip.** Steam, Xbox and Discord show it above the panel while it's focused (the Guide's tooltip); it's gone from the pages' descriptions. RetroAchievements and Twitch aren't marked.
+- **Settings › Account: RetroAchievements' official logo** (assets/images/sources/ra.png) on its panel, like Steam, Xbox, Twitch and Discord. On the light menu the logos are drawn dark, like the icons (they were white on light grey).
+
+## build 363
 
 - **Home: LB / RB do nothing on the rows.** They jumped up to the nav bar, but below the promo row the header stays faded and switched off (build 360), so the nav showed and couldn't be used. Up reaches the nav, as before. (LT / RT, which on the Odin move a row down / up, are unchanged.)
 - **Guide › Profile & system: the same profile as Home.** The tab's picture, the account row and the account card follow Settings › Account › Profile › "Profile shown on Home", picked as Home's header does: RetroAchievements; Xbox when signed in; Steam when set up (achievements unlocked behind a trophy, as Home). A choice that isn't ready falls back to RetroAchievements; All shows the first ready in Home's order (Xbox, RetroAchievements, Steam), without taking turns. Steam's profile is read when the Guide opens if it hasn't been yet. Nobody signed in: the person silhouette. My account opens the chosen service's page; Steam has no badges.

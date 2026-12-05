@@ -95,7 +95,8 @@ id: tab
     function steamRow(g) {
         var done = g.total > 0 && g.unlocked >= g.total;
         return { "Source": "steam", "AppID": g.appid, "GameID": 0, "Title": g.name, "ConsoleName": "Steam", "ConsoleID": 0,
-                 "ImageIcon": "", "Art": "https://cdn.cloudflare.steamstatic.com/steam/apps/" + g.appid + "/header.jpg", "Icon": g.icon,
+                 "ImageIcon": "", "Art": "https://cdn.cloudflare.steamstatic.com/steam/apps/" + g.appid + "/library_600x900_2x.jpg",
+                 "Header": "https://cdn.cloudflare.steamstatic.com/steam/apps/" + g.appid + "/header.jpg", "Icon": g.icon,
                  "MaxPossible": g.total, "NumAwarded": g.unlocked, "NumAwardedHardcore": 0,
                  "Award": done ? "perfect" : "", "AwardDate": "", "LastUnlockMs": g.lastUnlock || g.lastPlayed,
                  "Progress": g.total > 0 ? g.unlocked / g.total : 0, "Playtime": g.playtime };
@@ -677,6 +678,16 @@ id: tab
                     // edge, cropped, no fade. The text follows its box.
                     height: parent.height; width: Math.round(height * 1.12)
                     fitNarrow: false
+                    // A Steam game's own art (build 364): drawn whole, so its
+                    // logo is never cut. Its portrait library picture (600x900
+                    // at 2x), else the header, else the Store's header (newer
+                    // games keep theirs under a hashed address, read once both
+                    // fail), else its icon. Box art and fanart of your own,
+                    // RetroAchievements and Xbox: as before.
+                    readonly property bool steamOwn: card.steamGame && card.fanart === "" && card.boxArt === ""
+                    fitWhole: steamOwn
+                    fallbacks: steamOwn ? (g.Header ? [g.Header] : []).concat(steamData.storeArtFor(g.AppID) !== "" ? [steamData.storeArtFor(g.AppID)] : [], g.Icon ? [g.Icon] : []) : []
+                    onArtFailed: if (steamOwn && url === g.Header) steamData.loadStoreArt(g.AppID)
                     radius: vpx(4)
                     cropY: card.fanart === "" && card.boxArt !== "" ? 0 : 0.5
                     mastered: card.mastered

@@ -671,9 +671,9 @@ id: root
             // "Sign-in & security" (on purpose). pageName stays the page's key
             // (settingsStartPage, the notes under its rows); heading is what shows.
             { title: "RetroAchievements",     icon: "retroachievements", page: { pageName: "Sign-in & security", heading: "RetroAchievements", listmodel: signInModel, lead: "Your RetroAchievements account." } },
-            { title: "Steam",                 icon: "steam",           page: { pageName: "Steam",                 listmodel: steamModel,           lead: "Experimental: this sign-in may change or stop working.\n\nYour Steam achievements, beside RetroAchievements.\n\nWeb API key: get one at steamcommunity.com/dev/apikey (Steam only gives keys to accounts that have spent $5). Copy it, then PASTE it here.\n\nProfile: your SteamID64, your profile's link, or its custom URL name.\n\nYour profile's Privacy settings must have Game details set to Public, and \u201CAlways keep my total playtime private\u201D unticked, or Steam won't share your games and achievements.\n\nTest connection checks each step (key, name, profile, games, achievements) and shows Steam's answer for the one that fails; the same lines go to lastrun.log as [steam]." } },
-            { title: "Xbox",                  icon: "xbox",            page: { pageName: "Xbox",                  listmodel: xboxModel,            lead: "Experimental: this sign-in may change or stop working.\n\nYour Xbox profile and achievements, through OpenXBL (xbl.io).\n\nGet a key: sign up at xbl.io with the Microsoft account you use on Xbox, verify your phone number, and copy the API key from your dashboard. Then PASTE it into OpenXBL API key here.\n\nThe free plan allows 150 requests an hour. The theme stays well under it: your profile is read at most every 10 minutes, your games every 15, and a game's achievements only when you open it and have played it since. If the limit is reached, it says when to try again and shows what was saved.\n\nSign out / clear forgets the key and everything saved from Xbox." } },
-            { title: "Twitch",                icon: "play_circle",     page: { pageName: "Twitch",                listmodel: twitchModel,          lead: "Experimental: this sign-in may change or stop working.\n\nTwitch: the channels you follow that are live (Achievements \u203A Social), and who's streaming a game (the game's Watch tab). A opens a stream in the Twitch app or the browser.\n\nClient ID: Twitch needs an app of your own. At dev.twitch.tv \u203A Your Console \u203A Applications \u203A Register Your Application: any name, OAuth Redirect URL http://localhost, Category anything, Client Type Public. (Your Twitch account needs two-factor sign-in for this.) Copy its Client ID and PASTE it here.\n\nSign in shows a code: enter it at twitch.tv/activate on your phone or computer. The theme only asks to see who you follow (user:read:follows). Sign out forgets the sign-in." } },
+            { title: "Steam",                 icon: "steam",           page: { pageName: "Steam",                 listmodel: steamModel,           lead: "Your Steam achievements, beside RetroAchievements.\n\nWeb API key: get one at steamcommunity.com/dev/apikey (Steam only gives keys to accounts that have spent $5). Copy it, then PASTE it here.\n\nProfile: your SteamID64, your profile's link, or its custom URL name.\n\nYour profile's Privacy settings must have Game details set to Public, and \u201CAlways keep my total playtime private\u201D unticked, or Steam won't share your games and achievements.\n\nTest connection checks each step (key, name, profile, games, achievements) and shows Steam's answer for the one that fails; the same lines go to lastrun.log as [steam]." } },
+            { title: "Xbox",                  icon: "xbox",            page: { pageName: "Xbox",                  listmodel: xboxModel,            lead: "Your Xbox profile and achievements, through OpenXBL (xbl.io).\n\nGet a key: sign up at xbl.io with the Microsoft account you use on Xbox, verify your phone number, and copy the API key from your dashboard. Then PASTE it into OpenXBL API key here.\n\nThe free plan allows 150 requests an hour. The theme stays well under it: your profile is read at most every 10 minutes, your games every 15, and a game's achievements only when you open it and have played it since. If the limit is reached, it says when to try again and shows what was saved.\n\nSign out / clear forgets the key and everything saved from Xbox." } },
+            { title: "Twitch",                icon: "play_circle",     page: { pageName: "Twitch",                listmodel: twitchModel,          lead: "Twitch: the channels you follow that are live (Achievements \u203A Social), and who's streaming a game (the game's Watch tab). A opens a stream in the Twitch app or the browser.\n\nClient ID: Twitch needs an app of your own. At dev.twitch.tv \u203A Your Console \u203A Applications \u203A Register Your Application: any name, OAuth Redirect URL http://localhost, Category anything, Client Type Public. (Your Twitch account needs two-factor sign-in for this.) Copy its Client ID and PASTE it here.\n\nSign in shows a code: enter it at twitch.tv/activate on your phone or computer. The theme only asks to see who you follow (user:read:follows). Sign out forgets the sign-in." } },
             { title: "Discord",               icon: "people_community", page: { pageName: "Discord",              listmodel: discordModel,         lead: "Posts to a Discord channel of yours through a webhook, and shows servers' public widgets on Social. There's no sign-in.\n\nWebhook URL: in your server, Edit channel \u203A Integrations \u203A Webhooks \u203A New webhook \u203A Copy webhook URL, then PASTE it here. Anyone who has the URL can post to that channel, so it's kept hidden here and never written to the log.\n\nPost achievements: an achievement of yours is posted when the theme next sees it (Social's feed, or the game's page), not the moment you unlock it: the theme isn't running while you play. Only unlocks from after you turn this on; a burst goes out as one message; nothing is posted twice.\n\nPost what you play: a line when you launch a game from here.\n\nServer widgets: up to 5 server IDs, comma separated (in Discord: Settings \u203A Advanced \u203A Developer Mode, then hold a server and Copy Server ID). Social's Discord view shows each one's name, who is online and its voice channels. The server's admin must turn on Server Widget (Server Settings \u203A Widget). Read-only; apart from the webhook.\n\nShowing what you're playing on your Discord profile (Rich Presence) isn't possible from Pegasus: it needs the Discord app on the same device." } },
             { title: "Your name",             icon: "person",          page: { pageName: "Your name",             listmodel: yourNameModel,        lead: "Your real name, shown on your profile as the console shows it. Type it, or paste it with PASTE." } }
         ] },
@@ -1912,9 +1912,11 @@ id: root
                         Rectangle { anchors { right: parent.right; top: parent.top; bottom: parent.bottom } width: vpx(3); color: parent.color }
                         // A service's own logo file (assets/images/sources) in
                         // place of the plain icon, when there is one.
-                        readonly property string logoKey: modelData.title === "Steam" ? "steam" : modelData.title === "Xbox" ? "xbox" : modelData.title === "Twitch" ? "twitch" : modelData.title === "Discord" ? "discord" : ""
+                        readonly property string logoKey: modelData.title === "RetroAchievements" ? "ra" : modelData.title === "Steam" ? "steam" : modelData.title === "Xbox" ? "xbox" : modelData.title === "Twitch" ? "twitch" : modelData.title === "Discord" ? "discord" : ""
                         readonly property bool hasLogo: logoKey !== "" && sourceLogos.url(logoKey) !== ""
-                        SourceLogo { visible: parent.hasLogo; anchors.centerIn: parent; key: parent.logoKey; size: vpx(30) }
+                        // (The files are white: dark on the light menu, as the icons.)
+                        SourceLogo { visible: parent.hasLogo; anchors.centerIn: parent; key: parent.logoKey; size: vpx(30)
+                                     layer.enabled: menuPal.light; layer.effect: ColorOverlay { color: "#1A1A1A" } }
                         Image {
                             visible: !parent.hasLogo
                             anchors.centerIn: parent
@@ -1942,6 +1944,55 @@ id: root
                     active: lit
                     z: 2
                     sourceComponent: Item { FocusFrame { anchors.fill: parent; artRadius: vpx(3); glowStrength: tileHaloLive ? 0.45 : 0 } }
+                }
+                // Experimental (build 364): Steam, Xbox and Discord say so in
+                // a tooltip above the panel while it's focused (the Guide's
+                // tooltip: white outline, dark fill, the pointer below).
+                // RetroAchievements and Twitch don't.
+                Loader {
+                    active: lit && (modelData.title === "Steam" || modelData.title === "Xbox" || modelData.title === "Discord")
+                    z: 3
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.bottom: parent.top
+                    anchors.bottomMargin: vpx(3)
+                    sourceComponent: Item {
+                    id: expTip
+                        readonly property real point: vpx(5)
+                        readonly property real bodyH: Math.ceil(expText.implicitHeight + vpx(8))
+                        width: Math.ceil(expText.implicitWidth + vpx(16))
+                        height: bodyH + point
+                        Canvas {
+                            anchors.fill: parent
+                            onWidthChanged: requestPaint()
+                            onHeightChanged: requestPaint()
+                            onPaint: {
+                                var c = getContext("2d"), lw = Math.max(1, Math.round(vpx(1)));
+                                var th = lw / 2, r = vpx(3), p = expTip.point, tw = width - th, b = expTip.bodyH - th, q = width / 2;
+                                c.reset();
+                                c.beginPath();
+                                c.moveTo(th + r, th);
+                                c.lineTo(tw - r, th); c.quadraticCurveTo(tw, th, tw, th + r);
+                                c.lineTo(tw, b - r); c.quadraticCurveTo(tw, b, tw - r, b);
+                                c.lineTo(q + p, b); c.lineTo(q, b + p); c.lineTo(q - p, b);
+                                c.lineTo(th + r, b); c.quadraticCurveTo(th, b, th, b - r);
+                                c.lineTo(th, th + r); c.quadraticCurveTo(th, th, th + r, th);
+                                c.closePath();
+                                c.fillStyle = "#1E1E1E";
+                                c.fill();
+                                c.lineWidth = lw;
+                                c.strokeStyle = "#FFFFFF";
+                                c.stroke();
+                            }
+                        }
+                        Text {
+                        id: expText
+                            x: vpx(8); y: vpx(4)
+                            text: "Experimental"
+                            color: "#FFFFFF"
+                            font.family: subtitleFont.name
+                            font.pixelSize: spx(14)
+                        }
+                    }
                 }
                 MouseArea {
                 id: panelMouse
@@ -2023,6 +2074,55 @@ id: root
                     active: lit
                     z: 2
                     sourceComponent: Item { FocusFrame { anchors.fill: parent; artRadius: vpx(3); glowStrength: tileHaloLive ? 0.45 : 0 } }
+                }
+                // Experimental (build 364): Steam, Xbox and Discord say so in
+                // a tooltip above the panel while it's focused (the Guide's
+                // tooltip: white outline, dark fill, the pointer below).
+                // RetroAchievements and Twitch don't.
+                Loader {
+                    active: lit && (modelData.title === "Steam" || modelData.title === "Xbox" || modelData.title === "Discord")
+                    z: 3
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.bottom: parent.top
+                    anchors.bottomMargin: vpx(3)
+                    sourceComponent: Item {
+                    id: expTip
+                        readonly property real point: vpx(5)
+                        readonly property real bodyH: Math.ceil(expText.implicitHeight + vpx(8))
+                        width: Math.ceil(expText.implicitWidth + vpx(16))
+                        height: bodyH + point
+                        Canvas {
+                            anchors.fill: parent
+                            onWidthChanged: requestPaint()
+                            onHeightChanged: requestPaint()
+                            onPaint: {
+                                var c = getContext("2d"), lw = Math.max(1, Math.round(vpx(1)));
+                                var th = lw / 2, r = vpx(3), p = expTip.point, tw = width - th, b = expTip.bodyH - th, q = width / 2;
+                                c.reset();
+                                c.beginPath();
+                                c.moveTo(th + r, th);
+                                c.lineTo(tw - r, th); c.quadraticCurveTo(tw, th, tw, th + r);
+                                c.lineTo(tw, b - r); c.quadraticCurveTo(tw, b, tw - r, b);
+                                c.lineTo(q + p, b); c.lineTo(q, b + p); c.lineTo(q - p, b);
+                                c.lineTo(th + r, b); c.quadraticCurveTo(th, b, th, b - r);
+                                c.lineTo(th, th + r); c.quadraticCurveTo(th, th, th + r, th);
+                                c.closePath();
+                                c.fillStyle = "#1E1E1E";
+                                c.fill();
+                                c.lineWidth = lw;
+                                c.strokeStyle = "#FFFFFF";
+                                c.stroke();
+                            }
+                        }
+                        Text {
+                        id: expText
+                            x: vpx(8); y: vpx(4)
+                            text: "Experimental"
+                            color: "#FFFFFF"
+                            font.family: subtitleFont.name
+                            font.pixelSize: spx(14)
+                        }
+                    }
                 }
                 MouseArea {
                 id: hubMouse

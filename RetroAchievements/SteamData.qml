@@ -633,6 +633,45 @@ id: steam
         };
         xhr.send();
     }
+    // ── A game's Store header, where the usual address has none ──────────
+    // (build 364) Newer games' art lives under a hashed address, so the
+    // CDN's steam/apps/<appid>/header.jpg and library_600x900_2x.jpg answer
+    // "Not Found" (the Gaming list then fell back to the 32 px icon). The
+    // Store's appdetails (as loadAbout) gives that game's header_image.
+    // Asked only after both usual pictures failed, once per game, kept (the
+    // last 200; a miss is asked again after a week).
+    property int storeArtRev: 0
+    property var _storeArtAsked: ({})
+    property var _storeArt: memGet("Steam: store art", {}) || {}      // the kept list
+    function storeArtFor(appid) {
+        var r = storeArtRev, c = _storeArt[appid];
+        return c && c.url ? c.url : "";
+    }
+    function loadStoreArt(appid) {
+        if (!appid || _storeArtAsked[appid]) return;
+        _storeArtAsked[appid] = true;
+        var c = _storeArt[appid];
+        if (c && (c.url || Date.now() - c.at < 7 * 86400000)) return;
+        var xhr = new XMLHttpRequest();
+        xhr.open("GET", storeApi + "appdetails?appids=" + appid, true);
+        xhr.onreadystatechange = function() {
+            if (xhr.readyState !== XMLHttpRequest.DONE) return;
+            var url = "";
+            try {
+                var d = JSON.parse(xhr.responseText || "")[String(appid)];
+                if (d && d.success && d.data && /^https?:\/\//.test(String(d.data.header_image || ""))) url = String(d.data.header_image);
+            } catch (e) { url = ""; }
+            console.log("[steam] GET store appdetails (art) " + appid + " -> " + xhr.status + (url ? "" : "  no header"));
+            var mm = memGet("Steam: store art", {}) || {};
+            mm[appid] = { at: Date.now(), url: url };
+            var keys = Object.keys(mm).sort(function(a, b) { return mm[b].at - mm[a].at; });
+            for (var i = 200; i < keys.length; i++) delete mm[keys[i]];
+            memSet("Steam: store art", mm);
+            _storeArt = mm;
+            if (url !== "") storeArtRev++;
+        };
+        xhr.send();
+    }
     // ── A game's own stats (its Stats tab) ───────────────────────────────
     // ISteamUserStats/GetUserStatsForGame: the numbers the game itself keeps
     // (kills, distance…), named by the game's schema. One request, the first

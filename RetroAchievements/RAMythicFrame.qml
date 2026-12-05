@@ -26,6 +26,14 @@ id: frame
     // Shown when `source` can't be loaded (a Steam game with no header
     // picture answers "Not Found"): tried once, no retrying.
     property string fallback: ""
+    // Opt-in (build 364, Gaming's Steam games): several to try in order
+    // after `source` (in place of `fallback`). The list may grow while the
+    // frame waits on its last one (Steam's Store address, read once the
+    // usual ones fail): a picture that failed is then tried past.
+    property var fallbacks: []
+    readonly property var tries: fallbacks.length > 0 ? fallbacks : (fallback !== "" ? [fallback] : [])
+    // An address that couldn't be loaded (so its owner can look for another).
+    signal artFailed(string url)
     property bool   mastered: false
     // The card's corner radius: the art sits flush with the card's left edge,
     // so its left corners follow the card's and its right corners are square
@@ -40,10 +48,18 @@ id: frame
     // colour until that is known), with a short soft blend at its sides.
     // Wide pictures are cropped as always. Off: every picture is cropped.
     property bool   fitNarrow: false
-    readonly property bool narrow: fitNarrow && art.status === Image.Ready && art.implicitHeight > 0
-                                   && art.implicitWidth / art.implicitHeight < 1.3
+    // Opt-in (build 364, Gaming's Steam games): every picture drawn whole,
+    // so its logo or title is never cut: one narrower than the frame as
+    // fitNarrow draws it (full height, fill and blends at its sides), a
+    // wider one at the full width, centred, on the same fill with a blend
+    // above and below it.
+    property bool   fitWhole: false
+    readonly property real artRatio: art.status === Image.Ready && art.implicitHeight > 0 ? art.implicitWidth / art.implicitHeight : 0
+    readonly property real boxRatio: height > 0 ? (width - 2 * inset) / (height - 2 * inset) : 1
+    readonly property bool flat: fitWhole && artRatio > boxRatio
+    readonly property bool narrow: artRatio > 0 && ((fitNarrow && artRatio < 1.3) || (fitWhole && artRatio <= boxRatio))
     // (asked only for a narrow picture, once per address: ArtColors keeps it)
-    readonly property string edge: narrow && typeof artColors !== "undefined"
+    readonly property string edge: (narrow || flat) && typeof artColors !== "undefined"
                                    ? (artColors.version, artColors.colorOf(String(art.source), false)) : ""
     readonly property color placeholderColor: whiteBackground ? "#d6d6d6" : "#2a2a2a"
     readonly property color fill: edge !== "" ? edge : placeholderColor
@@ -67,10 +83,14 @@ id: frame
         clip: true
         Image {
         id: art
-            property bool failed: false
-            source: failed ? frame.fallback : frame.source
-            onStatusChanged: if (status === Image.Error && !failed && frame.fallback !== "" && frame.fallback !== frame.source) failed = true
-            Connections { target: frame; onSourceChanged: art.failed = false }
+            // 0: the source; n: tries[n - 1]
+            property int step: 0
+            source: step === 0 ? frame.source : (frame.tries[step - 1] || "")
+            onStatusChanged: if (status === Image.Error) { frame.artFailed(String(source)); advance(); }
+            function advance() {
+                if (step < frame.tries.length && frame.tries[step] !== frame.source) step++;
+            }
+            Connections { target: frame; onSourceChanged: art.step = 0; onTriesChanged: if (art.status === Image.Error) art.advance() }
             visible: false                    // decoder for RoundedArt
             smooth: true
             asynchronous: true
@@ -85,12 +105,12 @@ id: frame
             width: parent.width + (frame.mastered ? 0 : vpx(8)); height: parent.height
             source: art; crop: true; cropY: frame.cropY
             radius: frame.mastered ? vpx(3) : frame.radius
-            visible: art.status === Image.Ready && !frame.narrow
+            visible: art.status === Image.Ready && !frame.narrow && !frame.flat
         }
         // fitNarrow, a picture that isn't wide: its edge colour, the picture
         // whole in the middle, a short blend either side.
         Rectangle {
-            visible: frame.narrow
+            visible: frame.narrow || frame.flat
             width: parent.width + (frame.mastered ? 0 : vpx(8)); height: parent.height
             radius: frame.mastered ? vpx(3) : frame.radius
             color: frame.fill
@@ -112,6 +132,29 @@ id: frame
                 anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
                 width: Math.ceil(parent.width / 8) + 1
                 gradient: Gradient { orientation: Gradient.Horizontal
+                    GradientStop { position: 0.0; color: Qt.rgba(frame.fill.r, frame.fill.g, frame.fill.b, 0) }
+                    GradientStop { position: 1.0; color: frame.fill } }
+            }
+        }
+        // fitWhole, a picture wider than the frame: whole across the full
+        // width, centred, a short blend above and below.
+        Item {
+            visible: frame.flat
+            anchors.centerIn: parent
+            width: parent.width
+            height: frame.flat ? Math.min(parent.height, Math.round(width / frame.artRatio)) : 0
+            RoundedArt { anchors.fill: parent; source: art; radius: 0 }
+            Rectangle {
+                anchors { left: parent.left; right: parent.right; top: parent.top }
+                height: Math.ceil(parent.height / 8) + 1
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: frame.fill }
+                    GradientStop { position: 1.0; color: Qt.rgba(frame.fill.r, frame.fill.g, frame.fill.b, 0) } }
+            }
+            Rectangle {
+                anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                height: Math.ceil(parent.height / 8) + 1
+                gradient: Gradient {
                     GradientStop { position: 0.0; color: Qt.rgba(frame.fill.r, frame.fill.g, frame.fill.b, 0) }
                     GradientStop { position: 1.0; color: frame.fill } }
             }
