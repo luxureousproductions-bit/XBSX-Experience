@@ -6,7 +6,14 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 364) · version 1.0
+## Unreleased — main (build 365) · version 1.0
+
+- **Guide › Profile & system › Customize the guide works** (the console's, C01-C12). A full-width band over everything, the Guide dimmed behind it: one tile per Guide tab in the Guide's order (its strip icon; your gamerpic for Profile & system), Highlight my color in the Guide, Close and Reset to default. Focus starts on the first tile each time. A on a tile picks it up (it grows, A Confirm / B Cancel); Left / Right slide it past its neighbours; A saves the order, B puts it back. Down goes to the check box, then the buttons; Up comes back. Close (or B) is a cut back to the Customize the guide row; the Guide's tabs and LB / RB take the new order then. Reset to default puts the built-in order back at once. LB / RB do nothing while it's open.
+- **The Guide's tabs are known by key, not by place**, so the Guide still opens on Home, and every tab check (Home, Game activity, Profile & system) finds its tab wherever it sits. A saved order that is missing, broken, has an unknown tab or lacks one falls back cleanly (unknown ones dropped, missing ones put back at their built-in place).
+- **Highlight my color in the Guide** (on by default): the accent fade at the foot of the Guide and of Customize the guide. Off: the plain panel. Saved at once, shown at once. (No Settings option set the fade before; this is its only switch.)
+- **Game activity shows the last game with achievements.** It followed the last thing played, even an app, an emulator or a game with none. Now it's the most recent played game that RetroAchievements or Steam has achievements for (the tab's own test, as the game card's), in the Guide's recents' play order, skipping apps, emulators and frontends. While a game's answer isn't in yet (a console's RetroAchievements list, Steam's game counts) that game shows, and the next is taken once it turns out to have none. With none ever played: "Play a game with achievements to see them here.", nothing else (B and LB / RB as usual).
+
+## build 364
 
 - **Achievements › Gaming: Steam art whole, and sharper.** A Steam game's own art is no longer cropped in the nearly square box (logos like The Room's or Watch_Dogs' were cut): it's drawn whole on its own edge colour with a soft blend, as Gaming's narrow art was before 362. It's now Steam's portrait library picture (600x900 at 2x), else the header, else, for newer games whose pictures live at a hashed address (Gears of War: Reloaded fell back to its 32 px icon), the header the Store's appdetails gives (asked once per game, only after both failed; kept, a miss asked again after a week), else the icon. Your own box art or fanart for a Steam game, RetroAchievements and Xbox art: unchanged.
 - **Settings › Account: "Experimental" is a tooltip.** Steam, Xbox and Discord show it above the panel while it's focused (the Guide's tooltip); it's gone from the pages' descriptions. RetroAchievements and Twitch aren't marked.

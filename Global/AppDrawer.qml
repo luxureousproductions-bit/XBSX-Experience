@@ -116,24 +116,61 @@ id: root
     // The Guide's own tabs, along the top of the panel. Home is the drawer
     // as it was; the others are empty shells until they get their content.
     // Icons are ones the theme already has.
-    readonly property var guideTabs: [
+    // Build 365: these are the built-in order (Customize the guide's Reset
+    // to default); guideTabs is the order you saved (guideOrder). Tabs are
+    // known by key: guideTab, guideHome, guideActivity and guideProfile are
+    // each tab's place in that order, worked out from its key.
+    readonly property var guideTabsBuiltin: [
         { key: "profile",  label: "Profile & system", icon: "../assets/images/fluent/person.svg",           scale: 0.98 },
         { key: "home",     label: "Home",             icon: "../assets/images/Xbox-logo2-tight.png",       scale: 1.0 },
         { key: "people",   label: "People",           icon: "../assets/images/fluent/people_community.svg", scale: 1.08 },
         { key: "parties",  label: "Parties & chats",  icon: "../assets/images/fluent/headset.svg",         scale: 0.98 },
         { key: "activity", label: "Game activity",    icon: "../assets/images/icon_games.svg",             scale: 1.03 }  // (build 351: the App drawer's Games icon)
     ]
-    readonly property int guideHome: 1
-    property int guideTab: guideHome
-    readonly property bool onHome: guideTab === guideHome
-    readonly property int guideActivity: 4
-    readonly property bool onActivity: guideTab === guideActivity
+    // The saved order (api.memory "guideTabOrder": the tabs' keys, comma
+    // separated), made whole by guideOrderFix. Changed by Customize the
+    // guide when it closes.
+    property var guideOrder: guideOrderFix(api.memory.has("guideTabOrder") ? String(api.memory.get("guideTabOrder")) : "")
+    readonly property var guideTabs: {
+        var out = [], o = guideOrder;
+        for (var i = 0; i < o.length; i++)
+            for (var j = 0; j < guideTabsBuiltin.length; j++)
+                if (guideTabsBuiltin[j].key === o[i]) out.push(guideTabsBuiltin[j]);
+        return out;
+    }
+    // A saved order, made safe: known keys in their saved order (unknown
+    // ones and repeats dropped), then any tab it lacks (a tab added in a
+    // later build, a missing or broken value) put in at its built-in place.
+    // Never a tab missing or twice.
+    function guideOrderFix(saved) {
+        var known = guideTabsBuiltin.map(function(t) { return t.key; });
+        var parts = String(saved || "").split(","), out = [];
+        for (var i = 0; i < parts.length; i++) {
+            var k = parts[i].trim();
+            if (known.indexOf(k) >= 0 && out.indexOf(k) < 0) out.push(k);
+        }
+        for (var j = 0; j < known.length; j++)
+            if (out.indexOf(known[j]) < 0) out.splice(Math.min(j, out.length), 0, known[j]);
+        return out;
+    }
+    function guideIndexOf(key) {
+        var t = guideTabs;
+        for (var i = 0; i < t.length; i++) if (t[i].key === key) return i;
+        return 0;
+    }
+    // The tab showing, by key (build 365: was its index).
+    property string guideKey: "home"
+    readonly property int guideTab: guideIndexOf(guideKey)
+    readonly property int guideHome: guideIndexOf("home")
+    readonly property bool onHome: guideKey === "home"
+    readonly property int guideActivity: guideIndexOf("activity")
+    readonly property bool onActivity: guideKey === "activity"
     readonly property real guideTabWidth: (panelWidth - tabStripInset * 2) / guideTabs.length
     function switchGuide(i) {
         if (i < 0 || i >= guideTabs.length || i === guideTab) return false;
-        guideTab = i;
+        guideKey = guideTabs[i].key;
         // Game activity (build 350): its game is read the first time.
-        if (i === guideActivity) actData.open(actGame());
+        if (i === guideActivity) { actSkip = ({}); actRefresh(); }
         // Profile & system (build 358): the account row first.
         if (i === guideProfile) profRow = 0;
         return true;
@@ -283,7 +320,7 @@ id: root
         previousFocusItem = Window.activeFocusItem;
         // Always opens on Home rather than wherever it was left, so the first
         // press of Down is predictable.
-        guideTab = guideHome;
+        guideKey = "home";
         zone = zoneNav;
         navIndex = 0;
         actRow = 0;
@@ -295,6 +332,7 @@ id: root
     // Everything stacked over the Guide (build 346), shut at once with no
     // animation: the drawer opens clean, whatever was up when it closed.
     function resetLayers() {
+        closeCust();
         createOpen = false;
         delOpen = false;
         groupPickOpen = false;
@@ -311,6 +349,7 @@ id: root
     // close the innermost thing — Create new group, the group list, More
     // options, Move groups, My games & apps, then the drawer.
     function backPress() {
+        if (custOpen) { custBack(); return; }
         if (onProfile && profBack()) { playBack(); return; }
         if (notifOpen) { playBack(); closeNotif(); return; }
         if (actDialog.visible) { playBack(); actDialog.back(); return; }
@@ -328,6 +367,7 @@ id: root
     // options (as Menu does); with a menu open, close it. False = not
     // handled here.
     function contextAt(x, y) {
+        if (custOpen) { backPress(); return true; }
         if (actPop !== "" || actDialog.visible || notifOpen || profPop !== "") { backPress(); return true; }
         if (quickOpen || createOpen) { backPress(); return true; }
         if (moveOpen) return false;
@@ -392,9 +432,12 @@ id: root
     // lastPlayed across every collection) with apps and emulators left in.
     // Never-played entries sort last and are skipped, so fewer than four
     // played shows fewer rows. Re-read each time the Guide opens.
+    // (Build 365: 40 deep, was 8: Game activity looks further down the same
+    // list for the last game with achievements. Home's recents still take
+    // the first four played.)
     ListLastPlayed {
     id: recentSrc
-        max: 8
+        max: 40
         omitApplication: false
         omitEmulator: false
         hideRows: libraryHideRows
@@ -645,7 +688,91 @@ id: root
     // apps: in from the right, the Guide dims to 0.6, B closes at once), the
     // last three are placeholders (A does nothing).
     GuideActivityData { id: actData }
-    function actGame() { var r = recents; return r.length > 0 ? r[0].g : null; }
+    // Game activity's game (build 365): the last played that has
+    // achievements, not simply the last played (it followed an app, an
+    // emulator or a game with none). The same play order as the Guide's
+    // recents (recentSrc, Pegasus' lastPlayed), the same apps test
+    // (theme.qml isAppEntry: apps, emulators, frontends, Pegasus' Android
+    // imports) and the same achievements test the tab already makes
+    // (GuideActivityData.resolve, as the game card: RetroAchievements'
+    // quickGameId, else Steam's appIdForTitle). A game whose answer isn't in
+    // yet (RetroAchievements' list for its console, Steam's game list) is
+    // shown while the tab finds out; if it has none, the next one is tried.
+    // null: no played game has achievements (the tab's empty message).
+    property var actPicked: null
+    property var actSkip: ({})            // games found to have none this time
+    // 1 has achievements, 0 none, -1 not known yet.
+    function actKeyOf(g) {
+        var c = g.collections && g.collections.count > 0 ? g.collections.get(0) : null;
+        return g.title + "|" + (c ? c.shortName : "");
+    }
+    function actHas(g) {
+        if (!g || isAppEntry(g)) return 0;
+        if (actSkip[actKeyOf(g)] === true) return 0;
+        var id = 0;
+        try { id = cheevosData.quickGameId(g.title, systemShortOf(g), g); } catch (e) { id = 0; }
+        if (id > 0) return 1;
+        if (steamData.configured) {
+            if (steamData.appIdForTitle(g.title) > 0) return 1;
+            // (its list, or the achievement counts that come after it, not in yet)
+            if (steamData.overviewState === 0 || steamData.overviewState === 1 || steamData.pendingCounts > 0) return -1;
+        }
+        return id < 0 ? -1 : 0;
+    }
+    function actGame() {
+        var n = recentSrc.games.count;
+        for (var i = 0; i < n; i++) {
+            var g = recentSrc.currentGame(i);
+            if (!g) continue;
+            var d = g.lastPlayed, t = d ? d.getTime() : NaN;
+            if (isNaN(t) || t <= 0) continue;
+            if (actHas(g) !== 0) return g;
+        }
+        return null;
+    }
+    // Picks again (the tab opened, or an answer came in) and opens it.
+    function actRefresh() {
+        for (var k = 0; k < 40; k++) {
+            var g = actGame();
+            actPicked = g;
+            // The tab already read it as having none while the answer wasn't
+            // in: now it is, read it again (GuideActivityData keeps a
+            // game's result until the game changes).
+            if (g && actData.game === g && actData.phase === 2 && actData.source === "" && actHas(g) === 1) {
+                actData.open(null);
+            }
+            actData.open(g);
+            // (Read as having none, and the answer is in: skip it.)
+            if (!g || actData.game !== g || actData.phase !== 2 || actData.source !== "" || actHas(g) === -1) return;
+            var s = actSkip; s[actKeyOf(g)] = true; actSkip = s;
+        }
+    }
+    // The picked game turned out to have none: skip it, take the next.
+    Connections {
+        target: actData
+        onPhaseChanged: {
+            if (!root.onActivity || actData.phase !== 2 || actData.source !== "" || !actData.game || actData.game !== root.actPicked) return;
+            // (Not settled yet: an answer still to come picks again.)
+            if (root.actHas(actData.game) === -1) return;
+            var g = actData.game, s = root.actSkip;
+            s[root.actKeyOf(g)] = true;
+            root.actSkip = s;
+            Qt.callLater(root.actRefresh);
+        }
+    }
+    // An answer came in (Steam's game list read or failed, a console's
+    // RetroAchievements list): pick again, so a game that turned out to
+    // have none (or a newer one that has some) is settled.
+    Connections {
+        target: steamData
+        onOverviewStateChanged: if (root.onActivity && root.actPop === "" && steamData.overviewState >= 2) Qt.callLater(root.actRefresh)
+        onGamesRevChanged: if (root.onActivity && root.actPop === "") Qt.callLater(root.actRefresh)
+    }
+    Connections {
+        target: cheevosData
+        onListsEpochChanged: if (root.onActivity && root.actPop === "") Qt.callLater(root.actRefresh)
+    }
+    readonly property bool actEmpty: onActivity && actPicked === null
     property int actRow: 0
     property string actPop: ""            // "" | "ach" | "recent" | "stats" | "friends"
     property real actT: 0
@@ -703,8 +830,8 @@ id: root
     // single choice that isn't ready falls back to RetroAchievements; All is
     // the first ready in Home's order (Xbox, RetroAchievements, Steam), with
     // no turns here. Nobody signed in: the person silhouette.
-    readonly property int guideProfile: 0
-    readonly property bool onProfile: guideTab === guideProfile
+    readonly property int guideProfile: guideIndexOf("profile")
+    readonly property bool onProfile: guideKey === "profile"
     readonly property string profChoice: { var e = settingsEpoch; return String(settingsStore.get("Profile shown on Home", "RetroAchievements")); }
     readonly property bool profRaOk: cheevosData.raUserName !== ""
     readonly property bool profXboxOk: xboxData.signedIn && xboxData.gamertag !== ""
@@ -729,7 +856,7 @@ id: root
             steamData.loadOverview();
     }
     onProfChoiceChanged: if (open) profEnsure()
-    onOpenChanged: if (open) profEnsure()
+    onOpenChanged: { if (open) profEnsure(); else closeCust(); }
     // The services you're signed in to, for the card's corner (their
     // official logos, assets/images/sources).
     readonly property var profServices: {
@@ -789,7 +916,7 @@ id: root
     readonly property var profRows: [
         { label: "" }, { label: "Add or switch" }, { label: "Sign out", soon: true },
         { label: "Settings", icon: "../assets/images/fluent/settings.svg" },
-        { label: "Customize the guide", icon: "../assets/images/fluent/guide_customize.svg", soon: true },
+        { label: "Customize the guide", icon: "../assets/images/fluent/guide_customize.svg" },
         { label: "XBOX Support", icon: "../assets/images/fluent/support.svg", soon: true },
         { label: "Power", icon: "../assets/images/fluent/power.svg", soon: true }
     ]
@@ -880,7 +1007,105 @@ id: root
         if (r === 0) { playAccept(); openProf("card"); return; }
         if (r === 1) { playAccept(); openProf("who"); return; }
         if (r === 3) { closeDrawer(false); navSettings(); return; }
-        // Sign out, Customize the guide, XBOX Support, Power: Coming soon.
+        if (r === 4) { playAccept(); openCust(); return; }
+        // Sign out, XBOX Support, Power: Coming soon.
+    }
+
+    // ── Customize the guide (build 365) ───────────────────────────────────
+    // The console's (C01-C12): a full-width band over everything, the Guide
+    // dimmed behind it. One tile per Guide tab, in the Guide's order; A
+    // picks one up, Left / Right slide it, A confirms (saved), B puts it
+    // back. Highlight my color in the Guide: the accent fade (saved at once,
+    // live). Close; Reset to default (the built-in order, saved). Open and
+    // close are cuts. The Guide's strip takes the new order when it closes.
+    // Built only while open (a Loader).
+    // Highlight my color in the Guide (api.memory "guideHighlightColor",
+    // on unless switched off): the accent fade on the Guide (the panel's
+    // foot) and on this screen's band. Nothing else in Settings sets it.
+    property bool guideHighlight: !(api.memory.has("guideHighlightColor") && api.memory.get("guideHighlightColor") === false)
+    property bool custOpen: false
+    property var custOrder: []           // the tiles' keys, slot by slot
+    property var custPickOrder: []       // the order when a tile was picked up (B puts it back)
+    property int custZone: 0             // 0 the tiles, 1 the check box, 2 the buttons
+    property int custSlot: 0             // the focused tile's slot
+    property int custBtn: 0              // 0 Close, 1 Reset to default
+    property bool custPicked: false
+    property int custFrom: 0
+    property bool custNoAnim: false      // Reset: the tiles jump, no slide
+    function openCust() {
+        custOrder = guideOrder.slice();
+        custZone = 0; custSlot = 0; custBtn = 0;
+        custPicked = false;
+        custOpen = true;
+    }
+    // Close (A on Close, B): a cut, back to the Customize the guide row;
+    // the Guide's strip and LB / RB take the order.
+    function closeCust() {
+        if (!custOpen) return;
+        custPicked = false;
+        custOpen = false;
+        guideOrder = guideOrderFix(custOrder.join(","));
+    }
+    function custSave() { api.memory.set("guideTabOrder", custOrder.join(",")); }
+    function custSwap(dir) {
+        var to = custSlot + dir;
+        if (to < 0 || to >= custOrder.length) return false;
+        var o = custOrder.slice(), k = o[custSlot];
+        o[custSlot] = o[to]; o[to] = k;
+        custOrder = o; custSlot = to;
+        return true;
+    }
+    function custKey(dir) {
+        var moved = false;
+        if (custZone === 0) {
+            if (dir === "left" || dir === "right") {
+                var d = dir === "left" ? -1 : 1;
+                if (custPicked) moved = custSwap(d);
+                else if (custSlot + d >= 0 && custSlot + d < custOrder.length) { custSlot += d; moved = true; }
+            } else if (dir === "down" && !custPicked) { custZone = 1; moved = true; }
+        } else if (custZone === 1) {
+            if (dir === "up") { custZone = 0; moved = true; }
+            else if (dir === "down") { custZone = 2; custBtn = 0; moved = true; }
+        } else {
+            if (dir === "up") { custZone = 1; moved = true; }
+            else if (dir === "left" && custBtn > 0) { custBtn = 0; moved = true; }
+            else if (dir === "right" && custBtn < 1) { custBtn = 1; moved = true; }
+        }
+        if (moved) playNav();
+    }
+    function custToggleHighlight() {
+        guideHighlight = !guideHighlight;
+        api.memory.set("guideHighlightColor", guideHighlight);
+    }
+    function custAccept() {
+        if (custZone === 0) {
+            playToggle();
+            if (!custPicked) { custPicked = true; custFrom = custSlot; custPickOrder = custOrder.slice(); }
+            else { custPicked = false; custSave(); }
+        } else if (custZone === 1) {
+            playToggle(); custToggleHighlight();
+        } else if (custBtn === 0) {
+            playBack(); closeCust();
+        } else {
+            playAccept();
+            custNoAnim = true;
+            custOrder = guideTabsBuiltin.map(function(t) { return t.key; });
+            custSave();
+            custNoAnim = false;
+        }
+    }
+    // B: a picked-up tile goes back where it was; else the screen closes.
+    function custBack() {
+        playBack();
+        if (custPicked) { custPicked = false; custOrder = custPickOrder.slice(); custSlot = custFrom; return; }
+        closeCust();
+    }
+    // Every key while it's open: it takes them all (LB / RB, Menu: nothing).
+    function custPressed(event) {
+        event.accepted = true;
+        if (event.isAutoRepeat && !(api.keys.isAccept(event) || api.keys.isCancel(event))) return;
+        if (api.keys.isAccept(event)) { if (!event.isAutoRepeat) custAccept(); }
+        else if (api.keys.isCancel(event)) { if (!event.isAutoRepeat) custBack(); }
     }
     function cardAccept() {
         if (cardRow === -1) { playAccept(); openShow(); return; }
@@ -945,7 +1170,8 @@ id: root
         return false;                                     // B, LB / RB, View: as on the other tabs
     }
     function openAct(k) {
-        actData.open(actGame());
+        if (actEmpty) return;
+        actData.open(actPicked);
         actPop = k;
         recentPick = 0;
         if (k === "ach") achPop.reset();
@@ -1221,7 +1447,8 @@ id: root
         id: accentFade
             anchors.fill: parent
             radius: root.panelRadius
-            visible: !root.onActivity
+            // (Build 365: and only with Highlight my color in the Guide on.)
+            visible: !root.onActivity && root.guideHighlight
             readonly property real peak: menuPal.light ? 0.40 : 0.58
             // (A color property: theme.accent can be a string.)
             readonly property color acc: theme.accent
@@ -1800,7 +2027,7 @@ ListView {
         GuideActivityTab {
         id: actTab
             anchors.fill: parent
-            visible: root.onActivity
+            visible: root.onActivity && !root.actEmpty
             ad: actData
             current: root.actRow
             focused: root.onActivity
@@ -1808,6 +2035,17 @@ ListView {
             panelRadius: root.panelRadius
             rowsTop: guideHeading.y + guideHeading.height + vpx(8)
             onRowClicked: { if (root.actPop !== "") return; root.actRow = i; root.actAccept(); }
+        }
+        // No played game has achievements (build 365): a line, nothing else.
+        Text {
+            visible: root.actEmpty
+            x: vpx(22); width: parent.width - vpx(44)
+            y: guideHeading.y + guideHeading.height + vpx(16)
+            text: "Play a game with achievements to see them here."
+            color: menuPal.dim
+            font.family: subtitleFont.name
+            font.pixelSize: fpx(17)
+            wrapMode: Text.WordWrap
         }
 
         // ── Profile & system (build 358) ──────────────────────────────────
@@ -2956,13 +3194,14 @@ ListView {
     // options; a recent app or a tile, More options; Move groups, A Move
     // group, then A Confirm / B Cancel.
     readonly property var hintRows: {
+        if (custOpen) return [];
         // Profile & system (build 358): the Badge showcase's two, X Add to
         // showcase and View Hide from profile (both Coming soon for now).
         if (onProfile) return showOpen && !detailOpen ? [{ b: "details", t: "Add to showcase" }, { b: "view", t: "Hide from profile" }] : [];
         // Game activity (build 350): the Achievements row, View for the
         // tracker; a focused achievement, Y / X / View; nothing else.
         if (onActivity) {
-            if (actDialog.visible) return [];
+            if (actEmpty || actDialog.visible) return [];
             if (actPop === "ach") return achPop.focusedAch ? [{ b: "filters", t: "Search for help" }, { b: "details", t: "Make this a favorite" }, { b: "view", t: "Find a group" }] : [];
             if (actPop !== "") return [];
             return actRow === 0 ? [{ b: "view", t: trackerOn ? "Turn achievement tracker off" : "Turn achievement tracker on" }] : [];
@@ -3607,10 +3846,10 @@ ListView {
     //   My Rewards, Appear online; Who are you?'s Add guest, Add new; the
     //   Badge showcase's X / View; the badge detail's Hide from profile.
     readonly property var soonSpot: {
-        if (!open || slide < 0.999) return null;
+        if (!open || slide < 0.999 || custOpen) return null;
         var gap = vpx(24);
         if (onActivity) {
-            if (actDialog.visible) return null;
+            if (actEmpty || actDialog.visible) return null;
             if (actPop === "" && (actRow === 4 || actRow === 5))
                 return { x: panel.x + panel.width + gap, y: actTabRowY(actRow) + actTab.rowH / 2, d: "left" };
             if (actPop === "ach" && actT > 0.999 && achPop.at === -2 && !achPop.sortOpen && achPop.sortAnchor) {
@@ -3706,11 +3945,238 @@ ListView {
         ad: actData
     }
 
+    // ── Customize the guide (build 365) ───────────────────────────────────
+    // Over everything, the Guide unchanged behind it. Sizes: E's console
+    // footage at 1080p (C02), cp(px) in the theme's 720p vpx.
+    Loader {
+    id: custLoader
+        anchors.fill: parent
+        z: 50
+        active: root.custOpen
+        sourceComponent: Item {
+        id: cust
+            function cp(n) { return vpx(n * 2 / 3); }
+            readonly property bool light: menuPal.light
+            // Everything behind it, dark (the Guide to about 10/255).
+            Rectangle {
+                anchors.fill: parent
+                color: "#000000"
+                opacity: 0.8
+                MouseArea { anchors.fill: parent; hoverEnabled: true; onWheel: wheel.accepted = true }
+            }
+            // The band: full width, y 130 to 946.
+            Rectangle {
+            id: band
+                y: cust.cp(130)
+                width: parent.width; height: cust.cp(816)
+                color: menuPal.panel
+                MouseArea { anchors.fill: parent; hoverEnabled: true; onWheel: wheel.accepted = true }
+                // Its foot: the accent fade (the Guide's, with Highlight my color).
+                Rectangle {
+                id: custFade
+                    visible: root.guideHighlight
+                    anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                    height: cust.cp(106)
+                    readonly property color acc: theme.accent
+                    readonly property real peak: cust.light ? 0.40 : 0.58
+                    gradient: Gradient {
+                        GradientStop { position: 0.0; color: Qt.rgba(custFade.acc.r, custFade.acc.g, custFade.acc.b, 0) }
+                        GradientStop { position: 1.0; color: Qt.rgba(custFade.acc.r, custFade.acc.g, custFade.acc.b, custFade.peak) }
+                    }
+                }
+            }
+            Text {
+                x: cust.cp(141)
+                // (cap height 209 to 268)
+                y: cust.cp(238) - height / 2
+                text: "Customize the guide"
+                color: menuPal.ink
+                font.family: titleFont.name
+                // (The theme's Bold face runs wider than the console's: sized
+                // between its cap height and its width.)
+                font.pixelSize: fpx(46)
+            }
+            // The tiles: one per tab, its icon as the Guide's strip draws it.
+            // A tile keeps its tab; its slot moves (the slide).
+            Repeater {
+                model: root.guideTabsBuiltin
+                delegate: Item {
+                id: tile
+                    readonly property int slot: root.custOrder.indexOf(modelData.key)
+                    readonly property bool cur: root.custZone === 0 && root.custSlot === slot
+                    readonly property bool lifted: cur && root.custPicked
+                    width: cust.cp(234); height: width
+                    x: cust.cp(254 + 284 * slot) - width / 2
+                    y: cust.cp(443) - height / 2
+                    z: lifted ? 2 : 1
+                    Behavior on x { enabled: !root.custNoAnim; NumberAnimation { duration: 100; easing.type: Easing.OutCubic } }
+                    scale: lifted ? 282 / 234 : 1
+                    Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                    Rectangle {
+                        anchors.fill: parent
+                        visible: tile.cur
+                        radius: vpx(4)
+                        color: menuPal.cardSel
+                        border.width: vpx(2); border.color: theme.accent
+                        AccentHalo { active: tile.cur; targetRadius: parent.radius }
+                    }
+                    readonly property real iconSize: Math.round(cust.cp(63) * (modelData.scale !== undefined ? modelData.scale : 1))
+                    readonly property bool pic: modelData.key === "profile" && root.profAvatar !== ""
+                    // (icon centre 33 px above the tile's)
+                    Item {
+                        visible: tile.pic
+                        width: tile.iconSize; height: width
+                        x: (tile.width - width) / 2; y: tile.height / 2 - cust.cp(33) - height / 2
+                        Image {
+                        id: custPic
+                            anchors.fill: parent
+                            source: parent.visible ? root.profAvatar : ""
+                            sourceSize { width: Math.round(width * 2); height: Math.round(height * 2) }
+                            fillMode: Image.PreserveAspectCrop
+                            asynchronous: true; smooth: true
+                            layer.enabled: parent.visible
+                            layer.smooth: true
+                            layer.effect: OpacityMask { maskSource: Rectangle { width: custPic.width; height: custPic.height; radius: width / 2 } }
+                        }
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: width / 2
+                            color: "transparent"
+                            border.width: Math.max(1, Math.round(vpx(1)))
+                            border.color: root.ink
+                            opacity: 0.6
+                        }
+                    }
+                    Image {
+                        visible: !tile.pic
+                        width: tile.iconSize; height: width
+                        x: (tile.width - width) / 2; y: tile.height / 2 - cust.cp(33) - height / 2
+                        source: modelData.icon
+                        sourceSize { width: Math.round(width * 2); height: Math.round(width * 2) }
+                        fillMode: Image.PreserveAspectFit
+                        smooth: true
+                        // White glyphs: dark on the light menu.
+                        layer.enabled: cust.light
+                        layer.effect: ColorOverlay { color: root.ink }
+                    }
+                    // The name, focused only (cap 497 to 512).
+                    Text {
+                        visible: tile.cur
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        y: tile.height / 2 + cust.cp(62) - height / 2
+                        text: modelData.label
+                        color: root.ink
+                        font.family: subtitleFont.name
+                        font.pixelSize: fpx(14)
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        onClicked: if (!root.custPicked && !tile.cur) { root.custZone = 0; root.custSlot = tile.slot; playNav(); }
+                    }
+                }
+            }
+            // Highlight my color in the Guide: box at x157, y624 to 652; the
+            // focus x134 to 588, y602 to 671.
+            Rectangle {
+            id: checkRow
+                readonly property bool cur: root.custZone === 1
+                x: cust.cp(134); y: cust.cp(602)
+                width: cust.cp(454); height: cust.cp(69)
+                radius: vpx(4)
+                color: cur ? (cust.light ? menuPal.cardSel : "#383838") : "transparent"
+                border.width: cur ? vpx(2) : 0; border.color: theme.accent
+                AccentHalo { active: checkRow.cur; targetRadius: parent.radius }
+                Rectangle {
+                id: box
+                    x: cust.cp(23); anchors.verticalCenter: parent.verticalCenter
+                    width: cust.cp(28); height: width
+                    radius: vpx(2)
+                    color: "transparent"
+                    border.width: Math.max(1, vpx(1.5)); border.color: root.ink
+                    Image {
+                        anchors.centerIn: parent
+                        visible: root.guideHighlight
+                        width: parent.width * 0.78; height: width
+                        source: "../assets/images/fluent/" + (cust.light ? "checkmark_dark" : "checkmark") + ".svg"
+                        sourceSize: Qt.size(vpx(36), vpx(36))
+                        smooth: true
+                    }
+                }
+                Text {
+                    anchors { left: box.right; leftMargin: cust.cp(17); verticalCenter: parent.verticalCenter }
+                    text: "Highlight my color in the Guide"
+                    color: root.ink
+                    font.family: subtitleFont.name
+                    font.pixelSize: fpx(16)
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    onClicked: if (!root.custPicked) { root.custZone = 1; playToggle(); root.custToggleHighlight(); }
+                }
+            }
+            // Close and Reset to default: 310 x 92 at x141 / 468, y750.
+            Repeater {
+                model: ["CLOSE", "RESET TO DEFAULT"]
+                delegate: Rectangle {
+                id: btn
+                    readonly property bool cur: root.custZone === 2 && root.custBtn === index
+                    x: cust.cp(141 + index * 327); y: cust.cp(750)
+                    width: cust.cp(310); height: cust.cp(92)
+                    radius: vpx(4)
+                    color: cur ? (cust.light ? menuPal.cardSel : "#3E3E3E") : (cust.light ? menuPal.plate : "#292929")
+                    border.width: cur ? vpx(2) : 0; border.color: theme.accent
+                    AccentHalo { active: btn.cur; targetRadius: parent.radius }
+                    Text {
+                        anchors.centerIn: parent
+                        text: modelData
+                        color: root.ink
+                        font.family: subtitleFont.name
+                        font.pixelSize: fpx(16)
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        onClicked: if (!root.custPicked) { root.custZone = 2; root.custBtn = index; root.custAccept(); }
+                    }
+                }
+            }
+            // The hint, bottom right (right edge x1796, centre y793): A Move
+            // on a tile; A Confirm  B Cancel while one is picked up; nothing
+            // on the check box and buttons (as the Guide's other pop-outs).
+            Row {
+                anchors { right: parent.right; rightMargin: parent.width - cust.cp(1796) }
+                y: cust.cp(793) - height / 2
+                spacing: vpx(20)
+                Repeater {
+                    model: root.custZone !== 0 ? [] : root.custPicked ? [{ b: "accept", t: "Confirm" }, { b: "cancel", t: "Cancel" }] : [{ b: "accept", t: "Move" }]
+                    delegate: Row {
+                        spacing: vpx(12)
+                        Image {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: vpx(26); height: vpx(26)
+                            source: "../assets/images/controller/" + Utils.processButtonArt(modelData.b) + ".png"
+                            sourceSize { width: Math.round(vpx(26) * 2); height: Math.round(vpx(26) * 2) }
+                            fillMode: Image.PreserveAspectFit
+                            smooth: true
+                        }
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: modelData.t
+                            color: root.ink; opacity: 0.85
+                            font.family: subtitleFont.name
+                            font.pixelSize: fpx(17)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     // ── Game activity's keys (build 350) ──────────────────────────────────
     // The D-pad: true when it was Game activity's to take (the sound is
     // played here).
     function actKey(dir) {
         if (!onActivity) return false;
+        if (actEmpty) return true;                        // the empty message: nothing to move in
         var moved = false;
         if (actDialog.visible) {
             moved = dir === "up" ? actDialog.up() : dir === "down" ? actDialog.down() : actDialog.side(dir === "left" ? -1 : 1);
@@ -3764,6 +4230,10 @@ ListView {
             return true;                                  // LB / RB, Menu: nothing while a pop-out is up
         }
         // The tab.
+        if (actEmpty) {                                   // the empty message: A and View do nothing
+            if (api.keys.isAccept(event) || view) { event.accepted = true; return true; }
+            return false;
+        }
         if (api.keys.isAccept(event)) { event.accepted = true; actAccept(); return true; }
         if (view && actRow === 0) { event.accepted = true; playToggle(); trackerToggle(); return true; }
         return false;                                     // B, LB / RB, View elsewhere: as on the other tabs
@@ -3774,6 +4244,7 @@ ListView {
     // nav rows; Down past the last drops into the action bar.
     Keys.onUpPressed: {
         event.accepted = true;
+        if (custOpen) { custKey("up"); return; }
         if (notifOpen) { if (notifPop.step(-1)) playNav(); return; }
         if (actKey("up")) return;
         if (profKey("up")) return;
@@ -3806,6 +4277,7 @@ ListView {
     }
     Keys.onDownPressed: {
         event.accepted = true;
+        if (custOpen) { custKey("down"); return; }
         if (notifOpen) { if (notifPop.step(1)) playNav(); return; }
         if (actKey("down")) return;
         if (profKey("down")) return;
@@ -3839,6 +4311,7 @@ ListView {
     // to a group (in and out). The recents are one column.
     Keys.onLeftPressed: {
         event.accepted = true;
+        if (custOpen) { custKey("left"); return; }
         if (notifOpen) return;
         if (actKey("left")) return;
         if (profKey("left")) return;
@@ -3858,6 +4331,7 @@ ListView {
     }
     Keys.onRightPressed: {
         event.accepted = true;
+        if (custOpen) { custKey("right"); return; }
         if (notifOpen) return;
         if (actKey("right")) return;
         if (profKey("right")) return;
@@ -3881,6 +4355,8 @@ ListView {
         // Create new group: the keyboard has focus; anything it passes up
         // stops here.
         if (createOpen) { event.accepted = true; return; }
+        // Customize the guide (build 365): every key is its own.
+        if (custOpen) { custPressed(event); return; }
         if (event.isAutoRepeat) return;
 
         // Notifications (build 353): B closes; LB / RB 10 cards, LT / RT
