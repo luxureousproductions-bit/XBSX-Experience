@@ -116,17 +116,21 @@ id: root
     // The Guide's own tabs, along the top of the panel. Home is the drawer
     // as it was; the others are empty shells until they get their content.
     // Icons are ones the theme already has.
-    // Build 365: these are the built-in order (a fresh install's, and where
-    // a repaired saved order puts a missing tab; Reset to default uses
-    // guideResetOrder, build 367); guideTabs is the order you saved (guideOrder). Tabs are
+    // Build 369: these are the built-in order, the console's six (C01-C12):
+    // Home, People, Parties & chats, Game activity, Capture & share, Profile
+    // & system last. A fresh install's order, Reset to default's, and where
+    // a repaired saved order puts a tab it lacks (build 365: Profile first;
+    // 367: Reset alone used the console's). guideTabs is the order you
+    // saved (guideOrder). Tabs are
     // known by key: guideTab, guideHome, guideActivity and guideProfile are
     // each tab's place in that order, worked out from its key.
     readonly property var guideTabsBuiltin: [
-        { key: "profile",  label: "Profile & system", icon: "../assets/images/fluent/person.svg",           scale: 0.98 },
         { key: "home",     label: "Home",             icon: "../assets/images/Xbox-logo2-tight.png",       scale: 1.0 },
         { key: "people",   label: "People",           icon: "../assets/images/fluent/people_community.svg", scale: 1.08 },
         { key: "parties",  label: "Parties & chats",  icon: "../assets/images/fluent/headset.svg",         scale: 0.98 },
-        { key: "activity", label: "Game activity",    icon: "../assets/images/icon_games.svg",             scale: 1.03 }  // (build 351: the App drawer's Games icon)
+        { key: "activity", label: "Game activity",    icon: "../assets/images/icon_games.svg",             scale: 1.03 },  // (build 351: the App drawer's Games icon)
+        { key: "capture",  label: "Capture & share",  icon: "../assets/images/fluent/share.svg",           scale: 1.0 },   // (build 369: the console's share glyph)
+        { key: "profile",  label: "Profile & system", icon: "../assets/images/fluent/person.svg",           scale: 0.98 }
     ]
     // The saved order (api.memory "guideTabOrder": the tabs' keys, comma
     // separated), made whole by guideOrderFix. Changed by Customize the
@@ -154,11 +158,6 @@ id: root
             if (out.indexOf(known[j]) < 0) out.splice(Math.min(j, out.length), 0, known[j]);
         return out;
     }
-    // Reset to default's order (build 367): the console's Guide (C01-C12):
-    // Guide, People, Parties & chats, Game activity, (Capture & share: the
-    // theme has none), Profile & system last. Only Reset uses it; a fresh
-    // install and a saved order's repair keep the built-in order above.
-    readonly property var guideResetOrder: ["home", "people", "parties", "activity", "profile"]
     function guideIndexOf(key) {
         var t = guideTabs;
         for (var i = 0; i < t.length; i++) if (t[i].key === key) return i;
@@ -177,6 +176,7 @@ id: root
         guideKey = guideTabs[i].key;
         // Game activity (build 350): its game is read the first time.
         if (i === guideActivity) { actSkip = ({}); actRefresh(); }
+        if (guideTabs[i].key === "capture") capRow = 0;
         // Profile & system (build 358): the account row first.
         if (i === guideProfile) profRow = 0;
         return true;
@@ -838,6 +838,22 @@ id: root
     // no turns here. Nobody signed in: the person silhouette.
     readonly property int guideProfile: guideIndexOf("profile")
     readonly property bool onProfile: guideKey === "profile"
+
+    // ── Capture & share (build 369) ───────────────────────────────────────
+    // The console's tab, meant as a gallery of the screenshots and clips on
+    // this device. The theme can't list a folder's files (stock Pegasus and
+    // Pegasus X give a theme no way to; build 369's notes), so there is
+    // nothing to show yet: the console's three actions as Coming soon
+    // rows, and Recent captures' empty line. Nothing here acts.
+    readonly property bool onCapture: guideKey === "capture"
+    readonly property var capRows: ["Take screenshot", "Record what happened", "Start recording"]
+    property int capRow: 0
+    function capKey(dir) {
+        if (!onCapture) return false;
+        if (dir === "up" && capRow > 0) { capRow--; playNav(); }
+        else if (dir === "down" && capRow < capRows.length - 1) { capRow++; playNav(); }
+        return true;
+    }
     readonly property string profChoice: { var e = settingsEpoch; return String(settingsStore.get("Profile shown on Home", "RetroAchievements")); }
     readonly property bool profRaOk: cheevosData.raUserName !== ""
     readonly property bool profXboxOk: xboxData.signedIn && xboxData.gamertag !== ""
@@ -1095,7 +1111,7 @@ id: root
         } else {
             playAccept();
             custNoAnim = true;
-            custOrder = guideOrderFix(guideResetOrder.join(","));
+            custOrder = guideTabsBuiltin.map(function(t) { return t.key; });
             custSave();
             custNoAnim = false;
         }
@@ -2055,6 +2071,72 @@ ListView {
             font.family: subtitleFont.name
             font.pixelSize: fpx(17)
             wrapMode: Text.WordWrap
+        }
+
+        // ── Capture & share (build 369) ───────────────────────────────────
+        // Its rows as Profile & system's (the same ring, inset and type),
+        // then Recent captures and its empty line.
+        Item {
+        id: capTab
+            anchors.fill: parent
+            visible: root.onCapture
+            readonly property real rowsTop: guideHeading.y + guideHeading.height + vpx(8)
+            readonly property real rowH: root.profRowH
+            Repeater {
+                model: root.capRows
+                delegate: Item {
+                id: crow
+                    y: capTab.rowsTop + index * capTab.rowH
+                    width: capTab.width; height: capTab.rowH
+                    readonly property bool cur: root.onCapture && root.capRow === index
+                    Rectangle {
+                        anchors { fill: parent; leftMargin: vpx(9); rightMargin: vpx(9) }
+                        radius: vpx(6)
+                        visible: crow.cur
+                        color: root.colRowSel
+                        border.width: vpx(2)
+                        border.color: theme.accent
+                        AccentHalo { active: crow.cur; targetRadius: parent.radius }
+                    }
+                    Text {
+                        x: root.profInset
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: modelData
+                        color: root.ink
+                        font.family: subtitleFont.name
+                        font.pixelSize: fpx(17)
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        onClicked: if (root.capRow !== index) { root.capRow = index; playNav(); }
+                    }
+                }
+            }
+            Rectangle {
+            id: capDivider
+                x: root.profInset; width: parent.width - root.profInset * 2
+                y: capTab.rowsTop + root.capRows.length * capTab.rowH + root.profSepH / 2
+                height: Math.max(1, Math.round(vpx(1.4)))
+                color: menuPal.divider
+            }
+            Text {
+            id: capRecent
+                x: root.profInset
+                y: capDivider.y + root.profSepH / 2 + vpx(4)
+                text: "Recent captures"
+                color: root.ink
+                font.family: subtitleFont.name
+                font.pixelSize: fpx(17)
+            }
+            Text {
+                x: root.profInset; width: parent.width - root.profInset * 2
+                y: capRecent.y + capRecent.height + vpx(8)
+                text: "No captures to show yet."
+                color: menuPal.dim
+                font.family: subtitleFont.name
+                font.pixelSize: fpx(15)
+                wrapMode: Text.WordWrap
+            }
         }
 
         // ── Profile & system (build 358) ──────────────────────────────────
@@ -3869,6 +3951,8 @@ ListView {
             }
             return null;
         }
+        if (onCapture) return capTab.visible
+            ? { x: panel.x + panel.width + gap, y: panel.y + capTab.rowsTop + (capRow + 0.5) * capTab.rowH, d: "left" } : null;
         if (!onProfile) return null;
         if (detailOpen) return detailO > 0.999 && detailRow === 0
             ? { x: detailX + detailW - detailColW / 2, y: detailY + vpx(232) - vpx(74 * 2 / 3) / 2, d: "down" } : null;
@@ -4220,6 +4304,9 @@ ListView {
             if (detailOpen || showOpen || profPop !== "") return false;
             var p = top ? 0 : profRows.length - 1;
             if (profRow !== p) { profRow = p; moved = true; }
+        } else if (onCapture) {
+            var c = top ? 0 : capRows.length - 1;
+            if (capRow !== c) { capRow = c; moved = true; }
         } else if (onHome) {
             if (top) {
                 if (zone !== zoneNav || navIndex !== 0) { zone = zoneNav; navIndex = 0; moved = true; }
@@ -4286,6 +4373,7 @@ ListView {
         if (notifOpen) { if (notifPop.step(-1)) playNav(); return; }
         if (actKey("up")) return;
         if (profKey("up")) return;
+        if (capKey("up")) return;
         if (createOpen) return;
         if (delOpen) return;
         if (quickOpen) {
@@ -4319,6 +4407,7 @@ ListView {
         if (notifOpen) { if (notifPop.step(1)) playNav(); return; }
         if (actKey("down")) return;
         if (profKey("down")) return;
+        if (capKey("down")) return;
         if (createOpen) return;
         if (delOpen) return;
         if (quickOpen) {

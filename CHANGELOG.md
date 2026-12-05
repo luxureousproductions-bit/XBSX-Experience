@@ -6,7 +6,14 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 368) · version 1.0
+## Unreleased — main (build 369) · version 1.0
+
+- **Guide: a sixth tab, Capture & share,** in the console's place between Game activity and Profile & system, with the console's share glyph (new: assets/images/fluent/share.svg). It's meant as a gallery of the screenshots and clips on this device, but a theme can't list a folder's files on stock Pegasus or Pegasus X, so for now it shows the console's three actions (Take screenshot, Record what happened, Start recording) as Coming soon rows and Recent captures' empty line. Nothing on it acts. D-pad up / down, LT / RT (first / last row), LB / RB, the accent fade and Highlight my color work as on the other tabs; it's in Customize the guide and can be moved.
+- **The console's six-tab order is the default everywhere:** Home, People, Parties & chats, Game activity, Capture & share, Profile & system. A fresh install, Reset to default and the repair of a broken saved order all use it (367: Reset alone did). Anyone who never customized sees the tabs reorder. A saved order stays as it is; one without Capture & share gets it in its default (fifth) place, the rest unmoved.
+- **Settings › Account: Twitch has its Experimental tooltip back,** as Steam, Xbox and Discord (on focus). RetroAchievements has none.
+- **Removed:** a second copy of the Experimental tooltip (build 364) in the Settings hub's tiles, which never showed.
+
+## build 368
 
 - **Guide: LT / RT jump to the top / bottom of the tab.** RT goes straight to the tab's last item and LT straight back to its first, never row by row. Home: Home at the top, the Notifications tile (where Down off the last row lands) at the bottom. Profile & system: its first and last rows. Game activity: Achievements and Go to official club. People, Parties & chats and Game activity's empty message take them and do nothing. Pop-outs keep their own keys (Notifications: first / last, as before).
 - **Home: LT / RT move one row, exactly as Up / Down.** On the rows the same move as the D-pad (one row per press); on the nav bar RT is its Down (into the rows) and LT, like Up there, does nothing. Not a jump to the top or bottom.

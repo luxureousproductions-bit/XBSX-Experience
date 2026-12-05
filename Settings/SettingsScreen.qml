@@ -1945,12 +1945,12 @@ id: root
                     z: 2
                     sourceComponent: Item { FocusFrame { anchors.fill: parent; artRadius: vpx(3); glowStrength: tileHaloLive ? 0.45 : 0 } }
                 }
-                // Experimental (build 364): Steam, Xbox and Discord say so in
-                // a tooltip above the panel while it's focused (the Guide's
-                // tooltip: white outline, dark fill, the pointer below).
-                // RetroAchievements and Twitch don't.
+                // Experimental (build 364): Steam, Xbox, Twitch (build 369)
+                // and Discord say so in a tooltip above the panel while it's
+                // focused (the Guide's tooltip: white outline, dark fill, the
+                // pointer below). RetroAchievements doesn't.
                 Loader {
-                    active: lit && (modelData.title === "Steam" || modelData.title === "Xbox" || modelData.title === "Discord")
+                    active: lit && (modelData.title === "Steam" || modelData.title === "Xbox" || modelData.title === "Twitch" || modelData.title === "Discord")
                     z: 3
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.bottom: parent.top
@@ -2074,55 +2074,6 @@ id: root
                     active: lit
                     z: 2
                     sourceComponent: Item { FocusFrame { anchors.fill: parent; artRadius: vpx(3); glowStrength: tileHaloLive ? 0.45 : 0 } }
-                }
-                // Experimental (build 364): Steam, Xbox and Discord say so in
-                // a tooltip above the panel while it's focused (the Guide's
-                // tooltip: white outline, dark fill, the pointer below).
-                // RetroAchievements and Twitch don't.
-                Loader {
-                    active: lit && (modelData.title === "Steam" || modelData.title === "Xbox" || modelData.title === "Discord")
-                    z: 3
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    anchors.bottom: parent.top
-                    anchors.bottomMargin: vpx(3)
-                    sourceComponent: Item {
-                    id: expTip
-                        readonly property real point: vpx(5)
-                        readonly property real bodyH: Math.ceil(expText.implicitHeight + vpx(8))
-                        width: Math.ceil(expText.implicitWidth + vpx(16))
-                        height: bodyH + point
-                        Canvas {
-                            anchors.fill: parent
-                            onWidthChanged: requestPaint()
-                            onHeightChanged: requestPaint()
-                            onPaint: {
-                                var c = getContext("2d"), lw = Math.max(1, Math.round(vpx(1)));
-                                var th = lw / 2, r = vpx(3), p = expTip.point, tw = width - th, b = expTip.bodyH - th, q = width / 2;
-                                c.reset();
-                                c.beginPath();
-                                c.moveTo(th + r, th);
-                                c.lineTo(tw - r, th); c.quadraticCurveTo(tw, th, tw, th + r);
-                                c.lineTo(tw, b - r); c.quadraticCurveTo(tw, b, tw - r, b);
-                                c.lineTo(q + p, b); c.lineTo(q, b + p); c.lineTo(q - p, b);
-                                c.lineTo(th + r, b); c.quadraticCurveTo(th, b, th, b - r);
-                                c.lineTo(th, th + r); c.quadraticCurveTo(th, th, th + r, th);
-                                c.closePath();
-                                c.fillStyle = "#1E1E1E";
-                                c.fill();
-                                c.lineWidth = lw;
-                                c.strokeStyle = "#FFFFFF";
-                                c.stroke();
-                            }
-                        }
-                        Text {
-                        id: expText
-                            x: vpx(8); y: vpx(4)
-                            text: "Experimental"
-                            color: "#FFFFFF"
-                            font.family: subtitleFont.name
-                            font.pixelSize: spx(14)
-                        }
-                    }
                 }
                 MouseArea {
                 id: hubMouse
