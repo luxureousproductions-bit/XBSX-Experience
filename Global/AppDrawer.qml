@@ -3245,14 +3245,16 @@ ListView {
                     sourceSize { width: Math.round(vpx(26) * 2); height: Math.round(vpx(26) * 2) }
                     fillMode: Image.PreserveAspectFit
                     smooth: true
-                    // White glyph: dark on the Light background.
-                    layer.enabled: root.lightMenu && modelData.b === "menu"
-                    layer.effect: ColorOverlay { color: root.ink }
+                    // (Build 366: white in Light too. The hints sit beside the
+                    // panel on the page, darkened by the scrim, never on the
+                    // panel: the menu's dark ink vanished over dark art. The
+                    // Guide's status and clock, over the same scrim, are
+                    // white in both; the console's light Guide does the same.)
                 }
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     text: modelData.t
-                    color: root.ink; opacity: 0.85
+                    color: "#FFFFFF"; opacity: 0.85
                     font.family: subtitleFont.name
                     font.pixelSize: fpx(17)
                 }

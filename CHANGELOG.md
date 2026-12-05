@@ -6,7 +6,11 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 365) · version 1.0
+## Unreleased — main (build 366) · version 1.0
+
+- **Guide: the button hints stay readable in Light.** The hints beside the Guide and its pop-outs (A Move, A Confirm / B Cancel, Game card, More options, Turn achievement tracker on…) were drawn in the light menu's dark ink, but they sit on the page behind the Guide, darkened by its scrim, never on the panel: over dark art they disappeared. They're now white in Light as in Dark, as the Guide's status and clock over the same scrim already were (and as the console's light Guide does). Dark mode, positions and wording unchanged. Customize the guide's hint, on its own light band, keeps the menu's ink.
+
+## build 365
 
 - **Guide › Profile & system › Customize the guide works** (the console's, C01-C12). A full-width band over everything, the Guide dimmed behind it: one tile per Guide tab in the Guide's order (its strip icon; your gamerpic for Profile & system), Highlight my color in the Guide, Close and Reset to default. Focus starts on the first tile each time. A on a tile picks it up (it grows, A Confirm / B Cancel); Left / Right slide it past its neighbours; A saves the order, B puts it back. Down goes to the check box, then the buttons; Up comes back. Close (or B) is a cut back to the Customize the guide row; the Guide's tabs and LB / RB take the new order then. Reset to default puts the built-in order back at once. LB / RB do nothing while it's open.
 - **The Guide's tabs are known by key, not by place**, so the Guide still opens on Home, and every tab check (Home, Game activity, Profile & system) finds its tab wherever it sits. A saved order that is missing, broken, has an unknown tab or lacks one falls back cleanly (unknown ones dropped, missing ones put back at their built-in place).
