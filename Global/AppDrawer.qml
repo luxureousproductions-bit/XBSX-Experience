@@ -4203,6 +4203,33 @@ ListView {
         if (moved) playNav();
         return true;
     }
+    // LT (top) / RT (bottom) on a Guide tab (build 368): the tab's first /
+    // last item, in one move (Home: Home, or the action bar's first tile,
+    // Notifications, where Down off the last row lands; Profile & system:
+    // its first / last row; Game activity: Achievements / Go to official
+    // club). A tab with nothing to focus (People, Parties & chats, Game
+    // activity's empty message) takes them and does nothing. Pop-outs and
+    // overlays keep their own keys (false: not taken here).
+    function guideTrigger(top) {
+        if (createOpen || delOpen || quickOpen || moveOpen || popOpen) return false;
+        var moved = false;
+        if (onActivity) {
+            if (actDialog.visible || actPop !== "") return false;
+            if (!actEmpty) { var t = top ? 0 : 6; if (actRow !== t) { actRow = t; moved = true; } }
+        } else if (onProfile) {
+            if (detailOpen || showOpen || profPop !== "") return false;
+            var p = top ? 0 : profRows.length - 1;
+            if (profRow !== p) { profRow = p; moved = true; }
+        } else if (onHome) {
+            if (top) {
+                if (zone !== zoneNav || navIndex !== 0) { zone = zoneNav; navIndex = 0; moved = true; }
+            } else if (zone !== zoneActions) {
+                zone = zoneActions; actionIndex = 0; moved = true;
+            }
+        }
+        if (moved) playNav();
+        return true;
+    }
     // Every other key on Game activity: true when taken.
     function actPressed(event) {
         var view = event.key === 1048586;                 // View (Select)
@@ -4379,6 +4406,13 @@ ListView {
             else if (api.keys.isNextPage(event)) { if (notifPop.step(10)) playNav(); }
             else if (api.keys.isPageUp(event))   { if (notifPop.step(-1000)) playNav(); }
             else if (api.keys.isPageDown(event)) { if (notifPop.step(1000)) playNav(); }
+            return;
+        }
+
+        // LT / RT on a Guide tab (build 368): straight to its first / last
+        // item (Home: Home / the Notifications tile), never row by row.
+        if ((api.keys.isPageUp(event) || api.keys.isPageDown(event)) && guideTrigger(api.keys.isPageUp(event))) {
+            event.accepted = true;
             return;
         }
 

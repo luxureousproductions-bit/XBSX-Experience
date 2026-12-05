@@ -6,7 +6,12 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 367) · version 1.0
+## Unreleased — main (build 368) · version 1.0
+
+- **Guide: LT / RT jump to the top / bottom of the tab.** RT goes straight to the tab's last item and LT straight back to its first, never row by row. Home: Home at the top, the Notifications tile (where Down off the last row lands) at the bottom. Profile & system: its first and last rows. Game activity: Achievements and Go to official club. People, Parties & chats and Game activity's empty message take them and do nothing. Pop-outs keep their own keys (Notifications: first / last, as before).
+- **Home: LT / RT move one row, exactly as Up / Down.** On the rows the same move as the D-pad (one row per press); on the nav bar RT is its Down (into the rows) and LT, like Up there, does nothing. Not a jump to the top or bottom.
+
+## build 367
 
 - **Customize the guide › Reset to default puts back the console's order:** Home, People, Parties & chats, Game activity, Profile & system (the console's Capture & share, which the theme doesn't have, left out). It was the theme's own Profile-first order. The check box isn't touched, and an order you've arranged stays until you press Reset. A fresh install, and a saved order that needs repairing (a missing tab put back at its place), still use the theme's own order, so the Guide doesn't change for anyone who hasn't pressed Reset.
 - **B on a picked-up tile (puts it back) is provisional:** it follows the console's B Cancel hint; what B does there isn't confirmed on the Xbox yet. Unchanged from 365.

@@ -1994,7 +1994,11 @@ id: root
             }
         }
 
-        Keys.onUpPressed: {
+        // (Build 368: Up / Down's moves are functions, so LT / RT take the
+        // same one-row step; the root's Keys.onPressed.)
+        Keys.onUpPressed: rowUp()
+        Keys.onDownPressed: rowDown()
+        function rowUp() {
             if (currentIndex <= 1) { playNav(); homebutton.focus = true; return; }
             // Work out where we're going first, then go there in ONE step.
             // (It used to step a row at a time past hidden rows, and only
@@ -2007,7 +2011,7 @@ id: root
             if (dest <= 2) glideMode();
             currentIndex = dest;
         }
-        Keys.onDownPressed: {
+        function rowDown() {
             // (Build 360) Back to top is the bottom: Down does nothing (it
             // wrapped round to the top row).
             if (currentIndex === backTop.myIndex) return;
@@ -2125,6 +2129,22 @@ id: root
         // Pegasus doesn't act on them either. Up reaches the nav bar.
         if (api.keys.isPrevPage(event) || api.keys.isNextPage(event)) {
             event.accepted = true;
+        }
+        // LT / RT (build 368): one row up / down, exactly as Up / Down (Home
+        // is row by row; the Guide's triggers jump to its top / bottom, its
+        // own). On the rows; on the nav bar RT is its Down (into the rows)
+        // and LT does nothing, as Up there. One row per press.
+        if (api.keys.isPageUp(event) || api.keys.isPageDown(event)) {
+            if (mainList.activeFocus) {
+                event.accepted = true;
+                if (!event.isAutoRepeat) { if (api.keys.isPageDown(event)) mainList.rowDown(); else mainList.rowUp(); }
+            } else if (homebutton.activeFocus || discoverbutton.activeFocus || achievementsbutton.activeFocus
+                       || searchbutton.activeFocus || settingsbutton.activeFocus) {
+                event.accepted = true;
+                if (!event.isAutoRepeat && api.keys.isPageDown(event)) {
+                    playNav(); var r = mainList.navJump ? mainList.savedRow : 1; mainList.navJump = false; mainList.forceActiveFocus(); mainList.currentIndex = r;
+                }
+            }
         }
     }
 
