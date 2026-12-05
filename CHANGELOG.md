@@ -6,7 +6,12 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 366) · version 1.0
+## Unreleased — main (build 367) · version 1.0
+
+- **Customize the guide › Reset to default puts back the console's order:** Home, People, Parties & chats, Game activity, Profile & system (the console's Capture & share, which the theme doesn't have, left out). It was the theme's own Profile-first order. The check box isn't touched, and an order you've arranged stays until you press Reset. A fresh install, and a saved order that needs repairing (a missing tab put back at its place), still use the theme's own order, so the Guide doesn't change for anyone who hasn't pressed Reset.
+- **B on a picked-up tile (puts it back) is provisional:** it follows the console's B Cancel hint; what B does there isn't confirmed on the Xbox yet. Unchanged from 365.
+
+## build 366
 
 - **Guide: the button hints stay readable in Light.** The hints beside the Guide and its pop-outs (A Move, A Confirm / B Cancel, Game card, More options, Turn achievement tracker on…) were drawn in the light menu's dark ink, but they sit on the page behind the Guide, darkened by its scrim, never on the panel: over dark art they disappeared. They're now white in Light as in Dark, as the Guide's status and clock over the same scrim already were (and as the console's light Guide does). Dark mode, positions and wording unchanged. Customize the guide's hint, on its own light band, keeps the menu's ink.
 

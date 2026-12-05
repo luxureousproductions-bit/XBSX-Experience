@@ -116,8 +116,9 @@ id: root
     // The Guide's own tabs, along the top of the panel. Home is the drawer
     // as it was; the others are empty shells until they get their content.
     // Icons are ones the theme already has.
-    // Build 365: these are the built-in order (Customize the guide's Reset
-    // to default); guideTabs is the order you saved (guideOrder). Tabs are
+    // Build 365: these are the built-in order (a fresh install's, and where
+    // a repaired saved order puts a missing tab; Reset to default uses
+    // guideResetOrder, build 367); guideTabs is the order you saved (guideOrder). Tabs are
     // known by key: guideTab, guideHome, guideActivity and guideProfile are
     // each tab's place in that order, worked out from its key.
     readonly property var guideTabsBuiltin: [
@@ -153,6 +154,11 @@ id: root
             if (out.indexOf(known[j]) < 0) out.splice(Math.min(j, out.length), 0, known[j]);
         return out;
     }
+    // Reset to default's order (build 367): the console's Guide (C01-C12):
+    // Guide, People, Parties & chats, Game activity, (Capture & share: the
+    // theme has none), Profile & system last. Only Reset uses it; a fresh
+    // install and a saved order's repair keep the built-in order above.
+    readonly property var guideResetOrder: ["home", "people", "parties", "activity", "profile"]
     function guideIndexOf(key) {
         var t = guideTabs;
         for (var i = 0; i < t.length; i++) if (t[i].key === key) return i;
@@ -1016,7 +1022,7 @@ id: root
     // dimmed behind it. One tile per Guide tab, in the Guide's order; A
     // picks one up, Left / Right slide it, A confirms (saved), B puts it
     // back. Highlight my color in the Guide: the accent fade (saved at once,
-    // live). Close; Reset to default (the built-in order, saved). Open and
+    // live). Close; Reset to default (the console's order, saved). Open and
     // close are cuts. The Guide's strip takes the new order when it closes.
     // Built only while open (a Loader).
     // Highlight my color in the Guide (api.memory "guideHighlightColor",
@@ -1089,12 +1095,15 @@ id: root
         } else {
             playAccept();
             custNoAnim = true;
-            custOrder = guideTabsBuiltin.map(function(t) { return t.key; });
+            custOrder = guideOrderFix(guideResetOrder.join(","));
             custSave();
             custNoAnim = false;
         }
     }
-    // B: a picked-up tile goes back where it was; else the screen closes.
+    // B: a picked-up tile goes back where it was (provisional, see below);
+    // else the screen closes.
+    // (Provisional, build 367: B Cancel follows the console's on-screen hint;
+    // what B does there isn't confirmed on the Xbox yet.)
     function custBack() {
         playBack();
         if (custPicked) { custPicked = false; custOrder = custPickOrder.slice(); custSlot = custFrom; return; }
