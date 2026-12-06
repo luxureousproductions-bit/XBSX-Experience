@@ -2,7 +2,7 @@
 
 Research and options for the next big parts of the achievements pages. Nothing here is built. Everything must run on stock Pegasus FE: plain QML, `XMLHttpRequest`, `api.memory`. No server of ours, no secrets shipped in the theme.
 
-How to read it: **Verified** means checked this round against the service's own documentation or a recorded response (linked under Sources). **Unverified** means from memory or from community clients, and has to be tested against a real account before anything is built on it. Mockups are in `docs/mockups/`.
+How to read it: **Verified** means checked this round against the service's own documentation or a recorded response (linked under Sources). **Unverified** means from memory or from community clients, and has to be tested against a real account before anything is built on it. Mockups were in `docs/mockups/` (removed in build 371; in git history up to build 370).
 
 ## Summary
 
@@ -16,11 +16,11 @@ How to read it: **Verified** means checked this round against the service's own 
 | 6 | Stats tab | Steam's per-game stats: certain. Xbox time played and friends rank: untested | Steam stats; move Stats to its own tab |
 | 7 | Twitch | Buildable with the Device Code Grant. The user registers their own app once (a client ID to paste) | Settings rows and the sign-in |
 | 8 | Discord | No sign-in is possible. A webhook the user pastes (post-only) and the read-only server widget are | Webhook |
-| 9 | "Xbox test environment" | Not possible. Use the reference photos and recorded responses | `docs/reference/console/` (started) |
+| 9 | "Xbox test environment" | Not possible. Use the reference photos and recorded responses | `docs/reference/console/` (removed in build 371; in git history up to build 370) |
 
 ## 1. Social overview across RetroAchievements, Steam and Xbox
 
-Mockup: `docs/mockups/mock_a_social_overview.jpg`.
+Mockup: `mock_a_social_overview.jpg` (removed in build 371; in git history up to build 370).
 
 ### What each source has
 
@@ -60,7 +60,7 @@ Recommendation: A, then test B's routes with one diagnostic screen (like Xbox's 
 
 ## 2. Social inside a game: "Friends who play"
 
-Mockup: `docs/mockups/mock_b_game_social.jpg`.
+Mockup: `mock_b_game_social.jpg` (removed in build 371; in git history up to build 370).
 
 | Source | How | Requests | Notes |
 |---|---|---|---|
@@ -74,7 +74,7 @@ Recommendation: build the page with "Playing now" (from topic 1's presence, free
 
 ## 3. Feed tab
 
-Mockup: `docs/mockups/mock_c_hub_tabs.jpg`.
+Mockup: `mock_c_hub_tabs.jpg` (removed in build 371; in git history up to build 370).
 
 | Source | What can fill it | Requests | Status |
 |---|---|---|---|
@@ -166,7 +166,7 @@ Recommendation: the webhook (opt-in per event, a "Send a test message" row), the
 
 Running the real dashboard isn't possible: it exists only on Xbox consoles, there's no emulator of the current system software, and its services need a console sign-in. What we use instead:
 
-- **Reference photos**, named by screen: `docs/reference/console/` (Esteban's ten from November 2026 are in). Add to it whenever a screen is photographed: straight on, the whole screen, one with focus on the tab row and one inside the content.
+- **Reference photos**, named by screen: they were in `docs/reference/console/` (Esteban's ten from November 2026); removed from the repo in build 371 to keep the theme small, still in git history up to build 370. New reference frames stay out of the repo.
 - **Public screenshots and videos** of the dashboard for screens he can't reach.
 - **Recorded responses** as harness fixtures (`tools/harness/fixtures/`): OpenXbox's recorded Xbox Live responses (MIT), and whatever a device log shows us. Every new route gets a fixture and a failing case before it's built.
 - **`docs/CONSOLE_AUDIT.md`**: every difference, with a status. Re-run it per round.
@@ -175,15 +175,7 @@ Checklist per screen: tab row (focused and unfocused) · header at rest and fold
 
 ## Mockups
 
-| File | Shows |
-|---|---|
-| `docs/mockups/mock_a_social_overview.jpg` | (a) The merged Social overview |
-| `docs/mockups/mock_b_game_social.jpg` | (b) A game's Social: playing now, friends who play, top players |
-| `docs/mockups/mock_c_hub_tabs.jpg` | (c) The hub's tab row with Feed, Stats and Watch, and what each shows for an Xbox, a Steam and an RA game |
-| `docs/mockups/mock_d_welcome_badges.jpg` | (d) Welcome with the connected-accounts row |
-| `docs/mockups/mock_e_settings_rows.jpg` | (e) The Twitch and Discord settings rows |
-
-They are static pages in the theme's look (`docs/mockups/gen.py`, rendered at 1920×1080), not theme screens: the data behind them doesn't exist yet. Names and numbers are made up. Third-party marks are labelled chips, not logos.
+The five mockups (`docs/mockups/`, made by `docs/mockups/gen.py`) were removed in build 371; they're in git history up to build 370. They were static pages in the theme's look, not theme screens.
 
 ## What's unverified
 

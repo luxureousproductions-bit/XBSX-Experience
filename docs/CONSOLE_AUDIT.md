@@ -1,6 +1,6 @@
 # Console audit: the achievements pages against the Xbox console
 
-Compared: Esteban's ten photos of the console (November 2026 dashboard, in `docs/reference/console/`) against the theme's matching screens at 1920×1080 in the harness (build 204). The photos are of a TV, so colors and exact pixel positions aren't measurable; layout, labels, order and behavior are.
+Compared: Esteban's ten photos of the console (November 2026 dashboard; removed from the repo in build 371, still in git history up to build 370 under `docs/reference/console/`) against the theme's matching screens at 1920×1080 in the harness (build 204). The photos are of a TV, so colors and exact pixel positions aren't measurable; layout, labels, order and behavior are.
 
 Status: **done** (in the build named), **fix next** (cheap and certain), **plan** (needs data or a design decision; see `docs/HUB_PLAN.md`), **can't** (not possible on stock Pegasus or without Microsoft's services), **ours** (a deliberate difference).
 

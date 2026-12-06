@@ -6,7 +6,12 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 370) · version 1.0
+## Unreleased — main (build 371) · version 1.0
+
+- **Cleanup: the installed theme is smaller.** Removed reference pictures the theme never loads: the five mockups and their generator (`docs/mockups/`), the ten console photos (`docs/reference/console/`), and a committed Python cache file (`tools/__pycache__/`). They stay in git history up to build 370; `docs/CONSOLE_AUDIT.md` and `docs/HUB_PLAN.md` say so where they pointed at them. `.gitignore` now keeps `__pycache__/` out.
+- **Dev files no longer land in your theme folder.** A new `.gitattributes` marks `tools/` (checks, harness, sound tours, generators), `docs/`, `.github/`, `ROADMAP.md` and `TESTING-windows.txt` as export-ignore: they stay in the repo (CI and every check unchanged), but Code › Download ZIP and release archives, which GitHub makes with git archive, leave them out. Theme download: 1,067 entries, 45.7 MB before; 946 entries, 42.8 MB after.
+
+## build 370
 
 - **Guide › People** (the console's, F01-F28): Friends ("Friends - N online, N in game", the online friends' faces and the first one's name), Friend requests, the Gamerscore leaderboard (RetroAchievements: "Points leaderboard"), a divider, then Friends & community updates, Looking for Group, Recently played with and Find someone. Friends come from the profile's service (Profile shown on Home, as Profile & system picks it), read as the achievements hub's Social tab already reads them: Xbox (OpenXBL), Steam or RetroAchievements (people who follow you back). No new service or request. No hints on its rows. Up / Down, LT / RT (Friends / Find someone), LB / RB, the accent fade and Highlight my color as on the other tabs.
 - **Friends pop-out:** Online and Offline sections; each friend's picture with the green dot (a favourite: a star), name, real name when the service gives one, and what they're in or when they were last seen (the service's own words; RetroAchievements has no presence, so nobody shows online). Opens at once, grey rounds while the list loads. Signed in to nothing: "Sign in to see your friends"; nobody: "No friends to show".
