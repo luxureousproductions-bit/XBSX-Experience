@@ -2787,7 +2787,9 @@ id: root
         var e = homeEpoch, se = shelfEpoch, sp = sheetPage, g = sheetGame, t = sheetTile, a = [], i;
         if (sp === "groups") {
             if (!g) return a;
-            a.push({ group: "fav",       text: "Favorites",   icon: fluentDir + "ribbon.svg", on: groupKeyHas("fav", g) });
+            // (Build 373: Favorites is no longer a group; it became a group
+            // of yours, listed below with the rest. Go-to games stays: it is
+            // My games & apps' Games page.)
             a.push({ group: "list:goto", text: "Go-to games", icon: controllerIcon,  on: groupKeyHas("list:goto", g) });
             var shelfIcons = { playing: "play_circle.svg", next: "bookmark.svg", done: "trophy.svg" }, st = ["playing", "next", "done"];
             for (i = 0; i < st.length; i++) a.push({ group: "shelf:" + st[i], text: shelfNames[st[i]], icon: fluentDir + shelfIcons[st[i]], on: groupKeyHas("shelf:" + st[i], g) });

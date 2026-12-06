@@ -765,7 +765,8 @@ id: root
         groupsBuiltAt = groupsEpoch; groupsBuiltShelf = shelfEpoch; groupsBuiltLists = listsEpoch; groupsFresh = true;
         groupSecs = out;
         groupCount = out.length;
-        if (groupGrid.currentIndex < 0 || groupGrid.currentIndex >= out.length) groupGrid.currentIndex = 0;
+        if (groupGrid.currentIndex < 0 || groupGrid.currentIndex > out.length) groupGrid.currentIndex = 0;
+        if (out.length === 0) { groupGrid.onHeader = false; groupGrid.col = 0; }
         groupGrid.clampCol();
     }
     property int groupCount: 0
@@ -862,10 +863,51 @@ id: root
         Qt.callLater(focusGames);
     }
     // Naming a new group: the on-screen keyboard; the game (if any) goes in.
+    // (Build 373) A new group starts as "Group N" (the lowest N free),
+    // selected, so typing replaces it; at most 40 characters, counted under
+    // it (the console's Create new group; the Guide's Create does the same).
     property bool naming: false
     property string nameDraft: ""
     property var nameFor: null
-    function openNameEntry(g) { playAccept(); nameFor = g; nameDraft = renameFrom; naming = true; }
+    property bool nameSel: false
+    readonly property int nameMax: 40
+    function openNameEntry(g) {
+        playAccept(); nameFor = g;
+        nameDraft = renameFrom !== "" ? renameFrom : nextGroupName();
+        nameSel = true;
+        naming = true;
+    }
+    function nameEdited(t) {
+        if (nameSel) {
+            nameSel = false;
+            if (t.length <= nameDraft.length) { nameDraft = ""; return; }
+            t = t.substring(nameDraft.length);
+        }
+        if (t.length > nameMax) return;
+        nameDraft = t;
+    }
+    // DELETE ALL GROUPS asks first, in Delete group's confirmation.
+    function openDeleteAll() {
+        playAccept();
+        removeGame = null; removeGroupName = ""; removeAllGroups = true;
+        removePick = removeOpts.length - 1;
+        removeOpen = true;
+        currentHelpbarModel = null;
+        removeDlg.forceActiveFocus();
+    }
+    // CREATE A GROUP (Groups page): the same box, an empty group.
+    function openCreateGroup() { renameFrom = ""; openNameEntry(null); }
+    // DELETE ALL GROUPS: every group (theme.qml deleteOwnGroup each: their
+    // games stay), then the empty state.
+    function deleteAllGroups() {
+        playToggle();
+        deleteAllOwnGroups();
+        reloadOwnGroups();
+        groupGrid.currentIndex = 0; groupGrid.col = 0; groupGrid.onHeader = false;
+        buildGroups();
+        groupGrid.syncGame();
+        showToast("All groups deleted");
+    }
     function finishName(ok) {
         naming = false;
         var nm = nameDraft.trim();
@@ -952,8 +994,10 @@ id: root
         }
         if (!currentGame) return a;
         if (sp === "groups") {
+            // (Build 373: Pins is no longer a group; it became a group of
+            // yours, listed below with the rest. Go-to games stays: it is
+            // the Games page.)
             a.push({ group: "list:goto", text: listInfo.goto.name, icon: "../assets/images/icon_games.svg" });
-            a.push({ group: "list:pins", text: listInfo.pins.name, icon: fluentDir + "pin.svg" });
             var shelfIcons = { playing: "play_circle.svg", next: "bookmark.svg", done: "trophy.svg" };
             for (i = 0; i < shelfTabs.length; i++) a.push({ group: "shelf:" + shelfTabs[i], text: shelfNames[shelfTabs[i]], icon: fluentDir + shelfIcons[shelfTabs[i]] });
             var own = ownGroupNames();
@@ -1126,7 +1170,10 @@ id: root
     // group): DELETE GROUP / CANCEL; the group goes, its games stay.
     property string removeGroupName: ""
     readonly property bool removeIsApp: !!removeGame && appCatOf(removeGame) !== undefined && !isPcGameEntry(removeGame)
-    readonly property var removeOpts: removeGroupName !== "" ? [{ mode: "group", text: "DELETE GROUP" }, { mode: "", text: "CANCEL" }]
+    // (Build 373: DELETE ALL GROUPS asks here too: removeAllGroups.)
+    property bool removeAllGroups: false
+    readonly property var removeOpts: removeAllGroups ? [{ mode: "allgroups", text: "DELETE ALL GROUPS" }, { mode: "", text: "CANCEL" }]
+        : removeGroupName !== "" ? [{ mode: "group", text: "DELETE GROUP" }, { mode: "", text: "CANCEL" }]
         : removeIsApp
         ? [{ mode: "library", text: "REMOVE FROM LIBRARY" }, { mode: "drawer", text: "REMOVE FROM APP DRAWER" },
            { mode: "both", text: "REMOVE FROM BOTH" }, { mode: "", text: "CANCEL" }]
@@ -1148,10 +1195,16 @@ id: root
         currentHelpbarModel = null;
         removeDlg.forceActiveFocus();
     }
-    function closeRemove() { playBack(); removeOpen = false; removeGame = null; removeGroupName = ""; focusGames(); }
+    function closeRemove() { playBack(); removeOpen = false; removeGame = null; removeGroupName = ""; removeAllGroups = false; focusGames(); }
     function pickRemove(i) {
         var o = removeOpts[i]; if (!o) return;
         if (o.mode === "") { closeRemove(); return; }
+        if (o.mode === "allgroups") {
+            removeOpen = false; removeAllGroups = false;
+            deleteAllGroups();
+            focusGames();
+            return;
+        }
         if (o.mode === "group") {
             playAccept();
             deleteOwnGroup(removeGroupName);
@@ -1197,7 +1250,7 @@ id: root
     ]
     readonly property int railIndex: shelfPage ? 0 : appsPage ? 1 : groupsPage ? 2 : historyPage ? 3 : managePage ? 5 : 4
     // As on the console, moving onto a rail row shows its page at once; A
-    // steps in. Manage and Settings open only on A.
+    // steps in. Settings opens only on A (build 373: Manage shows at once too).
     function showRail(i) {
         var want = i === 0 ? "games" : i === 1 ? "apps" : i === 2 ? "groups" : i === 3 ? "history" : i === 5 ? "manage" : "library";
         if (want === railPage) return;
@@ -2008,7 +2061,7 @@ id: root
                             anchors { right: parent.right; rightMargin: vpx(30); verticalCenter: parent.verticalCenter }
                             text: index === 0 ? root.groupDigits(root.listIds("goto").length)
                                 : index === 1 ? root.groupDigits(root.appCounts.all || 0)
-                                : root.groupDigits(root.groupCountAll)
+                                : root.groupCountAll > 0 ? root.groupDigits(root.groupCountAll) : ""   // (build 373: none, no count)
                             color: railRow.ink; opacity: 0.75
                             font.family: bodyFont.name; font.pixelSize: fpx(15)
                         }
@@ -2337,9 +2390,50 @@ id: root
         anchors.fill: parent
         Rectangle { anchors.fill: parent; color: "#000000"; opacity: 0.6 }
         Text {
-            anchors { horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: root.railW / 2; bottom: nameKb.top; bottomMargin: vpx(24) }
-            text: root.renameFrom !== "" ? "Rename the group" : "Name the group"
+            anchors { horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: root.railW / 2; bottom: nameField.top; bottomMargin: vpx(14) }
+            text: root.renameFrom !== "" ? "Rename the group" : "Create new group"
             color: "white"; font.family: bodyFont.name; font.pixelSize: fpx(22)
+        }
+        // (Build 373) The name, selected in your colour while it's the one
+        // it opened with (the Guide's Create field), and its count.
+        Rectangle {
+        id: nameField
+            anchors { left: nameKb.left; leftMargin: vpx(18); right: nameKb.right; rightMargin: vpx(18); bottom: nameCount.top; bottomMargin: vpx(4) }
+            height: vpx(36)
+            color: "#FFFFFF"
+            border.width: vpx(2); border.color: theme.accent
+            clip: true
+            Rectangle {
+                visible: root.nameSel && root.nameDraft !== ""
+                x: vpx(6); anchors.verticalCenter: parent.verticalCenter
+                width: nameText.implicitWidth + vpx(3); height: nameText.implicitHeight
+                color: theme.accent
+            }
+            Text {
+            id: nameText
+                x: vpx(8); anchors.verticalCenter: parent.verticalCenter
+                text: root.nameDraft
+                color: "#1A1A1A"
+                font.family: bodyFont.name; font.pixelSize: fpx(18)
+            }
+            TextMetrics {
+            id: nameCaretAt
+                font.family: bodyFont.name; font.pixelSize: fpx(18)
+                text: root.nameDraft.slice(0, nameKb.item ? nameKb.item.caret : root.nameDraft.length)
+            }
+            Rectangle {
+                visible: !root.nameSel
+                x: vpx(8) + nameCaretAt.advanceWidth; anchors.verticalCenter: parent.verticalCenter
+                width: vpx(2); height: nameText.implicitHeight
+                color: "#1A1A1A"
+            }
+        }
+        Text {
+        id: nameCount
+            anchors { right: nameKb.right; rightMargin: vpx(18); bottom: nameKb.top; bottomMargin: vpx(8) }
+            text: root.nameDraft.length + "/" + root.nameMax
+            color: "white"; opacity: 0.7
+            font.family: bodyFont.name; font.pixelSize: fpx(14)
         }
         Loader {
         id: nameKb
@@ -2349,8 +2443,11 @@ id: root
             sourceComponent: Component {
                 VirtualKeyboard {
                     text: root.nameDraft
+                    showTextField: false
                     title: root.renameFrom !== "" ? "Rename group" : "New group"
-                    onTextEdited: if (newText.length <= 40) root.nameDraft = newText      // (build 347: the Guide's limit)
+                    onTextEdited: root.nameEdited(newText)
+                    // Moving the caret (LB / RB) drops the selection.
+                    onCaretChanged: if (root.nameSel && caret !== root.nameDraft.length) root.nameSel = false
                     onAccepted: root.finishName(true)
                     onCancelled: root.finishName(false)
                 }
@@ -2375,10 +2472,12 @@ id: root
             if (api.keys.isAccept(event)) { event.accepted = true; if (!event.isAutoRepeat) root.chromeAccept(); return; }
             if (api.keys.isCancel(event)) { event.accepted = true; if (!event.isAutoRepeat) { if (root.managePage && root.manageOpen) root.closeManagePanel(); else if (root.groupsPage && root.groupKey !== "") root.closeGroup(); else previousScreen(); } return; }
             var z = root.zone;
-            function railStep(d) {   // the next live rail row; its page shows at once (not Manage / Settings)
+            function railStep(d) {   // the next live rail row; its page shows at once (not Settings)
                 var i = root.railCursor;
                 do { i += d; } while (i >= 0 && i < root.railItems.length && !root.railItems[i].live);
-                if (i >= 0 && i < root.railItems.length) { root.railCursor = i; playNav(); if (i <= 4) root.showRail(i); }
+                // (Build 373: Manage's page too, as on the console; Settings
+                // still opens on A, it's a screen of its own.)
+                if (i >= 0 && i < root.railItems.length) { root.railCursor = i; playNav(); if (i <= 5) root.showRail(i); }
             }
             if (api.keys.isDetails(event) && z === "mlist") { event.accepted = true; if (!event.isAutoRepeat) root.manageSecondary(); return; }
             if (event.key === Qt.Key_Up) {
@@ -2618,7 +2717,8 @@ id: root
             Text {
             id: removeTitle
                 x: vpx(92); y: vpx(58); width: parent.width - vpx(184)
-                text: root.removeGroupName !== "" ? "You're about to delete " + root.removeGroupName
+                text: root.removeAllGroups ? "You're about to delete all your groups"
+                    : root.removeGroupName !== "" ? "You're about to delete " + root.removeGroupName
                     : "You're about to remove " + (removeGame ? removeGame.title : "")
                 elide: Text.ElideRight
                 color: menuPal.ink; font.family: bodyFont.name; font.pixelSize: fpx(36)
@@ -2626,7 +2726,8 @@ id: root
             Text {
                 x: removeTitle.x; anchors { top: removeTitle.bottom; topMargin: vpx(14) }
                 width: removeTitle.width; wrapMode: Text.WordWrap
-                text: root.removeGroupName !== "" ? "The group goes. Its games stay in your library."
+                text: root.removeAllGroups ? "The groups go. Their games stay in your library."
+                    : root.removeGroupName !== "" ? "The group goes. Its games stay in your library."
                     : removeIsApp ? "Choose where it goes. You can bring it back from Filter \u203A Hidden, or the App drawer's Hide options."
                                   : "It leaves your library. You can bring it back from Filter \u203A Hidden."
                 color: menuPal.ink; opacity: 0.85; font.family: bodyFont.name; font.pixelSize: fpx(16)
@@ -2854,7 +2955,7 @@ id: root
             top: pageTitle.bottom; topMargin: vpx(8)
             left: parent.left; leftMargin: root.mainX - pad
             right: parent.right; rightMargin: globalMargin - pad
-            bottom: parent.bottom; bottomMargin: globalMargin + vpx(50)
+            bottom: parent.bottom   // (build 373: rows run to the edge; see bottomMargin)
         }
         readonly property real pad: vpx(14)              // room for the focus frame (FocusFrame.reach)
         readonly property real tileH: vpx(124)
@@ -2865,15 +2966,25 @@ id: root
         interactive: false
         // Kept while other pages show (only hidden): rebuilding its rows and
         // their tiles on every visit was most of a ~40 ms step onto Groups.
-        model: root.groupSecs.length
+        // (Build 373) Your groups, then one more row: More options (CREATE A
+        // GROUP, SYNC MY GROUPS, DELETE ALL GROUPS), or, with no group, the
+        // console's empty state in its place.
+        model: root.groupSecs.length + 1
         spacing: vpx(4)
         highlightMoveDuration: animMs(200)
         highlightRangeMode: ListView.ApplyRange
-        preferredHighlightBegin: vpx(4); preferredHighlightEnd: height - vpx(4)
+        // (Build 373) The view runs to the screen's foot (the old prompt
+        // bar's strip no longer cuts the rows); the focused group stays
+        // above the hints, and the last scrolls up clear of them.
+        bottomMargin: globalMargin + vpx(50)
+        preferredHighlightBegin: vpx(4); preferredHighlightEnd: height - bottomMargin - vpx(4)
         property int col: 0
         property bool onHeader: false                     // on the group's Add to Home button
         // What sits at (group, col): a game, "more" or "add".
+        function isFoot(i) { return i === root.groupSecs.length; }
         function slots(i) {
+            if (isFoot(i)) return root.groupSecs.length === 0 ? [{ t: "btn", b: "create" }, { t: "btn", b: "sync" }]
+                : [{ t: "btn", b: "create" }, { t: "btn", b: "sync" }, { t: "btn", b: "delall" }];
             var e = root.groupSecs[i]; if (!e) return [];
             var a = [];
             for (var k = 0; k < e.rows.length; k++) a.push({ t: "game", row: e.rows[k] });
@@ -2890,6 +3001,12 @@ id: root
             root.refreshHelpbar();
         }
         function accept() {
+            var c0 = cur();
+            if (isFoot(currentIndex) && c0 && c0.t === "btn") {
+                if (c0.b === "create") root.openCreateGroup();
+                else if (c0.b === "delall") root.openDeleteAll();
+                return;                                   // SYNC MY GROUPS: Coming soon
+            }
             var e = root.groupSecs[currentIndex], c = cur(); if (!e || !c) return;
             if (c.t === "game") { var g = api.allGames.get(c.row); if (g) launchGame(g); }
             else if (c.t === "more") root.openGroup(currentIndex);
@@ -2908,9 +3025,67 @@ id: root
             readonly property int secIndex: index
             readonly property var sl: groupGrid.slots(index)
             readonly property bool here: index === groupGrid.currentIndex && groupGrid.activeFocus
+            readonly property bool foot: groupGrid.isFoot(index)
+            readonly property bool none: foot && root.groupSecs.length === 0
             width: groupGrid.width
-            height: vpx(50) + groupGrid.tileH + groupGrid.pad * 2
+            height: none ? groupGrid.height - groupGrid.bottomMargin
+                  : foot ? vpx(50) + vpx(44) + groupGrid.pad * 2
+                  : vpx(50) + groupGrid.tileH + groupGrid.pad * 2
+            // (Build 373) After your groups: More options and its buttons;
+            // with none, the empty state (the console's picture goes where
+            // the outline is: a placeholder until it's supplied).
+            Column {
+                visible: sec.foot
+                x: sec.none ? (parent.width - width) / 2 : groupGrid.pad
+                y: sec.none ? Math.max(groupGrid.pad, (parent.height - height) / 2 - vpx(20)) : groupGrid.pad
+                spacing: vpx(14)
+                Rectangle {
+                    visible: sec.none
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: vpx(180); height: vpx(110)
+                    radius: vpx(6)
+                    color: "transparent"
+                    border.width: Math.max(1, vpx(1)); border.color: theme.text
+                    opacity: 0.25
+                }
+                Text {
+                    anchors.horizontalCenter: sec.none ? parent.horizontalCenter : undefined
+                    text: sec.none ? "When you create groups, you'll see them here." : "More options"
+                    color: theme.text; font.family: bodyFont.name; font.pixelSize: fpx(sec.none ? 18 : 20)
+                }
+                Row {
+                    anchors.horizontalCenter: sec.none ? parent.horizontalCenter : undefined
+                    spacing: groupGrid.gap
+                    Repeater {
+                        model: sec.foot ? sec.sl : []
+                        delegate: Rectangle {
+                        id: fbtn
+                            readonly property bool hot: sec.here && index === groupGrid.col
+                            width: vpx(210); height: vpx(44); radius: vpx(4)
+                            color: hot ? (menuPal.light ? "#FFFFFF" : "#474747") : root.cardColor
+                            RAFocus { on: fbtn.hot }
+                            Text {
+                                anchors.centerIn: parent
+                                text: modelData.b === "create" ? "CREATE A GROUP" : modelData.b === "sync" ? "SYNC MY GROUPS" : "DELETE ALL GROUPS"
+                                color: theme.text; font.family: bodyFont.name; font.pixelSize: fpx(14); font.bold: true
+                            }
+                            // SYNC MY GROUPS: Coming soon (nothing to sync with).
+                            Rectangle {
+                                visible: fbtn.hot && modelData.b === "sync"
+                                anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.top; bottomMargin: vpx(8) }
+                                width: soonT.implicitWidth + vpx(16); height: soonT.implicitHeight + vpx(8)
+                                radius: vpx(3)
+                                color: "#1E1E1E"; border.width: Math.max(1, Math.round(vpx(1))); border.color: "#FFFFFF"
+                                z: 5
+                                Text { id: soonT; anchors.centerIn: parent; text: "Coming soon"; color: "#FFFFFF"; font.family: bodyFont.name; font.pixelSize: fpx(14) }
+                            }
+                            TapHandler { onTapped: { groupGrid.forceActiveFocus(); root.zone = "grid"; groupGrid.onHeader = false; groupGrid.currentIndex = sec.secIndex; groupGrid.col = index; groupGrid.syncGame(); if (fbtn.hot) groupGrid.accept(); } }
+                        }
+                    }
+                }
+            }
             Text {
+                visible: !sec.foot
                 x: groupGrid.pad; y: groupGrid.pad
                 width: parent.width - x - vpx(80)
                 text: e ? e.name + (e.count > 0 ? "   " + e.count : "") : ""
@@ -2920,6 +3095,7 @@ id: root
             // Add to Home, on the header line, right.
             Rectangle {
             id: homeBtn
+                visible: !sec.foot
                 readonly property bool hot: sec.here && groupGrid.onHeader
                 anchors { right: parent.right; rightMargin: groupGrid.pad; top: parent.top; topMargin: groupGrid.pad - vpx(4) }
                 width: vpx(38); height: width; radius: vpx(4)
@@ -2933,6 +3109,7 @@ id: root
             }
             ListView {
             id: secRow
+                visible: !sec.foot
                 x: 0; y: vpx(50)
                 width: parent.width; height: groupGrid.tileH + groupGrid.pad * 2
                 orientation: ListView.Horizontal
@@ -3030,7 +3207,8 @@ id: root
         }
         function toRail() { playNav(); root.railCursor = root.railIndex; root.focusChrome("rail"); }
         Keys.onUpPressed: {
-            if (!onHeader) { onHeader = true; playNav(); syncGame(); }
+            if (isFoot(currentIndex)) { if (currentIndex > 0) { onHeader = false; currentIndex--; playNav(); syncGame(); } else toRail(); }
+            else if (!onHeader) { onHeader = true; playNav(); syncGame(); }
             else if (currentIndex > 0) { onHeader = false; currentIndex--; playNav(); syncGame(); }
             else toRail();
         }
@@ -3055,8 +3233,9 @@ id: root
             top: toolRow.bottom; topMargin: vpx(24)
             left: parent.left; leftMargin: root.mainX
             right: parent.right; rightMargin: globalMargin
-            bottom: parent.bottom; bottomMargin: globalMargin + vpx(50)
+            bottom: parent.bottom   // (build 373: rows run to the edge; bottomReserve keeps focus above the hints)
         }
+        bottomReserve: globalMargin + vpx(50)
         model: !gridFlushing ? displayModel : 0
         resolve: getCurrentGame
         // The Games page: a "+" after the games while the list has room

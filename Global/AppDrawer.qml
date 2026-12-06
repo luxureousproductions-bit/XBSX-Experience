@@ -4234,7 +4234,9 @@ ListView {
     property bool groupPickOpen: false
     property int groupPickIndex: 0
     readonly property var groupPickKeys: {
-        var e = homeEpoch, l = ["list:goto", "list:pins", "shelf:playing", "shelf:next", "shelf:done"];
+        // (Build 373: Pins is no longer a group; it became a group of yours,
+        // listed with the rest. Go-to games stays: it is the Games page.)
+        var e = homeEpoch, l = ["list:goto", "shelf:playing", "shelf:next", "shelf:done"];
         var own = ownGroupNamesAll();
         for (var i = 0; i < own.length; i++) l.push("own:" + own[i]);
         return l;

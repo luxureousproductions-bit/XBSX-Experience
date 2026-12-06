@@ -6,7 +6,15 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 372) · version 1.0
+## Unreleased — main (build 373) · version 1.0
+
+- **Groups: no built-in groups.** As on the console, every group is one you made. Favorites and Pins, which the theme made for you, became groups of yours once on update (same names, same games, same place in your order, still on Home if they were): from now on they can be renamed, moved and deleted like any group. Nothing is taken away: favourite flags and Home's pins stay as they are, they just no longer make groups (an empty one isn't made). Go-to games isn't a group any more either; it stays My games & apps' Games page, whole, and a Home row if it was one. The "Add to a group" lists on Home, the game page, the Guide and the library no longer offer Favorites or Pins (Go-to games stays: it's the Games page).
+- **Groups page: the empty state and More options.** With no group: "When you create groups, you'll see them here.", CREATE A GROUP (focused) and SYNC MY GROUPS (Coming soon), and a placeholder where the console's picture goes; no count beside Groups. With groups: More options after the last one, with CREATE A GROUP, SYNC MY GROUPS and DELETE ALL GROUPS (Delete group's confirmation, then the empty state).
+- **New group: "Group N", selected, up to 40 characters** (the lowest number free; typing replaces it; the count shows under it), from CREATE A GROUP and from a game's New group.
+- **My games & apps: Manage shows as soon as the rail reaches it,** like the other pages (Settings still opens on A).
+- **All games and the group views run to the bottom edge.** The strip the old prompt bar kept is gone from the grids; the focused row stays above the hints and the last row still scrolls fully into view.
+
+## build 372
 
 - **Guide › People › Friends: focus stays on the same friend when the list refreshes.** The list re-sorts (online, playing, then name) whenever Xbox or Steam data comes in, even with the pop-out or a card open; focus and the open card followed a place in the list, so they could jump to someone else, or past the end if the list shrank. They now follow the friend (by their account id, or name). After a refresh, focus finds them again; if they're gone, the card closes and focus stays on a row that exists.
 - **Guide › People › Friends: only the rows in view are built.** Each friend's row and picture are made when the row is on screen or within a screen of it, not all at once. Looks, scrolling, LT / RT and the grey placeholders unchanged.

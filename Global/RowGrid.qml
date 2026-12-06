@@ -38,6 +38,10 @@ id: grid
     property real titleMargin: 0
     property int highlightMoveDuration: 200
     property real cacheBuffer: 0
+    // (Build 373) A strip at the foot the rows may run under (the hints sit
+    // there) but the focused row keeps clear of: the last row scrolls up
+    // past it. 0: as before.
+    property real bottomReserve: 0
     property int populateDuration: 200
     property int populateEasing: Easing.Linear
 
@@ -124,7 +128,8 @@ id: grid
         highlightResizeDuration: 0
         highlightRangeMode: ListView.ApplyRange
         preferredHighlightBegin: 0
-        preferredHighlightEnd: height
+        preferredHighlightEnd: height - grid.bottomReserve
+        bottomMargin: grid.bottomReserve
 
         populate: Transition {
             NumberAnimation { property: "opacity"; from: 0; to: 1.0

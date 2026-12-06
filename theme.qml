@@ -1748,10 +1748,14 @@ id: root
     // shelf's three lists stay out of it, as on the Groups page before.
     // The groups themselves stay where they were (favorite flags, GoTo,
     // HomePins, Groups); HomeGroups (Add to Home) is separate.
+    // Build 373: no built-in groups. Every group is one you made (as the
+    // console's: no default groups); Favorites, Go-to games and Pins were
+    // turned into groups of yours once (migrateBuiltinGroups), so the list
+    // is your groups alone, in your order.
     property int groupListEpoch: 0
     function groupListKeys() {
         var e = homeEpoch, le = groupListEpoch, i;
-        var all = ["fav", "list:goto", "list:pins"], own = ownGroupNamesAll();
+        var all = [], own = ownGroupNamesAll();
         for (i = 0; i < own.length; i++) all.push("own:" + own[i]);
         var have = {}, used = {}, out = [];
         for (i = 0; i < all.length; i++) have[all[i]] = true;
@@ -1770,10 +1774,82 @@ id: root
     function groupNameProblem(name, except) {
         var n = String(name || "").trim(), l = n.toLowerCase();
         if (n === "") return "empty";
-        if (l === "favorites" || l === "go-to games" || l === "pins") return "taken";
         var own = ownGroupNamesAll();
         for (var i = 0; i < own.length; i++) if (own[i].toLowerCase() === l && own[i] !== except) return "taken";
         return "";
+    }
+    // The console's default name for a new group: "Group N", the lowest N
+    // no group has (build 373; the Guide's Create has its own copy).
+    function nextGroupName() {
+        for (var i = 1; i < 1000; i++) if (groupNameProblem("Group " + i, "") === "") return "Group " + i;
+        return "Group";
+    }
+    // DELETE ALL GROUPS (build 373): every group of yours, each as Delete
+    // group does it (its games stay; it leaves the order and Home).
+    function deleteAllOwnGroups() {
+        var own = ownGroupNamesAll();
+        for (var i = 0; i < own.length; i++) deleteOwnGroup(own[i]);
+    }
+    // ── Built-in groups become yours (build 373, once) ────────────────────
+    // Favorites (Pegasus's favourite flags) and Pins (the games among
+    // Home's pins) were groups the theme made. Each one that has games
+    // becomes a group of yours with the same name and the same games, in
+    // the place it had in your group order, and on Home if it was there.
+    // Nothing is taken away: the favourite flags and Home's pins stay as
+    // they are; they just no longer make groups. Empty ones aren't made.
+    // Go-to games isn't copied: it is My games & apps' Games page (GoTo),
+    // which keeps it whole, and stays a Home row if it was one; it just
+    // isn't listed among the groups. Runs once ("GroupsBuiltinDone").
+    function migrateBuiltinGroups() {
+        if (api.memory.has("GroupsBuiltinDone")) return;
+        var m0 = api.memory.has("Groups") ? api.memory.get("Groups") : {}, m = {}, k, i;
+        for (k in m0) m[k] = (m0[k] && m0[k].slice) ? m0[k].slice() : [];
+        var fav = [];
+        for (i = 0; i < api.allGames.count; i++) {
+            var g = api.allGames.get(i);
+            if (g && g.favorite) { var id = shelfId(g); if (id && fav.indexOf(id) < 0) fav.push(id); }
+        }
+        var pins = [];
+        var hp = loadIdList("HomePins", homePinCap);
+        if (!api.memory.has("HomePins") && api.memory.has("Pins")) hp = loadIdList("Pins", homePinCap);
+        for (i = 0; i < hp.length; i++) if (hp[i].indexOf("sys:") !== 0) pins.push(hp[i]);
+        var made = {};                                  // old key -> new key
+        function take(oldKey, name, ids) {
+            if (ids.length === 0) return;
+            var nm = name;
+            if (m[nm]) { for (var j = 0; j < ids.length; j++) if (m[nm].indexOf(ids[j]) < 0) m[nm].push(ids[j]); }
+            else m[nm] = ids.slice();
+            made[oldKey] = "own:" + nm;
+        }
+        take("fav", "Favorites", fav);
+        take("list:pins", "Pins", pins);
+        // The order you had (the saved one, else build 347's: the three,
+        // then yours A-Z), with the old keys renamed or dropped.
+        var old = ["fav", "list:goto", "list:pins"];
+        var ownOld = []; for (k in m0) ownOld.push(k); ownOld.sort();
+        for (i = 0; i < ownOld.length; i++) old.push("own:" + ownOld[i]);
+        var saved = api.memory.has("GroupOrder") ? api.memory.get("GroupOrder") : null, order = [], used = {};
+        if (saved && saved.length !== undefined)
+            for (i = 0; i < saved.length; i++) if (typeof saved[i] === "string" && old.indexOf(saved[i]) >= 0 && !used[saved[i]]) { order.push(saved[i]); used[saved[i]] = true; }
+        for (i = 0; i < old.length; i++) if (!used[old[i]]) order.push(old[i]);
+        var newOrder = [];
+        for (i = 0; i < order.length; i++) {
+            var nk = order[i].indexOf("own:") === 0 ? order[i] : made[order[i]];
+            if (nk && newOrder.indexOf(nk) < 0) newOrder.push(nk);
+        }
+        // Home's group rows: the same, renamed or dropped.
+        var hg = loadIdList("HomeGroups", homeGroupCap), nh = [];
+        for (i = 0; i < hg.length; i++) {
+            var hk = (hg[i] === "fav" || hg[i] === "list:pins") ? made[hg[i]] : hg[i];
+            if (hk && nh.indexOf(hk) < 0) nh.push(hk);
+        }
+        api.memory.set("Groups", m);
+        api.memory.set("GroupOrder", newOrder);
+        api.memory.set("HomeGroups", nh);
+        homeGroups = nh;
+        api.memory.set("GroupsBuiltinDone", "1");
+        homeEpoch++; groupListEpoch++;
+        console.log("[groups] built-in groups made yours: " + JSON.stringify(made));
     }
     // A new group of yours (the library's newOwnGroup and the Guide's Create
     // both come here): an existing name just takes the game.
@@ -2926,6 +3002,7 @@ id: root
             + " | HQ: " + (hqMode ? "on" : "off"));
         migrateTextSize();
         migrateHomeTiles();
+        migrateBuiltinGroups();
         migrateTopRowIndex();
         // After the migrations: a fresh "Medium" must not be read as build
         // 156's Medium (1.1) by migrateTextSize.
