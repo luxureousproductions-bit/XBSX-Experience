@@ -126,8 +126,8 @@ id: root
     // each tab's place in that order, worked out from its key.
     readonly property var guideTabsBuiltin: [
         { key: "home",     label: "Home",             icon: "../assets/images/Xbox-logo2-tight.png",       scale: 1.0 },
-        { key: "people",   label: "People",           icon: "../assets/images/fluent/people_community.svg", scale: 1.08 },
-        { key: "parties",  label: "Parties & chats",  icon: "../assets/images/fluent/headset.svg",         scale: 0.98 },
+        { key: "people",   label: "People",           icon: "../assets/images/fluent/people.svg",          scale: 1.0 },    // (build 370: the console's two-person glyph, F02)
+        { key: "parties",  label: "Parties & chats",  icon: "../assets/images/fluent/chat_multiple.svg",   scale: 1.0 },    // (build 370: the console's chat bubbles, F02)
         { key: "activity", label: "Game activity",    icon: "../assets/images/icon_games.svg",             scale: 1.03 },  // (build 351: the App drawer's Games icon)
         { key: "capture",  label: "Capture & share",  icon: "../assets/images/fluent/share.svg",           scale: 1.0 },   // (build 369: the console's share glyph)
         { key: "profile",  label: "Profile & system", icon: "../assets/images/fluent/person.svg",           scale: 0.98 }
@@ -177,6 +177,7 @@ id: root
         // Game activity (build 350): its game is read the first time.
         if (i === guideActivity) { actSkip = ({}); actRefresh(); }
         if (guideTabs[i].key === "capture") capRow = 0;
+        if (guideTabs[i].key === "people") { pplRow = 0; pplLoad(); }
         // Profile & system (build 358): the account row first.
         if (i === guideProfile) profRow = 0;
         return true;
@@ -349,6 +350,7 @@ id: root
         popT = 0; popDim = 0; moveT = 0; moveDim = 0; moveShift = 0;
         actInAnim.stop(); actOutAnim.stop(); actPop = ""; actT = 0; actDim = 0; actDialog.close();
         profReset();
+        pplReset();
         notifInAnim.stop(); notifOutAnim.stop(); notifOpen = false; notifT = 0; notifDim = 0;
     }
     // Mouse Back / right-click (theme.qml routes them here while open):
@@ -357,6 +359,7 @@ id: root
     function backPress() {
         if (custOpen) { custBack(); return; }
         if (onProfile && profBack()) { playBack(); return; }
+        if (onPeople && pplBack()) { playBack(); return; }
         if (notifOpen) { playBack(); closeNotif(); return; }
         if (actDialog.visible) { playBack(); actDialog.back(); return; }
         if (actPop === "ach" && achPop.back()) { playBack(); return; }
@@ -374,7 +377,7 @@ id: root
     // handled here.
     function contextAt(x, y) {
         if (custOpen) { backPress(); return true; }
-        if (actPop !== "" || actDialog.visible || notifOpen || profPop !== "") { backPress(); return true; }
+        if (actPop !== "" || actDialog.visible || notifOpen || profPop !== "" || pplPop !== "") { backPress(); return true; }
         if (quickOpen || createOpen) { backPress(); return true; }
         if (moveOpen) return false;
         if (popOpen) {
@@ -854,6 +857,183 @@ id: root
         else if (dir === "down" && capRow < capRows.length - 1) { capRow++; playNav(); }
         return true;
     }
+    // ── People (build 370) ────────────────────────────────────────────────
+    // The console's People tab (E's footage, F01-F28): Friends, Friend
+    // requests, Gamerscore leaderboard, a divider, then Friends & community
+    // updates, Looking for Group, Recently played with, Find someone. Its
+    // friends are the profile's service's (the one Profile & system shows:
+    // profSvc), read as the achievements hub's Social tab reads them
+    // (RASocialTab): Xbox (OpenXBL's friends list), Steam (its friends list)
+    // or RetroAchievements (people you follow who follow you back). No new
+    // service and no new request. What a service doesn't give is left
+    // out, never made up: RetroAchievements has no presence (nobody shows
+    // online), no service gives friend requests, monthly leaderboard gains,
+    // mutual friends or a friend's badges. What the theme can't do says
+    // "Coming soon" while focused (soonTip); A on it does nothing.
+    // Pop-outs: Friends (then a friend's card over it) and Friend requests,
+    // in the Guide's pop-out panel; they open at once (the console's), the
+    // Guide dimming behind.
+    readonly property bool onPeople: guideKey === "people"
+    readonly property string pplSvc: profSvc === "xbox" ? (xboxData.socialOn ? "xbox" : "")
+                                   : profSvc === "steam" ? (steamData.configured ? "steam" : "")
+                                   : (cheevosData.raUserName !== "" ? "ra" : "")
+    readonly property bool pplLoading: pplSvc === "xbox" ? xboxData.friendsState <= 1
+                                     : pplSvc === "steam" ? steamData.friendsState <= 1
+                                     : pplSvc === "ra" ? !cheevosData.socialLoaded || (cheevosData.followingTotal < 0) : false
+    // One shape for every service's friend.
+    readonly property var pplFriends: {
+        var out = [];
+        if (pplSvc === "xbox") {
+            out = xboxData.friends.map(function(f) {
+                return { name: f.name, real: f.more && f.more.real ? f.more.real : "", avatar: f.avatar, online: f.online, playing: f.playing,
+                         line: f.playing ? f.game : (f.text || (f.online ? "Online" : "")), fav: f.fav, score: f.gs, scoreKind: "g" };
+            });
+        } else if (pplSvc === "steam") {
+            out = steamData.friends.map(function(f) {
+                var playing = f.gameId !== "";
+                return { name: f.name, real: "", avatar: f.avatar, online: f.online, playing: playing,
+                         line: playing ? (f.game || "") : f.online ? (f.state === 3 || f.state === 4 ? "Away" : "Online")
+                             : f.lastSeen > 0 ? "Last seen " + cheevosData.timeAgo(f.lastSeen) + " ago" : "",
+                         fav: false, score: -1, scoreKind: "" };
+            });
+        } else if (pplSvc === "ra") {
+            out = cheevosData.followingList.filter(function(p) { return p.mutual; }).map(function(p) {
+                return { name: p.user, real: "", avatar: "https://media.retroachievements.org/UserPic/" + p.user + ".png", online: false, playing: false,
+                         line: "", fav: false, score: p.points, scoreKind: "p" };
+            });
+        }
+        var on = out.filter(function(f) { return f.online; }), off = out.filter(function(f) { return !f.online; });
+        var byName = function(a, b) { return String(a.name).toLowerCase().localeCompare(String(b.name).toLowerCase()); };
+        on.sort(function(a, b) { return a.playing !== b.playing ? (a.playing ? -1 : 1) : byName(a, b); });
+        off.sort(byName);
+        return on.concat(off);
+    }
+    readonly property int pplOnline: { var n = 0; for (var i = 0; i < pplFriends.length; i++) if (pplFriends[i].online) n++; return n; }
+    readonly property int pplInGame: { var n = 0; for (var i = 0; i < pplFriends.length; i++) if (pplFriends[i].playing) n++; return n; }
+    // The friends lists, read when the tab opens (each service's own pace:
+    // Xbox five minutes, Steam two, RetroAchievements once a visit).
+    function pplLoad() {
+        if (pplSvc === "xbox") xboxData.loadFriends(false);
+        else if (pplSvc === "steam") steamData.loadFriends(false);
+        else if (pplSvc === "ra" && !cheevosData.socialLoaded) cheevosData.loadSocial();
+    }
+    // The tab: rows 0-2 two lines, a divider, rows 3-6 one line.
+    readonly property var pplRows: ["Friends", "Friend requests", "Gamerscore leaderboard",
+                                    "Friends & community updates", "Looking for Group", "Recently played with", "Find someone"]
+    property int pplRow: 0
+    readonly property real pplFriendsH: vpx(140 * 2 / 3)
+    readonly property real pplTwoH: vpx(110 * 2 / 3)
+    function pplRowH(r) { return r === 0 ? pplFriendsH : r <= 2 ? pplTwoH : profRowH; }
+    function pplRowTop(r) {
+        var y = 0;
+        for (var i = 0; i < r; i++) y += pplRowH(i);
+        return y + (r >= 3 ? profSepH : 0);
+    }
+    // Friend requests' and the leaderboard's names: RetroAchievements has
+    // points, not Gamerscore.
+    readonly property string pplBoardName: pplSvc === "ra" ? "Points leaderboard" : "Gamerscore leaderboard"
+    function pplRowSoon(r) { return r >= 2; }
+    // Pop-outs: "" | "friends" | "requests"; a friend's card over Friends.
+    property string pplPop: ""
+    property real pplT: 0
+    property real pplDim: 0
+    property int pplFi: 0                 // the focused friend (pplFriends' order)
+    property bool pplCardOpen: false
+    property real pplCardT: 0
+    property int pplCardRow: 0
+    property int pplReqPill: 0            // Received 0, Sent 1
+    property int pplReqRow: 0             // 0 the pills, 1 View suggested friends, 2 Recently played with
+    readonly property var pplCardFriend: pplCardOpen ? (pplFriends[pplFi] || null) : null
+    // The card's rows (all Coming soon: the theme can't invite, message,
+    // favourite, mute, report or remove; it has no page for another
+    // person's profile; mutual friends aren't known, so their row is left
+    // out). sep: a divider above it; more: the console's expander (v).
+    readonly property var pplCardRows: [
+        { t: "Invite", more: true }, { t: "Message" },
+        { t: pplCardFriend && pplCardFriend.fav ? "Unfavorite" : "Favorite", sep: true }, { t: "Go to full profile" },
+        { t: "Mute", sep: true }, { t: "Report or block", more: true }, { t: "Remove friend" }, { t: "Can they see my real name?" }
+    ]
+    function openPpl(k) {
+        pplPop = k;
+        pplFi = 0; pplReqPill = 0; pplReqRow = 0;
+        pplCardOpen = false; pplCardT = 0;
+        pplOutAnim.stop();
+        pplT = 1;                         // the console's: at once
+        pplInAnim.restart();
+    }
+    function closePpl() {
+        pplPop = ""; pplCardOpen = false; pplCardT = 0;
+        pplInAnim.stop();
+        pplT = 0;
+        pplOutAnim.restart();
+    }
+    function pplReset() { pplInAnim.stop(); pplOutAnim.stop(); pplPop = ""; pplT = 0; pplDim = 0; pplCardOpen = false; pplCardT = 0; }
+    NumberAnimation { id: pplInAnim; target: root; property: "pplDim"; to: 1; duration: 150 }
+    NumberAnimation { id: pplOutAnim; target: root; property: "pplDim"; to: 0; duration: 150 }
+    // B: the innermost level; true when taken.
+    function pplBack() {
+        if (pplCardOpen) { pplCardOpen = false; pplCardT = 0; return true; }
+        if (pplPop !== "") { var k = pplPop; closePpl(); pplRow = k === "requests" ? 1 : 0; return true; }
+        return false;
+    }
+    function pplAccept() {
+        if (pplPop === "friends") {
+            if (pplCardOpen || pplFriends.length === 0) return;      // (the card's rows: Coming soon)
+            playAccept(); pplCardRow = 0; pplCardOpen = true; pplCardT = 1;
+            return;
+        }
+        if (pplPop === "requests") return;                           // (its two rows: Coming soon)
+        if (pplRow === 0) { playAccept(); openPpl("friends"); }
+        else if (pplRow === 1) { playAccept(); openPpl("requests"); }
+        // The leaderboard and the four below: Coming soon.
+    }
+    function pplKey(dir) {
+        if (!onPeople) return false;
+        var moved = false;
+        if (pplPop === "friends") {
+            if (pplCardOpen) {
+                if (dir === "up" && pplCardRow > 0) { pplCardRow--; moved = true; }
+                else if (dir === "down" && pplCardRow < pplCardRows.length - 1) { pplCardRow++; moved = true; }
+            } else if (dir === "up" && pplFi > 0) { pplFi--; moved = true; }
+            else if (dir === "down" && pplFi < pplFriends.length - 1) { pplFi++; moved = true; }
+        } else if (pplPop === "requests") {
+            if ((dir === "left" || dir === "right") && pplReqRow === 0) {
+                var pill = dir === "left" ? 0 : 1;
+                if (pill !== pplReqPill) { pplReqPill = pill; moved = true; }
+            } else if (dir === "up" && pplReqRow > 0) { pplReqRow--; moved = true; }
+            else if (dir === "down" && pplReqRow < 2) { pplReqRow++; moved = true; }
+        } else {
+            if (dir === "up" && pplRow > 0) { pplRow--; moved = true; }
+            else if (dir === "down" && pplRow < pplRows.length - 1) { pplRow++; moved = true; }
+        }
+        if (moved) playNav();
+        return true;
+    }
+    // LT (top) / RT (bottom): the tab's or the pop-out's first / last.
+    function pplTrigger(top) {
+        var moved = false;
+        if (pplPop === "friends") {
+            if (pplCardOpen) { var c = top ? 0 : pplCardRows.length - 1; if (c !== pplCardRow) { pplCardRow = c; moved = true; } }
+            else { var f = top ? 0 : Math.max(0, pplFriends.length - 1); if (f !== pplFi) { pplFi = f; moved = true; } }
+        } else if (pplPop === "requests") {
+            var q = top ? 0 : 2; if (q !== pplReqRow) { pplReqRow = q; moved = true; }
+        } else {
+            var r = top ? 0 : pplRows.length - 1; if (r !== pplRow) { pplRow = r; moved = true; }
+        }
+        if (moved) playNav();
+    }
+    function pplPressed(event) {
+        if (pplPop !== "") {
+            event.accepted = true;
+            if (api.keys.isCancel(event)) { playBack(); pplBack(); }
+            else if (api.keys.isAccept(event)) pplAccept();
+            else if (api.keys.isPageUp(event) || api.keys.isPageDown(event)) pplTrigger(api.keys.isPageUp(event));
+            return true;                                  // LB / RB, Menu: nothing while a pop-out is up
+        }
+        if (api.keys.isAccept(event)) { event.accepted = true; pplAccept(); return true; }
+        return false;                                     // B, LB / RB: as on the other tabs
+    }
+
     readonly property string profChoice: { var e = settingsEpoch; return String(settingsStore.get("Profile shown on Home", "RetroAchievements")); }
     readonly property bool profRaOk: cheevosData.raUserName !== ""
     readonly property bool profXboxOk: xboxData.signedIn && xboxData.gamertag !== ""
@@ -2073,6 +2253,142 @@ ListView {
             wrapMode: Text.WordWrap
         }
 
+        // ── People (build 370) ────────────────────────────────────────────
+        // F01: Friends, Friend requests, the leaderboard (two lines each),
+        // a divider, then four one-line rows. The rows' ring, inset and type
+        // are Profile & system's.
+        Item {
+        id: pplTab
+            anchors.fill: parent
+            visible: root.onPeople
+            readonly property real rowsTop: guideHeading.y + guideHeading.height + vpx(8)
+            // A round picture: a square image whose corners a ring in the
+            // row's own colour hides (no mask, no layer).
+            Component {
+            id: pplRound
+                Item {
+                    property string src: ""
+                    property color under: root.colPanel
+                    Rectangle { anchors.fill: parent; radius: width / 2; color: menuPal.surface }
+                    Image {
+                        anchors.fill: parent
+                        source: parent.src
+                        sourceSize: Qt.size(Math.round(width * 2), Math.round(height * 2))
+                        fillMode: Image.PreserveAspectCrop
+                        asynchronous: true; smooth: true
+                    }
+                    Rectangle {
+                        readonly property real b: Math.ceil(parent.width * 0.22)
+                        anchors.centerIn: parent
+                        width: parent.width + b * 2; height: width
+                        radius: width / 2
+                        color: "transparent"
+                        border.width: b; border.color: parent.under
+                    }
+                }
+            }
+            Rectangle {
+                x: root.profInset; width: parent.width - root.profInset * 2
+                y: pplTab.rowsTop + root.pplRowTop(3) - root.profSepH / 2
+                height: Math.max(1, Math.round(vpx(1.4)))
+                color: menuPal.divider
+            }
+            Repeater {
+                model: root.pplRows
+                delegate: Item {
+                id: prow
+                    y: pplTab.rowsTop + root.pplRowTop(index)
+                    width: pplTab.width; height: root.pplRowH(index)
+                    readonly property bool cur: root.onPeople && root.pplRow === index
+                    readonly property color fill: cur ? root.colRowSel : root.colPanel
+                    Rectangle {
+                        anchors { fill: parent; leftMargin: vpx(9); rightMargin: vpx(9) }
+                        radius: vpx(6)
+                        visible: prow.cur
+                        color: root.colRowSel
+                        border.width: vpx(2)
+                        border.color: theme.accent
+                        AccentHalo { active: prow.cur; targetRadius: parent.radius }
+                    }
+                    // Friends & community updates: the two-people icon.
+                    Image {
+                    id: pIcon
+                        visible: index === 3
+                        x: root.profInset; anchors.verticalCenter: parent.verticalCenter
+                        width: Math.round(vpx(18)); height: width
+                        source: index === 3 ? "../assets/images/fluent/people_community.svg" : ""
+                        sourceSize: Qt.size(Math.round(vpx(36)), Math.round(vpx(36)))
+                        smooth: true
+                        layer.enabled: visible && root.lightMenu
+                        layer.effect: ColorOverlay { color: root.ink }
+                    }
+                    // Line 1 (two-line rows: "Friends - 1 online, 1 in game").
+                    Row {
+                    id: l1
+                        x: index === 3 ? pIcon.x + pIcon.width + vpx(10) : root.profInset
+                        y: index <= 2 && l2.visible ? (index === 0 ? vpx(16) : vpx(14)) : (parent.height - height) / 2
+                        Text {
+                            text: index === 2 ? root.pplBoardName : modelData
+                            color: root.ink
+                            font.family: subtitleFont.name
+                            font.pixelSize: fpx(17)
+                        }
+                        Text {
+                            visible: index === 0 && root.pplSvc !== "" && !(root.pplLoading && root.pplFriends.length === 0)
+                            text: " - " + root.pplOnline + " online, " + root.pplInGame + " in game"
+                            color: menuPal.dim
+                            font.family: subtitleFont.name
+                            font.pixelSize: fpx(17)
+                        }
+                    }
+                    // Line 2: Friends' online faces and the first one's name;
+                    // Friend requests' empty line; the leaderboard's none (no
+                    // service gives monthly gains).
+                    Item {
+                    id: l2
+                        visible: index <= 1
+                        x: root.profInset
+                        y: l1.y + l1.height + vpx(index === 0 ? 8 : 3)
+                        width: parent.width - root.profInset * 2
+                        height: index === 0 && faces.visible ? vpx(24) : l2t.height
+                        Row {
+                        id: faces
+                            visible: index === 0 && root.pplOnline > 0
+                            spacing: -vpx(5)
+                            Repeater {
+                                model: index === 0 ? Math.min(3, root.pplOnline) : 0
+                                delegate: Loader {
+                                    width: vpx(24); height: width
+                                    sourceComponent: pplRound
+                                    onLoaded: { item.src = Qt.binding(function() { return (root.pplFriends[index] || {}).avatar || ""; }); item.under = Qt.binding(function() { return prow.fill; }); }
+                                }
+                            }
+                        }
+                        Text {
+                        id: l2t
+                            x: faces.visible ? faces.width + vpx(10) : 0
+                            anchors.verticalCenter: faces.visible ? faces.verticalCenter : undefined
+                            width: parent.width - x
+                            text: index === 1 ? "No requests to view"
+                                : root.pplSvc === "" ? "No friends to show"
+                                : root.pplLoading && root.pplFriends.length === 0 ? ""
+                                : root.pplFriends.length === 0 ? "No friends to show"
+                                : root.pplOnline === 0 ? "No friends online"
+                                : root.pplFriends[0].name
+                            color: index === 0 && faces.visible ? root.ink : menuPal.dim
+                            font.family: subtitleFont.name
+                            font.pixelSize: fpx(15)
+                            elide: Text.ElideRight
+                        }
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        onClicked: { if (root.pplRow !== index) { root.pplRow = index; playNav(); } else root.pplAccept(); }
+                    }
+                }
+            }
+        }
+
         // ── Capture & share (build 369) ───────────────────────────────────
         // Its rows as Profile & system's (the same ring, inset and type),
         // then Recent captures and its empty line.
@@ -2284,17 +2600,18 @@ ListView {
             radius: root.panelRadius
             color: "#000000"
             // (Build 350: a Game activity pop-out dims it to 0.6.)
-            opacity: Math.max(0.5 * root.popDim, 0.4 * root.actDim, 0.5 * root.notifDim, 0.5 * root.profDim)   // (build 353: Notifications as My games & apps; 358: Profile & system's pop-outs)
+            opacity: Math.max(0.5 * root.popDim, 0.4 * root.actDim, 0.5 * root.notifDim, 0.5 * root.profDim, 0.5 * root.pplDim)   // (build 370: People's pop-outs)   // (build 353: Notifications as My games & apps; 358: Profile & system's pop-outs)
             visible: opacity > 0.001
             MouseArea {
                 anchors.fill: parent
-                enabled: root.popOpen || root.actPop !== "" || root.notifOpen || root.profPop !== ""
+                enabled: root.popOpen || root.actPop !== "" || root.notifOpen || root.profPop !== "" || root.pplPop !== ""
                 onPressed: if (root.actPop !== "" && !root.popOpen) { mouse.accepted = true; }
                 hoverEnabled: true
                 onWheel: wheel.accepted = true
                 onClicked: {
                     if (root.notifOpen) { playBack(); root.closeNotif(); return; }
                     if (root.profPop !== "") { if (root.profBack()) playBack(); return; }
+                    if (root.pplPop !== "") { if (root.pplBack()) playBack(); return; }
                     if (root.actPop !== "") { if (!actDialog.visible) { playBack(); root.closeAct(); } return; }
                     if (root.moveOpen || root.createOpen || root.quickOpen) return; playBack(); root.closePop();
                 }
@@ -2747,6 +3064,398 @@ ListView {
             Text { x: actPanel.inset; width: parent.width - actPanel.inset * 2; text: actPanel.gameCaps; color: menuPal.dim; font.family: subtitleFont.name; font.pixelSize: fpx(17); elide: Text.ElideRight }
             Item { width: 1; height: vpx(24) }
             Text { x: actPanel.inset; text: "Friends aren't available yet"; color: menuPal.dim; font.family: subtitleFont.name; font.pixelSize: fpx(17) }
+        }
+    }
+
+    // ── People's pop-outs (build 370) ─────────────────────────────────────
+    // Friends (F03, F04) and Friend requests (F14) where My games & apps
+    // sits; a friend's card (F05-F07, F27) 40 px further right over Friends.
+    // Both open at once (the console's); what they hold is made only while
+    // they're open (Loaders).
+    GuidePanel {
+    id: pplPanel
+        x: panel.x + root.popInset
+        y: panel.y
+        width: root.panelWidth
+        height: root.height - y + radius
+        title: root.pplPop === "friends" ? "Friends" : root.pplPop === "requests" ? "Friend requests" : ""
+        t: root.pplT * root.slide
+        dim: root.pplCardT
+        onDimClicked: { if (root.pplCardOpen) { playBack(); root.pplBack(); } }
+        readonly property real inset: vpx(21)
+
+        // Friends: Online, then Offline (each friend: picture, presence dot
+        // or favourite star, name, real name, what they're in or when they
+        // were last seen).
+        Loader {
+            anchors.fill: parent
+            active: root.pplPop === "friends"
+            sourceComponent: Item {
+            id: fl
+                readonly property real rowH: vpx(72)
+                readonly property real secH: vpx(34)
+                readonly property var list: root.pplFriends
+                readonly property int nOn: root.pplOnline
+                // A friend's top in the list (its section label above it).
+                function rowY(i) { return secH + i * rowH + (i >= nOn && nOn > 0 ? secH : 0); }
+                readonly property real contentH: list.length === 0 ? 0 : rowY(list.length - 1) + rowH + vpx(20)
+                function keep() {
+                    if (list.length === 0) return;
+                    var top = rowY(root.pplFi), bot = top + rowH;
+                    var y = flick.contentY;
+                    if (top - (root.pplFi === 0 || root.pplFi === nOn ? secH : 0) < y) y = top - (root.pplFi === 0 || root.pplFi === nOn ? secH : 0);
+                    else if (bot > y + flick.height) y = bot - flick.height;
+                    flick.contentY = Math.max(0, Math.min(y, Math.max(0, contentH - flick.height)));
+                }
+                Connections { target: root; onPplFiChanged: fl.keep() }
+                // Nobody, or not signed in: one line where the list goes.
+                Text {
+                    visible: !root.pplLoading || root.pplSvc === ""
+                    anchors.centerIn: parent
+                    width: parent.width - pplPanel.inset * 2
+                    horizontalAlignment: Text.AlignHCenter
+                    text: root.pplSvc === "" ? "Sign in to see your friends" : fl.list.length === 0 ? "No friends to show" : ""
+                    color: menuPal.dim
+                    font.family: subtitleFont.name
+                    font.pixelSize: fpx(17)
+                    wrapMode: Text.WordWrap
+                }
+                // Still coming in: grey rounds and bars (the console's), no spinner.
+                Column {
+                    visible: root.pplSvc !== "" && root.pplLoading && fl.list.length === 0
+                    y: fl.secH
+                    Repeater {
+                        model: 5
+                        delegate: Item {
+                            width: pplPanel.width; height: fl.rowH
+                            Rectangle { x: pplPanel.inset; anchors.verticalCenter: parent.verticalCenter; width: vpx(40); height: width; radius: width / 2; color: menuPal.surface }
+                            Rectangle { x: pplPanel.inset + vpx(52); y: parent.height / 2 - vpx(12); width: vpx(110); height: vpx(9); radius: vpx(3); color: menuPal.surface }
+                            Rectangle { x: pplPanel.inset + vpx(52); y: parent.height / 2 + vpx(4); width: vpx(150); height: vpx(8); radius: vpx(3); color: menuPal.surface }
+                        }
+                    }
+                }
+                Flickable {
+                id: flick
+                    anchors { fill: parent; bottomMargin: vpx(14) }
+                    clip: true
+                    interactive: false
+                    contentWidth: width
+                    contentHeight: fl.contentH
+                    visible: fl.list.length > 0
+                    // The section labels: "Online  1 friend", "Offline  17 friends".
+                    Repeater {
+                        model: fl.list.length === 0 ? [] : (fl.nOn > 0 && fl.nOn < fl.list.length ? [0, 1] : [fl.nOn > 0 ? 0 : 1])
+                        delegate: Row {
+                            readonly property bool on: modelData === 0
+                            readonly property int n: on ? fl.nOn : fl.list.length - fl.nOn
+                            x: pplPanel.inset
+                            y: (on ? 0 : fl.rowY(fl.nOn) - fl.secH) + (fl.secH - height) / 2 + vpx(2)
+                            spacing: vpx(8)
+                            Text { text: on ? "Online" : "Offline"; color: root.ink; font.family: subtitleFont.name; font.pixelSize: fpx(15) }
+                            Text { text: n + (n === 1 ? " friend" : " friends"); color: menuPal.dim; font.family: subtitleFont.name; font.pixelSize: fpx(15) }
+                        }
+                    }
+                    Repeater {
+                        model: fl.list.length
+                        delegate: Item {
+                        id: frow
+                            readonly property var f: fl.list[index] || ({})
+                            readonly property bool cur: root.pplFi === index
+                            readonly property color fill: cur ? root.colRowSel : root.colPanel
+                            y: fl.rowY(index)
+                            width: pplPanel.width; height: fl.rowH
+                            Rectangle {
+                                anchors { fill: parent; leftMargin: vpx(5); rightMargin: vpx(5); topMargin: vpx(2); bottomMargin: vpx(2) }
+                                visible: frow.cur
+                                radius: vpx(6)
+                                color: root.colRowSel
+                                border.width: vpx(2); border.color: theme.accent
+                                AccentHalo { active: frow.cur; targetRadius: parent.radius }
+                            }
+                            Loader {
+                            id: fav
+                                x: pplPanel.inset; anchors.verticalCenter: parent.verticalCenter
+                                width: vpx(40); height: width
+                                sourceComponent: pplRound
+                                onLoaded: { item.src = Qt.binding(function() { return frow.f.avatar || ""; }); item.under = Qt.binding(function() { return frow.fill; }); }
+                            }
+                            // Online: the green dot; a favourite: the star.
+                            Rectangle {
+                                visible: frow.f.online === true && frow.f.fav !== true
+                                x: fav.x + fav.width - width + vpx(1); y: fav.y + fav.height - height + vpx(1)
+                                width: vpx(11); height: width; radius: width / 2
+                                color: "#3DB53D"
+                                border.width: vpx(2); border.color: frow.fill
+                            }
+                            Text {
+                                visible: frow.f.fav === true
+                                x: fav.x + fav.width - width + vpx(3); y: fav.y + fav.height - height + vpx(3)
+                                text: "★"
+                                color: frow.f.online ? "#3DB53D" : menuPal.dim
+                                font.pixelSize: fpx(14)
+                                style: Text.Outline; styleColor: frow.fill
+                            }
+                            Row {
+                                x: fav.x + fav.width + vpx(12)
+                                y: frow.f.line ? vpx(15) : (parent.height - height) / 2
+                                width: parent.width - x - pplPanel.inset
+                                spacing: vpx(6)
+                                Text { id: fname; text: frow.f.name || ""; color: root.ink; font.family: subtitleFont.name; font.pixelSize: fpx(16); elide: Text.ElideRight; width: Math.min(implicitWidth, parent.width) }
+                                Text { visible: !!frow.f.real; text: frow.f.real || ""; color: menuPal.dim; font.family: subtitleFont.name; font.pixelSize: fpx(16); elide: Text.ElideRight; width: Math.max(0, parent.width - fname.width - parent.spacing) }
+                            }
+                            Row {
+                                visible: !!frow.f.line
+                                x: fav.x + fav.width + vpx(12); y: vpx(38)
+                                width: parent.width - x - pplPanel.inset
+                                spacing: vpx(6)
+                                Image {
+                                id: gIcon
+                                    visible: frow.f.playing === true
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: visible ? Math.round(vpx(14)) : 0; height: Math.round(vpx(14))
+                                    source: "../assets/images/icon_games.svg"
+                                    sourceSize: Qt.size(Math.round(vpx(28)), Math.round(vpx(28)))
+                                    fillMode: Image.PreserveAspectFit
+                                    opacity: 0.7
+                                    layer.enabled: visible && root.lightMenu
+                                    layer.effect: ColorOverlay { color: root.ink }
+                                }
+                                Text { text: frow.f.line || ""; color: menuPal.dim; font.family: subtitleFont.name; font.pixelSize: fpx(15); elide: Text.ElideRight; width: parent.width - gIcon.width - parent.spacing }
+                            }
+                            MouseArea {
+                                anchors.fill: parent
+                                enabled: !root.pplCardOpen
+                                onClicked: { if (root.pplFi !== index) { root.pplFi = index; playNav(); } else root.pplAccept(); }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Friend requests: Received / Sent (no service gives requests: both
+        // 0), the empty state, and its two rows (Coming soon).
+        Loader {
+        id: pplReqItem
+            anchors.fill: parent
+            active: root.pplPop === "requests"
+            sourceComponent: Item {
+            id: rq
+                readonly property real rowsY: vpx(272)
+                readonly property real rowH: vpx(44)
+                function rowMid(r) { return rowsY + (r - 0.5) * rowH; }
+                Row {
+                    x: pplPanel.inset - vpx(2); y: vpx(2)
+                    spacing: vpx(10)
+                    Repeater {
+                        model: ["Received (0)", "Sent (0)"]
+                        delegate: Rectangle {
+                            readonly property bool sel: root.pplReqPill === index
+                            readonly property bool cur: sel && root.pplReqRow === 0
+                            width: pillT.implicitWidth + vpx(40); height: vpx(34)
+                            radius: vpx(6)
+                            color: sel ? theme.accent : "transparent"
+                            border.width: cur ? vpx(2) : 0
+                            border.color: root.lightMenu ? root.ink : "#FFFFFF"
+                            Text {
+                            id: pillT
+                                anchors.centerIn: parent
+                                text: modelData
+                                color: parent.sel ? "#FFFFFF" : root.ink
+                                font.family: subtitleFont.name
+                                font.pixelSize: fpx(15)
+                            }
+                            MouseArea { anchors.fill: parent; onClicked: { root.pplReqRow = 0; if (root.pplReqPill !== index) { root.pplReqPill = index; playNav(); } } }
+                        }
+                    }
+                }
+                Column {
+                    x: pplPanel.inset; y: vpx(150)
+                    width: parent.width - pplPanel.inset * 2
+                    spacing: vpx(6)
+                    Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "No pending requests"; color: root.ink; font.family: subtitleFont.name; font.pixelSize: fpx(20) }
+                    Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; text: "When people send you friend requests, they'll appear here."; color: menuPal.dim; font.family: subtitleFont.name; font.pixelSize: fpx(15) }
+                }
+                Repeater {
+                    model: [{ t: "View suggested friends", i: "../assets/images/fluent/search.svg" }, { t: "Recently played with", i: "../assets/images/fluent/people_community.svg" }]
+                    delegate: Item {
+                    id: rrow
+                        readonly property bool cur: root.pplReqRow === index + 1
+                        y: rq.rowsY + index * rq.rowH
+                        width: rq.width; height: rq.rowH
+                        Rectangle {
+                            anchors { fill: parent; leftMargin: vpx(5); rightMargin: vpx(5) }
+                            visible: rrow.cur
+                            radius: vpx(6)
+                            color: root.colRowSel
+                            border.width: vpx(2); border.color: theme.accent
+                            AccentHalo { active: rrow.cur; targetRadius: parent.radius }
+                        }
+                        Image {
+                        id: rIcon
+                            x: pplPanel.inset; anchors.verticalCenter: parent.verticalCenter
+                            width: Math.round(vpx(16)); height: width
+                            source: modelData.i
+                            sourceSize: Qt.size(Math.round(vpx(32)), Math.round(vpx(32)))
+                            smooth: true
+                            layer.enabled: root.lightMenu
+                            layer.effect: ColorOverlay { color: root.ink }
+                        }
+                        Text { anchors { left: rIcon.right; leftMargin: vpx(10); verticalCenter: parent.verticalCenter } text: modelData.t; color: root.ink; font.family: subtitleFont.name; font.pixelSize: fpx(16) }
+                        MouseArea { anchors.fill: parent; onClicked: if (root.pplReqRow !== index + 1) { root.pplReqRow = index + 1; playNav(); } }
+                    }
+                }
+            }
+        }
+    }
+
+    // A friend's card (A on a friend): score and Friend / Favorite on top,
+    // the picture, name, real name and presence, then its rows (all Coming
+    // soon). No badge row: the theme has no other person's badges.
+    GuidePanel {
+    id: pplCardPanel
+        x: panel.x + root.popInset + vpx(27)
+        y: panel.y
+        width: root.panelWidth
+        height: root.height - y + radius
+        t: root.pplCardT * root.slide
+        slideFrom: 0
+        Loader {
+        id: pplCardItem
+            // (from the panel's top, not under its title)
+            anchors { fill: parent; topMargin: -vpx(50) }
+            active: root.pplCardOpen
+            sourceComponent: Item {
+            id: fc
+                readonly property var f: root.pplCardFriend || ({})
+                readonly property real rowH: vpx(49)
+                readonly property real sepH: vpx(16)
+                readonly property real rowsY: vpx(232)
+                function rowTop(r) {
+                    var y = rowsY, rows = root.pplCardRows;
+                    for (var i = 0; i <= r && i < rows.length; i++) { if (rows[i].sep) y += sepH; if (i < r) y += rowH; }
+                    return y;
+                }
+                readonly property real contentH: rowTop(root.pplCardRows.length - 1) + rowH + vpx(24)
+                // (the soon tooltip's height, in the panel's body: under its 50 px title band)
+                function rowMid(r) { return rowTop(r) + rowH / 2 - cflick.contentY - vpx(50); }
+                Connections {
+                    target: root
+                    onPplCardRowChanged: {
+                        var top = fc.rowTop(root.pplCardRow), bot = top + fc.rowH, y = cflick.contentY;
+                        if (root.pplCardRow === 0) y = 0;
+                        else if (top < y + vpx(20)) y = top - vpx(20);
+                        else if (bot > y + cflick.height - vpx(20)) y = bot - cflick.height + vpx(20);
+                        cflick.contentY = Math.max(0, Math.min(y, Math.max(0, fc.contentH - cflick.height)));
+                    }
+                }
+                Flickable {
+                id: cflick
+                    anchors { fill: parent; bottomMargin: vpx(14) }
+                    clip: true
+                    interactive: false
+                    contentWidth: width
+                    contentHeight: fc.contentH
+                    // Top: Gamerscore (RetroAchievements: points; Steam: none)
+                    // and Friend, or Favorite with a star.
+                    Row {
+                        visible: (fc.f.score || -1) >= 0
+                        x: vpx(21); y: vpx(28) - height / 2
+                        spacing: vpx(6)
+                        Image {
+                            visible: fc.f.scoreKind === "g"
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: visible ? Math.round(vpx(16)) : 0; height: Math.round(vpx(16))
+                            source: "../assets/images/fluent/gamerscore.svg"
+                            sourceSize: Qt.size(Math.round(vpx(32)), Math.round(vpx(32)))
+                            layer.enabled: visible && root.lightMenu
+                            layer.effect: ColorOverlay { color: root.ink }
+                        }
+                        RAx.PointsGlyph { visible: fc.f.scoreKind === "p"; anchors.verticalCenter: parent.verticalCenter; letter: "P"; size: vpx(15); fill: root.ink; textColor: root.colPanel }
+                        Text { anchors.verticalCenter: parent.verticalCenter; text: cheevosData.raFmt(Math.max(0, fc.f.score || 0)); color: root.ink; font.family: subtitleFont.name; font.pixelSize: fpx(17) }
+                    }
+                    Row {
+                        x: fc.width * 0.42; y: vpx(28) - height / 2
+                        spacing: vpx(6)
+                        Image {
+                            visible: fc.f.fav !== true
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: visible ? Math.round(vpx(16)) : 0; height: Math.round(vpx(16))
+                            source: "../assets/images/fluent/people_community.svg"
+                            sourceSize: Qt.size(Math.round(vpx(32)), Math.round(vpx(32)))
+                            layer.enabled: visible && root.lightMenu
+                            layer.effect: ColorOverlay { color: root.ink }
+                        }
+                        Text { visible: fc.f.fav === true; anchors.verticalCenter: parent.verticalCenter; text: "★"; color: root.ink; font.pixelSize: fpx(16) }
+                        Text { anchors.verticalCenter: parent.verticalCenter; text: fc.f.fav === true ? "Favorite" : "Friend"; color: root.ink; font.family: subtitleFont.name; font.pixelSize: fpx(17) }
+                    }
+                    Loader {
+                    id: cav
+                        x: (fc.width - width) / 2; y: vpx(52)
+                        width: vpx(72); height: width
+                        sourceComponent: pplRound
+                        onLoaded: { item.src = Qt.binding(function() { return fc.f.avatar || ""; }); item.under = Qt.binding(function() { return root.colPanel; }); }
+                    }
+                    Rectangle {
+                        visible: fc.f.online === true && fc.f.fav !== true
+                        x: cav.x + cav.width - width; y: cav.y + cav.height - height
+                        width: vpx(14); height: width; radius: width / 2
+                        color: "#3DB53D"
+                        border.width: vpx(2); border.color: root.colPanel
+                    }
+                    Text {
+                        visible: fc.f.fav === true
+                        x: cav.x + cav.width - width + vpx(2); y: cav.y + cav.height - height + vpx(3)
+                        text: "★"
+                        color: fc.f.online ? "#3DB53D" : menuPal.dim
+                        font.pixelSize: fpx(18)
+                        style: Text.Outline; styleColor: root.colPanel
+                    }
+                    Column {
+                        x: vpx(16); y: cav.y + cav.height + vpx(8)
+                        width: fc.width - vpx(32)
+                        spacing: vpx(2)
+                        Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: fc.f.name || ""; color: root.ink; font.family: titleFont.name; font.pixelSize: fpx(17); elide: Text.ElideRight }
+                        Text { visible: !!fc.f.real; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: fc.f.real || ""; color: menuPal.dim; font.family: subtitleFont.name; font.pixelSize: fpx(14); elide: Text.ElideRight }
+                        Text { visible: !!fc.f.line; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: fc.f.line || ""; color: menuPal.dim; font.family: subtitleFont.name; font.pixelSize: fpx(14); elide: Text.ElideRight }
+                    }
+                    Repeater {
+                        model: root.pplCardRows
+                        delegate: Item {
+                        id: crw
+                            readonly property bool cur: root.pplCardRow === index
+                            y: fc.rowTop(index)
+                            width: fc.width; height: fc.rowH
+                            Rectangle {
+                                visible: modelData.sep === true
+                                x: vpx(21); width: parent.width - vpx(42)
+                                y: -fc.sepH / 2
+                                height: Math.max(1, Math.round(vpx(1.4)))
+                                color: menuPal.divider
+                            }
+                            Rectangle {
+                                anchors { fill: parent; leftMargin: vpx(5); rightMargin: vpx(5) }
+                                visible: crw.cur
+                                radius: vpx(6)
+                                color: root.colRowSel
+                                border.width: vpx(2); border.color: theme.accent
+                                AccentHalo { active: crw.cur; targetRadius: parent.radius }
+                            }
+                            Text { x: vpx(21); anchors.verticalCenter: parent.verticalCenter; text: modelData.t; color: root.ink; font.family: subtitleFont.name; font.pixelSize: fpx(16) }
+                            Image {
+                                visible: modelData.more === true
+                                anchors { right: parent.right; rightMargin: vpx(21); verticalCenter: parent.verticalCenter }
+                                width: Math.round(vpx(14)); height: width
+                                source: "../assets/images/fluent/chevron_down.svg"
+                                sourceSize: Qt.size(Math.round(vpx(28)), Math.round(vpx(28)))
+                                layer.enabled: visible && root.lightMenu
+                                layer.effect: ColorOverlay { color: root.ink }
+                            }
+                            MouseArea { anchors.fill: parent; onClicked: if (root.pplCardRow !== index) { root.pplCardRow = index; playNav(); } }
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -3294,8 +4003,9 @@ ListView {
         if (onActivity) {
             if (actEmpty || actDialog.visible) return [];
             if (actPop === "ach") return achPop.focusedAch ? [{ b: "filters", t: "Search for help" }, { b: "details", t: "Make this a favorite" }, { b: "view", t: "Find a group" }] : [];
-            if (actPop !== "") return [];
-            return actRow === 0 ? [{ b: "view", t: trackerOn ? "Turn achievement tracker off" : "Turn achievement tracker on" }] : [];
+            // (Build 370: the tracker's View hint, "Turn achievement tracker
+            // on / off", is gone; the tracker's row is as it was.)
+            return [];
         }
         if (!onHome || createOpen || quickOpen) return [];
         if (moveOpen) return movePicked ? [{ b: "accept", t: "Confirm" }, { b: "cancel", t: "Cancel" }]
@@ -3951,6 +4661,14 @@ ListView {
             }
             return null;
         }
+        if (onPeople) {
+            if (pplPop === "friends") return pplCardOpen && pplCardT > 0.999 && pplCardItem.item
+                ? { x: pplCardPanel.x + pplCardPanel.width + gap, y: pplCardPanel.y + vpx(50) + pplCardItem.item.rowMid(pplCardRow), d: "left" } : null;
+            if (pplPop === "requests") return pplReqRow >= 1 && pplReqItem.item
+                ? { x: pplPanel.x + pplPanel.width + gap, y: pplPanel.y + vpx(50) + pplReqItem.item.rowMid(pplReqRow), d: "left" } : null;
+            return pplTab.visible && pplRowSoon(pplRow)
+                ? { x: panel.x + panel.width + gap, y: panel.y + pplTab.rowsTop + pplRowTop(pplRow) + pplRowH(pplRow) / 2, d: "left" } : null;
+        }
         if (onCapture) return capTab.visible
             ? { x: panel.x + panel.width + gap, y: panel.y + capTab.rowsTop + (capRow + 0.5) * capTab.rowH, d: "left" } : null;
         if (!onProfile) return null;
@@ -4296,6 +5014,7 @@ ListView {
     // overlays keep their own keys (false: not taken here).
     function guideTrigger(top) {
         if (createOpen || delOpen || quickOpen || moveOpen || popOpen) return false;
+        if (onPeople && pplPop !== "") return false;              // (the pop-out's own: pplPressed)
         var moved = false;
         if (onActivity) {
             if (actDialog.visible || actPop !== "") return false;
@@ -4304,6 +5023,9 @@ ListView {
             if (detailOpen || showOpen || profPop !== "") return false;
             var p = top ? 0 : profRows.length - 1;
             if (profRow !== p) { profRow = p; moved = true; }
+        } else if (onPeople) {
+            var pr = top ? 0 : pplRows.length - 1;
+            if (pplRow !== pr) { pplRow = pr; moved = true; }
         } else if (onCapture) {
             var c = top ? 0 : capRows.length - 1;
             if (capRow !== c) { capRow = c; moved = true; }
@@ -4374,6 +5096,7 @@ ListView {
         if (actKey("up")) return;
         if (profKey("up")) return;
         if (capKey("up")) return;
+        if (pplKey("up")) return;
         if (createOpen) return;
         if (delOpen) return;
         if (quickOpen) {
@@ -4408,6 +5131,7 @@ ListView {
         if (actKey("down")) return;
         if (profKey("down")) return;
         if (capKey("down")) return;
+        if (pplKey("down")) return;
         if (createOpen) return;
         if (delOpen) return;
         if (quickOpen) {
@@ -4442,6 +5166,7 @@ ListView {
         if (notifOpen) return;
         if (actKey("left")) return;
         if (profKey("left")) return;
+        if (onPeople && pplPop === "requests") { pplKey("left"); return; }
         if (createOpen) return;
         if (delOpen) { if (delPick > 0) { delPick--; playNav(); } return; }
         if (quickOpen) {
@@ -4462,6 +5187,7 @@ ListView {
         if (notifOpen) return;
         if (actKey("right")) return;
         if (profKey("right")) return;
+        if (onPeople && pplPop === "requests") { pplKey("right"); return; }
         if (createOpen) return;
         if (delOpen) { if (delPick < 1) { delPick++; playNav(); } return; }
         if (quickOpen) {
@@ -4512,6 +5238,9 @@ ListView {
         // Profile & system (build 358): its tab, card, showcase, badge
         // detail and Who are you?.
         if (onProfile && profPressed(event)) return;
+
+        // People (build 370): its tab and pop-outs.
+        if (onPeople && pplPressed(event)) return;
 
         // Delete group's confirmation (build 347): A picks, B is Cancel.
         if (delOpen) {

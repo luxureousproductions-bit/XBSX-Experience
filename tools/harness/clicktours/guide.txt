@@ -1,6 +1,7 @@
 # The Guide frame (build 260). One sound per press and per tap: opening
 # (its second note is left out of the count, clickcount.py), D-pad through
-# Home, LB / RB across the five Guide tabs and back, nothing from D-pad or A
+# Home, LB / RB across the Guide's six tabs and back (build 370: the
+# console's order, Home first, so back to Home takes one more RB), nothing from D-pad or A
 # on an empty tab (0), Up stopping at Home's first row (0: build 261 took the
 # category strip out), tapped Guide tabs, More options and the Hide panel, B.
 wait:9000 right wait:1200
@@ -8,7 +9,7 @@ mark:open tab wait:2500
 mark:homeDpad down wait:1200 down wait:1200 down wait:1200 up wait:1200
 mark:bumpers e wait:1200 e wait:1200 e wait:1200
 mark:emptyTab down wait:1200 up wait:1200 left wait:1200 right wait:1200 enter wait:1200
-mark:bumpersBack e wait:1200 e wait:1200 q wait:1200 e wait:1200
+mark:bumpersBack e wait:1200 e wait:1200 e wait:1200 q wait:1200 e wait:1200
 mark:homeTop up wait:1200 up wait:1200 up wait:1200 down wait:1200
 mark:tapGuideTab move:526,86 wait:1200 click wait:1200
 mark:tapHomeTab move:221,86 wait:1200 click wait:1200

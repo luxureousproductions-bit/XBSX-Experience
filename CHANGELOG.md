@@ -6,7 +6,19 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 369) · version 1.0
+## Unreleased — main (build 370) · version 1.0
+
+- **Guide › People** (the console's, F01-F28): Friends ("Friends - N online, N in game", the online friends' faces and the first one's name), Friend requests, the Gamerscore leaderboard (RetroAchievements: "Points leaderboard"), a divider, then Friends & community updates, Looking for Group, Recently played with and Find someone. Friends come from the profile's service (Profile shown on Home, as Profile & system picks it), read as the achievements hub's Social tab already reads them: Xbox (OpenXBL), Steam or RetroAchievements (people who follow you back). No new service or request. No hints on its rows. Up / Down, LT / RT (Friends / Find someone), LB / RB, the accent fade and Highlight my color as on the other tabs.
+- **Friends pop-out:** Online and Offline sections; each friend's picture with the green dot (a favourite: a star), name, real name when the service gives one, and what they're in or when they were last seen (the service's own words; RetroAchievements has no presence, so nobody shows online). Opens at once, grey rounds while the list loads. Signed in to nothing: "Sign in to see your friends"; nobody: "No friends to show".
+- **A friend's card** (A on a friend): Gamerscore or points, Friend / Favorite, the picture, name and presence, then Invite, Message, Favorite, Go to full profile, Mute, Report or block, Remove friend, Can they see my real name?, all Coming soon (the theme can't do them; Mutual friends and the badge row are left out: no service gives them). B goes back to the list.
+- **Friend requests pop-out:** Received (0) / Sent (0) (no service gives requests), "No pending requests", and View suggested friends / Recently played with (Coming soon).
+- Coming soon: the leaderboard (no service gives monthly gains), Friends & community updates, Looking for Group, Recently played with, Find someone (the theme's Search finds games, not people).
+- **Guide tab icons:** People and Parties & chats now use the console's glyphs (F02: two people, two chat bubbles; new fluent/people.svg, fluent/chat_multiple.svg). Home, Game activity, Capture & share and Profile unchanged.
+- **Game activity:** the "Turn achievement tracker on / off" hint beside the Guide is gone; the tracker row is unchanged.
+- **Removed unused images:** icon_back.svg, icon_details.svg, icon_home_fill.svg, icon_unheart.svg.
+- (Harness: the guide sound tour presses RB once more to get back to Home in the six-tab order.)
+
+## build 369
 
 - **Guide: a sixth tab, Capture & share,** in the console's place between Game activity and Profile & system, with the console's share glyph (new: assets/images/fluent/share.svg). It's meant as a gallery of the screenshots and clips on this device, but a theme can't list a folder's files on stock Pegasus or Pegasus X, so for now it shows the console's three actions (Take screenshot, Record what happened, Start recording) as Coming soon rows and Recent captures' empty line. Nothing on it acts. D-pad up / down, LT / RT (first / last row), LB / RB, the accent fade and Highlight my color work as on the other tabs; it's in Customize the guide and can be moved.
 - **The console's six-tab order is the default everywhere:** Home, People, Parties & chats, Game activity, Capture & share, Profile & system. A fresh install, Reset to default and the repair of a broken saved order all use it (367: Reset alone did). Anyone who never customized sees the tabs reorder. A saved order stays as it is; one without Capture & share gets it in its default (fifth) place, the rest unmoved.
