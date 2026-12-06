@@ -2427,7 +2427,23 @@ id: root
         }
         promoDue = due;
     }
-    Timer { interval: 500; repeat: true; running: root.visible; onTriggered: root.promoTick() }
+    // (Build 372) Turns and feed reads only while Home is really showing:
+    // on screen, Pegasus in front, the Guide closed (theme.qml appActive).
+    // Paused, every tile keeps its picture; on return each turn's due time
+    // moves on by the time it was paused, so nothing fades at once.
+    readonly property bool promoLive: root.visible && appActive
+    property real promoPausedAt: 0
+    onPromoLiveChanged: {
+        var now = Date.now();
+        if (!promoLive) { promoPausedAt = now; return; }
+        if (promoPausedAt <= 0) return;
+        var d = now - promoPausedAt, due = {}, k;
+        for (k in promoDue) due[k] = promoDue[k] + d;
+        promoDue = due;
+        if (promoLastFade > 0) promoLastFade += d;
+        promoPausedAt = 0;
+    }
+    Timer { interval: 500; repeat: true; running: root.promoLive; onTriggered: root.promoTick() }
     Component {
     id: retroPromo
         PromoTile {
@@ -2462,13 +2478,13 @@ id: root
     id: newsFeed
         rotateMs: 20000; hostRotates: true       // a story holds 20 s
         mode: homeTile4 === "Play something new" ? "" : "news"
-        live: root.visible && promoTilesOn[3] && mode !== ""
+        live: root.promoLive && promoTilesOn[3] && mode !== ""
     }
     XboxFeed {
     id: passFeed
         rotateMs: 60000; hostRotates: true       // a game holds a full minute
         mode: homeTile3 === "Game Pass" ? "gamepass" : ""
-        live: root.visible && promoTilesOn[2] && mode !== ""
+        live: root.promoLive && promoTilesOn[2] && mode !== ""
     }
     Component {
     id: feedPromo

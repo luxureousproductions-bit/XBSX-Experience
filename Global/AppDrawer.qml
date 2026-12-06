@@ -885,20 +885,20 @@ id: root
         var out = [];
         if (pplSvc === "xbox") {
             out = xboxData.friends.map(function(f) {
-                return { name: f.name, real: f.more && f.more.real ? f.more.real : "", avatar: f.avatar, online: f.online, playing: f.playing,
+                return { id: "x:" + (f.id || f.name), name: f.name, real: f.more && f.more.real ? f.more.real : "", avatar: f.avatar, online: f.online, playing: f.playing,
                          line: f.playing ? f.game : (f.text || (f.online ? "Online" : "")), fav: f.fav, score: f.gs, scoreKind: "g" };
             });
         } else if (pplSvc === "steam") {
             out = steamData.friends.map(function(f) {
                 var playing = f.gameId !== "";
-                return { name: f.name, real: "", avatar: f.avatar, online: f.online, playing: playing,
+                return { id: "s:" + (f.id || f.name), name: f.name, real: "", avatar: f.avatar, online: f.online, playing: playing,
                          line: playing ? (f.game || "") : f.online ? (f.state === 3 || f.state === 4 ? "Away" : "Online")
                              : f.lastSeen > 0 ? "Last seen " + cheevosData.timeAgo(f.lastSeen) + " ago" : "",
                          fav: false, score: -1, scoreKind: "" };
             });
         } else if (pplSvc === "ra") {
             out = cheevosData.followingList.filter(function(p) { return p.mutual; }).map(function(p) {
-                return { name: p.user, real: "", avatar: "https://media.retroachievements.org/UserPic/" + p.user + ".png", online: false, playing: false,
+                return { id: "r:" + p.user, name: p.user, real: "", avatar: "https://media.retroachievements.org/UserPic/" + p.user + ".png", online: false, playing: false,
                          line: "", fav: false, score: p.points, scoreKind: "p" };
             });
         }
@@ -943,7 +943,30 @@ id: root
     property int pplCardRow: 0
     property int pplReqPill: 0            // Received 0, Sent 1
     property int pplReqRow: 0             // 0 the pills, 1 View suggested friends, 2 Recently played with
-    readonly property var pplCardFriend: pplCardOpen ? (pplFriends[pplFi] || null) : null
+    // (Build 372) The focused friend and the card's friend are kept by
+    // who they are, not by place: the list re-sorts (online, playing,
+    // name) whenever Xbox or Steam data comes in, maybe while the pop-out
+    // or a card is open. After a refresh, focus finds its friend again; a
+    // friend no longer there: the card closes, focus stays in the list.
+    property string pplFocusId: ""
+    property string pplCardId: ""
+    function pplIndexOf(id) {
+        if (id === "") return -1;
+        for (var i = 0; i < pplFriends.length; i++) if (pplFriends[i].id === id) return i;
+        return -1;
+    }
+    onPplFiChanged: { var f = pplFriends[pplFi]; if (f) pplFocusId = f.id; }
+    onPplFriendsChanged: {
+        if (pplPop !== "friends") return;
+        if (pplCardOpen && pplIndexOf(pplCardId) < 0) { pplCardOpen = false; pplCardT = 0; pplCardId = ""; }
+        var i = pplIndexOf(pplFocusId);
+        if (i < 0) i = Math.max(0, Math.min(pplFi, pplFriends.length - 1));
+        if (i !== pplFi) pplFi = i;
+        var f = pplFriends[pplFi]; pplFocusId = f ? f.id : "";
+        pplListMoved();
+    }
+    signal pplListMoved()
+    readonly property var pplCardFriend: pplCardOpen ? (pplFriends[pplIndexOf(pplCardId)] || null) : null
     // The card's rows (all Coming soon: the theme can't invite, message,
     // favourite, mute, report or remove; it has no page for another
     // person's profile; mutual friends aren't known, so their row is left
@@ -956,6 +979,7 @@ id: root
     function openPpl(k) {
         pplPop = k;
         pplFi = 0; pplReqPill = 0; pplReqRow = 0;
+        pplFocusId = pplFriends.length > 0 ? pplFriends[0].id : ""; pplCardId = "";
         pplCardOpen = false; pplCardT = 0;
         pplOutAnim.stop();
         pplT = 1;                         // the console's: at once
@@ -979,7 +1003,9 @@ id: root
     function pplAccept() {
         if (pplPop === "friends") {
             if (pplCardOpen || pplFriends.length === 0) return;      // (the card's rows: Coming soon)
-            playAccept(); pplCardRow = 0; pplCardOpen = true; pplCardT = 1;
+            var cf = pplFriends[pplFi];
+            if (!cf) return;
+            playAccept(); pplCardId = cf.id; pplCardRow = 0; pplCardOpen = true; pplCardT = 1;
             return;
         }
         if (pplPop === "requests") return;                           // (its two rows: Coming soon)
@@ -3107,7 +3133,7 @@ ListView {
                     else if (bot > y + flick.height) y = bot - flick.height;
                     flick.contentY = Math.max(0, Math.min(y, Math.max(0, contentH - flick.height)));
                 }
-                Connections { target: root; onPplFiChanged: fl.keep() }
+                Connections { target: root; onPplFiChanged: fl.keep(); onPplListMoved: fl.keep() }
                 // Nobody, or not signed in: one line where the list goes.
                 Text {
                     visible: !root.pplLoading || root.pplSvc === ""
@@ -3155,14 +3181,23 @@ ListView {
                             Text { text: n + (n === 1 ? " friend" : " friends"); color: menuPal.dim; font.family: subtitleFont.name; font.pixelSize: fpx(15) }
                         }
                     }
+                    // (Build 372) Every friend has a slot, but only the ones in
+                    // view, and a screen's worth above and below, build their
+                    // row and load their picture.
                     Repeater {
                         model: fl.list.length
-                        delegate: Item {
+                        delegate: Loader {
+                        id: fslot
+                            readonly property int fi: index
+                            y: fl.rowY(index)
+                            width: pplPanel.width; height: fl.rowH
+                            active: y + height > flick.contentY - flick.height && y < flick.contentY + flick.height * 2
+                            sourceComponent: Item {
                         id: frow
+                            readonly property int index: fslot.fi
                             readonly property var f: fl.list[index] || ({})
                             readonly property bool cur: root.pplFi === index
                             readonly property color fill: cur ? root.colRowSel : root.colPanel
-                            y: fl.rowY(index)
                             width: pplPanel.width; height: fl.rowH
                             Rectangle {
                                 anchors { fill: parent; leftMargin: vpx(5); rightMargin: vpx(5); topMargin: vpx(2); bottomMargin: vpx(2) }
@@ -3225,8 +3260,9 @@ ListView {
                             MouseArea {
                                 anchors.fill: parent
                                 enabled: !root.pplCardOpen
-                                onClicked: { if (root.pplFi !== index) { root.pplFi = index; playNav(); } else root.pplAccept(); }
+                                onClicked: { if (root.pplFi !== frow.index) { root.pplFi = frow.index; playNav(); } else root.pplAccept(); }
                             }
+                        }
                         }
                     }
                 }

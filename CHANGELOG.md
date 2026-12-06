@@ -6,7 +6,13 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 371) · version 1.0
+## Unreleased — main (build 372) · version 1.0
+
+- **Guide › People › Friends: focus stays on the same friend when the list refreshes.** The list re-sorts (online, playing, then name) whenever Xbox or Steam data comes in, even with the pop-out or a card open; focus and the open card followed a place in the list, so they could jump to someone else, or past the end if the list shrank. They now follow the friend (by their account id, or name). After a refresh, focus finds them again; if they're gone, the card closes and focus stays on a row that exists.
+- **Guide › People › Friends: only the rows in view are built.** Each friend's row and picture are made when the row is on screen or within a screen of it, not all at once. Looks, scrolling, LT / RT and the grey placeholders unchanged.
+- **Home: the promo tiles rest while Home isn't showing.** The Retro Game Pass slideshow, Game Pass and Xbox news stop changing and stop reading their feeds while the Guide is open or Pegasus is in the background (theme.qml's appActive). Each keeps its picture; on return, their turns carry on from where they were, so nothing changes the moment you come back.
+
+## build 371
 
 - **Cleanup: the installed theme is smaller.** Removed reference pictures the theme never loads: the five mockups and their generator (`docs/mockups/`), the ten console photos (`docs/reference/console/`), and a committed Python cache file (`tools/__pycache__/`). They stay in git history up to build 370; `docs/CONSOLE_AUDIT.md` and `docs/HUB_PLAN.md` say so where they pointed at them. `.gitignore` now keeps `__pycache__/` out.
 - **Dev files no longer land in your theme folder.** A new `.gitattributes` marks `tools/` (checks, harness, sound tours, generators), `docs/`, `.github/`, `ROADMAP.md` and `TESTING-windows.txt` as export-ignore: they stay in the repo (CI and every check unchanged), but Code › Download ZIP and release archives, which GitHub makes with git archive, leave them out. Theme download: 1,067 entries, 45.7 MB before; 946 entries, 42.8 MB after.
