@@ -444,6 +444,10 @@ id: root
     // fired when Android's Home is pressed while Pegasus X, the default
     // launcher, is already on screen).
     readonly property bool pgxHome: typeof api.device.homePressed === "function"
+    // Pegasus X 2300+: Android's power menu (Power off / Restart) through its
+    // "Pegasus X power menu" accessibility service; without the service on,
+    // openPowerMenu() opens Accessibility settings instead (build 374).
+    readonly property bool pgxPower: typeof api.device.openPowerMenu === "function"
     // Your name (Settings › Account › Your name), as the console's real
     // name. "" when unset or hidden with "Show your name".
     readonly property string yourName: { var e = settingsEpoch; return String(settingsStore.get("Your name", "") || "").trim(); }

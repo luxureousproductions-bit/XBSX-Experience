@@ -6,7 +6,11 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 373) · version 1.0
+## Unreleased — main (build 374) · version 1.0
+
+- **Guide › Profile & system › Power opens Android's power menu on Pegasus X 2300 or later.** A calls Pegasus X's api.device.openPowerMenu(): Android's Power off / Restart menu, or, with Pegasus X's "Pegasus X power menu" accessibility service off, Android's Accessibility settings to switch it on. Found by asking whether api.device.openPowerMenu is there (theme.qml pgxPower), as the other Pegasus X features are. On stock Pegasus and older Pegasus X it stays as it was: Coming soon while focused, A does nothing. (The Guide's Home tab Power tile on Windows, your PC Apps power list, is unchanged.)
+
+## build 373
 
 - **Groups: no built-in groups.** As on the console, every group is one you made. Favorites and Pins, which the theme made for you, became groups of yours once on update (same names, same games, same place in your order, still on Home if they were): from now on they can be renamed, moved and deleted like any group. Nothing is taken away: favourite flags and Home's pins stay as they are, they just no longer make groups (an empty one isn't made). Go-to games isn't a group any more either; it stays My games & apps' Games page, whole, and a Home row if it was one. The "Add to a group" lists on Home, the game page, the Guide and the library no longer offer Favorites or Pins (Go-to games stays: it's the Games page).
 - **Groups page: the empty state and More options.** With no group: "When you create groups, you'll see them here.", CREATE A GROUP (focused) and SYNC MY GROUPS (Coming soon), and a placeholder where the console's picture goes; no count beside Groups. With groups: More options after the last one, with CREATE A GROUP, SYNC MY GROUPS and DELETE ALL GROUPS (Delete group's confirmation, then the empty state).

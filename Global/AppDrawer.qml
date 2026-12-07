@@ -1146,7 +1146,8 @@ id: root
         { label: "Settings", icon: "../assets/images/fluent/settings.svg" },
         { label: "Customize the guide", icon: "../assets/images/fluent/guide_customize.svg" },
         { label: "XBOX Support", icon: "../assets/images/fluent/support.svg", soon: true },
-        { label: "Power", icon: "../assets/images/fluent/power.svg", soon: true }
+        // (Build 374) Pegasus X 2300+: Android's power menu; elsewhere Coming soon.
+        { label: "Power", icon: "../assets/images/fluent/power.svg", soon: !pgxPower }
     ]
     readonly property var cardRows: [
         { label: "My full profile" }, { label: "My account" }, { label: "My subscriptions", soon: true },
@@ -1236,7 +1237,12 @@ id: root
         if (r === 1) { playAccept(); openProf("who"); return; }
         if (r === 3) { closeDrawer(false); navSettings(); return; }
         if (r === 4) { playAccept(); openCust(); return; }
-        // Sign out, XBOX Support, Power: Coming soon.
+        // Power (build 374): Pegasus X 2300+ opens Android's power menu
+        // (Power off / Restart), or, with its "Pegasus X power menu"
+        // accessibility service off, Android's Accessibility settings. The
+        // Guide stays as it is behind it.
+        if (r === 6 && pgxPower) { playAccept(); api.device.openPowerMenu(); return; }
+        // Sign out, XBOX Support, Power (stock Pegasus): Coming soon.
     }
 
     // ── Customize the guide (build 365) ───────────────────────────────────
