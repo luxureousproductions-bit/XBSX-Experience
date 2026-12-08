@@ -1458,7 +1458,14 @@ id: root
     //              ("fav", "list:goto", "own:<name>", "shelf:<status>").
     //   HomeHidden game ids taken off Jump back in ("Remove from this list").
     readonly property int homePinCap: 4
-    readonly property int homeGroupCap: 6
+    // Build 376: ten groups on Home (the console's limit; the eleventh asks
+    // to make room: the library's room dialog), at most 40 games and apps
+    // in a group (every add checks: groupFull).
+    readonly property int homeGroupCap: 10
+    readonly property int groupItemCap: 40
+    // PLACEHOLDER wording (build 376): what a full group says, wherever an
+    // add is refused. To be replaced with the console's text.
+    readonly property string groupFullText: "This group is full. A group can have up to " + groupItemCap + " games and apps."
     function loadIdList(mem, cap) {
         var v = api.memory.has(mem) ? api.memory.get(mem) : null, out = [];
         if (v && v.length !== undefined) for (var i = 0; i < v.length && out.length < cap; i++) if (typeof v[i] === "string") out.push(v[i]);
@@ -1489,7 +1496,8 @@ id: root
         if (!key) return "";
         var l = homeGroups.slice(), i = l.indexOf(key);
         if (i >= 0) l.splice(i, 1);
-        else { if (l.length >= homeGroupCap) return "full"; l.push(key); }
+        // A new group goes to the top of Home's groups (build 376).
+        else { if (l.length >= homeGroupCap) return "full"; l.unshift(key); }
         homeGroups = l; homeEpoch++; api.memory.set("HomeGroups", l);
         return i >= 0 ? "removed" : "added";
     }
@@ -1514,7 +1522,7 @@ id: root
         var e = homeEpoch, se = shelfEpoch;
         if (key === "list:goto") return loadIdList("GoTo", 20);
         if (key === "list:pins") return homePinGames();
-        if (key.indexOf("own:") === 0) { var g = api.memory.has("Groups") ? api.memory.get("Groups") : {}; return (g[key.substring(4)] || []).slice(0, 20); }
+        if (key.indexOf("own:") === 0) { var g = api.memory.has("Groups") ? api.memory.get("Groups") : {}; return (g[key.substring(4)] || []).slice(0, groupItemCap); }
         if (key.indexOf("shelf:") === 0) { var st = key.substring(6), out = []; for (var k in shelfMap) if (shelfMap[k] === st) out.push(k); return out.slice(0, 20); }
         return [];
     }
@@ -1735,7 +1743,8 @@ id: root
             for (var k in m0) m[k] = m0[k].slice();
             if (!m[name]) m[name] = [];
             var j = m[name].indexOf(id);
-            if (j >= 0) m[name].splice(j, 1); else m[name].push(id);
+            if (j >= 0) m[name].splice(j, 1);
+            else { if (m[name].length >= groupItemCap) return "full"; m[name].push(id); }
             api.memory.set("Groups", m); homeEpoch++;
             return j >= 0 ? "removed" : "added";
         }
@@ -1862,7 +1871,13 @@ id: root
         var m0 = api.memory.has("Groups") ? api.memory.get("Groups") : {}, m = {};
         for (var k in m0) m[k] = m0[k].slice();
         if (!m[name]) m[name] = [];
-        if (g) { var id = shelfId(g); if (id && m[name].indexOf(id) < 0) m[name].push(id); }
+        if (g) {
+            var id = shelfId(g);
+            if (id && m[name].indexOf(id) < 0) {
+                if (m[name].length >= groupItemCap) showNote(groupFullText);
+                else m[name].push(id);
+            }
+        }
         api.memory.set("Groups", m);
         homeEpoch++; groupListEpoch++;
         return true;
@@ -2582,7 +2597,17 @@ id: root
         return { icon: "../assets/images/genres/genre.svg", c1: "#5A5F6B", c2: "#23262C" };
     }
     // A genre's page: My games & apps › Groups, its top 25 games by rating.
+    // (Build 376: a Home group row's Go to group sets it too, with list:
+    // true: the Groups page, scrolled to that group, its first tile.)
     property var libraryGroupPending: null
+    function goToGroupScreen(key) {
+        playAccept();
+        // Go-to games is the Games page; the rest, the Groups page.
+        libraryGroupPending = key === "list:goto" ? null : { key: key, name: homeGroupName(key), list: true };
+        requestLibraryScope(key === "list:goto" ? -3 : -4);
+        if (root.state === "allgamesscreen") return;
+        navigator.go("allgamesscreen");
+    }
     function genrePageScreen(name, title) {
         playAccept();
         libraryGroupPending = { key: "genre:" + name, name: title || name };
@@ -3710,6 +3735,27 @@ id: root
         // Settings > Guide Menu. Changing it rebuilds the panel (it is closed
         // then: the setting lives in Settings, under it).
         sourceComponent: guideClassic ? appDrawerClassicComponent : appDrawerComponent
+    }
+
+    // A short note over every screen (build 376: a full group, from Game
+    // details and the Guide, which have no toast of their own). Home's
+    // toast, in the same place.
+    property string noteText: ""
+    function showNote(t) { noteText = t; noteTimer.restart(); }
+    Timer { id: noteTimer; interval: 2600; onTriggered: root.noteText = "" }
+    Rectangle {
+        visible: root.noteText !== ""
+        z: 600
+        anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: vpx(66) }
+        width: noteLbl.implicitWidth + vpx(36); height: vpx(40); radius: vpx(4)
+        color: menuPal.light ? "#FFFFFF" : "#2C2C2C"
+        border.width: Math.max(1, vpx(1)); border.color: menuPal.edge
+        Text {
+        id: noteLbl
+            anchors.centerIn: parent
+            text: root.noteText
+            color: menuPal.ink; font.family: bodyFont.name; font.pixelSize: fpx(15)
+        }
     }
 
     Component {

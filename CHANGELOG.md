@@ -6,7 +6,16 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 375) · version 1.0
+## Unreleased — main (build 376) · version 1.0
+
+- **Home group rows** (the console's, H03-H06, H22, H24): the groups added to Home now sit after Collection 2 (Collections 1-2 above them, 3-6 below, unchanged). Each is its plain name, then its games and apps as square tiles in a grid eight to a line, in the group's own order (Home's tile, focus frame and tile gap). D-pad moves through the grid; Down from the last line goes to the next group and Up from the first back to the row above; A launches or opens as anywhere else. Tiles are built only while their line is near the screen, and a group taller than the screen scrolls with the cursor's line.
+- **Edit and Go to group**: two small stacked buttons beside the first line, on the focused group only, their label shown while focused. Moving onto them from a full line slides the grid left a column; on a short group they follow its last tile. Edit says Coming soon and does nothing yet. Go to group opens My games & apps on the Groups page, scrolled to that group with its first tile focused (Go-to games, if it's on Home, opens the Games page).
+- **Ten groups on Home** (it was six), each group at most 40 games and apps. A new group goes to the top of Home's groups (unverified against the console). Every add checks the 40: a full group says "This group is full. A group can have up to 40 games and apps." (placeholder wording) in the library, on Home, on Game details and in the Guide. Groups that already hold more keep them; Home shows their first 40.
+- **Groups page header** (H08): a group on Home has a small home before its name, and its Add to Home button is round, with "Add to Home" or "Remove from Home" in a tooltip while focused (the tooltip text is an assumption). Taking a group off Home deletes nothing.
+- **The eleventh group** (H41): "You need to make room for this group", in Delete group's full-width confirmation, with MANAGE GROUPS and CANCEL (focused). CANCEL or B closes it with nothing changed; MANAGE GROUPS says Coming soon. Nothing is added.
+- No new hints (Home shows none).
+
+## build 375
 
 - **Guide › Parties & chats** (the console's, PC01-PC37): Start a party (its label over a plus in a thin circle), Discord ("Talk and stream", the official Discord mark), Chats, New chat, Chat requests, and Report in-game voice chat (a person with a flag), with the console's dividers. Focus starts on Start a party; Up / Down, LT / RT (first / last), LB / RB, the accent fade and Highlight my color as on the other tabs. Parties, voice, Xbox chats, chat requests and reports aren't possible from a theme: those rows say Coming soon while focused and A does nothing. No new hints.
 - **Discord** says Experimental while focused. The theme has no Discord sign-in (Settings › Account › Discord is a webhook and public server widgets), so it's never linked: A opens the Discord pop-out (the Guide's pop-out slide, the Discord mark and "Discord" on top) with the console's "Link your account to Discord" dialog over it, in Delete group's confirmation look. GO TO SETTINGS opens Settings › Account › Discord; CANCEL or B closes both and goes back to the Discord row.

@@ -2644,7 +2644,8 @@ id: root
         if (!it || !game) return;
         if (it.group) {
             var r = toggleGroupKey(it.group, game);
-            if (r === "full") playBack(); else playToggle();
+            if (r === "full") { playBack(); if (it.group.indexOf("own:") === 0) showNote(groupFullText); }   // (build 376: 40 a group)
+            else playToggle();
             return;                                            // stays open: tick more
         }
         if (it.act === "groups") { playAccept(); managePage = "groups"; manageSheet.pick = 0; return; }

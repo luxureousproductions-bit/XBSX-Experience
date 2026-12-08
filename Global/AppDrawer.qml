@@ -4475,6 +4475,7 @@ ListView {
         var key = groupPickKeys[groupPickIndex], g = quickApp ? quickApp.g : null;
         if (!key || !g) return false;
         var res = toggleGroupKey(key, g);
+        if (res === "full" && key.indexOf("own:") === 0) showNote(groupFullText);   // (build 376: 40 a group)
         refreshPop();
         return res !== "full" && res !== "";
     }

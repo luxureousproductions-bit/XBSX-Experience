@@ -1590,15 +1590,6 @@ id: root
             }
         }
 
-        // ── Group rows: groups added to Home (Groups page › Add to Home) ──
-        // Six slots; a slot with no group costs nothing (disabled, 0 high).
-        HomeGroupRow { id: grp1; slot: 0; favList: listFavorites }
-        HomeGroupRow { id: grp2; slot: 1; favList: listFavorites }
-        HomeGroupRow { id: grp3; slot: 2; favList: listFavorites }
-        HomeGroupRow { id: grp4; slot: 3; favList: listFavorites }
-        HomeGroupRow { id: grp5; slot: 4; favList: listFavorites }
-        HomeGroupRow { id: grp6; slot: 5; favList: listFavorites }
-
         HorizontalCollection {
         id: list1
             ownScreen: "showcasescreen"
@@ -1668,6 +1659,20 @@ id: root
             onCurrentIndexChanged: { if (selected) highlightedGame = search ? search.currentGame(currentIndex) : null; }
             onSelectedChanged: { if (selected) highlightedGame = search ? search.currentGame(currentIndex) : null; }
         }
+
+        // ── Group rows: groups added to Home (Groups page › Add to Home) ──
+        // Build 376: after Collection 2, ten slots (homeGroupCap), in Home's
+        // order; a slot with no group costs nothing (disabled, 0 high).
+        HomeGroupRow { id: grp1; slot: 0 }
+        HomeGroupRow { id: grp2; slot: 1 }
+        HomeGroupRow { id: grp3; slot: 2 }
+        HomeGroupRow { id: grp4; slot: 3 }
+        HomeGroupRow { id: grp5; slot: 4 }
+        HomeGroupRow { id: grp6; slot: 5 }
+        HomeGroupRow { id: grp7; slot: 6 }
+        HomeGroupRow { id: grp8; slot: 7 }
+        HomeGroupRow { id: grp9; slot: 8 }
+        HomeGroupRow { id: grp10; slot: 9 }
 
         HorizontalCollection {
         id: list3
@@ -1876,6 +1881,7 @@ id: root
             var b = promoRow.currentTile(); if (!b) return -1;
             return b.mapToItem(root, b.width / 2, 0).x;
         }
+        if (mainList.currentItem && mainList.currentItem.groupRow === true) return mainList.currentItem.centerX();
         if (mainList.currentItem && mainList.currentItem.collectionList) list = mainList.currentItem.collectionList;
         if (!list || !list.currentItem) return -1;
         var c = list.currentItem;
@@ -1903,7 +1909,11 @@ id: root
     // Pre-seat the destination row's savedIndex to the nearest column BEFORE we move,
     // so the row restores straight to that item in ONE step. (Overriding the index
     // AFTER the move changed highlightedGame twice mid-crossfade — that was the flicker.)
-    function navPreset(destIndex, screenX) {
+    function navPreset(destIndex, screenX, dir) {
+        // A group row (build 376) seats its line too: the first coming
+        // down, the last coming up; with no column to match, the first.
+        var gr = mainList.itemAtIndex(destIndex);
+        if (gr && gr.groupRow === true) { gr.seatFrom(screenX, dir || 1); return; }
         if (screenX < 0) return;
         if (destIndex === topRow.myIndex) {
             var unit = topRow.stride, k = Math.round((screenX - homeMargin - topRow.small / 2) / unit);
@@ -2005,7 +2015,7 @@ id: root
             // switched to glide mode when leaving row 2.)
             var dest = navNextEnabled(currentIndex, -1);
             if (dest === currentIndex) return;
-            navPreset(dest, navRowCenterX());   // seat nearest column before moving
+            navPreset(dest, navRowCenterX(), -1);   // seat nearest column before moving
             playNav();
             // Landing on the strip: the glide owns the whole move.
             if (dest <= 2) glideMode();
@@ -2015,7 +2025,7 @@ id: root
             // (Build 360) Back to top is the bottom: Down does nothing (it
             // wrapped round to the top row).
             if (currentIndex === backTop.myIndex) return;
-            navPreset(navNextEnabled(currentIndex, 1), navRowCenterX());   // seat nearest column before moving
+            navPreset(navNextEnabled(currentIndex, 1), navRowCenterX(), 1);   // seat nearest column before moving
             playNav();
             // Leaving the top zone (index >= 1): restore ApplyRange BEFORE the
             // index changes, otherwise the list's internal repositioning runs
@@ -2742,6 +2752,7 @@ id: root
         if (i === promoRow.myIndex && promoRow.shown[promoRow.cur] === 1 && homeTile2 === "Random genre") return { game: null, tile: { genre: true }, groupKey: "" };
         if (i === promoRow.myIndex && promoRow.shown[promoRow.cur] === 3 && newsFeed.mode !== "") return { game: null, tile: { feed: newsFeed }, groupKey: "" };
         if (i === promoRow.myIndex && promoRow.shown[promoRow.cur] === 2 && passFeed.mode !== "") return { game: null, tile: { feed: passFeed }, groupKey: "" };
+        if (it.groupRow === true) return { game: it.onTiles ? it.gameAt(it.cur) : null, tile: null, groupKey: it.key };
         if (it.collectionList && it.search) return { game: it.search.currentGame(it.currentIndex), tile: null, groupKey: it.key || "" };
         return { game: null, tile: null, groupKey: "" };
     }
@@ -2827,7 +2838,7 @@ id: root
         if (it.group) {
             if (!g) return;
             var r = toggleGroupKey(it.group, g);
-            if (r === "full") { playBack(); showToast("Go-to games is full (20)"); }
+            if (r === "full") { playBack(); showToast(it.group.indexOf("own:") === 0 ? groupFullText : "Go-to games is full (20)"); }
             else playToggle();
             return;                                            // stays open: tick more
         }

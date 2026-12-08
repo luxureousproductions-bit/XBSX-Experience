@@ -1,52 +1,300 @@
 // XBSX-Experience – HomeGroupRow.qml
-// One group on Home (theme.qml homeGroups[slot]): its name, then its games
-// as square tiles, the way the console shows a pinned group. An empty slot
-// is disabled and 0 high. "fav" reads the Favorites list the Home rows
-// already keep (favList); any other group its ids (ListIds).
+// One group on Home (theme.qml homeGroups[slot]), the way the console shows
+// a group added to Home (build 376): its name, then its games and apps as
+// square tiles in a grid eight to a line, in the group's own order (at most
+// 40, groupItemCap). Beside the first line, two small stacked buttons, on
+// the focused group only: Edit (Coming soon until Edit groups on Home) and
+// Go to group (the library's Groups page, at this group). Moving onto them
+// from a full line slides the grid left a column so they're in view; on a
+// short group they follow its last tile. An empty slot is disabled and 0
+// high.
+// Up / Down move between the lines; Up from the first line and Down from
+// the last are Home's (the row above / below). The tiles are built only
+// while their line is near the screen.
 // Lives in Home's row list, so it wires itself to that list the way the
 // collection rows there do (mainList, highlightedGame, the stored indices).
 import QtQuick 2.15
 import QtQml.Models 2.15
-import "../Lists"
+import QtGraphicalEffects 1.15
+import "../RetroAchievements"
 
-HorizontalCollection {
+FocusScope {
 id: row
 
     property int slot: 0
     readonly property string key: { var e = homeEpoch; return homeGroups[slot] || ""; }
+    readonly property bool groupRow: true                 // (Home's sheetContext / nav look for it)
     property bool selected: ListView.isCurrentItem
     readonly property int myIndex: ObjectModel.index
-    property var favList: null
-
-    ListIds {
-    id: ids
-        ids: row.key !== "" && row.key !== "fav" ? homeGroupIds(row.key) : []
-        max: 10
-        hideRows: homeHideRows
-        title: row.key !== "" ? homeGroupName(row.key) : ""
-    }
-
-    ownScreen: "showcasescreen"
-    badges: homeBadges
+    readonly property bool hasKey: key !== ""
     // Not `visible: enabled`: Pegasus disables the theme while its menu is
     // open, and the inherited enabled=false would collapse the row.
-    readonly property bool hasKey: key !== ""
     enabled: hasKey
     visible: hasKey
-    readonly property real tileW: (homeContentW - vpx(5) * 5) / 6.3
-    itemWidth: tileW
-    itemHeight: tileW
-    height: hasKey ? itemHeight + vpx(40) + globalMargin : 0
-    title: key !== "" ? homeGroupName(key) : ""
-    search: key === "fav" ? favList : ids
     focus: selected
     width: homeContentW + vpx(16)
     x: homeMargin - vpx(8)
 
-    savedIndex: (storedHomePrimaryIndex === myIndex) ? storedHomeSecondaryIndex : 0
-    onActivateSelected: storedHomeSecondaryIndex = currentIndex
-    onActivate: { if (!selected) mainList.currentIndex = myIndex; }
-    onListHighlighted: mainList.currentIndex = myIndex      // (the tile played the click: hoverSelect)
-    onCurrentIndexChanged: { if (selected) highlightedGame = search ? search.currentGame(currentIndex) : null; }
-    onSelectedChanged: { if (selected) { sysTileBgActive = false; highlightedGame = search ? search.currentGame(currentIndex) : null; } }
+    // The group's api.allGames rows, in its order: the id index (no pass
+    // over the library), the library's and Home's hides left out.
+    readonly property var rows: {
+        var e = homeEpoch, se = shelfEpoch;
+        if (!hasKey || !idRowsReady) return [];
+        var ids = homeGroupIds(key), m = idRowMap, hr = homeHideRows, out = [];
+        for (var i = 0; i < ids.length && out.length < groupItemCap; i++) {
+            var r = m[ids[i]];
+            if (r !== undefined && hr[r] !== true) out.push(r);
+        }
+        return out;
+    }
+    readonly property int count: rows.length
+    function gameAt(i) { return i >= 0 && i < count ? api.allGames.get(rows[i]) : null; }
+
+    // ── Layout: eight square tiles a line, Home's tile gap ───────────────
+    readonly property int cols: 8
+    readonly property real gap: vpx(5)
+    readonly property real tileW: Math.floor((width - gap * (cols - 1)) / cols)
+    readonly property real step: tileW + gap
+    readonly property int lines: Math.max(1, Math.ceil(count / cols))
+    readonly property real gridTop: title.height + vpx(10)
+    height: hasKey ? vpx(40) + lines * tileW + (lines - 1) * gap + globalMargin : 0
+
+    // ── Where the cursor is ──────────────────────────────────────────────
+    property int cur: 0                                    // the tile
+    property int btn: -1                                   // 0 Edit, 1 Go to group, -1 on the tiles
+    property int entryCur: -1                              // Home's Up / Down seat it (navPreset)
+    readonly property int line: Math.floor(cur / cols)
+    readonly property bool onTiles: btn < 0 && count > 0
+    // The buttons follow the first line's last tile; a full line puts
+    // them past the edge, so the grid slides left to show them.
+    readonly property real btnX: Math.min(count, cols) * step
+    readonly property real shiftX: btn >= 0 ? Math.max(0, btnX + tileW - width) : 0
+
+    function syncGame() { if (selected && onTiles) highlightedGame = gameAt(cur); }
+    onCurChanged: { syncGame(); if (selected) seeSoon(); }
+    onBtnChanged: if (selected) seeSoon()
+    onSelectedChanged: {
+        if (!selected) { btn = -1; return; }
+        sysTileBgActive = false;
+        if (entryCur >= 0) { cur = Math.min(entryCur, Math.max(0, count - 1)); entryCur = -1; }
+        else if (storedHomePrimaryIndex === myIndex) cur = Math.min(storedHomeSecondaryIndex, Math.max(0, count - 1));
+        else cur = Math.min(cur, Math.max(0, count - 1));
+        btn = count > 0 ? -1 : 0;
+        syncGame();
+        seeSoon();
+    }
+    onCountChanged: { if (cur > count - 1) cur = Math.max(0, count - 1); if (count === 0 && selected) btn = 0; }
+
+    // Home's Up / Down: the column nearest the screen x, on the first line
+    // coming down, the last coming up.
+    function seatFrom(screenX, dir) {
+        if (count === 0) { entryCur = 0; return; }
+        var local = screenX < 0 ? 0 : grid.mapFromItem(null, screenX, 0).x;
+        var c = Math.max(0, Math.min(cols - 1, Math.round((local - tileW / 2) / step)));
+        var ln = dir < 0 ? lines - 1 : 0;
+        entryCur = Math.min(ln * cols + c, count - 1);
+    }
+    function centerX() {
+        if (btn >= 0 || count === 0) return -1;
+        var p = grid.mapToItem(null, (cur % cols) * step + tileW / 2, 0);
+        return p.x;
+    }
+
+    // ── A tall group: the page follows the line ──────────────────────────
+    // Home's list keeps the row in view as a whole; a group taller than the
+    // screen scrolls with the cursor's line, after the list's own move.
+    Timer { id: seeTimer; interval: animMs(210) + 10; onTriggered: row.seeLine() }
+    function seeSoon() { seeTimer.restart(); }
+    function seeLine() {
+        if (!selected || !mainList) return;
+        var ln = btn >= 0 ? 0 : line;
+        var top = row.y + gridTop + ln * step, bot = top + tileW;
+        if (ln === 0) top = row.y;                         // the first line shows the name too
+        var to = mainList.contentY;
+        if (bot > to + mainList.preferredHighlightEnd) to = bot - mainList.preferredHighlightEnd;
+        if (top < to + mainList.preferredHighlightBegin) to = top - mainList.preferredHighlightBegin;
+        var maxY = mainList.originY + Math.max(0, mainList.contentHeight - mainList.height);
+        to = Math.max(mainList.originY, Math.min(maxY, to));
+        if (Math.abs(to - mainList.contentY) < 1) return;
+        pageMove.stop(); pageMove.to = to; pageMove.start();
+    }
+    NumberAnimation { id: pageMove; target: mainList; property: "contentY"; duration: animMs(200); easing.type: Easing.OutCubic }
+
+    // ── Keys ─────────────────────────────────────────────────────────────
+    Keys.onLeftPressed: {
+        if (btn >= 0) { if (count > 0) { btn = -1; cur = Math.min(count, cols) - 1; playNav(); } return; }
+        if (cur % cols > 0) { cur--; playNav(); }
+    }
+    Keys.onRightPressed: {
+        if (btn >= 0) return;
+        if (cur % cols < cols - 1 && cur + 1 < count) { cur++; playNav(); }
+        else if (line === 0) { btn = 0; playNav(); }     // the first line's end: the buttons
+    }
+    Keys.onUpPressed: {
+        if (btn === 1) { btn = 0; playNav(); return; }
+        if (btn < 0 && line > 0) { cur -= cols; playNav(); return; }
+        event.accepted = false;                            // Home: the row above
+    }
+    Keys.onDownPressed: {
+        if (btn === 0) { btn = 1; playNav(); return; }
+        // Go to group sits beside the first line: Down goes on to the
+        // second (its last column), when there is one.
+        if (btn === 1 && count > cols) { btn = -1; cur = Math.min(count - 1, cols * 2 - 1); playNav(); return; }
+        if (btn < 0 && cur + cols < count) { cur += cols; playNav(); return; }
+        if (btn < 0 && line < lines - 1) { cur = count - 1; playNav(); return; }   // onto a short last line
+        event.accepted = false;                            // Home: the row below
+    }
+    Keys.onPressed: {
+        if (!api.keys.isAccept(event) || event.isAutoRepeat) return;
+        event.accepted = true;
+        activateCurrent();
+    }
+    function activateCurrent() {
+        if (btn === 0) return;                             // Edit: Coming soon (its tooltip says so)
+        if (btn === 1) { goToGroupScreen(key); return; }
+        var g = gameAt(cur); if (!g) return;
+        storedHomeSecondaryIndex = cur;
+        openGame(g);
+    }
+
+    // ── The name ─────────────────────────────────────────────────────────
+    // As the collection rows' titles (HorizontalCollection).
+    Text {
+    id: title
+        text: row.hasKey ? homeGroupName(row.key) : ""
+        font.family: subtitleFont.name
+        font.pixelSize: fpx(18)
+        font.bold: true
+        color: showcaseWhiteBackground ? theme.text : "#ebebeb"
+        opacity: row.focus ? 1 : 0.2
+        anchors { left: parent.left; leftMargin: vpx(10) }
+        layer.enabled: !showcaseWhiteBackground
+        layer.effect: DropShadow {
+            cached: true
+            transparentBorder: true
+            horizontalOffset: 0
+            verticalOffset: vpx(1)
+            radius: 7
+            samples: 15
+            color: Qt.rgba(0, 0, 0, 0.9)
+        }
+    }
+
+    // ── The grid ─────────────────────────────────────────────────────────
+    // Only the lines near the screen have tiles (a group's 40 would cost
+    // ~40 tiles for every group on Home otherwise).
+    readonly property real viewTop: mainList ? mainList.contentY - mainList.height * 0.5 : 0
+    readonly property real viewBot: mainList ? mainList.contentY + mainList.height * 1.5 : 0
+    readonly property int firstLive: Math.floor((viewTop - y - gridTop) / step)
+    readonly property int lastLive: Math.floor((viewBot - y - gridTop) / step)
+
+    Item {
+    id: grid
+        y: row.gridTop
+        x: -row.shiftX
+        width: row.width; height: row.lines * row.step
+        Behavior on x { NumberAnimation { duration: animMs(150); easing.type: Easing.OutCubic } }
+
+        // The preview under the focused tile (the collection rows' highlight).
+        ItemHighlight {
+            x: (row.cur % row.cols) * row.step; y: row.line * row.step
+            width: row.tileW; height: row.tileW
+            visible: row.onTiles
+            game: row.onTiles ? row.gameAt(row.cur) : null
+            selected: row.focus && row.onTiles
+            ownScreen: "showcasescreen"
+            playVideo: settings.AllowThumbVideo === "Yes"
+            allowAudio: settings.AllowThumbVideoAudio !== "No"
+        }
+
+        Repeater {
+            model: row.count
+            delegate: Loader {
+                readonly property int ln: Math.floor(index / row.cols)
+                x: (index % row.cols) * row.step; y: ln * row.step
+                width: row.tileW; height: row.tileW
+                z: 1
+                active: row.visible && ln >= row.firstLive && ln <= row.lastLive
+                sourceComponent: DynamicGridItem {
+                    gameData: row.gameAt(index)
+                    selected: row.focus && row.btn < 0 && index === row.cur
+                    systemBadge: (homeBadges && gameData) ? systemBadgeSource(gameData) : ""
+                    systemLogo: (homeBadges && gameData) ? tileSystemLogo(gameData) : ""
+                    systemName: (homeBadges && gameData) ? systemShortOf(gameData) : ""
+                    playVideo: settings.AllowThumbVideo === "Yes" && gameData ? gameData.assets.videoList.length > 0 : false
+                    hideLogoOnVideo: settings.HideLogo === "Yes"
+                    width: row.tileW; height: row.tileW
+                    ownScreen: "showcasescreen"
+                    onHighlighted: { row.btn = -1; row.cur = index; if (!row.selected) mainList.currentIndex = row.myIndex; }
+                    onActivated: {
+                        if (selected) row.activateCurrent();
+                        else { row.btn = -1; row.cur = index; if (!row.selected) mainList.currentIndex = row.myIndex; }
+                    }
+                }
+            }
+        }
+
+        // ── Edit and Go to group ──────────────────────────────────────────
+        Column {
+            x: row.btnX; y: 0
+            spacing: row.gap
+            visible: row.focus                             // the focused group's alone
+            Repeater {
+                model: 2
+                delegate: Rectangle {
+                id: sideBtn
+                    readonly property bool hot: row.focus && row.btn === index
+                    width: row.tileW; height: Math.floor((row.tileW - row.gap) / 2)
+                    radius: vpx(4)
+                    color: showcaseWhiteBackground ? (hot ? "#FFFFFF" : Qt.rgba(1, 1, 1, 0.75))
+                                                   : (hot ? "#3C3C3C" : Qt.rgba(0.17, 0.17, 0.17, 0.85))
+                    readonly property color ink: showcaseWhiteBackground ? "#1A1A1A" : "#FFFFFF"
+                    RAFocus { on: sideBtn.hot }
+                    // Edit: the pencil; Go to group: a grid of dots.
+                    Image {
+                        visible: index === 0
+                        readonly property real s: vpx(16)
+                        width: s; height: s
+                        x: sideBtn.hot ? parent.width - width - vpx(8) : (parent.width - width) / 2
+                        y: sideBtn.hot ? vpx(7) : (parent.height - height) / 2
+                        source: "../assets/images/fluent/pencil.svg"
+                        sourceSize: Qt.size(Math.ceil(s * 2), Math.ceil(s * 2))
+                        smooth: true
+                        layer.enabled: showcaseWhiteBackground
+                        layer.effect: ColorOverlay { color: sideBtn.ink }
+                    }
+                    Grid {
+                        visible: index === 1
+                        columns: 3; spacing: vpx(3)
+                        x: sideBtn.hot ? parent.width - width - vpx(9) : (parent.width - width) / 2
+                        y: sideBtn.hot ? vpx(8) : (parent.height - height) / 2
+                        Repeater { model: 9; Rectangle { width: vpx(3); height: width; radius: vpx(0.5); color: sideBtn.ink } }
+                    }
+                    Text {
+                        visible: sideBtn.hot
+                        anchors { left: parent.left; leftMargin: vpx(8); bottom: parent.bottom; bottomMargin: vpx(5) }
+                        width: parent.width - vpx(16); elide: Text.ElideRight
+                        text: index === 0 ? "Edit" : "Go to group"
+                        color: sideBtn.ink; font.family: bodyFont.name; font.pixelSize: fpx(13)
+                    }
+                    // Edit: Coming soon (until Edit groups on Home).
+                    Rectangle {
+                        visible: sideBtn.hot && index === 0
+                        anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.top; bottomMargin: vpx(8) }
+                        width: soonT.implicitWidth + vpx(16); height: soonT.implicitHeight + vpx(8)
+                        radius: vpx(3)
+                        color: "#1E1E1E"; border.width: Math.max(1, Math.round(vpx(1))); border.color: "#FFFFFF"
+                        z: 6
+                        Text { id: soonT; anchors.centerIn: parent; text: "Coming soon"; color: "#FFFFFF"; font.family: bodyFont.name; font.pixelSize: fpx(14) }
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        hoverEnabled: settings.MouseHover == "Yes"
+                        onEntered: { if (row.focus && row.btn !== index && pointerMoved()) { row.btn = index; playNav(); } }
+                        onClicked: { if (row.btn === index) row.activateCurrent(); else { row.btn = index; if (!row.selected) mainList.currentIndex = row.myIndex; } }
+                    }
+                }
+            }
+        }
+    }
 }

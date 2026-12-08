@@ -89,7 +89,7 @@ id: root
         if (filterOpen) return;
         if (onAddCell()) { startPick("list:goto", listInfo.goto.name); return; }
         if (!currentGame) return;
-        if (pickGroup !== "") { playToggle(); toggleGroup(pickGroup, currentGame); return; }
+        if (pickGroup !== "") { if (toggleGroup(pickGroup, currentGame)) playToggle(); else playBack(); return; }
         launchGame(currentGame);
     }
     // The Games page's "+" cell, after its games (RowGrid's extra cell).
@@ -242,6 +242,21 @@ id: root
             if (!gpend) return;
             if (pickGroup !== "") { pickGroup = ""; pickName = ""; pickFrom = null; }
             if (railPage !== "groups") { railCursor = 2; showRail(2); }
+            // Build 376: a Home group row's Go to group: the Groups page
+            // itself, scrolled to that group, on its first tile. B goes
+            // back to Home, as from the genre page.
+            if (gpend.list === true) {
+                if (groupKey !== "") { groupKey = ""; }
+                buildGroups();
+                var gi = 0;
+                for (var q = 0; q < groupSecs.length; q++) if (groupSecs[q].key === gpend.key) { gi = q; break; }
+                groupGrid.onHeader = false; groupGrid.col = 0;
+                groupGrid.currentIndex = Math.min(gi, groupGrid.count - 1);
+                groupGrid.positionViewAtIndex(groupGrid.currentIndex, ListView.Beginning);
+                Qt.callLater(focusGames);
+                console.log("[library] go to group " + gpend.key + " (row " + gi + ")");
+                return;
+            }
             pageHold = true;
             groupKey = gpend.key; groupName = gpend.name;
             pageHold = false;
@@ -685,13 +700,19 @@ id: root
     }
     function ownGroupNames() { var a = []; for (var k in ownGroups) a.push(k); a.sort(); return a; }
     function inOwnGroup(name, g) { var l = ownGroups[name]; return !!l && l.indexOf(shelfId(g)) >= 0; }
+    // -> false when the group was full (build 376: 40, groupItemCap; it says so).
     function toggleOwnGroup(name, g) {
-        var id = shelfId(g); if (!id) return;
+        var id = shelfId(g); if (!id) return false;
         var m = {}; for (var k in ownGroups) m[k] = ownGroups[k].slice();
         if (!m[name]) m[name] = [];
         var i = m[name].indexOf(id);
-        if (i >= 0) m[name].splice(i, 1); else m[name].push(id);
+        if (i >= 0) m[name].splice(i, 1);
+        else {
+            if (m[name].length >= groupItemCap) { showToast(groupFullText); return false; }
+            m[name].push(id);
+        }
         saveGroups(m);
+        return true;
     }
     // (Build 347: the saving is theme.qml addOwnGroup, which the Guide's
     // Create a new group uses too.)
@@ -716,12 +737,14 @@ id: root
     }
     // The groups you fill yourself: yours, and the three shelf groups.
     function groupEditable(key) { return key === "fav" || key.indexOf("own:") === 0 || key.indexOf("shelf:") === 0 || key.indexOf("list:") === 0; }
+    // -> false when nothing changed (a full list or group, which says so).
     function toggleGroup(key, g) {
-        if (!g) return;
-        if (key === "fav") { g.favorite = !g.favorite; return; }
-        if (key.indexOf("list:") === 0) toggleList(key.substring(5), g);
-        else if (key.indexOf("own:") === 0) toggleOwnGroup(key.substring(4), g);
-        else if (key.indexOf("shelf:") === 0) { var st = key.substring(6); setShelf(g, shelfStatus(g) === st ? "" : st); }
+        if (!g) return false;
+        if (key === "fav") { g.favorite = !g.favorite; return true; }
+        if (key.indexOf("list:") === 0) return toggleList(key.substring(5), g);
+        if (key.indexOf("own:") === 0) return toggleOwnGroup(key.substring(4), g);
+        if (key.indexOf("shelf:") === 0) { var st = key.substring(6); setShelf(g, shelfStatus(g) === st ? "" : st); return true; }
+        return false;
     }
     // The Groups page, as on the console: a row per group, its first ten
     // games, "See all" past ten, then "+" to add more.
@@ -1112,7 +1135,7 @@ id: root
         }
         if (!it || !currentGame) return;
         if (it.group === "__new") { openNameEntry(currentGame); return; }
-        if (it.group) { playToggle(); toggleGroup(it.group, currentGame); return; }   // stays open: tick more
+        if (it.group) { if (toggleGroup(it.group, currentGame)) playToggle(); else playBack(); return; }   // stays open: tick more
         if (it.cat) {
             playToggle();
             if (it.cat === "__auto") appLib.clearCategory(appKeyOf(currentGame));
@@ -1172,7 +1195,11 @@ id: root
     readonly property bool removeIsApp: !!removeGame && appCatOf(removeGame) !== undefined && !isPcGameEntry(removeGame)
     // (Build 373: DELETE ALL GROUPS asks here too: removeAllGroups.)
     property bool removeAllGroups: false
-    readonly property var removeOpts: removeAllGroups ? [{ mode: "allgroups", text: "DELETE ALL GROUPS" }, { mode: "", text: "CANCEL" }]
+    // (Build 376: the room dialog: an eleventh group for Home. MANAGE
+    // GROUPS is Coming soon until Edit groups on Home exists.)
+    property string roomGroupName: ""
+    readonly property var removeOpts: roomGroupName !== "" ? [{ mode: "manage", text: "MANAGE GROUPS" }, { mode: "", text: "CANCEL" }]
+        : removeAllGroups ? [{ mode: "allgroups", text: "DELETE ALL GROUPS" }, { mode: "", text: "CANCEL" }]
         : removeGroupName !== "" ? [{ mode: "group", text: "DELETE GROUP" }, { mode: "", text: "CANCEL" }]
         : removeIsApp
         ? [{ mode: "library", text: "REMOVE FROM LIBRARY" }, { mode: "drawer", text: "REMOVE FROM APP DRAWER" },
@@ -1195,10 +1222,20 @@ id: root
         currentHelpbarModel = null;
         removeDlg.forceActiveFocus();
     }
-    function closeRemove() { playBack(); removeOpen = false; removeGame = null; removeGroupName = ""; removeAllGroups = false; focusGames(); }
+    function openRoom(name) {
+        playAccept();
+        removeGame = null; removeGroupName = ""; removeAllGroups = false;
+        roomGroupName = name;
+        removePick = removeOpts.length - 1;              // CANCEL, as on the console
+        removeOpen = true;
+        currentHelpbarModel = null;
+        removeDlg.forceActiveFocus();
+    }
+    function closeRemove() { playBack(); removeOpen = false; removeGame = null; removeGroupName = ""; removeAllGroups = false; roomGroupName = ""; focusGames(); }
     function pickRemove(i) {
         var o = removeOpts[i]; if (!o) return;
         if (o.mode === "") { closeRemove(); return; }
+        if (o.mode === "manage") return;                 // Coming soon (its tooltip says so)
         if (o.mode === "allgroups") {
             removeOpen = false; removeAllGroups = false;
             deleteAllGroups();
@@ -2717,7 +2754,8 @@ id: root
             Text {
             id: removeTitle
                 x: vpx(92); y: vpx(58); width: parent.width - vpx(184)
-                text: root.removeAllGroups ? "You're about to delete all your groups"
+                text: root.roomGroupName !== "" ? "You need to make room for this group"
+                    : root.removeAllGroups ? "You're about to delete all your groups"
                     : root.removeGroupName !== "" ? "You're about to delete " + root.removeGroupName
                     : "You're about to remove " + (removeGame ? removeGame.title : "")
                 elide: Text.ElideRight
@@ -2726,7 +2764,8 @@ id: root
             Text {
                 x: removeTitle.x; anchors { top: removeTitle.bottom; topMargin: vpx(14) }
                 width: removeTitle.width; wrapMode: Text.WordWrap
-                text: root.removeAllGroups ? "The groups go. Their games stay in your library."
+                text: root.roomGroupName !== "" ? "You can add up to " + homeGroupCap + " groups to Home. Replace a group to make room for \u201C" + root.roomGroupName + ".\u201D"
+                    : root.removeAllGroups ? "The groups go. Their games stay in your library."
                     : root.removeGroupName !== "" ? "The group goes. Its games stay in your library."
                     : removeIsApp ? "Choose where it goes. You can bring it back from Filter \u203A Hidden, or the App drawer's Hide options."
                                   : "It leaves your library. You can bring it back from Filter \u203A Hidden."
@@ -2742,6 +2781,16 @@ id: root
                         width: Math.max(vpx(200), btnText.implicitWidth + vpx(56)); height: vpx(62)
                         color: cur ? (menuPal.light ? "#FFFFFF" : "#3C3C3C") : (menuPal.light ? "#E2E2E2" : "#333333")
                         RAFocus { on: cur }
+                        // MANAGE GROUPS: Coming soon (build 376).
+                        Rectangle {
+                            visible: cur && root.removeOpts[index].mode === "manage"
+                            anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.top; bottomMargin: vpx(10) }
+                            width: manageSoon.implicitWidth + vpx(16); height: manageSoon.implicitHeight + vpx(8)
+                            radius: vpx(3)
+                            color: "#1E1E1E"; border.width: Math.max(1, Math.round(vpx(1))); border.color: "#FFFFFF"
+                            z: 6
+                            Text { id: manageSoon; anchors.centerIn: parent; text: "Coming soon"; color: "#FFFFFF"; font.family: bodyFont.name; font.pixelSize: fpx(14) }
+                        }
                         Text {
                         id: btnText
                             anchors.centerIn: parent
@@ -3014,7 +3063,8 @@ id: root
             // Add to Home: the group becomes a row on Home (theme.qml homeGroups).
             else if (c.t === "home") {
                 var r = toggleHomeGroup(e.key);
-                if (r === "full") { playBack(); root.showToast("Home has " + homeGroupCap + " groups already"); }
+                // Build 376: the eleventh asks to make room (nothing is added).
+                if (r === "full") root.openRoom(e.name);
                 else { playToggle(); root.showToast(r === "added" ? e.name + " added to Home" : e.name + " removed from Home"); }
             }
         }
@@ -3084,27 +3134,44 @@ id: root
                     }
                 }
             }
+            // (Build 376) A group on Home has a small home before its name.
+            RAIcon {
+            id: secHome
+                visible: !sec.foot && homeBtn.onHome
+                x: groupGrid.pad; y: groupGrid.pad + (secName.height - height) / 2
+                size: vpx(20); source: root.fluentDir + "home.svg"
+            }
             Text {
+            id: secName
                 visible: !sec.foot
-                x: groupGrid.pad; y: groupGrid.pad
+                x: groupGrid.pad + (secHome.visible ? secHome.width + vpx(10) : 0); y: groupGrid.pad
                 width: parent.width - x - vpx(80)
                 text: e ? e.name + (e.count > 0 ? "   " + e.count : "") : ""
                 elide: Text.ElideRight
                 color: theme.text; font.family: bodyFont.name; font.pixelSize: fpx(20)
             }
-            // Add to Home, on the header line, right.
+            // Add to Home / Remove from Home, on the header line, right: a
+            // round button (build 376) with its name in a tooltip while it
+            // has focus. Taking a group off Home deletes nothing.
             Rectangle {
             id: homeBtn
                 visible: !sec.foot
                 readonly property bool hot: sec.here && groupGrid.onHeader
                 anchors { right: parent.right; rightMargin: groupGrid.pad; top: parent.top; topMargin: groupGrid.pad - vpx(4) }
-                width: vpx(38); height: width; radius: vpx(4)
+                width: vpx(38); height: width; radius: width / 2
                 color: hot ? (menuPal.light ? "#FFFFFF" : "#474747") : root.cardColor
-                // Lit in the accent once the group is on Home.
                 readonly property bool onHome: { var ep = homeEpoch; return !!e && homeGroupOn(e.key); }
-                border.width: onHome ? vpx(2) : 0; border.color: theme.accent
-                RAFocus { on: homeBtn.hot }
-                RAIcon { anchors.centerIn: parent; size: vpx(20); source: root.fluentDir + (homeBtn.onHome ? "checkmark_circle.svg" : "home_add.svg") }
+                RAFocus { on: homeBtn.hot; radius: homeBtn.radius }
+                RAIcon { anchors.centerIn: parent; size: vpx(20); source: root.fluentDir + (homeBtn.onHome ? "home_remove.svg" : "home_add.svg") }
+                Rectangle {
+                    visible: homeBtn.hot
+                    anchors { right: parent.left; rightMargin: vpx(8); verticalCenter: parent.verticalCenter }
+                    width: homeTip.implicitWidth + vpx(16); height: homeTip.implicitHeight + vpx(8)
+                    radius: vpx(3)
+                    color: "#1E1E1E"; border.width: Math.max(1, Math.round(vpx(1))); border.color: "#FFFFFF"
+                    z: 6
+                    Text { id: homeTip; anchors.centerIn: parent; text: homeBtn.onHome ? "Remove from Home" : "Add to Home"; color: "#FFFFFF"; font.family: bodyFont.name; font.pixelSize: fpx(14) }
+                }
                 TapHandler { onTapped: { groupGrid.currentIndex = index; groupGrid.onHeader = true; groupGrid.accept(); } }
             }
             ListView {
