@@ -116,7 +116,7 @@ id: page
         : cheevosData.currentGameID > 0 ? "https://retroachievements.org/game/" + cheevosData.currentGameID : ""
     readonly property var buttons: {
         var out = [];
-        if (localGame) out.push({ act: "pin", label: pinNote !== "" ? pinNote : pinned ? "Remove from Home" : "Add to Home", icon: "home_add" });
+        if (localGame) out.push({ act: "pin", label: pinNote !== "" ? pinNote : pinned ? "Unpin from Home" : "Pin to Home", icon: "home_add" });   // (build 378: the pins' own words)
         if (localGame) out.push({ act: "launch", label: "Launch game", icon: "play_circle" });
         if (webUrl !== "") out.push({ act: "web", label: isSteam ? "See in Steam Store" : isXbox ? "See on xbox.com" : "See on RetroAchievements", icon: "link" });
         out.push({ act: "refresh", label: "Refresh", icon: "arrow_clockwise" });
@@ -130,7 +130,7 @@ id: page
         if (b.act === "pin") {
             var r = toggleHomePin(pinKey);
             playAccept();
-            pinNote = r === "full" ? "Home is full (" + homePinCap + " pins)" : r === "added" ? "Added to Home" : r === "removed" ? "Removed from Home" : "";
+            pinNote = r === "full" ? "Home is full (" + homePinCap + " pins)" : r === "added" ? "Pinned to Home" : r === "removed" ? "Unpinned from Home" : "";
             pinNoteTimer.restart();
         } else if (b.act === "launch") {
             if (progress) progress.launchOwnGame();

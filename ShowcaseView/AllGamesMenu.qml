@@ -1042,10 +1042,13 @@ id: root
         var ogk = ownGroupKeyHere();
         if (ogk !== "") a.push({ act: "ungroup", text: "Remove from group", icon: fluentDir + "subtract_circle.svg", group0: ogk });
         var pinned = homePinned(shelfId(currentGame));
-        a.push({ act: "home",   text: pinned ? "Remove from Home" : "Add to Home", icon: fluentDir + (pinned ? "subtract_circle.svg" : "home_add.svg") });
+        a.push({ act: "home",   text: pinned ? "Unpin from Home" : "Pin to Home", icon: fluentDir + (pinned ? "subtract_circle.svg" : "pin.svg") });
+        // Set to Home (build 378): the game's own row on Home, apart from the pins.
+        var setOn = homeGameOn(shelfId(currentGame));
+        a.push({ act: "sethome", text: setOn ? "Remove from Home" : "Set to Home", icon: fluentDir + (setOn ? "subtract_circle.svg" : "home_add.svg") });
         if (scoped && systemIndex >= 0 && api.collections.get(systemIndex)) {
             var sc = api.collections.get(systemIndex), sp2 = homePinned("sys:" + sc.shortName);
-            a.push({ act: "homesys", text: (sp2 ? "Remove " : "Add ") + sc.name + (sp2 ? " from Home" : " to Home"), icon: fluentDir + (sp2 ? "subtract_circle.svg" : "home_add.svg") });
+            a.push({ act: "homesys", text: (sp2 ? "Unpin " : "Pin ") + sc.name + (sp2 ? " from Home" : " to Home"), icon: fluentDir + (sp2 ? "subtract_circle.svg" : "pin.svg") });
         }
         if (sheetIsApp) {
             var c = appCatOf(currentGame);
@@ -1154,8 +1157,15 @@ id: root
             var pk = it.act === "home" ? shelfId(currentGame) : ("sys:" + api.collections.get(systemIndex).shortName);
             var pr = toggleHomePin(pk);
             if (pr === "full") { playBack(); showToast("Home has " + homePinCap + " pins already"); return; }
-            playToggle(); showToast(pr === "added" ? "Added to Home" : "Removed from Home");
+            playToggle(); showToast(pr === "added" ? "Pinned to Home" : "Unpinned from Home");
             shelfOpen = false; sheetPage = ""; focusGames();
+            return;
+        }
+        if (it.act === "sethome") {
+            var sg = currentGame;
+            shelfOpen = false; sheetPage = ""; focusGames();
+            var sr = setHomeGameFrom(sg);                    // the eleventh: the make-room dialog
+            if (sr !== "full") { playToggle(); showToast(sr === "added" ? "Set to Home" : "Removed from Home"); }
             return;
         }
         if (it.act === "goto") {

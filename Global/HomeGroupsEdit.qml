@@ -12,6 +12,9 @@
 // there (saved: Home follows at once), B puts it back where it was. X
 // takes the focused group off Home (the group and its games stay). B with
 // nothing picked up leaves for Home, at the top (as the console does).
+// Build 378: the same page is Edit games on Home (mode "games"):
+// the games set to Home (homeGames), each row the game's box art and its
+// full title (cut short with an ellipsis); X takes the game off Home only.
 import QtQuick 2.15
 import QtGraphicalEffects 1.15
 
@@ -19,6 +22,10 @@ FocusScope {
 id: page
 
     property string startKey: ""                           // the row focus starts on ("" = the top)
+    property string mode: "groups"                         // or "games"
+    readonly property bool games: mode === "games"
+    readonly property var homeList: games ? homeGames : homeGroups
+    readonly property int cap: games ? homeGameCap : homeGroupCap
     signal closed
 
     anchors.fill: parent
@@ -33,10 +40,21 @@ id: page
     readonly property bool accentLight: (0.299 * accentC.r + 0.587 * accentC.g + 0.114 * accentC.b) > 0.6
 
     function keysNow() { var a = []; for (var i = 0; i < rows.count; i++) a.push(rows.get(i).key); return a; }
-    function fill(keys) { rows.clear(); for (var i = 0; i < keys.length; i++) rows.append({ key: keys[i], name: homeGroupName(keys[i]) }); }
+    function nameOf(k) {
+        if (!games) return homeGroupName(k);
+        var g = homeGameAt(k); if (g) return g.title;
+        var j = k.lastIndexOf("|"); return j >= 0 ? k.substring(j + 1) : k;
+    }
+    function artOf(k) {
+        if (!games) return "";
+        var g = homeGameAt(k); if (!g) return "";
+        var a = g.assets;
+        return a.boxFront || a.poster || a.tile || a.logo || a.background || "";
+    }
+    function fill(keys) { rows.clear(); for (var i = 0; i < keys.length; i++) rows.append({ key: keys[i], name: nameOf(keys[i]), art: artOf(keys[i]) }); }
     Component.onCompleted: {
-        fill(homeGroups.slice());
-        var i = startKey !== "" ? homeGroups.indexOf(startKey) : 0;
+        fill(homeList.slice());
+        var i = startKey !== "" ? homeList.indexOf(startKey) : 0;
         cur = Math.max(0, i);
         list.positionViewAtIndex(cur, ListView.Contain);
         listIn.start();
@@ -95,12 +113,14 @@ id: page
         }
         var k = rows.get(cur).key;
         playToggle();
-        if (homeGroupOn(k)) toggleHomeGroup(k);
+        if (games) { if (homeGameOn(k)) toggleHomeGame(k); }
+        else if (homeGroupOn(k)) toggleHomeGroup(k);
         rows.remove(cur, 1);
         cur = Math.min(cur, Math.max(0, rows.count - 1));
     }
     function saveOrder() {
         var l = keysNow();
+        if (games) { saveHomeGames(l); return; }
         homeGroups = l; homeEpoch++; api.memory.set("HomeGroups", l);
     }
     function backPress() {
@@ -137,26 +157,28 @@ id: page
         width: vpx(360)
         spacing: vpx(16)
         Text {
-            text: "Edit groups on Home"
+            text: page.games ? "Edit games on Home" : "Edit groups on Home"
             color: theme.text; font.family: bodyFont.name; font.pixelSize: fpx(28)
         }
         Text {
             width: parent.width; wrapMode: Text.WordWrap
-            text: "Remove or reorder groups you've added to Home. You can add up to " + homeGroupCap + " groups total."
+            text: page.games ? "Remove or reorder games you've added to Home. You can add up to " + homeGameCap + " games total."
+                             : "Remove or reorder groups you've added to Home. You can add up to " + homeGroupCap + " groups total."
             color: theme.text; font.family: bodyFont.name; font.pixelSize: fpx(16); lineHeight: 1.1
         }
         Text {
-            text: rows.count + "/" + homeGroupCap
+            text: rows.count + "/" + page.cap
             color: theme.text; font.family: bodyFont.name; font.pixelSize: fpx(16)
         }
     }
 
-    // PLACEHOLDER wording (build 377): Home has no groups left.
+    // PLACEHOLDER wording (build 377; games 378): Home has no groups (games) left.
     Text {
         visible: page.empty
         x: list.x; y: list.y + vpx(8)
         width: list.width; wrapMode: Text.WordWrap
-        text: "You haven't added any groups to Home. Add one from a group's Add to Home button in My games & apps › Groups."
+        text: page.games ? "You haven't set any games to Home. Set one from a game's More options › Set to Home."
+                         : "You haven't added any groups to Home. Add one from a group's Add to Home button in My games & apps › Groups."
         color: theme.text; opacity: 0.8; font.family: bodyFont.name; font.pixelSize: fpx(16)
     }
 
@@ -207,8 +229,18 @@ id: page
                 Rectangle {
                 id: pinSq
                     width: height; height: parent.height
-                    color: theme.accent
+                    color: page.games ? (menuPal.light ? "#D0D0D0" : "#262626") : theme.accent
+                    // Edit games on Home: the game's box art, whole.
                     Image {
+                        visible: page.games
+                        anchors { fill: parent; margins: vpx(8) }
+                        source: page.games ? model.art : ""
+                        sourceSize: Qt.size(Math.ceil(width * 2), Math.ceil(height * 2))
+                        fillMode: Image.PreserveAspectFit
+                        asynchronous: true; smooth: true
+                    }
+                    Image {
+                        visible: !page.games
                         anchors.centerIn: parent
                         width: vpx(22); height: width
                         source: "../assets/images/fluent/pin.svg"

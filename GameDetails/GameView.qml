@@ -177,7 +177,7 @@ id: root
     // matched game while the card is up; it doesn't touch the achievements
     // page's own state.
     property var raCard: null                // { id, got, of, recent: [{ title, badge, when }] }
-    property var raCardCache: ({})
+    // (raCardCache is theme.qml's since build 378: Home's game rows read it.)
     // The badges' edge colours for the tiles (build 301), as the
     // achievement page works them out: once per picture, kept for the session.
     RAx.ArtColors { id: cardArtColors }
@@ -224,7 +224,8 @@ id: root
                 }
                 list.sort(function(p, q) { return q.when - p.when; });
                 var c = { id: id, got: got, of: of, recent: list.slice(0, 3) };
-                var cache = raCardCache; cache[id] = c; raCardCache = cache;
+                var cache = {}; for (var ck in raCardCache) cache[ck] = raCardCache[ck];   // a new object: Home's rows re-read it
+                cache[id] = c; raCardCache = cache;
                 if (raCardWanted === id) raCard = c;
             });
     }
@@ -2631,6 +2632,10 @@ id: root
         a.push({ act: "pin", text: pinned ? "Unpin from Home" : full ? "Pin to Home (Home has " + homePinCap + " pins)" : "Pin to Home",
                  icon: "../assets/images/fluent/pin.svg" });
         a.push({ act: "groups", text: "Move to a group", icon: "../assets/images/fluent/add.svg", sub: true });
+        // Set to Home (build 378): the game's own row on Home, apart from the pins.
+        var setOn = homeGameOn(shelfId(g));
+        a.push({ act: "sethome", text: setOn ? "Remove from Home" : "Set to Home",
+                 icon: "../assets/images/fluent/" + (setOn ? "subtract_circle.svg" : "home_add.svg") });
         if (steamAppId > 0) a.push({ act: "steam", text: "Steam trophies", icon: "../assets/images/fluent/steam.svg", rule: true });
         return a;
     }
@@ -2652,6 +2657,11 @@ id: root
         if (it.act === "pin") {
             var res = toggleHomePin(shelfId(game));
             if (res === "full") playBack(); else playToggle();
+            return;                                            // stays open: the row says what changed
+        }
+        if (it.act === "sethome") {
+            var sr = setHomeGameFrom(game);                    // the eleventh: the make-room dialog over this
+            if (sr !== "full") playToggle();
             return;                                            // stays open: the row says what changed
         }
         if (it.act === "steam") { closeManage(true); playAccept(); steamEntryScreen(steamAppId); return; }

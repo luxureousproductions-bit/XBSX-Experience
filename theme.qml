@@ -1501,6 +1501,44 @@ id: root
         homeGroups = l; homeEpoch++; api.memory.set("HomeGroups", l);
         return i >= 0 ? "removed" : "added";
     }
+    // ── Games set to Home (build 378) ──────────────────────────────
+    // Separate from the pins: Pin to Home puts a game (or a system) in the
+    // top row, four at most (HomePins); Set to Home gives one game or app a
+    // row of its own after the group rows, ten at most, newest on top
+    // (HomeGames: game ids, shelfId, in Home's order).
+    readonly property int homeGameCap: 10
+    property var homeGames: loadIdList("HomeGames", homeGameCap)
+    function homeGameOn(id) { var e = homeEpoch; return !!id && homeGames.indexOf(id) >= 0; }
+    // -> "added" | "removed" | "full"
+    function toggleHomeGame(id) {
+        if (!id) return "";
+        var l = homeGames.slice(), i = l.indexOf(id);
+        if (i >= 0) l.splice(i, 1);
+        else { if (l.length >= homeGameCap) return "full"; l.unshift(id); }
+        homeGames = l; homeEpoch++; api.memory.set("HomeGames", l);
+        return i >= 0 ? "removed" : "added";
+    }
+    function saveHomeGames(l) { homeGames = l.slice(); homeEpoch++; api.memory.set("HomeGames", homeGames); }
+    // Set to Home / Remove from Home from any menu: the eleventh asks to
+    // make room (gameRoom, below). -> the toggle's answer.
+    function setHomeGameFrom(g) {
+        var id = shelfId(g); if (!id) return "";
+        var r = toggleHomeGame(id);
+        if (r === "full") openGameRoom(g.title || "");
+        return r;
+    }
+    // A game set to Home, from its id: its api.allGames row (the id index).
+    function homeGameAt(id) {
+        var e = homeEpoch;
+        if (!id || !idRowsReady) return null;
+        var r = idRowMap[id];
+        return r === undefined ? null : api.allGames.get(r);
+    }
+    // The newest achievements this session has already read for a game (the
+    // game card's Achievements panel, GameView loadRaCard): kept here so a
+    // Home game row can show one without asking RetroAchievements again.
+    property var raCardCache: ({})
+
     function homeHiddenHas(id) { var e = homeEpoch; return !!id && homeHidden.indexOf(id) >= 0; }
     function setHomeHidden(id, on) {
         if (!id) return;
@@ -3559,6 +3597,7 @@ id: root
             return;
         }
         if (drawerOpen) { appDrawerLoader.item.backPress(); return; }   // menus first, then the drawer
+        if (gameRoomOpen) { closeGameRoom(); return; }
         if (homeEditOpen && homeEditLoader.item) { homeEditLoader.item.backPress(); return; }
         if (state === "launchgamescreen") { previousScreen(); return; }
         // Otherwise hand it to the screen showing, if it knows what B means.
@@ -3749,9 +3788,15 @@ id: root
     // rows already show any new order (homeGroups).
     readonly property bool homeEditOpen: homeEditLoader.active
     property string homeEditKey: ""
+    property string homeEditMode: "groups"                 // or "games" (Edit games on Home)
     function openHomeGroupsEdit(key) {
         playAccept();
-        homeEditKey = key || "";
+        homeEditKey = key || ""; homeEditMode = "groups";
+        homeEditLoader.active = true;
+    }
+    function openHomeGamesEdit(id) {
+        playAccept();
+        homeEditKey = id || ""; homeEditMode = "games";
         homeEditLoader.active = true;
     }
     function closeHomeGroupsEdit() {
@@ -3768,7 +3813,95 @@ id: root
         active: false
         sourceComponent: HomeGroupsEdit {
             startKey: root.homeEditKey
+            mode: root.homeEditMode
             onClosed: root.closeHomeGroupsEdit()
+        }
+    }
+
+    // ── The eleventh game for Home (build 378) ─────────────────────
+    // The library's make-room dialog, with games' words (PLACEHOLDER: no
+    // reference for the games version), over whichever screen asked (the
+    // library, Home's More options, Game details). CANCEL (focused) or B
+    // closes it, nothing changed; MANAGE GAMES opens Edit games on Home.
+    property bool gameRoomOpen: false
+    property string gameRoomTitle: ""
+    property int gameRoomPick: 1
+    property var gameRoomFocus: null
+    function openGameRoom(title) {
+        playAccept();
+        gameRoomTitle = title; gameRoomPick = 1;
+        gameRoomFocus = root.Window.activeFocusItem;
+        gameRoomOpen = true;
+        gameRoomDlg.forceActiveFocus();
+    }
+    function closeGameRoom(quiet) {
+        if (quiet !== true) playBack();
+        gameRoomOpen = false;
+        if (gameRoomFocus) { try { gameRoomFocus.forceActiveFocus(); } catch (e) {} }
+        gameRoomFocus = null;
+    }
+    function pickGameRoom(i) {
+        if (i === 1) { closeGameRoom(); return; }
+        gameRoomOpen = false; gameRoomFocus = null;
+        openHomeGamesEdit("");
+    }
+    Item {
+    id: gameRoomDlg
+        visible: root.gameRoomOpen; z: 460
+        anchors.fill: parent
+        Rectangle { anchors.fill: parent; color: "#000000"; opacity: 0.6
+            MouseArea { anchors.fill: parent; hoverEnabled: true; onWheel: wheel.accepted = true; onClicked: root.closeGameRoom() } }
+        Rectangle {
+            x: 0; width: parent.width
+            y: vpx(90); height: parent.height - vpx(180)
+            color: menuPal.light ? "#F2F2F2" : "#262626"
+            MouseArea { anchors.fill: parent; hoverEnabled: true; onWheel: wheel.accepted = true }
+            Text {
+            id: roomTitle
+                x: vpx(92); y: vpx(58); width: parent.width - vpx(184)
+                text: "You need to make room for this game"
+                elide: Text.ElideRight
+                color: menuPal.ink; font.family: bodyFont.name; font.pixelSize: fpx(36)
+            }
+            Text {
+                x: roomTitle.x; anchors { top: roomTitle.bottom; topMargin: vpx(14) }
+                width: roomTitle.width; wrapMode: Text.WordWrap
+                text: "You can add up to " + homeGameCap + " games to Home. Replace a game to make room for \u201C" + root.gameRoomTitle + ".\u201D"
+                color: menuPal.ink; opacity: 0.85; font.family: bodyFont.name; font.pixelSize: fpx(16)
+            }
+            Row {
+                x: roomTitle.x; anchors { bottom: parent.bottom; bottomMargin: vpx(52) }
+                spacing: vpx(8)
+                Repeater {
+                    model: ["MANAGE GAMES", "CANCEL"]
+                    delegate: Rectangle {
+                        readonly property bool cur: index === root.gameRoomPick && gameRoomDlg.activeFocus
+                        width: Math.max(vpx(200), roomBtn.implicitWidth + vpx(56)); height: vpx(62)
+                        color: cur ? (menuPal.light ? "#FFFFFF" : "#3C3C3C") : (menuPal.light ? "#E2E2E2" : "#333333")
+                        RAFocus { on: cur }
+                        Text {
+                        id: roomBtn
+                            anchors.centerIn: parent
+                            text: modelData
+                            color: menuPal.ink; font.family: bodyFont.name; font.pixelSize: fpx(15); font.bold: true
+                        }
+                        MouseArea { anchors.fill: parent; onClicked: { root.gameRoomPick = index; root.pickGameRoom(index); } }
+                    }
+                }
+            }
+        }
+        function helpAction(button) {
+            if (button === "accept") { root.pickGameRoom(root.gameRoomPick); return true; }
+            if (button === "cancel") { root.closeGameRoom(); return true; }
+            return false;
+        }
+        Keys.onLeftPressed:  if (root.gameRoomPick > 0) { root.gameRoomPick--; playNav(); }
+        Keys.onRightPressed: if (root.gameRoomPick < 1) { root.gameRoomPick++; playNav(); }
+        Keys.onPressed: {
+            if (event.isAutoRepeat) return;
+            if (api.keys.isAccept(event))      { event.accepted = true; root.pickGameRoom(root.gameRoomPick); }
+            else if (api.keys.isCancel(event)) { event.accepted = true; root.closeGameRoom(); }
+            else if (event.key !== Qt.Key_Left && event.key !== Qt.Key_Right) event.accepted = true;
         }
     }
 

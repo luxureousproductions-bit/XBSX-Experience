@@ -1674,6 +1674,20 @@ id: root
         HomeGroupRow { id: grp9; slot: 8 }
         HomeGroupRow { id: grp10; slot: 9 }
 
+        // ── Game rows: games set to Home (Set to Home) ──────────────────
+        // Build 377: right after the group rows, ten slots (homeGameCap),
+        // in Home's order; an empty slot costs nothing (disabled, 0 high).
+        HomeGameRow { slot: 0 }
+        HomeGameRow { slot: 1 }
+        HomeGameRow { slot: 2 }
+        HomeGameRow { slot: 3 }
+        HomeGameRow { slot: 4 }
+        HomeGameRow { slot: 5 }
+        HomeGameRow { slot: 6 }
+        HomeGameRow { slot: 7 }
+        HomeGameRow { slot: 8 }
+        HomeGameRow { slot: 9 }
+
         HorizontalCollection {
         id: list3
             ownScreen: "showcasescreen"
@@ -1881,7 +1895,7 @@ id: root
             var b = promoRow.currentTile(); if (!b) return -1;
             return b.mapToItem(root, b.width / 2, 0).x;
         }
-        if (mainList.currentItem && mainList.currentItem.groupRow === true) return mainList.currentItem.centerX();
+        if (mainList.currentItem && (mainList.currentItem.groupRow === true || mainList.currentItem.gameRow === true)) return mainList.currentItem.centerX();
         if (mainList.currentItem && mainList.currentItem.collectionList) list = mainList.currentItem.collectionList;
         if (!list || !list.currentItem) return -1;
         var c = list.currentItem;
@@ -1913,7 +1927,7 @@ id: root
         // A group row (build 376) seats its line too: the first coming
         // down, the last coming up; with no column to match, the first.
         var gr = mainList.itemAtIndex(destIndex);
-        if (gr && gr.groupRow === true) { gr.seatFrom(screenX, dir || 1); return; }
+        if (gr && (gr.groupRow === true || gr.gameRow === true)) { gr.seatFrom(screenX, dir || 1); return; }   // (build 378: the game rows too)
         if (screenX < 0) return;
         if (destIndex === topRow.myIndex) {
             var unit = topRow.stride, k = Math.round((screenX - homeMargin - topRow.small / 2) / unit);
@@ -2753,6 +2767,7 @@ id: root
         if (i === promoRow.myIndex && promoRow.shown[promoRow.cur] === 3 && newsFeed.mode !== "") return { game: null, tile: { feed: newsFeed }, groupKey: "" };
         if (i === promoRow.myIndex && promoRow.shown[promoRow.cur] === 2 && passFeed.mode !== "") return { game: null, tile: { feed: passFeed }, groupKey: "" };
         if (it.groupRow === true) return { game: it.onTiles ? it.gameAt(it.cur) : null, tile: null, groupKey: it.key };
+        if (it.gameRow === true) return { game: it.game, tile: null, groupKey: "" };
         if (it.collectionList && it.search) return { game: it.search.currentGame(it.currentIndex), tile: null, groupKey: it.key || "" };
         return { game: null, tile: null, groupKey: "" };
     }
@@ -2812,7 +2827,10 @@ id: root
             var id = shelfId(g), pinned = homePinned(id);
             a.push({ act: "card",   text: "Game card",      icon: controllerIcon });
             a.push({ act: "groups", text: "Add to a group", icon: fluentDir + "add.svg", sub: true });
-            a.push({ act: "pin",    text: pinned ? "Remove from Home" : "Add to Home", icon: fluentDir + (pinned ? "subtract_circle.svg" : "home_add.svg") });
+            a.push({ act: "pin",    text: pinned ? "Unpin from Home" : "Pin to Home", icon: fluentDir + (pinned ? "subtract_circle.svg" : "pin.svg") });
+            // Set to Home (build 378): the game's own row, apart from the pins.
+            var setOn = homeGameOn(id);
+            a.push({ act: "sethome", text: setOn ? "Remove from Home" : "Set to Home", icon: fluentDir + (setOn ? "subtract_circle.svg" : "home_add.svg") });
             if (t && !t.pinned) a.push({ act: "hide", text: "Remove from this list", icon: fluentDir + "dismiss.svg" });
         } else if (t && t.feed) {
             var fdc = t.feed, gp = fdc.mode === "gamepass";
@@ -2826,7 +2844,7 @@ id: root
             a.push({ act: "genrerefresh", text: "Refresh", icon: fluentDir + "arrow_clockwise.svg" });
         } else if (t && t.sys) {
             a.push({ act: "open", text: "Open " + t.coll.name, icon: fluentDir + "library.svg" });
-            a.push({ act: "pin",  text: "Remove from Home", icon: fluentDir + "subtract_circle.svg" });
+            a.push({ act: "pin",  text: "Unpin from Home", icon: fluentDir + "subtract_circle.svg" });
         }
         if (sheetGroupKey !== "") a.push({ act: "unpingroup", text: "Remove “" + homeGroupName(sheetGroupKey) + "” from Home", icon: fluentDir + "subtract_circle.svg", rule: a.length > 0 });
         a.push({ act: "custom", text: "Customise Home", icon: fluentDir + "settings.svg", rule: a.length > 0 });
@@ -2849,8 +2867,14 @@ id: root
             var key = g ? shelfId(g) : (t ? t.key : "");
             var res = toggleHomePin(key);
             if (res === "full") { playBack(); showToast("Home has " + homePinCap + " pins already"); return; }
-            playToggle(); showToast(res === "added" ? "Added to Home" : "Removed from Home");
+            playToggle(); showToast(res === "added" ? "Pinned to Home" : "Unpinned from Home");
             closeHomeSheet(true); return;
+        }
+        if (it.act === "sethome") {
+            var sg = g; closeHomeSheet(true);
+            var sr = setHomeGameFrom(sg);                    // the eleventh: the make-room dialog
+            if (sr !== "full") { playToggle(); showToast(sr === "added" ? "Set to Home" : "Removed from Home"); }
+            return;
         }
         if (it.act === "hide") { playToggle(); setHomeHidden(shelfId(g), true); showToast("Removed from Jump back in"); closeHomeSheet(true); return; }
         if (it.act === "unpingroup") { playToggle(); toggleHomeGroup(sheetGroupKey); showToast("Removed from Home"); closeHomeSheet(true); mainList.currentIndex = 1; return; }

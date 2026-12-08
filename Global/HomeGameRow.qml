@@ -1,0 +1,357 @@
+// XBSX-Experience – HomeGameRow.qml
+// One game set to Home (theme.qml homeGames[slot]), the way the console
+// shows a game's own row on Home (build 378: H25-H36). Its title,
+// then one line of tiles, all from what the theme already has (no new
+// request):
+//   - the game's square tile (Home's tile, the group rows' size);
+//   - its first screenshot, else its fanart (none: no tile);
+//   - one achievement: the newest the game card has already read this
+//     session (theme.qml raCardCache), on the card's achievement-tile look
+//     (none: no tile);
+//   - Official club: its Welcome page in the achievements hub, as the game
+//     card's club button opens it (RetroAchievements, else Steam; neither:
+//     no tile);
+//   - Looking for group: Coming soon.
+// Beside them, on the focused row only, two small stacked buttons: Edit
+// (Edit games on Home, on this game) and the Store button's spot (Pegasus
+// has no store: Coming soon). They peek in at the right edge; moving onto
+// them (or onto a tile past the edge) slides the row left.
+// Lives in Home's row list as the group rows do (HomeGroupRow.qml).
+import QtQuick 2.15
+import QtQml.Models 2.15
+import QtGraphicalEffects 1.15
+import "../RetroAchievements" as RAx
+
+FocusScope {
+id: row
+
+    property int slot: 0
+    readonly property string gid: { var e = homeEpoch; return homeGames[slot] || ""; }
+    readonly property var game: homeGameAt(gid)
+    readonly property bool gameRow: true
+    property bool selected: ListView.isCurrentItem
+    readonly property int myIndex: ObjectModel.index
+    readonly property bool hasGame: !!game
+    enabled: hasGame
+    visible: hasGame
+    focus: selected
+    width: homeContentW + vpx(16)
+    x: homeMargin - vpx(8)
+
+    // ── What the row has ─────────────────────────────────────────────────
+    readonly property string shotSrc: {
+        if (!game) return "";
+        var a = game.assets;
+        return (a.screenshotList && a.screenshotList.length ? a.screenshotList[0] : "") || a.background || "";
+    }
+    readonly property string sysShort: game && game.collections && game.collections.count > 0 ? game.collections.get(0).shortName : ""
+    readonly property int raId: { var e = homeEpoch; if (!game || cheevosData.raUserName === "") return 0; var r = cheevosData.quickGameId(game.title, sysShort, game); return r > 0 ? r : 0; }
+    readonly property int steamId: { var r = steamData.gamesRev; return game ? steamData.appIdForTitle(game.title) : 0; }
+    readonly property var ach: { var c = raCardCache[raId]; return raId > 0 && c && c.recent && c.recent.length > 0 ? c.recent[0] : null; }
+    // The tiles: "art", "shot", "ach", "club", "lfg".
+    readonly property var kinds: {
+        var k = ["art"];
+        if (shotSrc !== "") k.push("shot");
+        if (ach) k.push("ach");
+        if (raId > 0 || steamId > 0) k.push("club");
+        k.push("lfg");
+        return k;
+    }
+
+    // ── Layout: the group rows' square, then wide tiles; the square and
+    // four wide ones fill the row ─────────────────────────────────────────
+    readonly property real gap: vpx(5)
+    readonly property real tileW: Math.floor((width - gap * 7) / 8)
+    readonly property real wideW: Math.floor((width - tileW - gap * 4) / 4)
+    function tileX(i) { return i === 0 ? 0 : tileW + gap + (i - 1) * (wideW + gap); }
+    function tileWidth(i) { return i === 0 ? tileW : wideW; }
+    readonly property real btnX: tileX(kinds.length)
+    height: hasGame ? vpx(40) + tileW + globalMargin : 0
+
+    // ── The cursor ───────────────────────────────────────────────────────
+    property int cur: 0                                    // the tile
+    property int btn: -1                                   // 0 Edit, 1 Store, -1 on the tiles
+    property int entryCur: -1
+    readonly property real curRight: btn >= 0 ? btnX + tileW : tileX(cur) + tileWidth(cur)
+    readonly property real shiftX: Math.max(0, curRight - width)
+    readonly property string curKind: btn >= 0 ? "" : (kinds[cur] || "")
+
+    function syncGame() { if (selected && game) highlightedGame = game; }
+    onSelectedChanged: {
+        if (!selected) { btn = -1; return; }
+        sysTileBgActive = false;
+        if (entryCur >= 0) { cur = Math.min(entryCur, kinds.length - 1); entryCur = -1; }
+        else if (storedHomePrimaryIndex === myIndex) cur = Math.min(storedHomeSecondaryIndex, kinds.length - 1);
+        else cur = Math.min(cur, kinds.length - 1);
+        btn = -1;
+        syncGame();
+    }
+    onKindsChanged: if (cur > kinds.length - 1) cur = kinds.length - 1
+    // Home's Up / Down: the tile nearest the screen x.
+    function seatFrom(screenX, dir) {
+        if (screenX < 0) { entryCur = 0; return; }
+        var local = line.mapFromItem(null, screenX, 0).x, best = 0, bd = 1e9;
+        for (var i = 0; i < kinds.length; i++) { var d = Math.abs(tileX(i) + tileWidth(i) / 2 - local); if (d < bd) { bd = d; best = i; } }
+        entryCur = best;
+    }
+    function centerX() {
+        if (btn >= 0) return -1;
+        return line.mapToItem(null, tileX(cur) + tileWidth(cur) / 2, 0).x;
+    }
+
+    // ── Keys ─────────────────────────────────────────────────────────────
+    Keys.onLeftPressed: {
+        if (btn >= 0) { btn = -1; cur = kinds.length - 1; playNav(); return; }
+        if (cur > 0) { cur--; playNav(); }
+    }
+    Keys.onRightPressed: {
+        if (btn >= 0) return;
+        if (cur < kinds.length - 1) cur++; else btn = 0;
+        playNav();
+    }
+    Keys.onUpPressed:   { if (btn === 1) { btn = 0; playNav(); return; } event.accepted = false; }
+    Keys.onDownPressed: { if (btn === 0) { btn = 1; playNav(); return; } event.accepted = false; }
+    Keys.onPressed: {
+        if (!api.keys.isAccept(event) || event.isAutoRepeat) return;
+        event.accepted = true;
+        activateCurrent();
+    }
+    function activateCurrent() {
+        if (!game) return;
+        if (btn === 0) { openHomeGamesEdit(gid); return; }
+        if (btn === 1) return;                             // Store: Coming soon (its tooltip says so)
+        var k = curKind;
+        storedHomeSecondaryIndex = cur;
+        if (k === "art")  { openGame(game); return; }
+        if (k === "shot" || k === "ach") { gameDetails(game); return; }   // the game card (its Media, its Achievements)
+        if (k === "club") {
+            playAccept();
+            if (raId > 0) { currentGame = game; raEntryScreen("Welcome"); }
+            else if (steamId > 0) steamEntryScreen(steamId, "Welcome");
+            return;
+        }
+        // "lfg": Coming soon (its tooltip says so)
+    }
+
+    // ── The title ────────────────────────────────────────────────────────
+    Text {
+    id: title
+        text: row.game ? row.game.title : ""
+        width: parent.width - vpx(20); elide: Text.ElideRight
+        font.family: subtitleFont.name
+        font.pixelSize: fpx(18)
+        font.bold: true
+        color: showcaseWhiteBackground ? theme.text : "#ebebeb"
+        opacity: row.focus ? 1 : 0.2
+        anchors { left: parent.left; leftMargin: vpx(10) }
+        layer.enabled: !showcaseWhiteBackground
+        layer.effect: DropShadow { cached: true; transparentBorder: true; horizontalOffset: 0; verticalOffset: vpx(1); radius: 7; samples: 15; color: Qt.rgba(0, 0, 0, 0.9) }
+    }
+
+    // Built only while the row is near the screen.
+    readonly property bool live: visible && !!mainList && y + height > mainList.contentY - mainList.height * 0.5 && y < mainList.contentY + mainList.height * 1.5
+    RAx.ArtColors { id: achColors }
+
+    Item {
+    id: line
+        y: title.height + vpx(10)
+        x: -row.shiftX
+        width: row.width; height: row.tileW
+        Behavior on x { NumberAnimation { duration: animMs(150); easing.type: Easing.OutCubic } }
+
+        ItemHighlight {
+            width: row.tileW; height: row.tileW
+            visible: row.curKind === "art"
+            game: row.curKind === "art" ? row.game : null
+            selected: row.focus && row.curKind === "art"
+            ownScreen: "showcasescreen"
+            playVideo: settings.AllowThumbVideo === "Yes"
+            allowAudio: settings.AllowThumbVideoAudio !== "No"
+        }
+
+        Repeater {
+            model: row.live ? row.kinds : []
+            delegate: Item {
+            id: tile
+                readonly property string kind: modelData
+                readonly property bool hot: row.focus && row.btn < 0 && row.cur === index
+                x: row.tileX(index); width: row.tileWidth(index); height: row.tileW
+                z: 1
+                // The game's own tile.
+                Loader {
+                    anchors.fill: parent
+                    active: tile.kind === "art"
+                    sourceComponent: DynamicGridItem {
+                        gameData: row.game
+                        selected: tile.hot
+                        systemBadge: (homeBadges && gameData) ? systemBadgeSource(gameData) : ""
+                        systemLogo: (homeBadges && gameData) ? tileSystemLogo(gameData) : ""
+                        systemName: (homeBadges && gameData) ? systemShortOf(gameData) : ""
+                        playVideo: settings.AllowThumbVideo === "Yes" && gameData ? gameData.assets.videoList.length > 0 : false
+                        hideLogoOnVideo: settings.HideLogo === "Yes"
+                        width: row.tileW; height: row.tileW
+                        ownScreen: "showcasescreen"
+                        onHighlighted: row.hoverTo(0)
+                        onActivated: { if (selected) row.activateCurrent(); else row.hoverTo(0); }
+                    }
+                }
+                // The wide tiles: a plate (grey while a picture loads).
+                Rectangle {
+                id: plate
+                    visible: tile.kind !== "art"
+                    anchors.fill: parent
+                    radius: vpx(4)
+                    clip: true
+                    color: tile.kind === "ach" && achFill.sampled !== "" ? achFill.sampled
+                         : tile.hot ? (showcaseWhiteBackground ? "#FFFFFF" : "#474747")
+                         : (showcaseWhiteBackground ? Qt.rgba(1, 1, 1, 0.75) : Qt.rgba(0.2, 0.2, 0.2, 0.85))
+                    // A screenshot (else the fanart), cropped to the tile.
+                    Image {
+                    id: shot
+                        visible: tile.kind === "shot"
+                        anchors.fill: parent
+                        source: tile.kind === "shot" ? row.shotSrc : ""
+                        sourceSize: Qt.size(Math.ceil(width * 1.5), Math.ceil(height * 1.5))
+                        fillMode: Image.PreserveAspectCrop
+                        asynchronous: true; smooth: true
+                        opacity: status === Image.Ready ? 1 : 0
+                        Behavior on opacity { NumberAnimation { duration: animMs(150) } }
+                    }
+                    Rectangle {
+                        visible: tile.kind === "shot"
+                        anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                        height: parent.height * 0.45
+                        gradient: Gradient { GradientStop { position: 0; color: "transparent" } GradientStop { position: 1; color: Qt.rgba(0, 0, 0, 0.7) } }
+                    }
+                    // One achievement: its badge whole on its own edge colour,
+                    // as the game card's achievement tiles draw it.
+                    QtObject {
+                    id: achFill
+                        readonly property string badge: tile.kind === "ach" && row.ach ? row.ach.badge : ""
+                        readonly property string sampled: badge !== "" ? (achColors.version, achColors.colorOf(badge, false)) : ""
+                    }
+                    Image {
+                        visible: tile.kind === "ach"
+                        anchors { right: parent.right; rightMargin: vpx(14); verticalCenter: parent.verticalCenter }
+                        width: parent.height * 0.62; height: width
+                        source: achFill.badge
+                        sourceSize { width: hrpx(64); height: hrpx(64) }
+                        fillMode: Image.PreserveAspectFit
+                        smooth: false
+                        asynchronous: true
+                    }
+                    // Club and Looking for group: an icon, top left.
+                    Image {
+                        visible: tile.kind === "club" || tile.kind === "lfg"
+                        x: vpx(12); y: vpx(12)
+                        width: vpx(20); height: width
+                        source: tile.kind === "club" ? "../assets/icons/guide/club.svg" : tile.kind === "lfg" ? "../assets/images/fluent/people.svg" : ""
+                        sourceSize: Qt.size(Math.ceil(width * 2), Math.ceil(height * 2))
+                        smooth: true
+                        layer.enabled: showcaseWhiteBackground
+                        layer.effect: ColorOverlay { color: "#1A1A1A" }
+                    }
+                    Column {
+                        anchors { left: parent.left; leftMargin: vpx(12); right: parent.right; rightMargin: vpx(12); bottom: parent.bottom; bottomMargin: vpx(10) }
+                        spacing: vpx(1)
+                        Text {
+                            width: parent.width; elide: Text.ElideRight
+                            text: tile.kind === "shot" ? (row.game ? row.game.title : "")
+                                : tile.kind === "ach" ? "Achievement"
+                                : tile.kind === "club" ? "Official club" : "Looking for group"
+                            color: tile.kind === "shot" || tile.kind === "ach" || !showcaseWhiteBackground ? "#FFFFFF" : "#1A1A1A"
+                            style: tile.kind === "ach" ? Text.Outline : Text.Normal; styleColor: Qt.rgba(0, 0, 0, 0.35)
+                            font.family: bodyFont.name; font.pixelSize: fpx(14)
+                        }
+                        Text {
+                            visible: tile.kind === "ach"
+                            width: parent.width * 0.62; elide: Text.ElideRight
+                            text: row.ach ? row.ach.title : ""
+                            color: "#FFFFFF"; opacity: 0.85
+                            style: Text.Outline; styleColor: Qt.rgba(0, 0, 0, 0.35)
+                            font.family: bodyFont.name; font.pixelSize: fpx(12)
+                        }
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        hoverEnabled: settings.MouseHover == "Yes"
+                        onEntered: if (pointerMoved()) row.hoverTo(index)
+                        onClicked: { if (tile.hot) row.activateCurrent(); else row.hoverTo(index); }
+                    }
+                }
+                RAx.RAFocus { on: tile.hot && tile.kind !== "art" }
+                // Looking for group: Coming soon.
+                Rectangle {
+                    visible: tile.hot && tile.kind === "lfg"
+                    anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.top; bottomMargin: vpx(8) }
+                    width: lfgSoon.implicitWidth + vpx(16); height: lfgSoon.implicitHeight + vpx(8)
+                    radius: vpx(3)
+                    color: "#1E1E1E"; border.width: Math.max(1, Math.round(vpx(1))); border.color: "#FFFFFF"
+                    z: 6
+                    Text { id: lfgSoon; anchors.centerIn: parent; text: "Coming soon"; color: "#FFFFFF"; font.family: bodyFont.name; font.pixelSize: fpx(14) }
+                }
+            }
+        }
+
+        // ── Edit and the Store's spot ─────────────────────────────────────
+        Column {
+            x: row.btnX + row.gap; y: 0
+            spacing: row.gap
+            visible: row.focus
+            z: 2
+            Repeater {
+                model: 2
+                delegate: Rectangle {
+                id: sideBtn
+                    readonly property bool hot: row.focus && row.btn === index
+                    width: row.tileW; height: Math.floor((row.tileW - row.gap) / 2)
+                    radius: vpx(4)
+                    color: showcaseWhiteBackground ? (hot ? "#FFFFFF" : Qt.rgba(1, 1, 1, 0.75))
+                                                   : (hot ? "#3C3C3C" : Qt.rgba(0.17, 0.17, 0.17, 0.85))
+                    readonly property color ink: showcaseWhiteBackground ? "#1A1A1A" : "#FFFFFF"
+                    RAx.RAFocus { on: sideBtn.hot }
+                    // Edit: the pencil; the Store's spot: the theme's tiles icon.
+                    Image {
+                        readonly property real s: vpx(16)
+                        width: s; height: s
+                        x: sideBtn.hot ? parent.width - width - vpx(8) : (parent.width - width) / 2
+                        y: sideBtn.hot ? vpx(7) : (parent.height - height) / 2
+                        source: index === 0 ? "../assets/images/fluent/pencil.svg" : "../assets/images/fluent/tiles.svg"
+                        sourceSize: Qt.size(Math.ceil(s * 2), Math.ceil(s * 2))
+                        smooth: true
+                        layer.enabled: showcaseWhiteBackground
+                        layer.effect: ColorOverlay { color: sideBtn.ink }
+                    }
+                    Text {
+                        visible: sideBtn.hot
+                        anchors { left: parent.left; leftMargin: vpx(8); bottom: parent.bottom; bottomMargin: vpx(5) }
+                        width: parent.width - vpx(16); elide: Text.ElideRight
+                        text: index === 0 ? "Edit" : "Store"
+                        color: sideBtn.ink; font.family: bodyFont.name; font.pixelSize: fpx(13)
+                    }
+                    // The Store's spot: Coming soon (Pegasus has no store).
+                    Rectangle {
+                        visible: sideBtn.hot && index === 1
+                        anchors { right: parent.left; rightMargin: vpx(8); verticalCenter: parent.verticalCenter }
+                        width: storeSoon.implicitWidth + vpx(16); height: storeSoon.implicitHeight + vpx(8)
+                        radius: vpx(3)
+                        color: "#1E1E1E"; border.width: Math.max(1, Math.round(vpx(1))); border.color: "#FFFFFF"
+                        z: 6
+                        Text { id: storeSoon; anchors.centerIn: parent; text: "Coming soon"; color: "#FFFFFF"; font.family: bodyFont.name; font.pixelSize: fpx(14) }
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        hoverEnabled: settings.MouseHover == "Yes"
+                        onEntered: { if (row.focus && row.btn !== index && pointerMoved()) { row.btn = index; playNav(); } }
+                        onClicked: { if (row.btn === index) row.activateCurrent(); else { row.btn = index; if (!row.selected) mainList.currentIndex = row.myIndex; } }
+                    }
+                }
+            }
+        }
+    }
+    function hoverTo(i) {
+        if (!selected) mainList.currentIndex = myIndex;
+        if (btn < 0 && cur === i) return;
+        btn = -1; cur = i; playNav();
+    }
+}
