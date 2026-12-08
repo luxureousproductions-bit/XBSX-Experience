@@ -6,7 +6,11 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 378) · version 1.0
+## Unreleased — main (build 379) · version 1.0
+
+- **The device's Home button opens the Guide** (Pegasus X 2306+, as the default home app): api.device.homeButtonPressed() opens the Guide on the tab it always opens on, or closes it if it's open, through the same toggle the Guide button uses (so, like that button, nothing while search's keyboard is up). It also comes when Home brings Pegasus X back from a game. Only when api.device.homeButtonSupported exists and is true: stock Pegasus and older Pegasus X builds don't listen at all (no target, no warnings) and nothing changes there. The Guide button, the Guide itself, Power and the older Home bridge (api.device.homePressed) are unchanged.
+
+## build 378
 
 - **Pin to Home and Set to Home are separate** (H25-H40b). Pin to Home is unchanged: the top row, four pins. Its entries now say so everywhere: library More options "Add to Home / Remove from Home" became **"Pin to Home / Unpin from Home"** (a system: "Pin <system> to Home / Unpin <system> from Home"), Home's More options the same (a pinned system tile: "Unpin from Home"), and the RetroAchievements game Welcome page's button "Add to Home / Remove from Home" became **"Pin to Home / Unpin from Home"** (its notes "Pinned to Home / Unpinned from Home"). Game details' Manage already said Pin to Home / Unpin from Home.
 - **Set to Home** (new: under Pin to Home in the library's and Home's More options, under Move to a group in Game details' Manage; "Remove from Home" once set) gives one game or app its own row on Home, right after the group rows. Ten at most, kept with the other per-game Home data ("HomeGames", game ids in Home's order); a newly set game goes to the top of the game rows (unverified). The eleventh: "You need to make room for this game" / "You can add up to 10 games to Home. Replace a game to make room for "<title>."" with MANAGE GAMES and CANCEL (focused), in the groups' dialog look, from any of the three menus (all PLACEHOLDER wording: no reference for the games version).

@@ -448,6 +448,12 @@ id: root
     // "Pegasus X power menu" accessibility service; without the service on,
     // openPowerMenu() opens Accessibility settings instead (build 374).
     readonly property bool pgxPower: typeof api.device.openPowerMenu === "function"
+    // Pegasus X 2306+: the device's Home button for themes (build 379):
+    // api.device.homeButtonPressed(), once a press while Pegasus X is the
+    // default home app (homeButtonSupported). Older builds and stock Pegasus
+    // have neither: this stays false and nothing listens.
+    readonly property bool pgxHomeButton: typeof api.device !== "undefined" && api.device !== null
+                                          && typeof api.device.homeButtonSupported !== "undefined"
     // Your name (Settings › Account › Your name), as the console's real
     // name. "" when unset or hidden with "Show your name".
     readonly property string yourName: { var e = settingsEpoch; return String(settingsStore.get("Your name", "") || "").trim(); }
@@ -2544,6 +2550,23 @@ id: root
         target: pgxHome ? api.device : null
         ignoreUnknownSignals: true
         onHomePressed: root.homeButtonPressed()
+    }
+
+    // Pegasus X 2306+ (build 379): the device's Home button is the Guide
+    // button: it opens the Guide (on the tab it always opens on) or closes
+    // it, through the same toggleAppDrawer the Guide button uses (so, as that
+    // button, nothing while search's keyboard is up).
+    function guideHomeButton() {
+        if (!api.device.homeButtonSupported) return;
+        console.log("[home] device Home button -> guide" + (drawerOpen ? " (closing it)" : "") + " on " + root.state);
+        toggleAppDrawer();
+    }
+    Connections {
+        // Only with the signal; stock Pegasus and older Pegasus X have no
+        // target, so nothing to warn about.
+        target: pgxHomeButton ? api.device : null
+        ignoreUnknownSignals: true
+        onHomeButtonPressed: root.guideHomeButton()
     }
 
     function showcaseScreen() {
