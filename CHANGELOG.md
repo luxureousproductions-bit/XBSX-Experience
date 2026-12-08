@@ -6,7 +6,12 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 374) · version 1.0
+## Unreleased — main (build 375) · version 1.0
+
+- **Guide › Parties & chats** (the console's, PC01-PC37): Start a party (its label over a plus in a thin circle), Discord ("Talk and stream", the official Discord mark), Chats, New chat, Chat requests, and Report in-game voice chat (a person with a flag), with the console's dividers. Focus starts on Start a party; Up / Down, LT / RT (first / last), LB / RB, the accent fade and Highlight my color as on the other tabs. Parties, voice, Xbox chats, chat requests and reports aren't possible from a theme: those rows say Coming soon while focused and A does nothing. No new hints.
+- **Discord** says Experimental while focused. The theme has no Discord sign-in (Settings › Account › Discord is a webhook and public server widgets), so it's never linked: A opens the Discord pop-out (the Guide's pop-out slide, the Discord mark and "Discord" on top) with the console's "Link your account to Discord" dialog over it, in Delete group's confirmation look. GO TO SETTINGS opens Settings › Account › Discord; CANCEL or B closes both and goes back to the Discord row.
+
+## build 374
 
 - **Guide › Profile & system › Power opens Android's power menu on Pegasus X 2300 or later.** A calls Pegasus X's api.device.openPowerMenu(): Android's Power off / Restart menu, or, with Pegasus X's "Pegasus X power menu" accessibility service off, Android's Accessibility settings to switch it on. Found by asking whether api.device.openPowerMenu is there (theme.qml pgxPower), as the other Pegasus X features are. On stock Pegasus and older Pegasus X it stays as it was: Coming soon while focused, A does nothing. (The Guide's Home tab Power tile on Windows, your PC Apps power list, is unchanged.)
 

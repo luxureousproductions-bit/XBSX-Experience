@@ -178,6 +178,7 @@ id: root
         if (i === guideActivity) { actSkip = ({}); actRefresh(); }
         if (guideTabs[i].key === "capture") capRow = 0;
         if (guideTabs[i].key === "people") { pplRow = 0; pplLoad(); }
+        if (guideTabs[i].key === "parties") prtRow = 0;
         // Profile & system (build 358): the account row first.
         if (i === guideProfile) profRow = 0;
         return true;
@@ -351,6 +352,7 @@ id: root
         actInAnim.stop(); actOutAnim.stop(); actPop = ""; actT = 0; actDim = 0; actDialog.close();
         profReset();
         pplReset();
+        dscReset();
         notifInAnim.stop(); notifOutAnim.stop(); notifOpen = false; notifT = 0; notifDim = 0;
     }
     // Mouse Back / right-click (theme.qml routes them here while open):
@@ -360,6 +362,7 @@ id: root
         if (custOpen) { custBack(); return; }
         if (onProfile && profBack()) { playBack(); return; }
         if (onPeople && pplBack()) { playBack(); return; }
+        if (onParties && dscOpen) { playBack(); closeDsc(); return; }
         if (notifOpen) { playBack(); closeNotif(); return; }
         if (actDialog.visible) { playBack(); actDialog.back(); return; }
         if (actPop === "ach" && achPop.back()) { playBack(); return; }
@@ -377,7 +380,7 @@ id: root
     // handled here.
     function contextAt(x, y) {
         if (custOpen) { backPress(); return true; }
-        if (actPop !== "" || actDialog.visible || notifOpen || profPop !== "" || pplPop !== "") { backPress(); return true; }
+        if (actPop !== "" || actDialog.visible || notifOpen || profPop !== "" || pplPop !== "" || dscOpen) { backPress(); return true; }
         if (quickOpen || createOpen) { backPress(); return true; }
         if (moveOpen) return false;
         if (popOpen) {
@@ -1058,6 +1061,102 @@ id: root
         }
         if (api.keys.isAccept(event)) { event.accepted = true; pplAccept(); return true; }
         return false;                                     // B, LB / RB: as on the other tabs
+    }
+
+    // ── Parties & chats (build 375) ───────────────────────────────────────
+    // The console's tab (E's footage, PC01-PC37): Start a party, Discord,
+    // Chats, New chat, Chat requests, Report in-game voice chat, with
+    // dividers between the four groups. The theme can't hold parties,
+    // voice, Xbox messages or chat requests: those rows say "Coming soon"
+    // while focused and A does nothing. Discord says "Experimental" (as its
+    // Settings panel); the theme has no Discord sign-in (Settings › Account
+    // › Discord is a webhook and public server widgets: DiscordData.qml),
+    // so it's never linked: A opens the Discord pop-out with the console's
+    // "Link your account to Discord" dialog over it.
+    readonly property bool onParties: guideKey === "parties"
+    // k: what it is; h: its height (the console's at 1080p, in vpx); sep:
+    // a divider above it.
+    readonly property var prtRows: [
+        { k: "party",    t: "Start a party", h: vpx(141 * 2 / 3) },
+        { k: "discord",  t: "Discord",       h: vpx(112 * 2 / 3), sep: true },
+        { k: "chats",    t: "Chats",         h: vpx(75 * 2 / 3),  sep: true },
+        { k: "newchat",  t: "New chat",      h: vpx(75 * 2 / 3) },
+        { k: "requests", t: "Chat requests", h: vpx(75 * 2 / 3) },
+        { k: "report",   t: "Report in-game voice chat", h: profRowH, sep: true }
+    ]
+    property int prtRow: 0
+    function prtRowTop(r) {
+        var y = 0;
+        for (var i = 0; i <= r && i < prtRows.length; i++) {
+            if (prtRows[i].sep) y += profSepH;
+            if (i < r) y += prtRows[i].h;
+        }
+        return y;
+    }
+    // The Discord pop-out and its dialog (A on Discord).
+    property bool dscOpen: false
+    property real dscT: 0
+    property real dscDim: 0
+    property bool dscDlg: false
+    property int dscPick: 0                 // 0 GO TO SETTINGS, 1 CANCEL
+    ParallelAnimation {
+    id: dscInAnim
+        NumberAnimation { target: root; property: "dscT"; to: 1; duration: 280 }
+        NumberAnimation { target: root; property: "dscDim"; to: 1; duration: 150 }
+    }
+    NumberAnimation { id: dscOutAnim; target: root; property: "dscDim"; to: 0; duration: 150 }
+    function openDsc() {
+        dscOutAnim.stop();
+        dscOpen = true; dscPick = 0; dscDlg = true;
+        dscInAnim.restart();
+    }
+    // CANCEL or B: the dialog and the pop-out together, back to the row.
+    function closeDsc() {
+        dscInAnim.stop();
+        dscOpen = false; dscDlg = false;
+        dscT = 0;
+        dscOutAnim.restart();
+        prtRow = 1;
+    }
+    function dscReset() { dscInAnim.stop(); dscOutAnim.stop(); dscOpen = false; dscDlg = false; dscT = 0; dscDim = 0; }
+    // GO TO SETTINGS: Settings › Account › Discord (its page, as My account
+    // opens a service's).
+    function dscSettings() {
+        dscReset();
+        closeDrawer(false);
+        settingsStartPage = "Discord";
+        navSettings();
+    }
+    function prtKey(dir) {
+        if (!onParties) return false;
+        if (dscOpen) {
+            if (dscDlg && (dir === "left" || dir === "right")) {
+                var p = dir === "left" ? 0 : 1;
+                if (p !== dscPick) { dscPick = p; playNav(); }
+            }
+            return true;
+        }
+        var moved = false;
+        if (dir === "up" && prtRow > 0) { prtRow--; moved = true; }
+        else if (dir === "down" && prtRow < prtRows.length - 1) { prtRow++; moved = true; }
+        if (moved) playNav();
+        return true;
+    }
+    function prtPressed(event) {
+        if (dscOpen) {
+            event.accepted = true;
+            if (api.keys.isCancel(event)) { playBack(); closeDsc(); }
+            else if (api.keys.isAccept(event) && dscDlg) {
+                if (dscPick === 0) { playAccept(); dscSettings(); } else { playBack(); closeDsc(); }
+            }
+            return true;                                  // LB / RB, triggers: nothing under the dialog
+        }
+        if (api.keys.isAccept(event)) {
+            event.accepted = true;
+            if (prtRows[prtRow].k === "discord") { playAccept(); openDsc(); }
+            return true;                                  // the rest: Coming soon
+        }
+        return false;
     }
 
     readonly property string profChoice: { var e = settingsEpoch; return String(settingsStore.get("Profile shown on Home", "RetroAchievements")); }
@@ -2421,6 +2520,127 @@ ListView {
             }
         }
 
+        // ── Parties & chats (build 375) ───────────────────────────────────
+        // PC01: Start a party (its label over a plus in a thin circle), a
+        // divider, Discord (its logo, "Talk and stream" under), a divider,
+        // Chats / New chat / Chat requests, a divider, Report in-game voice
+        // chat (a person with a flag). Ring, inset and type: Profile &
+        // system's rows.
+        Item {
+        id: prtTab
+            anchors.fill: parent
+            visible: root.onParties
+            readonly property real rowsTop: guideHeading.y + guideHeading.height + vpx(8)
+            Repeater {
+                model: root.prtRows
+                delegate: Item {
+                id: qrow
+                    readonly property bool cur: root.onParties && root.prtRow === index
+                    y: prtTab.rowsTop + root.prtRowTop(index)
+                    width: prtTab.width; height: modelData.h
+                    Rectangle {
+                        visible: modelData.sep === true && index > 0
+                        x: root.profInset; width: parent.width - root.profInset * 2
+                        y: -root.profSepH / 2
+                        height: Math.max(1, Math.round(vpx(1.4)))
+                        color: menuPal.divider
+                    }
+                    Rectangle {
+                        anchors { fill: parent; leftMargin: vpx(9); rightMargin: vpx(9) }
+                        radius: vpx(6)
+                        visible: qrow.cur
+                        color: root.colRowSel
+                        border.width: vpx(2)
+                        border.color: theme.accent
+                        AccentHalo { active: qrow.cur; targetRadius: parent.radius }
+                    }
+                    // Start a party: the label, then the plus in its circle.
+                    Text {
+                        visible: modelData.k === "party"
+                        x: root.profInset; y: vpx(13)
+                        text: modelData.t
+                        color: root.ink; font.family: subtitleFont.name; font.pixelSize: fpx(17)
+                    }
+                    Rectangle {
+                        visible: modelData.k === "party"
+                        x: root.profInset; y: parent.height - height - vpx(13)
+                        width: vpx(30); height: width; radius: width / 2
+                        color: "transparent"
+                        border.width: Math.max(1, Math.round(vpx(1.2))); border.color: root.ink
+                        Image {
+                            anchors.centerIn: parent
+                            width: Math.round(vpx(18)); height: width
+                            source: modelData.k === "party" ? "../assets/images/fluent/add.svg" : ""
+                            sourceSize: Qt.size(Math.round(vpx(36)), Math.round(vpx(36)))
+                            smooth: true
+                            layer.enabled: visible && root.lightMenu
+                            layer.effect: ColorOverlay { color: root.ink }
+                        }
+                    }
+                    // Discord: the official mark (assets/images/sources), two lines.
+                    Image {
+                    id: dLogo
+                        visible: modelData.k === "discord"
+                        x: root.profInset; anchors.verticalCenter: parent.verticalCenter
+                        width: Math.round(vpx(30)); height: width
+                        source: modelData.k === "discord" ? sourceLogos.url("discord") : ""
+                        sourceSize: Qt.size(Math.round(vpx(60)), Math.round(vpx(60)))
+                        fillMode: Image.PreserveAspectFit
+                        smooth: true
+                        layer.enabled: visible && root.lightMenu
+                        layer.effect: ColorOverlay { color: root.ink }
+                    }
+                    Column {
+                        visible: modelData.k === "discord"
+                        x: dLogo.x + dLogo.width + vpx(16); anchors.verticalCenter: parent.verticalCenter
+                        spacing: vpx(2)
+                        Text { text: "Discord"; color: root.ink; font.family: subtitleFont.name; font.pixelSize: fpx(17) }
+                        Text { text: "Talk and stream"; color: menuPal.dim; font.family: subtitleFont.name; font.pixelSize: fpx(15) }
+                    }
+                    // Report: a person with a small flag at its foot (fluent
+                    // person.svg and flag.svg, put together here).
+                    Item {
+                    id: rIco
+                        visible: modelData.k === "report"
+                        x: root.profInset; anchors.verticalCenter: parent.verticalCenter
+                        width: Math.round(vpx(19)); height: width
+                        Image {
+                            anchors.fill: parent
+                            source: modelData.k === "report" ? "../assets/images/fluent/person.svg" : ""
+                            sourceSize: Qt.size(Math.round(vpx(38)), Math.round(vpx(38)))
+                            smooth: true
+                            layer.enabled: rIco.visible && root.lightMenu
+                            layer.effect: ColorOverlay { color: root.ink }
+                        }
+                        Image {
+                            x: parent.width * 0.52; y: parent.height * 0.5
+                            width: Math.round(parent.width * 0.5); height: width
+                            source: modelData.k === "report" ? "../assets/images/fluent/flag.svg" : ""
+                            sourceSize: Qt.size(Math.round(vpx(20)), Math.round(vpx(20)))
+                            smooth: true
+                            layer.enabled: rIco.visible && root.lightMenu
+                            layer.effect: ColorOverlay { color: root.ink }
+                        }
+                    }
+                    // The text rows (and Report's label).
+                    Text {
+                        visible: modelData.k !== "party" && modelData.k !== "discord"
+                        x: modelData.k === "report" ? rIco.x + rIco.width + vpx(10) : root.profInset
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: modelData.t
+                        color: root.ink; font.family: subtitleFont.name; font.pixelSize: fpx(17)
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        onClicked: {
+                            if (root.prtRow !== index) { root.prtRow = index; playNav(); }
+                            else if (modelData.k === "discord") { playAccept(); root.openDsc(); }
+                        }
+                    }
+                }
+            }
+        }
+
         // ── Capture & share (build 369) ───────────────────────────────────
         // Its rows as Profile & system's (the same ring, inset and type),
         // then Recent captures and its empty line.
@@ -2632,11 +2852,11 @@ ListView {
             radius: root.panelRadius
             color: "#000000"
             // (Build 350: a Game activity pop-out dims it to 0.6.)
-            opacity: Math.max(0.5 * root.popDim, 0.4 * root.actDim, 0.5 * root.notifDim, 0.5 * root.profDim, 0.5 * root.pplDim)   // (build 370: People's pop-outs)   // (build 353: Notifications as My games & apps; 358: Profile & system's pop-outs)
+            opacity: Math.max(0.5 * root.popDim, 0.4 * root.actDim, 0.5 * root.notifDim, 0.5 * root.profDim, 0.5 * root.pplDim, 0.5 * root.dscDim)   // (build 370: People's pop-outs)   // (build 353: Notifications as My games & apps; 358: Profile & system's pop-outs)
             visible: opacity > 0.001
             MouseArea {
                 anchors.fill: parent
-                enabled: root.popOpen || root.actPop !== "" || root.notifOpen || root.profPop !== "" || root.pplPop !== ""
+                enabled: root.popOpen || root.actPop !== "" || root.notifOpen || root.profPop !== "" || root.pplPop !== "" || root.dscOpen
                 onPressed: if (root.actPop !== "" && !root.popOpen) { mouse.accepted = true; }
                 hoverEnabled: true
                 onWheel: wheel.accepted = true
@@ -2644,6 +2864,7 @@ ListView {
                     if (root.notifOpen) { playBack(); root.closeNotif(); return; }
                     if (root.profPop !== "") { if (root.profBack()) playBack(); return; }
                     if (root.pplPop !== "") { if (root.pplBack()) playBack(); return; }
+                    if (root.dscOpen) { playBack(); root.closeDsc(); return; }
                     if (root.actPop !== "") { if (!actDialog.visible) { playBack(); root.closeAct(); } return; }
                     if (root.moveOpen || root.createOpen || root.quickOpen) return; playBack(); root.closePop();
                 }
@@ -4627,6 +4848,35 @@ ListView {
         }
     }
 
+    // ── Discord pop-out (build 375) ───────────────────────────────────────
+    // The Guide's pop-out (build 349's slide and dim), its header the
+    // Discord mark and "Discord". The theme has no Discord sign-in, so it
+    // only ever holds the console's "Link your account to Discord" dialog
+    // (below, in Delete group's confirmation look).
+    GuidePanel {
+    id: dscPanel
+        x: panel.x + root.popInset
+        y: panel.y
+        width: root.panelWidth
+        height: root.height - y + radius
+        t: root.dscT * root.slide
+        Row {
+            x: vpx(19); y: -vpx(50) + vpx(12)
+            spacing: vpx(10)
+            Image {
+                anchors.verticalCenter: parent.verticalCenter
+                width: Math.round(vpx(26)); height: width
+                source: root.dscOpen || root.dscT > 0 ? sourceLogos.url("discord") : ""
+                sourceSize: Qt.size(Math.round(vpx(52)), Math.round(vpx(52)))
+                fillMode: Image.PreserveAspectFit
+                smooth: true
+                layer.enabled: root.lightMenu && visible
+                layer.effect: ColorOverlay { color: root.ink }
+            }
+            Text { anchors.verticalCenter: parent.verticalCenter; text: "Discord"; color: menuPal.ink; font.family: titleFont.name; font.pixelSize: fpx(22) }
+        }
+    }
+
     // ── Delete group: the confirmation (build 347) ────────────────────────
     // The library's Remove confirmation, as it draws it (full width).
     Item {
@@ -4678,6 +4928,58 @@ ListView {
         }
     }
 
+    // ── Link your account to Discord (build 375) ──────────────────────────
+    // The console's dialog (PC17), drawn as Delete group's confirmation:
+    // GO TO SETTINGS (in your colour, focused) opens Settings › Account ›
+    // Discord; CANCEL or B closes it and the pop-out.
+    Item {
+        anchors.fill: parent
+        visible: root.dscDlg && root.dscOpen
+        Rectangle { anchors.fill: parent; color: "#000000"; opacity: 0.6
+            MouseArea { anchors.fill: parent; hoverEnabled: true; onWheel: wheel.accepted = true; onClicked: { playBack(); root.closeDsc(); } } }
+        Rectangle {
+            x: 0; width: parent.width
+            y: vpx(90); height: parent.height - vpx(180)
+            color: menuPal.light ? "#F2F2F2" : "#262626"
+            MouseArea { anchors.fill: parent; hoverEnabled: true; onWheel: wheel.accepted = true }
+            Text {
+            id: dscTitle
+                x: vpx(92); y: vpx(58); width: parent.width - vpx(184)
+                text: "Link your account to Discord"
+                elide: Text.ElideRight
+                color: menuPal.ink; font.family: bodyFont.name; font.pixelSize: fpx(36)
+            }
+            Text {
+                x: dscTitle.x; anchors { top: dscTitle.bottom; topMargin: vpx(14) }
+                width: dscTitle.width; wrapMode: Text.WordWrap
+                text: "You need to do this to hang out with Discord friends on this device. Go to your account settings to get started."
+                color: menuPal.ink; opacity: 0.85; font.family: bodyFont.name; font.pixelSize: fpx(16)
+            }
+            Row {
+                x: dscTitle.x; anchors { bottom: parent.bottom; bottomMargin: vpx(52) }
+                spacing: vpx(8)
+                Repeater {
+                    model: ["GO TO SETTINGS", "CANCEL"]
+                    delegate: Rectangle {
+                        readonly property bool cur: index === root.dscPick
+                        width: Math.max(vpx(200), dscBtnText.implicitWidth + vpx(56)); height: vpx(62)
+                        color: index === 0 ? theme.accent
+                             : cur ? (menuPal.light ? "#FFFFFF" : "#3C3C3C") : (menuPal.light ? "#E2E2E2" : "#333333")
+                        Loader { anchors.fill: parent; active: parent.cur; z: 5
+                                 sourceComponent: Item { FocusFrame { anchors.fill: parent; artRadius: vpx(4); glowStrength: tileHaloLive ? 0.45 : 0 } } }
+                        Text {
+                        id: dscBtnText
+                            anchors.centerIn: parent
+                            text: modelData
+                            color: index === 0 ? "#FFFFFF" : menuPal.ink; font.family: bodyFont.name; font.pixelSize: fpx(15); font.bold: true
+                        }
+                        MouseArea { anchors.fill: parent; onClicked: { root.dscPick = index; if (index === 0) { playAccept(); root.dscSettings(); } else { playBack(); root.closeDsc(); } } }
+                    }
+                }
+            }
+        }
+    }
+
     // ── "Coming soon" (build 358) ─────────────────────────────────────────
     // What isn't built yet says so while it's focused, in the Home tiles'
     // tooltip (build 353: the same fill, outline, radius, font and padding;
@@ -4704,6 +5006,11 @@ ListView {
                 return { x: actPanel.x + actPanel.width + gap, y: p.y - vpx(24), d: "left" };
             }
             return null;
+        }
+        if (onParties) {
+            if (dscOpen || !prtTab.visible) return null;
+            return { x: panel.x + panel.width + gap, y: panel.y + prtTab.rowsTop + prtRowTop(prtRow) + prtRows[prtRow].h / 2, d: "left",
+                     t: prtRows[prtRow].k === "discord" ? "Experimental" : "" };
         }
         if (onPeople) {
             if (pplPop === "friends") return pplCardOpen && pplCardT > 0.999 && pplCardItem.item
@@ -4789,7 +5096,7 @@ ListView {
         Text {
         id: soonText
             x: soonTip.side ? soonTip.point + vpx(8) : vpx(8); y: vpx(4)
-            text: "Coming soon"
+            text: soonTip.s && soonTip.s.t ? soonTip.s.t : "Coming soon"   // (build 375: Discord says "Experimental")
             color: "#FFFFFF"
             font.family: subtitleFont.name
             font.pixelSize: fpx(14)
@@ -5059,6 +5366,7 @@ ListView {
     function guideTrigger(top) {
         if (createOpen || delOpen || quickOpen || moveOpen || popOpen) return false;
         if (onPeople && pplPop !== "") return false;              // (the pop-out's own: pplPressed)
+        if (onParties && dscOpen) return false;                    // (prtPressed takes them)
         var moved = false;
         if (onActivity) {
             if (actDialog.visible || actPop !== "") return false;
@@ -5067,6 +5375,9 @@ ListView {
             if (detailOpen || showOpen || profPop !== "") return false;
             var p = top ? 0 : profRows.length - 1;
             if (profRow !== p) { profRow = p; moved = true; }
+        } else if (onParties) {
+            var pq = top ? 0 : prtRows.length - 1;
+            if (prtRow !== pq) { prtRow = pq; moved = true; }
         } else if (onPeople) {
             var pr = top ? 0 : pplRows.length - 1;
             if (pplRow !== pr) { pplRow = pr; moved = true; }
@@ -5141,6 +5452,7 @@ ListView {
         if (profKey("up")) return;
         if (capKey("up")) return;
         if (pplKey("up")) return;
+        if (prtKey("up")) return;
         if (createOpen) return;
         if (delOpen) return;
         if (quickOpen) {
@@ -5176,6 +5488,7 @@ ListView {
         if (profKey("down")) return;
         if (capKey("down")) return;
         if (pplKey("down")) return;
+        if (prtKey("down")) return;
         if (createOpen) return;
         if (delOpen) return;
         if (quickOpen) {
@@ -5211,6 +5524,7 @@ ListView {
         if (actKey("left")) return;
         if (profKey("left")) return;
         if (onPeople && pplPop === "requests") { pplKey("left"); return; }
+        if (onParties && dscOpen) { prtKey("left"); return; }
         if (createOpen) return;
         if (delOpen) { if (delPick > 0) { delPick--; playNav(); } return; }
         if (quickOpen) {
@@ -5232,6 +5546,7 @@ ListView {
         if (actKey("right")) return;
         if (profKey("right")) return;
         if (onPeople && pplPop === "requests") { pplKey("right"); return; }
+        if (onParties && dscOpen) { prtKey("right"); return; }
         if (createOpen) return;
         if (delOpen) { if (delPick < 1) { delPick++; playNav(); } return; }
         if (quickOpen) {
@@ -5285,6 +5600,9 @@ ListView {
 
         // People (build 370): its tab and pop-outs.
         if (onPeople && pplPressed(event)) return;
+
+        // Parties & chats (build 375): its tab, the Discord pop-out.
+        if (onParties && prtPressed(event)) return;
 
         // Delete group's confirmation (build 347): A picks, B is Cancel.
         if (delOpen) {
