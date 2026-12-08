@@ -3,7 +3,7 @@
 // a group added to Home (build 376): its name, then its games and apps as
 // square tiles in a grid eight to a line, in the group's own order (at most
 // 40, groupItemCap). Beside the first line, two small stacked buttons, on
-// the focused group only: Edit (Coming soon until Edit groups on Home) and
+// the focused group only: Edit (Edit groups on Home, build 377) and
 // Go to group (the library's Groups page, at this group). Moving onto them
 // from a full line slides the grid left a column so they're in view; on a
 // short group they follow its last tile. An empty slot is disabled and 0
@@ -150,7 +150,7 @@ id: row
         activateCurrent();
     }
     function activateCurrent() {
-        if (btn === 0) return;                             // Edit: Coming soon (its tooltip says so)
+        if (btn === 0) { openHomeGroupsEdit(key); return; }   // Edit groups on Home (build 377), on this group
         if (btn === 1) { goToGroupScreen(key); return; }
         var g = gameAt(cur); if (!g) return;
         storedHomeSecondaryIndex = cur;
@@ -276,16 +276,6 @@ id: row
                         width: parent.width - vpx(16); elide: Text.ElideRight
                         text: index === 0 ? "Edit" : "Go to group"
                         color: sideBtn.ink; font.family: bodyFont.name; font.pixelSize: fpx(13)
-                    }
-                    // Edit: Coming soon (until Edit groups on Home).
-                    Rectangle {
-                        visible: sideBtn.hot && index === 0
-                        anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.top; bottomMargin: vpx(8) }
-                        width: soonT.implicitWidth + vpx(16); height: soonT.implicitHeight + vpx(8)
-                        radius: vpx(3)
-                        color: "#1E1E1E"; border.width: Math.max(1, Math.round(vpx(1))); border.color: "#FFFFFF"
-                        z: 6
-                        Text { id: soonT; anchors.centerIn: parent; text: "Coming soon"; color: "#FFFFFF"; font.family: bodyFont.name; font.pixelSize: fpx(14) }
                     }
                     MouseArea {
                         anchors.fill: parent

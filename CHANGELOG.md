@@ -6,7 +6,13 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 376) · version 1.0
+## Unreleased — main (build 377) · version 1.0
+
+- **Edit groups on Home** (the console's, H15-H21): a full-screen page. Left: "Edit groups on Home", "Remove or reorder groups you've added to Home. You can add up to 10 groups total." and the count (N/10). Right: Home's groups in Home's order, a wide row each (an accent square with a pin, then the name); the text shows first and the list fades in a moment later. Focus starts on the group whose Edit opened it (from the make-room dialog, on the top row). A picks a row up (it grows past the list's edges, the others dim); Up / Down carry it a place at a time while the others make way; A puts it down (saved, and Home follows at once), B puts it back. X takes the focused group off Home only (the group and its games stay), the list closes up and the count drops. With none left, a short note says so (placeholder wording). B leaves for Home, at the top. Hints: A Move, X Remove; picked up, A Confirm, X Remove, B Cancel.
+- A Home group row's **Edit** and the make-room dialog's **MANAGE GROUPS** open it (they said Coming soon).
+- **The group-name jump list** (H09-H14): on the Groups page, Up from a group's tiles goes to its name, and Right from there to Add to Home. A on the name shrinks and fades the groups away and lists every group by name, in the page's order, on the one you were on. Up / Down move (LB / RB ten, LT / RT first / last); the list scrolls with the focus. A goes to that group's first tile; B goes back to the same group's first tile. The list slides left and fades as it closes. Its A / B hints go without saying, as on the rest of the library.
+
+## build 376
 
 - **Home group rows** (the console's, H03-H06, H22, H24): the groups added to Home now sit after Collection 2 (Collections 1-2 above them, 3-6 below, unchanged). Each is its plain name, then its games and apps as square tiles in a grid eight to a line, in the group's own order (Home's tile, focus frame and tile gap). D-pad moves through the grid; Down from the last line goes to the next group and Up from the first back to the row above; A launches or opens as anywhere else. Tiles are built only while their line is near the screen, and a group taller than the screen scrolls with the cursor's line.
 - **Edit and Go to group**: two small stacked buttons beside the first line, on the focused group only, their label shown while focused. Moving onto them from a full line slides the grid left a column; on a short group they follow its last tile. Edit says Coming soon and does nothing yet. Go to group opens My games & apps on the Groups page, scrolled to that group with its first tile focused (Go-to games, if it's on Home, opens the Games page).

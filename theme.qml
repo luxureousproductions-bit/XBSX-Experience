@@ -2483,6 +2483,8 @@ id: root
     // anywhere else, or with a sheet / the reader / search / the Guide over
     // Home, close it all and land on Home from the top, nothing remembered.
     function homeButtonPressed() {
+        // Edit groups on Home closes first, onto Home from the top.
+        if (homeEditOpen && !drawerOpen) { playBack(); closeHomeGroupsEdit(); return; }
         var from = root.state, home = showcaseLoader.item;
         var overHome = searchOpen || (home && typeof home.overlayOpen === "function" && home.overlayOpen());
         if (from === "showcasescreen" && !overHome) {
@@ -3495,7 +3497,7 @@ id: root
         // pill's first prompt (ButtonHelpBar), clear of the rail's corner.
         // Settings shows only Y Search, as the console does.
         // Discover's pill has all four of its own prompts instead.
-        leftPromptText: (drawerOpen || hideAppsPrompt || root.state === "settingsscreen" || root.state === "discoverscreen" || root.state === "gameviewscreen") ? "" : "Guide"
+        leftPromptText: (drawerOpen || hideAppsPrompt || homeEditOpen || root.state === "settingsscreen" || root.state === "discoverscreen" || root.state === "gameviewscreen") ? "" : "Guide"
         // Path is relative to ButtonHelpBar.qml, NOT this file: the string is
         // converted to a url by the `source:` binding inside that component, so
         // it resolves against that component's folder. Same "../" the delegate
@@ -3504,7 +3506,9 @@ id: root
         // Every screen: the console's pill, floating over the content.
         pill: true
         // Discover: A, X, Y and B all shown (elsewhere A, B and Y go without saying).
-        showAll: root.state === "discoverscreen"
+        // Edit groups on Home (build 377) shows its A and B too, as the console.
+        showAll: root.state === "discoverscreen" || homeEditOpen
+        z: homeEditOpen ? 450 : 0                          // over that page (z 400), under the Guide
         promptColor: helpPromptColor
     }
 
@@ -3555,6 +3559,7 @@ id: root
             return;
         }
         if (drawerOpen) { appDrawerLoader.item.backPress(); return; }   // menus first, then the drawer
+        if (homeEditOpen && homeEditLoader.item) { homeEditLoader.item.backPress(); return; }
         if (state === "launchgamescreen") { previousScreen(); return; }
         // Otherwise hand it to the screen showing, if it knows what B means.
         var scr = activeScreenItem ? activeScreenItem.item : null;
@@ -3735,6 +3740,36 @@ id: root
         // Settings > Guide Menu. Changing it rebuilds the panel (it is closed
         // then: the setting lives in Settings, under it).
         sourceComponent: guideClassic ? appDrawerClassicComponent : appDrawerComponent
+    }
+
+    // ── Edit groups on Home (build 377) ───────────────────────────────────
+    // A full-screen page over whichever screen opened it (a Home group
+    // row's Edit, the library's make-room dialog), built only while open.
+    // Leaving it lands on Home from the top, as the console does; Home's
+    // rows already show any new order (homeGroups).
+    readonly property bool homeEditOpen: homeEditLoader.active
+    property string homeEditKey: ""
+    function openHomeGroupsEdit(key) {
+        playAccept();
+        homeEditKey = key || "";
+        homeEditLoader.active = true;
+    }
+    function closeHomeGroupsEdit() {
+        homeEditLoader.active = false;
+        homeEditKey = "";
+        if (root.state !== "showcasescreen") navigator.home("showcasescreen");
+        var h = showcaseLoader.item;
+        if (h && typeof h.resetToTop === "function") Qt.callLater(h.resetToTop);
+    }
+    Loader {
+    id: homeEditLoader
+        anchors.fill: parent
+        z: 400                                             // over the screens, under the Guide
+        active: false
+        sourceComponent: HomeGroupsEdit {
+            startKey: root.homeEditKey
+            onClosed: root.closeHomeGroupsEdit()
+        }
     }
 
     // A short note over every screen (build 376: a full group, from Game

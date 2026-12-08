@@ -52,6 +52,7 @@ id: root
     }
 
     function mouseBack() {
+        if (jumpOpen)        { closeJump(-1); return; }
         if (removeOpen)      { closeRemove(); return; }
         if (shelfOpen)       { sheetBack(); return; }
         if (sortOpen)        { closeSort(); return; }
@@ -1195,8 +1196,8 @@ id: root
     readonly property bool removeIsApp: !!removeGame && appCatOf(removeGame) !== undefined && !isPcGameEntry(removeGame)
     // (Build 373: DELETE ALL GROUPS asks here too: removeAllGroups.)
     property bool removeAllGroups: false
-    // (Build 376: the room dialog: an eleventh group for Home. MANAGE
-    // GROUPS is Coming soon until Edit groups on Home exists.)
+    // (Build 376: the room dialog: an eleventh group for Home. Build 377:
+    // MANAGE GROUPS opens Edit groups on Home.)
     property string roomGroupName: ""
     readonly property var removeOpts: roomGroupName !== "" ? [{ mode: "manage", text: "MANAGE GROUPS" }, { mode: "", text: "CANCEL" }]
         : removeAllGroups ? [{ mode: "allgroups", text: "DELETE ALL GROUPS" }, { mode: "", text: "CANCEL" }]
@@ -1235,7 +1236,14 @@ id: root
     function pickRemove(i) {
         var o = removeOpts[i]; if (!o) return;
         if (o.mode === "") { closeRemove(); return; }
-        if (o.mode === "manage") return;                 // Coming soon (its tooltip says so)
+        // MANAGE GROUPS (build 377): Edit groups on Home, from the top. The
+        // dialog closes first, so it isn't here when the library is next shown.
+        if (o.mode === "manage") {
+            removeOpen = false; roomGroupName = "";
+            focusGames();
+            openHomeGroupsEdit("");
+            return;
+        }
         if (o.mode === "allgroups") {
             removeOpen = false; removeAllGroups = false;
             deleteAllGroups();
@@ -2781,16 +2789,6 @@ id: root
                         width: Math.max(vpx(200), btnText.implicitWidth + vpx(56)); height: vpx(62)
                         color: cur ? (menuPal.light ? "#FFFFFF" : "#3C3C3C") : (menuPal.light ? "#E2E2E2" : "#333333")
                         RAFocus { on: cur }
-                        // MANAGE GROUPS: Coming soon (build 376).
-                        Rectangle {
-                            visible: cur && root.removeOpts[index].mode === "manage"
-                            anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.top; bottomMargin: vpx(10) }
-                            width: manageSoon.implicitWidth + vpx(16); height: manageSoon.implicitHeight + vpx(8)
-                            radius: vpx(3)
-                            color: "#1E1E1E"; border.width: Math.max(1, Math.round(vpx(1))); border.color: "#FFFFFF"
-                            z: 6
-                            Text { id: manageSoon; anchors.centerIn: parent; text: "Coming soon"; color: "#FFFFFF"; font.family: bodyFont.name; font.pixelSize: fpx(14) }
-                        }
                         Text {
                         id: btnText
                             anchors.centerIn: parent
@@ -3000,6 +2998,12 @@ id: root
     ListView {
     id: groupGrid
         visible: groupsGrid
+        // (Build 377) Behind the jump list: shrunk and faded out.
+        opacity: root.jumpOpen ? 0 : 1
+        scale: root.jumpOpen ? 0.92 : 1
+        transformOrigin: Item.Top
+        Behavior on opacity { NumberAnimation { duration: animMs(180) } }
+        Behavior on scale { NumberAnimation { duration: animMs(180); easing.type: Easing.OutCubic } }
         anchors {
             top: pageTitle.bottom; topMargin: vpx(8)
             left: parent.left; leftMargin: root.mainX - pad
@@ -3028,7 +3032,8 @@ id: root
         bottomMargin: globalMargin + vpx(50)
         preferredHighlightBegin: vpx(4); preferredHighlightEnd: height - bottomMargin - vpx(4)
         property int col: 0
-        property bool onHeader: false                     // on the group's Add to Home button
+        property bool onHeader: false                     // on the group's header line:
+        property int headCol: 0                           // its name (0, the jump list) or Add to Home (1)
         // What sits at (group, col): a game, "more" or "add".
         function isFoot(i) { return i === root.groupSecs.length; }
         function slots(i) {
@@ -3041,7 +3046,7 @@ id: root
             if (e.canAdd) a.push({ t: "add" });
             return a;
         }
-        function cur() { var a = slots(currentIndex); return onHeader ? { t: "home" } : a[Math.max(0, Math.min(col, a.length - 1))]; }
+        function cur() { var a = slots(currentIndex); return onHeader ? { t: headCol === 1 ? "home" : "name" } : a[Math.max(0, Math.min(col, a.length - 1))]; }
         function clampCol() { var n = slots(currentIndex).length; col = Math.max(0, Math.min(col, n - 1)); syncGame(); }
         function syncGame() {
             if (!root.groupsGrid) return;
@@ -3060,6 +3065,7 @@ id: root
             if (c.t === "game") { var g = api.allGames.get(c.row); if (g) launchGame(g); }
             else if (c.t === "more") root.openGroup(currentIndex);
             else if (c.t === "add") root.startPick(e.key, e.name);
+            else if (c.t === "name") root.openJump();                // build 377: the group-name jump list
             // Add to Home: the group becomes a row on Home (theme.qml homeGroups).
             else if (c.t === "home") {
                 var r = toggleHomeGroup(e.key);
@@ -3141,6 +3147,17 @@ id: root
                 x: groupGrid.pad; y: groupGrid.pad + (secName.height - height) / 2
                 size: vpx(20); source: root.fluentDir + "home.svg"
             }
+            // (Build 377) The name is focusable: A opens the jump list.
+            Item {
+            id: nameHit
+                visible: !sec.foot
+                readonly property bool hot: sec.here && groupGrid.onHeader && groupGrid.headCol === 0
+                x: (secHome.visible ? secHome.x : secName.x) - vpx(8); y: secName.y - vpx(4)
+                width: secName.x + Math.min(secName.contentWidth, secName.width) + vpx(8) - x
+                height: secName.height + vpx(8)
+                RAFocus { on: nameHit.hot }
+                TapHandler { onTapped: { groupGrid.forceActiveFocus(); root.zone = "grid"; groupGrid.currentIndex = index; groupGrid.onHeader = true; groupGrid.headCol = 0; groupGrid.syncGame(); groupGrid.accept(); } }
+            }
             Text {
             id: secName
                 visible: !sec.foot
@@ -3156,7 +3173,7 @@ id: root
             Rectangle {
             id: homeBtn
                 visible: !sec.foot
-                readonly property bool hot: sec.here && groupGrid.onHeader
+                readonly property bool hot: sec.here && groupGrid.onHeader && groupGrid.headCol === 1
                 anchors { right: parent.right; rightMargin: groupGrid.pad; top: parent.top; topMargin: groupGrid.pad - vpx(4) }
                 width: vpx(38); height: width; radius: width / 2
                 color: hot ? (menuPal.light ? "#FFFFFF" : "#474747") : root.cardColor
@@ -3172,7 +3189,7 @@ id: root
                     z: 6
                     Text { id: homeTip; anchors.centerIn: parent; text: homeBtn.onHome ? "Remove from Home" : "Add to Home"; color: "#FFFFFF"; font.family: bodyFont.name; font.pixelSize: fpx(14) }
                 }
-                TapHandler { onTapped: { groupGrid.currentIndex = index; groupGrid.onHeader = true; groupGrid.accept(); } }
+                TapHandler { onTapped: { groupGrid.currentIndex = index; groupGrid.onHeader = true; groupGrid.headCol = 1; groupGrid.accept(); } }
             }
             ListView {
             id: secRow
@@ -3275,7 +3292,7 @@ id: root
         function toRail() { playNav(); root.railCursor = root.railIndex; root.focusChrome("rail"); }
         Keys.onUpPressed: {
             if (isFoot(currentIndex)) { if (currentIndex > 0) { onHeader = false; currentIndex--; playNav(); syncGame(); } else toRail(); }
-            else if (!onHeader) { onHeader = true; playNav(); syncGame(); }
+            else if (!onHeader) { onHeader = true; headCol = 0; playNav(); syncGame(); }
             else if (currentIndex > 0) { onHeader = false; currentIndex--; playNav(); syncGame(); }
             else toRail();
         }
@@ -3283,11 +3300,104 @@ id: root
             if (onHeader) { onHeader = false; playNav(); syncGame(); }
             else if (currentIndex < count - 1) { currentIndex++; playNav(); syncGame(); }
         }
-        Keys.onLeftPressed:  { if (onHeader) toRail(); else if (col > 0) { col--; playNav(); syncGame(); } else toRail(); }
-        Keys.onRightPressed: { if (!onHeader && col < slots(currentIndex).length - 1) { col++; playNav(); syncGame(); } }
+        Keys.onLeftPressed:  { if (onHeader && headCol === 1) { headCol = 0; playNav(); } else if (onHeader) toRail(); else if (col > 0) { col--; playNav(); syncGame(); } else toRail(); }
+        Keys.onRightPressed: { if (onHeader) { if (headCol === 0) { headCol = 1; playNav(); } } else if (col < slots(currentIndex).length - 1) { col++; playNav(); syncGame(); } }
         Keys.onPressed: {
             if (event.isAutoRepeat) return;
             if (api.keys.isAccept(event)) { event.accepted = true; accept(); }
+        }
+    }
+
+    // ── The group-name jump list (build 377, the console's: H09-H14) ─────
+    // A on a group's name: the grid shrinks away and every group's name is
+    // listed, in the Groups page's order, on the group you were on. A goes
+    // to the chosen group (its first tile); B closes it back onto the same
+    // group's first tile. It slides left as it goes.
+    property bool jumpOpen: false
+    property bool jumpShown: false                       // drawn (while closing too)
+    function openJump() {
+        if (groupSecs.length === 0) return;
+        playAccept();
+        jumpShown = true; jumpOpen = true;                // (the model first: setting it resets the index)
+        jumpList.currentIndex = Math.max(0, Math.min(groupGrid.currentIndex, groupSecs.length - 1));
+        jumpList.positionViewAtIndex(jumpList.currentIndex, ListView.Contain);
+        jumpList.forceActiveFocus();
+        refreshHelpbar();
+    }
+    function closeJump(to) {
+        if (!jumpOpen) return;
+        if (to >= 0) playAccept(); else playBack();
+        var i = to >= 0 ? to : groupGrid.currentIndex;
+        jumpOpen = false;
+        groupGrid.onHeader = false; groupGrid.headCol = 0; groupGrid.col = 0;
+        groupGrid.currentIndex = Math.max(0, Math.min(i, groupSecs.length - 1));
+        if (to >= 0) groupGrid.positionViewAtIndex(groupGrid.currentIndex, ListView.Beginning);
+        focusGames();
+    }
+    ListModel {
+    id: jumpHelpModel
+        ListElement { name: "Back";   button: "cancel" }
+        ListElement { name: "Select"; button: "accept" }
+    }
+    ListView {
+    id: jumpList
+        visible: root.jumpShown
+        x: root.mainX - vpx(14) + (root.jumpOpen ? 0 : -vpx(60)); y: pageTitle.y + pageTitle.height + vpx(16)
+        width: vpx(520); height: parent.height - y - globalMargin - vpx(50)
+        opacity: root.jumpOpen ? 1 : 0
+        Behavior on x { NumberAnimation { duration: animMs(180); easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: animMs(180) } }
+        onOpacityChanged: if (opacity === 0 && !root.jumpOpen) root.jumpShown = false
+        z: 5
+        clip: true
+        interactive: false
+        model: root.jumpShown ? root.groupSecs : []
+        spacing: vpx(2)
+        topMargin: vpx(8); bottomMargin: vpx(8)
+        highlightRangeMode: ListView.ApplyRange
+        preferredHighlightBegin: vpx(60); preferredHighlightEnd: height - vpx(60)
+        highlightMoveDuration: animMs(160)
+        delegate: Item {
+        id: jumpRow
+            readonly property bool hot: index === jumpList.currentIndex && jumpList.activeFocus
+            width: jumpList.width; height: vpx(48)
+            Item {
+                x: vpx(14) - vpx(8); y: vpx(4)
+                width: jumpName.implicitWidth + vpx(16); height: parent.height - vpx(8)
+                RAFocus { on: jumpRow.hot }
+            }
+            Text {
+            id: jumpName
+                x: vpx(14); anchors.verticalCenter: parent.verticalCenter
+                width: Math.min(implicitWidth, parent.width - x - vpx(14)); elide: Text.ElideRight
+                text: modelData.name
+                color: theme.text; font.family: titleFont.name; font.pixelSize: fpx(22)
+            }
+            TapHandler { onTapped: { if (jumpRow.hot) root.closeJump(index); else { jumpList.currentIndex = index; playNav(); } } }
+        }
+        function helpAction(button) {
+            if (button === "accept") { root.closeJump(currentIndex); return true; }
+            if (button === "cancel") { root.closeJump(-1); return true; }
+            return false;
+        }
+        Keys.onUpPressed:   { if (currentIndex > 0) { currentIndex--; playNav(); } }
+        Keys.onDownPressed: { if (currentIndex < count - 1) { currentIndex++; playNav(); } }
+        Keys.onLeftPressed:  {}
+        Keys.onRightPressed: {}
+        Keys.onPressed: {
+            if (event.isAutoRepeat) return;
+            if (api.keys.isAccept(event))      { event.accepted = true; root.closeJump(currentIndex); }
+            else if (api.keys.isCancel(event)) { event.accepted = true; root.closeJump(-1); }
+            else if (api.keys.isPrevPage(event) || api.keys.isNextPage(event)) {      // the long-list standard: 10 rows
+                event.accepted = true;
+                var t = Math.max(0, Math.min(count - 1, currentIndex + (api.keys.isNextPage(event) ? 10 : -10)));
+                if (t !== currentIndex) { currentIndex = t; playNav(); }
+            }
+            else if (api.keys.isPageUp(event) || api.keys.isPageDown(event)) {        // LT / RT: first / last
+                event.accepted = true;
+                var e = api.keys.isPageDown(event) ? count - 1 : 0;
+                if (e !== currentIndex) { currentIndex = e; playNav(); }
+            }
         }
     }
 
@@ -4247,7 +4357,7 @@ id: root
     // ── Input ─────────────────────────────────────────────────────────────
     // Directions live on the grid (RowGrid's Keys) and on `chrome` for the
     // rail, tabs and toolbar; the buttons are handled here for both.
-    readonly property bool panelUp: filterOpen || listPanelOpen || searching || sortOpen || shelfOpen || removeOpen || naming
+    readonly property bool panelUp: filterOpen || listPanelOpen || searching || sortOpen || shelfOpen || removeOpen || naming || jumpOpen
     Keys.onPressed: {
         // A — the tile's own handler opens it; this covers a tile that didn't.
         if (api.keys.isAccept(event) && !event.isAutoRepeat) {
@@ -4342,7 +4452,7 @@ id: root
                           manageHelpModel.setProperty(0, "name", (zone === "mlist" && manageRows[manageRow].x) ? manageRows[manageRow].x : "Back");
                           manageHelpModel.setProperty(0, "button", (zone === "mlist" && manageRows[manageRow].x) ? "details" : "cancel");
                           currentHelpbarModel = manageHelpModel; return; }
-        var want = pickGroup !== "" ? pickHelpModel
+        var want = jumpOpen ? jumpHelpModel : pickGroup !== "" ? pickHelpModel
                  : ((zone === "grid" && tileHasSheet()) ? allGamesTileHelpModel
                  : groupsGrid ? groupsHelpModel : allGamesGridHelpModel);
         // Only on a change: a tile step calls this, and a new model rebuilds the bar.
