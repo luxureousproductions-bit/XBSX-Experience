@@ -6,7 +6,16 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 383) · version 1.0
+## Unreleased — main (build 384) · version 1.0
+
+- **The More page, the console's look** (R08, R12; sizes at 1920 x 1080, scaled by the screen's width):
+  - Flat near-black background, #15181A (Light: #E9EBEC).
+  - Grid: six cards a line, 257 wide (a 257 x 258 art area over a 96 px caption strip), first at x 109, 291 apart, 34 px between lines; body #262A2C (Light: white), the game tiles' corners. The art is the game's fanart (else its first screenshot) cropped to fill with its logo centred (the title when it has none), as the game tiles do; no box art. The caption shows the game's system where the console shows the price, white, bold, 19 px in. The focus ring now wraps the whole card, art and caption, outside its edge (it was drawn inside the tile).
+  - Hero: the collection's name (x 108), the game's title (baselines at the console's), then pills 47 px tall with a 2 px #424242 outline: the rating as five stars (new star_filled.svg / star_outline.svg; half stars), Favorite, age rating and players; the genres in a second row, round-ended. Two grey lines of the description, then the game's system where the console shows the price. Its fanart 695 x 388 at (1122, 100). X FILTER and Menu QUICK ACTIONS top right. Genres written "Action, Adventure" count as two.
+  - Filter and Quick actions: the ✕, › and ✓ text marks are now the dismiss, chevron and checkmark icons.
+- **Navigation**: only the grid takes focus; Up / Down keep the column, Down into a shorter last line lands on its last card, Up from the top line stays, Left / Right stop at the ends. Filter, Sort and Quick actions close back onto the same card, and a filter or sort keeps the focused game when it's still shown. Fixed: coming back from a game's details left focus on Home under the page (keys then went to Home and B opened Pegasus's menu); it now lands back on the same card. B still returns to the More tile.
+
+## build 383
 
 - **Home collections 1 to 6, the console's sizes** (M02, M04, M06, at 1080p): Poster 277 x 416, Square 277 x 277, Box Art 277 wide (art) at the box's 1.4 (388), six to a row; Wide 566 x 318, three to a row. Gap 13 px (pitch 290, Wide 579). The tiles start at 105 px, under the row's name, and six posters (or three Wide) end at 1832 px, so nothing scrolls before More. The name sits about 23 px over the tiles and about 105 px under the row above. A focused tile no longer grows (and an unfocused one no longer shrinks).
 - **The More tile, redone** (M02, M03, M10, M11): always 277 wide, the row's height, #2F2F2F (Light: #A5A5A5), the game tiles' corner. While the row has focus its left 76 px peek in at the right edge with a 19 px dot grid; with the row unfocused nothing shows. Right onto it: the row slides exactly one pitch (290 px) left, with the console's ease-out (Easing.OutQuint, about 575 ms: about 38 % of the way at 50 ms, 63 % at 100, 89 % at 200, 97 % at 300, settled by about 450), the same back, picking up from wherever it is if the direction changes mid-slide. Focused: a 28 px dot grid over a 51 px #0F0F0F title bar (Light: #8C8C8C) with "Show more", and the game tiles' outer focus ring (it was drawn inset inside a grey frame, M13).

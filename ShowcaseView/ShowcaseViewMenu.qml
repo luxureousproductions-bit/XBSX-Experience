@@ -2270,10 +2270,13 @@ id: root
     // True when this screen has focus but neither the nav bar nor the
     // current row does: the keys that move and select have nowhere to go.
     function focusLost() {
+        // A collection's More page is up (build 384): focus belongs on it.
+        if (moreOpen) return root.activeFocus && !(moreLoader.item && moreLoader.item.activeFocus);
         return root.activeFocus && !headerFocused() && !newsReaderOpen
             && !(mainList.activeFocus && mainList.currentItem && mainList.currentItem.activeFocus);
     }
     function reseatFocus() {
+        if (moreOpen) { if (moreLoader.item) moreLoader.item.restoreFocus(); console.log("[home] focus re-seated on the More page"); return; }
         // Index 0 is the spacer above the top row: nothing to focus there.
         if (mainList.currentIndex <= 0 || !mainList.currentItem)
             mainList.currentIndex = mainList.savedRow > 0 ? mainList.savedRow : 1;
@@ -3053,6 +3056,9 @@ id: root
 
     onActiveFocusChanged: {
         if (activeFocus) {
+            // Back from a game's details (or anything over Home) with a More
+            // page up: straight back onto it, on the same card (build 384).
+            if (moreOpen && moreLoader.item && !moreLoader.item.activeFocus) moreLoader.item.restoreFocus();
             focusCheck.restart();
             currentHelpbarModel = homeBaseHelp();
             listRecommended.maybeRefresh();   // re-pick Recommended only if the showcased count changed

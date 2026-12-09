@@ -1,21 +1,22 @@
 // XBSX-Experience – CollectionMorePage.qml
 // A Home collection's More page (build 382, the console's "Show more": R08-
-// R12). Opened from the More tile at the end of a Home collection row; a
-// full page over Home, built only while open (ShowcaseViewMenu hosts it).
+// R12; its look redone to the console's in build 384). Opened from the More
+// tile at the end of a Home collection row; a full page over Home, built
+// only while open (ShowcaseViewMenu hosts it). Flat near-black (#15181A).
 //   - Header: the collection's name, small, top left; top right, the page's
-//     two prompts: X Filter, Menu Quick actions.
-//   - Hero, for the focused game: its title, its stars (Pegasus's rating),
-//     pills (its system, Favorite; its genres), two lines of its
-//     description, and a line where the console shows a price: the game's
-//     play time (the theme has no prices). Its art top right, 16:9: its
-//     fanart, else a screenshot (theme.qml fanartFor), else its box.
-//   - Every game in the collection below, six square tiles a line, each
-//     with a caption strip (the same play time) and the theme's focus frame.
+//     two prompts: X FILTER, Menu QUICK ACTIONS.
+//   - Hero, for the focused game: its title; pills (its stars from Pegasus's
+//     rating, Favorite, age rating, players; then its genres); two lines of
+//     its description; where the console shows a price, its system. Its
+//     fanart top right (695 x 388).
+//   - Every game in the collection below, six cards a line: its fanart with
+//     its logo, over a caption strip with its system; the game tiles' focus
+//     ring around the whole card. Only the grid takes focus.
 //   - X: Filter and Sort, a panel from the right (LB / RB switch tabs).
 //     Filter: only categories this collection has data for (Genre, Players,
 //     Age rating from x-esrb, Release year, System). Sort: Relevance (the
 //     collection's order), Release date: newest, Most played, Last played,
-//     Rating, Title A-Z, Title Z-A.
+//     Rating, Title A-Z, Title Z-A. The focused game stays focused.
 //   - Start: Quick actions for the focused game (existing actions; Add to
 //     wishlist and the autoplay toggles are Coming soon).
 //   - B: back to Home, onto the More tile.
@@ -56,7 +57,10 @@ id: page
     function genresOf(g) {
         if (!g) return [];
         var l = g.genreList, out = [], i;
-        if (l && l.length > 0) for (i = 0; i < l.length; i++) { var s = String(l[i]).trim(); if (s !== "") out.push(s); }
+        if (l && l.length > 0) for (i = 0; i < l.length; i++) {
+            var q = String(l[i]).split(/\s*[,\/;]\s*/);       // (build 384: "Action, Adventure" is two)
+            for (var j = 0; j < q.length; j++) { var s = q[j].trim(); if (s !== "" && out.indexOf(s) < 0) out.push(s); }
+        }
         else if (g.genre) { var p = String(g.genre).split(/\s*[,\/;]\s*/); for (i = 0; i < p.length; i++) if (p[i] !== "") out.push(p[i]); }
         return out;
     }
@@ -155,12 +159,24 @@ id: page
             else if (m === 6) r = String(gb.title).localeCompare(String(ga.title));
             return r !== 0 ? r : a.i - b.i;
         });
+        // The same game stays focused if it's still shown (build 384), else
+        // the first.
+        var was = cur, at = 0;
+        if (was) for (i = 0; i < keep.length; i++) if (keep[i].g === was) { at = i; break; }
         shown = keep;
-        grid.currentIndex = keep.length > 0 ? 0 : -1;
-        grid.positionViewAtBeginning();
+        grid.currentIndex = keep.length > 0 ? at : -1;
+        if (at === 0) grid.positionViewAtBeginning();
     }
     readonly property var cur: grid.currentIndex >= 0 && grid.currentIndex < shown.length ? shown[grid.currentIndex].g : null
 
+    // Focus back on the page (build 384): onto what was focused, the panel,
+    // Quick actions or the grid (its card is kept: currentIndex). Home calls
+    // this when it gets focus back with the page up (a game's details closed).
+    function restoreFocus() {
+        if (quickOpen) quick.forceActiveFocus();
+        else if (panelOpen) panel.forceActiveFocus();
+        else grid.forceActiveFocus();
+    }
     // ── Keys ──────────────────────────────────────────────────────────────
     function backPress() {
         if (quickOpen) { closeQuick(); return; }
@@ -178,10 +194,39 @@ id: page
         if (event.key !== Qt.Key_Up && event.key !== Qt.Key_Down && event.key !== Qt.Key_Left && event.key !== Qt.Key_Right) event.accepted = true;
     }
 
-    // ── The page ──────────────────────────────────────────────────────────
+    // ── The page (build 384: the console's look, R08, R12) ────────────────
+    // Sizes are the console's at 1920 x 1080, scaled by the screen's width
+    // (sx); text the same, times the theme's text size (fx).
+    function sx(px) { return px * page.width / 1920; }
+    readonly property real textMul: vpx(20) > 0 ? fpx(20) / vpx(20) : 1
+    function fx(px) { return sx(px) * textMul; }
     readonly property bool light: menuPal.light
-    readonly property color ink: theme.text
-    Rectangle { anchors.fill: parent; color: theme.main
+    readonly property color ink: light ? "#101010" : "#FFFFFF"
+    readonly property color inkDim: light ? "#4A4A4A" : "#C8C8C8"          // the description
+    readonly property color pageBg: light ? "#E9EBEC" : "#15181A"          // flat, measured #121415-#181C1D
+    readonly property color cardBg: light ? "#FFFFFF" : "#262A2C"
+    readonly property color pillBg: light ? "#E1E4E5" : "#111516"
+    readonly property color pillLine: light ? "#9E9E9E" : "#424242"
+    // The art a tile and the hero use: fanart (theme.qml fanartFor, with
+    // the screenshot fallback), else the first screenshot; never box art.
+    function fanOf(g) {
+        if (!g) return "";
+        var f = fanartFor(g); if (f) return f;
+        var a = g.assets;
+        return (a.screenshots && a.screenshots.length ? a.screenshots[0] : "") || "";
+    }
+    // The logo on it: the game tiles' rule (Global/DynamicGridItem.qml).
+    function logoOf(g) {
+        if (!g) return "";
+        var sn = g.collections && g.collections.count > 0 ? g.collections.get(0).shortName : "";
+        if (sn === "retropie") return g.assets.boxFront || "";
+        if (sn === "steam") {
+            var b = g.assets.boxFront || "";
+            if (b.indexOf("header.jpg") !== -1) return b.split("header")[0] + "/logo.png";
+        }
+        return g.assets.logo || "";
+    }
+    Rectangle { anchors.fill: parent; color: page.pageBg
         MouseArea { anchors.fill: parent; hoverEnabled: true; onWheel: wheel.accepted = true } }
     Item {
     id: content
@@ -189,16 +234,21 @@ id: page
         layer.enabled: page.quickOpen
         layer.effect: FastBlur { radius: 40 }
 
+        // Baselines at the console's (y at 1080p): name 73-74, title 160.
+        Item { id: headerBase; y: page.sx(74) }
         Text {
         id: header
-            x: homeMargin; y: vpx(32)
+            x: page.sx(108)
+            anchors.baseline: headerBase.top
             text: page.title
-            color: page.ink; font.family: subtitleFont.name; font.pixelSize: fpx(16); font.bold: true
+            color: page.ink; font.family: subtitleFont.name; font.pixelSize: page.fx(30); font.bold: true
         }
-        // The page's prompts (Home has no prompt bar).
+        // The page's prompts (Home has no prompt bar): X FILTER, Menu QUICK
+        // ACTIONS, right edge 1813.
         Row {
-            anchors { right: parent.right; rightMargin: homeMargin; verticalCenter: header.verticalCenter }
-            spacing: vpx(18)
+            anchors { right: parent.right; rightMargin: page.width - page.sx(1813) }
+            y: page.sx(52)
+            spacing: page.sx(26)
             visible: !page.loading
             Repeater {
                 model: [{ b: "2", t: "FILTER", a: "filter" }, { b: "11", t: "QUICK ACTIONS", a: "quick" }]
@@ -206,12 +256,14 @@ id: page
                     width: promptRow.width; height: promptRow.height
                     Row {
                     id: promptRow
-                        spacing: vpx(6)
-                        Image { width: vpx(18); height: width; anchors.verticalCenter: parent.verticalCenter
+                        spacing: page.sx(10)
+                        Image { width: page.sx(24); height: width; anchors.verticalCenter: parent.verticalCenter
                                 source: "../assets/images/controller/" + modelData.b + ".png"
-                                sourceSize: Qt.size(Math.ceil(width * 2), Math.ceil(height * 2)); smooth: true }
+                                sourceSize: Qt.size(Math.ceil(width * 2), Math.ceil(height * 2)); smooth: true
+                                // (the theme's glyphs, as its prompt bar; Menu's is white: dark in Light)
+                                layer.enabled: page.light && modelData.b === "11"; layer.effect: ColorOverlay { color: page.ink } }
                         Text { anchors.verticalCenter: parent.verticalCenter; text: modelData.t
-                               color: page.ink; font.family: bodyFont.name; font.pixelSize: fpx(13); font.bold: true }
+                               color: page.ink; font.family: subtitleFont.name; font.pixelSize: page.fx(24); font.bold: true }
                     }
                     MouseArea { anchors.fill: parent
                                 onClicked: { if (modelData.a === "filter") page.openPanel(); else page.openQuick(); } }
@@ -220,102 +272,177 @@ id: page
         }
 
         // ── Hero ──────────────────────────────────────────────────────────
-        Image {
+        // The art: 695 x 388 at (1122, 100), its fanart cropped to fill; the
+        // logo over it only when there's no fanart.
+        Rectangle {
         id: heroArt
-            anchors { right: parent.right; rightMargin: homeMargin }
-            y: vpx(67)
-            width: vpx(460); height: vpx(259)            // 690 x 388 at 1080p
-            source: page.cur ? artOf(page.cur) : ""
-            sourceSize: Qt.size(Math.ceil(width * 1.5), Math.ceil(height * 1.5))
-            fillMode: Image.PreserveAspectCrop
-            asynchronous: true
-            visible: !page.loading
-            Rectangle { anchors.fill: parent; z: -1; color: page.light ? "#D8D8D8" : "#2A2A2A" }
-        }
-        Column {
-        id: hero
-            x: homeMargin; y: vpx(76)
-            width: heroArt.x - x - vpx(30)
-            spacing: vpx(12)
+            x: page.sx(1122); y: page.sx(100)
+            width: page.sx(695); height: page.sx(388)
+            radius: vpx(6)
+            color: page.cardBg
             visible: !page.loading && !!page.cur
+            Image {
+            id: heroImg
+                anchors.fill: parent
+                visible: heroFx.failed
+                source: page.cur ? page.fanOf(page.cur) : ""
+                sourceSize: Qt.size(Math.ceil(width), Math.ceil(height))
+                fillMode: Image.PreserveAspectCrop
+                asynchronous: true
+            }
+            RoundedArt { id: heroFx; anchors.fill: parent; source: heroImg; crop: true; radius: heroArt.radius
+                         visible: !failed && heroImg.status === Image.Ready }
+            Image {
+                visible: heroImg.source == "" || heroImg.status === Image.Error
+                anchors { fill: parent; margins: parent.width / 6 }
+                source: visible && page.cur ? page.logoOf(page.cur) : ""
+                sourceSize: Qt.size(400, 300)
+                fillMode: Image.PreserveAspectFit
+                asynchronous: true
+            }
+        }
+        Item {
+        id: hero
+            x: page.sx(108)
+            width: heroArt.x - x - page.sx(32); height: parent.height
+            visible: !page.loading && !!page.cur
+            Item { id: titleBase; y: page.sx(160) }
             Text {
+            id: heroTitle
                 width: parent.width; elide: Text.ElideRight
+                anchors.baseline: titleBase.top
                 text: page.cur ? page.cur.title : ""
-                color: page.ink; font.family: titleFont.name; font.pixelSize: fpx(30)
+                color: page.ink; font.family: bodyFont.name; font.pixelSize: page.fx(45)
             }
-            // Stars, then pills: the system, Favorite; then its genres.
-            Flow {
-                width: parent.width; spacing: vpx(8)
-                StarRating {
-                    visible: page.cur && page.cur.rating > 0
-                    width: visible ? implicitWidth : 0; height: vpx(26)
-                    value: page.cur ? Math.min(1, page.cur.rating) * 5 : 0
-                    starSize: vpx(15); gap: vpx(3); color: page.ink
-                }
-                Repeater {
-                    model: {
-                        var g = page.cur; if (!g) return [];
-                        var p = [], s = systemOf(g), e = esrbOf(g), pl = playersOf(g);
-                        if (s) p.push(s.toUpperCase());
-                        if (g.favorite) p.push("FAVORITE");
-                        if (e) p.push("ESRB " + e);
-                        if (pl) p.push(pl.toUpperCase());
-                        return p;
+            // Pills (188 down, 47 tall, 16 apart): the rating, Favorite, the
+            // age rating and players; then the genres, round-ended.
+            Column {
+            id: pills
+                y: page.sx(188); width: parent.width
+                spacing: page.sx(17)
+                Flow {
+                    width: parent.width; spacing: page.sx(16)
+                    visible: (page.cur && page.cur.rating > 0) || pillRep.count > 0
+                    // The rating: five stars (Pegasus's rating; a part-filled
+                    // star for the remainder). No review count: Pegasus has none.
+                    Rectangle {
+                        visible: page.cur && page.cur.rating > 0
+                        width: visible ? starRow.width + page.sx(26) : 0; height: page.sx(47)
+                        radius: page.sx(6); color: page.pillBg
+                        border.width: page.sx(2); border.color: page.pillLine
+                        Row {
+                        id: starRow
+                            anchors.centerIn: parent
+                            spacing: page.sx(3)
+                            Repeater {
+                                model: 5
+                                delegate: Item {
+                                    readonly property real fill: page.cur ? Math.max(0, Math.min(1, page.cur.rating * 5 - index)) : 0
+                                    width: page.sx(21); height: width
+                                    Image { anchors.fill: parent; source: "../assets/images/fluent/star_outline.svg"
+                                            sourceSize: Qt.size(Math.ceil(width * 2), Math.ceil(height * 2)); smooth: true
+                                            layer.enabled: page.light; layer.effect: ColorOverlay { color: page.ink } }
+                                    Item {
+                                        width: parent.width * (parent.fill >= 0.75 ? 1 : parent.fill >= 0.25 ? 0.5 : 0)
+                                        height: parent.height; clip: true
+                                        Image { width: page.sx(21); height: width; source: "../assets/images/fluent/star_filled.svg"
+                                                sourceSize: Qt.size(Math.ceil(width * 2), Math.ceil(height * 2)); smooth: true
+                                                layer.enabled: page.light; layer.effect: ColorOverlay { color: page.ink } }
+                                    }
+                                }
+                            }
+                        }
                     }
-                    delegate: Rectangle {
-                        height: vpx(26); width: pillT.implicitWidth + vpx(18); radius: vpx(3)
-                        color: page.light ? "#E2E2E2" : "#333333"
-                        Text { id: pillT; anchors.centerIn: parent; text: modelData; color: page.ink; font.family: bodyFont.name; font.pixelSize: fpx(12); font.bold: true }
+                    Repeater {
+                    id: pillRep
+                        model: {
+                            var g = page.cur; if (!g) return [];
+                            var p = [], e = esrbOf(g), pl = playersOf(g);
+                            if (g.favorite) p.push("FAVORITE");
+                            if (e) p.push("ESRB " + e);
+                            if (pl) p.push(pl.toUpperCase());
+                            return p;
+                        }
+                        delegate: Rectangle {
+                            height: page.sx(47); width: pillT.implicitWidth + page.sx(34)
+                            radius: page.sx(6); color: page.pillBg
+                            border.width: page.sx(2); border.color: page.pillLine
+                            Text { id: pillT; anchors.centerIn: parent; text: modelData
+                                   color: page.ink; font.family: subtitleFont.name; font.pixelSize: page.fx(23); font.bold: true }
+                        }
+                    }
+                }
+                // The genres, the console's second row.
+                Flow {
+                    width: parent.width; spacing: page.sx(16)
+                    visible: genreRep.count > 0
+                    Repeater {
+                    id: genreRep
+                        model: page.cur ? genresOf(page.cur).slice(0, 4) : []
+                        delegate: Rectangle {
+                            height: page.sx(47); width: genreT.implicitWidth + page.sx(36); radius: height / 2
+                            color: page.pillBg; border.width: page.sx(2); border.color: page.pillLine
+                            Text { id: genreT; anchors.centerIn: parent; text: String(modelData).toUpperCase()
+                                   color: page.ink; font.family: subtitleFont.name; font.pixelSize: page.fx(23); font.bold: true }
+                        }
                     }
                 }
             }
-            Flow {
-                width: parent.width; spacing: vpx(8)
-                Repeater {
-                    model: page.cur ? genresOf(page.cur).slice(0, 4) : []
-                    delegate: Rectangle {
-                        height: vpx(26); width: genreT.implicitWidth + vpx(20); radius: height / 2
-                        color: "transparent"; border.width: Math.max(1, vpx(1)); border.color: Qt.rgba(page.ink.r, page.ink.g, page.ink.b, 0.6)
-                        Text { id: genreT; anchors.centerIn: parent; text: String(modelData).toUpperCase(); color: page.ink; font.family: bodyFont.name; font.pixelSize: fpx(12); font.bold: true }
-                    }
-                }
-            }
+            // Two lines of the description (first baseline 76 under the pills,
+            // 37 apart), then where the console shows the price, the system.
+            Item { id: descBase; y: pills.y + pills.height + page.sx(76) }
             Text {
-                width: parent.width; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
+            id: desc
+                width: parent.width
+                y: descBase.y - page.sx(37) * 0.7          // (its first baseline on descBase)
+                wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
+                lineHeightMode: Text.FixedHeight; lineHeight: page.sx(37)
                 text: page.cur ? String(page.cur.description || page.cur.summary || "").replace(/\s+/g, " ").trim() : ""
                 visible: text !== ""
-                color: page.ink; opacity: 0.85; font.family: bodyFont.name; font.pixelSize: fpx(14); lineHeight: 1.1
+                color: page.inkDim; font.family: bodyFont.name; font.pixelSize: page.fx(24)
             }
+            Item { id: sysBase; y: desc.visible ? descBase.y + (desc.lineCount - 1) * page.sx(37) + page.sx(57) : descBase.y }
             Text {
-                text: page.cur ? playLine(page.cur) : ""
-                color: page.ink; font.family: bodyFont.name; font.pixelSize: fpx(15); font.bold: true
+                anchors.baseline: sysBase.top
+                width: parent.width; elide: Text.ElideRight
+                text: page.cur ? systemOf(page.cur) : ""
+                color: page.ink; font.family: subtitleFont.name; font.pixelSize: page.fx(31); font.bold: true
             }
         }
 
-        // ── Grid ──────────────────────────────────────────────────────────
-        readonly property real cGap: vpx(20)
-        readonly property real cTileW: Math.floor((homeContentW - cGap * 5) / 6)
-        readonly property real cCapH: vpx(44)
+        // ── Grid (R08, R12) ───────────────────────────────────────────────
+        // Six cards a line: 257 wide (a 257 x 258 art area over a 96 px
+        // caption strip), first at x 109, 291 apart, 34 between rows; the
+        // first line's art at y 580. The grid reaches `ring` past the cards
+        // so the focus ring and its glow aren't clipped.
+        readonly property real cardW: page.sx(257)
+        readonly property real artH: page.sx(258)
+        readonly property real capH: page.sx(96)
+        readonly property real ring: page.sx(16)
         GridView {
         id: grid
-            x: homeMargin - content.cGap / 2; y: vpx(380)
-            width: homeContentW + content.cGap; height: parent.height - y
-            cellWidth: content.cTileW + content.cGap
-            cellHeight: content.cTileW + content.cCapH + content.cGap
+            x: page.sx(109) - content.ring; y: page.sx(580) - content.ring
+            width: page.sx(291) * 6 + content.ring * 2; height: parent.height - y
+            cellWidth: page.sx(291)
+            cellHeight: content.artH + content.capH + page.sx(34)
             clip: true
             focus: !page.panelOpen && !page.quickOpen
             interactive: false
             model: page.loading ? 0 : page.shown.length
             keyNavigationWraps: false
-            topMargin: vpx(8); bottomMargin: vpx(30)
-            highlightRangeMode: GridView.ApplyRange
-            preferredHighlightBegin: vpx(8); preferredHighlightEnd: height - vpx(30)
-            highlightMoveDuration: animMs(150)
+            leftMargin: content.ring; topMargin: content.ring; bottomMargin: page.sx(40)
+            // The focused line at the top of the grid's place (the next one
+            // peeks in under it, as R08).
+            highlightRangeMode: GridView.StrictlyEnforceRange
+            preferredHighlightBegin: content.ring; preferredHighlightEnd: content.ring + cellHeight
+            highlightMoveDuration: animMs(200)
             cacheBuffer: cellHeight * 2
-            Keys.onLeftPressed:  { if (currentIndex % 6 > 0) { moveCurrentIndexLeft(); playNav(); } }
-            Keys.onRightPressed: { if (currentIndex % 6 < 5 && currentIndex < count - 1) { moveCurrentIndexRight(); playNav(); } }
-            Keys.onUpPressed:    { if (currentIndex >= 6) { moveCurrentIndexUp(); playNav(); } }
-            Keys.onDownPressed:  { if (currentIndex + 6 < count) { moveCurrentIndexDown(); playNav(); }
+            // Left / Right stop at the line's ends; Up from the top line stays;
+            // Down keeps the column, or into a shorter last line, its last card.
+            Keys.onLeftPressed:  { if (currentIndex % 6 > 0) { currentIndex--; playNav(); } }
+            Keys.onRightPressed: { if (currentIndex % 6 < 5 && currentIndex < count - 1) { currentIndex++; playNav(); } }
+            Keys.onUpPressed:    { if (currentIndex >= 6) { currentIndex -= 6; playNav(); } }
+            Keys.onDownPressed:  { if (currentIndex + 6 < count) { currentIndex += 6; playNav(); }
                                    else if (Math.floor(currentIndex / 6) < Math.floor((count - 1) / 6)) { currentIndex = count - 1; playNav(); } }
             delegate: Item {
             id: tile
@@ -324,50 +451,73 @@ id: page
                 width: grid.cellWidth; height: grid.cellHeight
                 Rectangle {
                 id: card
-                    x: content.cGap / 2; y: 0
-                    width: content.cTileW; height: content.cTileW + content.cCapH
-                    radius: vpx(3); clip: true
-                    color: tile.hot ? (page.light ? "#FFFFFF" : "#474747") : (page.light ? "#E2E2E2" : "#2C2C2C")
-                    Image {
-                        width: parent.width; height: content.cTileW
-                        source: tileArt(tile.g)
-                        sourceSize: Qt.size(Math.ceil(width * 1.3), Math.ceil(height * 1.3))
-                        fillMode: Image.PreserveAspectCrop
-                        asynchronous: true
+                    width: content.cardW; height: content.artH + content.capH
+                    radius: vpx(6)                               // the game tiles' corner
+                    color: page.cardBg
+                    // The art: its fanart cropped to fill, rounded on top (the
+                    // rounding below falls under the clip), the logo centred.
+                    Item {
+                    id: artBox
+                        width: parent.width; height: content.artH
+                        clip: true
+                        Image {
+                        id: art
+                            width: parent.width; height: content.artH + card.radius
+                            visible: artFx.failed
+                            source: page.fanOf(tile.g)
+                            sourceSize: Qt.size(Math.ceil(width * 1.2), Math.ceil(height * 1.2))
+                            fillMode: Image.PreserveAspectCrop
+                            asynchronous: true
+                        }
+                        RoundedArt { id: artFx; anchors.fill: art; source: art; crop: true; radius: card.radius
+                                     visible: !failed && art.status === Image.Ready }
+                        Image {
+                        id: logo
+                            anchors { fill: parent; margins: parent.width / 10 }
+                            source: page.logoOf(tile.g)
+                            sourceSize: Qt.size(240, 180)
+                            fillMode: Image.PreserveAspectFit
+                            asynchronous: true; smooth: true
+                        }
+                        // No logo: the title, as the game tiles do.
                         Text {
-                            visible: parent.status !== Image.Ready
-                            anchors { fill: parent; margins: vpx(10) }
+                            visible: logo.status !== Image.Ready
+                            anchors { fill: parent; margins: page.sx(16) }
                             text: tile.g ? tile.g.title : ""
                             wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-                            color: page.ink; opacity: 0.7; font.family: bodyFont.name; font.pixelSize: fpx(14)
+                            color: "#FFFFFF"; font.family: subtitleFont.name; font.pixelSize: page.fx(27); font.bold: true
+                            style: Text.Outline; styleColor: Qt.rgba(0, 0, 0, 0.35)
                         }
                     }
-                    // The caption strip: always shown (the hero's play-time line).
+                    // The caption: where the console shows the price, the
+                    // game's system (white, bold, 19 px in, centred).
                     Text {
-                        anchors { left: parent.left; leftMargin: vpx(10); right: parent.right; rightMargin: vpx(10); bottom: parent.bottom }
-                        height: content.cCapH; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight
-                        text: tile.g ? playLine(tile.g) : ""
-                        color: page.ink; font.family: bodyFont.name; font.pixelSize: fpx(13)
+                        anchors { left: parent.left; leftMargin: page.sx(19); right: parent.right; rightMargin: page.sx(19); bottom: parent.bottom }
+                        height: content.capH; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight
+                        text: tile.g ? systemOf(tile.g) : ""
+                        color: page.ink; font.family: subtitleFont.name; font.pixelSize: page.fx(28); font.bold: true
                     }
                 }
-                FocusFrame { x: card.x; y: card.y; width: card.width; height: card.height; visible: tile.hot; artRadius: card.radius }
+                // The game tiles' focus ring, around the whole card (art and
+                // caption): anchors.fill, so it reaches past the card.
+                FocusFrame { anchors.fill: card; visible: tile.hot; artRadius: card.radius }
                 MouseArea {
-                    x: card.x; width: card.width; height: card.height
+                    anchors.fill: card
                     onClicked: { if (tile.hot) { playAccept(); openGame(tile.g); } else { grid.currentIndex = index; grid.forceActiveFocus(); playNav(); } }
                 }
             }
         }
         Text {
             visible: !page.loading && page.shown.length === 0
-            x: homeMargin; y: grid.y + vpx(20)
+            x: page.sx(109); y: page.sx(580)
             text: "No games match these filters."
-            color: page.ink; opacity: 0.8; font.family: bodyFont.name; font.pixelSize: fpx(16)
+            color: page.ink; opacity: 0.8; font.family: bodyFont.name; font.pixelSize: page.fx(24)
         }
         Text {
             visible: page.loading
             anchors.centerIn: parent
             text: "Loading…"
-            color: page.ink; opacity: 0.8; font.family: bodyFont.name; font.pixelSize: fpx(18)
+            color: page.ink; opacity: 0.8; font.family: bodyFont.name; font.pixelSize: page.fx(27)
         }
     }
 
@@ -430,8 +580,11 @@ id: page
                     width: parent.width; height: vpx(32); radius: vpx(3)
                     color: hot ? (page.light ? "#FFFFFF" : "#555555") : (page.light ? "#E2E2E2" : "#3A3A3A")
                     opacity: page.appliedCount > 0 ? 1 : 0.5
-                    Text { anchors { left: parent.left; leftMargin: vpx(12); verticalCenter: parent.verticalCenter }
-                           text: "✕  Clear filters"; color: page.ink; font.family: bodyFont.name; font.pixelSize: fpx(13); font.bold: true }
+                    Image { id: clearX; x: vpx(12); anchors.verticalCenter: parent.verticalCenter; width: vpx(14); height: width
+                            source: "../assets/images/fluent/dismiss.svg"; sourceSize: Qt.size(28, 28); smooth: true
+                            layer.enabled: page.light; layer.effect: ColorOverlay { color: page.ink } }
+                    Text { anchors { left: clearX.right; leftMargin: vpx(8); verticalCenter: parent.verticalCenter }
+                           text: "Clear filters"; color: page.ink; font.family: bodyFont.name; font.pixelSize: fpx(13); font.bold: true }
                     FocusFrame { anchors.fill: parent; visible: clearBtn.hot; artRadius: parent.radius }
                     MouseArea { anchors.fill: parent; onClicked: { page.panelZone = 0; page.panelAccept(); } }
                 }
@@ -496,12 +649,13 @@ id: page
                         id: mark
                             width: vpx(16); height: width
                             anchors { right: parent.right; rightMargin: vpx(12); verticalCenter: parent.verticalCenter }
-                            Text { visible: modelData.chevron === true; anchors.centerIn: parent; text: "›"; color: page.ink; font.pixelSize: fpx(20) }
+                            Image { visible: modelData.chevron === true; anchors.fill: parent; source: visible ? "../assets/images/fluent/chevron_right.svg" : ""
+                                    sourceSize: Qt.size(32, 32); smooth: true; layer.enabled: page.light; layer.effect: ColorOverlay { color: page.ink } }
                             Rectangle { visible: modelData.radio === true; anchors.fill: parent; radius: width / 2; color: "transparent"; border.width: Math.max(1, vpx(1.5)); border.color: page.ink
                                 Rectangle { visible: modelData.on === true; anchors.centerIn: parent; width: parent.width * 0.5; height: width; radius: width / 2; color: page.ink } }
                             Rectangle { visible: modelData.check === true; anchors.fill: parent; radius: vpx(2); color: modelData.on === true ? theme.accent : "transparent"
                                         border.width: Math.max(1, vpx(1.5)); border.color: modelData.on === true ? theme.accent : page.ink
-                                Text { visible: modelData.on === true; anchors.centerIn: parent; text: "✓"; color: "#FFFFFF"; font.pixelSize: fpx(12); font.bold: true } }
+                                Image { visible: modelData.on === true; anchors { fill: parent; margins: vpx(2) } source: "../assets/images/fluent/checkmark.svg"; sourceSize: Qt.size(32, 32); smooth: true } }
                         }
                         FocusFrame { anchors.fill: parent; visible: prow.hot; artRadius: parent.radius }
                         MouseArea { anchors.fill: parent; onClicked: { page.panelZone = 1; page.panelPick = index; page.panelAccept(); } }
@@ -641,7 +795,7 @@ id: page
                                     Rectangle { x: vpx(3); anchors.verticalCenter: parent.verticalCenter; width: parent.height - vpx(6); height: width; radius: width / 2; color: page.ink } }
                                 Rectangle { visible: page.quickGroups; anchors { right: parent.right; verticalCenter: parent.verticalCenter } width: vpx(16); height: width; radius: vpx(2)
                                             color: modelData.on === true ? theme.accent : "transparent"; border.width: Math.max(1, vpx(1.5)); border.color: modelData.on === true ? theme.accent : page.ink
-                                    Text { visible: modelData.on === true; anchors.centerIn: parent; text: "✓"; color: "#FFFFFF"; font.pixelSize: fpx(12); font.bold: true } }
+                                    Image { visible: modelData.on === true; anchors { fill: parent; margins: vpx(2) } source: "../assets/images/fluent/checkmark.svg"; sourceSize: Qt.size(32, 32); smooth: true } }
                             }
                             FocusFrame { anchors.fill: parent; visible: qrow.hot; artRadius: parent.radius }
                             // Coming soon.
