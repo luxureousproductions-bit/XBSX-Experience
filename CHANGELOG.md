@@ -6,7 +6,17 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 381) · version 1.0
+## Unreleased — main (build 382) · version 1.0
+
+- **A collection's More page** (the console's "Show more", R08-R12): A on the More tile at the end of a Home collection row opens it (it said Coming soon); B comes back to Home on that More tile. A short "Loading…" while it builds.
+  - Header: the collection's name, small, top left; top right, X FILTER and Menu QUICK ACTIONS.
+  - Hero, following the focus: the title; stars (Pegasus's rating); pills for the system, Favorite, the ESRB rating (x-esrb) and players; genre pills; two lines of the description; and, where the console shows a price, the game's play time ("Played 3 h 20 min" / "Not played yet"). Its art top right, 16:9 (fanart, else a screenshot, else the box).
+  - Every game of the collection below, six square tiles a line (about 260 px at 1080p), each with an always-shown caption strip (the same play time) and the theme's focus frame; it scrolls.
+  - X: Filter and Sort, sliding in from the right over the dimmed page (CLOSE at its top; LB / RB switch tabs). Left: "N applied", Clear filters and a line of help (or what's applied). Filter: only categories the collection has data for, among Genre, Players, Age rating, Release year and System (fewer than two values: left out). Sort: Relevance (the collection's order), Release date: newest, Most played, Last played, Rating, Title: A-Z, Title: Z-A. The grid and the hero follow at once.
+  - Start: Quick actions over the blurred page: Add to a group (Go-to games and your groups), Add to / Remove from Favorites, Pin to Home / Unpin from Home, Set to Home / Remove from Home (an eleventh: the make-room dialog); Add to wishlist and Autoplay video / sound say Coming soon.
+- A on the More tile did nothing in build 381 because the tile under it took the press; it now reaches the More tile.
+
+## build 381
 
 - **Home collections 1 to 6: six games, then More** (the console's, R04, R05, R07): each collection row shows its first 6 games and stops (no wrap, no endless scrolling); with more than 6 a More tile follows. Six or fewer: no More tile.
 - **One size a shape**: each collection keeps its shape; Tall (poster) is now six across Home's content width with the console's gap (about 275 x 418 at 1080p, 2:3, gap about 15 px); Box Art / 3D Box the poster width at the box's height (about 275 x 385); Square and Wide fixed at what Medium was (about 313 x 313 and 492 x 325). The collections' Size and Ratio settings no longer change Home's rows (still shown in Settings for now).

@@ -41,8 +41,8 @@ id: root
     // wrap, and when the collection has more a More tile follows them (the
     // console's: R04, R05): a tall, narrow tile peeking in at the right edge
     // with a dot grid; Right from the last game moves onto it and the row
-    // slides it fully in ("Show more", the focus outline). The More page is
-    // a later build: for now it says Coming soon and A does nothing.
+    // slides it fully in ("Show more", the focus outline). A opens the
+    // collection's More page (build 382, moreActivated).
     // 0 (any other host): the row as it always was.
     property int homeLimit: 0
     property real homeGap: vpx(5)
@@ -128,6 +128,7 @@ id: root
     Timer { id: heldRelease; interval: 200; onTriggered: root.held = false }
 
     signal activate(int activeIndex)
+    signal moreActivated                              // A on the More tile (build 382: its More page)
     signal activateSelected
     signal listHighlighted
 
@@ -236,6 +237,7 @@ id: root
                     listHighlighted();
                 }
                 onActivated: {
+                    if (root.onMore) { root.moreActivated(); return; }   // (the tile keeps focus under the More tile)
                     if (selected) {
                         activateSelected();
                         openGame(search.currentGame(currentIndex));
@@ -268,6 +270,7 @@ id: root
                     listHighlighted();
                 }
                 onActivate: {
+                    if (root.onMore) { root.moreActivated(); return; }
                     if (selected) {
                         activateSelected();
                         openGame(search.currentGame(currentIndex));
@@ -312,8 +315,8 @@ id: root
             collectionList.incrementCurrentIndex();
         }
         Keys.onPressed: {
-            // A on the More tile: Coming soon (the More page is a later build).
-            if (root.onMore && api.keys.isAccept(event) && !event.isAutoRepeat) event.accepted = true;
+            // A on the More tile: the collection's More page (build 382).
+            if (root.onMore && api.keys.isAccept(event) && !event.isAutoRepeat) { event.accepted = true; root.moreActivated(); }
         }
 
         // ── The More tile (Home, build 381) ──────────────────────────────
@@ -356,7 +359,7 @@ id: root
                     }
                     MouseArea {
                         anchors.fill: parent
-                        onClicked: { root.listHighlighted(); root.enterMore(); }
+                        onClicked: { if (more.hot) root.moreActivated(); else { root.listHighlighted(); root.enterMore(); } }
                     }
                 }
                 // The tiles' focus outline.
@@ -364,16 +367,6 @@ id: root
                     x: morePlate.x; width: morePlate.width; height: morePlate.height
                     visible: more.hot
                     artRadius: morePlate.radius
-                }
-                // Coming soon (the More page is a later build).
-                Rectangle {
-                    visible: more.hot
-                    anchors { horizontalCenter: morePlate.horizontalCenter; bottom: morePlate.top; bottomMargin: vpx(8) }
-                    width: moreSoon.implicitWidth + vpx(16); height: moreSoon.implicitHeight + vpx(8)
-                    radius: vpx(3)
-                    color: "#1E1E1E"; border.width: Math.max(1, Math.round(vpx(1))); border.color: "#FFFFFF"
-                    z: 6
-                    Text { id: moreSoon; anchors.centerIn: parent; text: "Coming soon"; color: "#FFFFFF"; font.family: bodyFont.name; font.pixelSize: fpx(14) }
                 }
             }
         }

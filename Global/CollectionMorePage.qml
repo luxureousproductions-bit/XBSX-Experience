@@ -1,0 +1,677 @@
+// XBSX-Experience – CollectionMorePage.qml
+// A Home collection's More page (build 382, the console's "Show more": R08-
+// R12). Opened from the More tile at the end of a Home collection row; a
+// full page over Home, built only while open (ShowcaseViewMenu hosts it).
+//   - Header: the collection's name, small, top left; top right, the page's
+//     two prompts: X Filter, Menu Quick actions.
+//   - Hero, for the focused game: its title, its stars (Pegasus's rating),
+//     pills (its system, Favorite; its genres), two lines of its
+//     description, and a line where the console shows a price: the game's
+//     play time (the theme has no prices). Its art top right, 16:9: its
+//     fanart, else a screenshot (theme.qml fanartFor), else its box.
+//   - Every game in the collection below, six square tiles a line, each
+//     with a caption strip (the same play time) and the theme's focus frame.
+//   - X: Filter and Sort, a panel from the right (LB / RB switch tabs).
+//     Filter: only categories this collection has data for (Genre, Players,
+//     Age rating from x-esrb, Release year, System). Sort: Relevance (the
+//     collection's order), Release date: newest, Most played, Last played,
+//     Rating, Title A-Z, Title Z-A.
+//   - Start: Quick actions for the focused game (existing actions; Add to
+//     wishlist and the autoplay toggles are Coming soon).
+//   - B: back to Home, onto the More tile.
+// Nothing here is Pegasus X-only.
+import QtQuick 2.15
+import QtGraphicalEffects 1.15
+import "../GameDetails"
+import "../RetroAchievements" as RAx
+
+FocusScope {
+id: page
+
+    property var search: null                        // the collection's list (Lists/*)
+    property string title: ""
+    property int count: 0                            // its games
+    signal closed
+
+    anchors.fill: parent
+
+    // ── The games ─────────────────────────────────────────────────────────
+    // Read once as the page opens (a short "Loading…" first), each as
+    // { g, i } with i the collection's own order.
+    property bool loading: true
+    property var all: []
+    property var shown: []
+    Component.onCompleted: { forceActiveFocus(); Qt.callLater(load); }
+    function load() {
+        var a = [];
+        for (var i = 0; i < count; i++) { var g = search ? search.currentGame(i) : null; if (g) a.push({ g: g, i: i }); }
+        all = a;
+        buildCats();
+        apply();
+        loading = false;
+        console.log("[more] " + title + ": " + a.length + " games");
+    }
+
+    // ── Per-game data (all from what the theme already has) ──────────────
+    function genresOf(g) {
+        if (!g) return [];
+        var l = g.genreList, out = [], i;
+        if (l && l.length > 0) for (i = 0; i < l.length; i++) { var s = String(l[i]).trim(); if (s !== "") out.push(s); }
+        else if (g.genre) { var p = String(g.genre).split(/\s*[,\/;]\s*/); for (i = 0; i < p.length; i++) if (p[i] !== "") out.push(p[i]); }
+        return out;
+    }
+    function systemOf(g) { var c = gameSystemCollection(g, null); return c ? String(c.name || c.shortName || "") : ""; }
+    function esrbOf(g) {
+        var k = String(g && g.extra ? cheevosData.extraValue(g.extra, "esrb") : "").trim().toUpperCase().replace(/\s+/g, " ");
+        var map = { "EC": "EC", "EARLY CHILDHOOD": "EC", "E": "E", "EVERYONE": "E", "E10": "E10+", "E10+": "E10+", "EVERYONE 10+": "E10+",
+                    "T": "T", "TEEN": "T", "M": "M", "MATURE": "M", "MATURE 17+": "M", "AO": "AO", "ADULTS ONLY": "AO",
+                    "RP": "RP", "RATING PENDING": "RP", "KA": "K-A", "K-A": "K-A" };
+        return map[k] || "";
+    }
+    function playersOf(g) { var n = g ? g.players : 0; return n > 1 ? (n >= 4 ? "4+ players" : n + " players") : n === 1 ? "1 player" : ""; }
+    function yearOf(g) { return g && g.releaseYear > 0 ? String(g.releaseYear) : ""; }
+    // The line in place of a price (hero and captions): play time.
+    function playLine(g) {
+        var s = g ? Math.floor(g.playTime || 0) : 0;
+        if (s <= 0) return "Not played yet";
+        var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
+        return "Played " + (h > 0 ? h + " h " + m + " min" : m > 0 ? m + " min" : "under a minute");
+    }
+    function artOf(g) {
+        if (!g) return "";
+        var f = fanartFor(g); if (f) return f;
+        var a = g.assets;
+        return (a.screenshots && a.screenshots.length ? a.screenshots[0] : "") || a.boxFront || a.tile || "";
+    }
+    function tileArt(g) {
+        if (!g) return "";
+        var a = g.assets;
+        return a.boxFront || a.tile || a.poster || a.steam || a.logo || "";
+    }
+
+    // ── Filter and sort ───────────────────────────────────────────────────
+    // cats: [{ key, name, values: [..] }], only with two or more values.
+    property var cats: []
+    property var picked: ({})                        // key -> { value: true }
+    property int sortMode: 0
+    readonly property var sortNames: ["Relevance", "Release date: newest", "Most played", "Last played", "Rating", "Title: A-Z", "Title: Z-A"]
+    function valuesFor(key, g) {
+        if (key === "genre")   return genresOf(g);
+        if (key === "players") { var p = playersOf(g); return p ? [p] : []; }
+        if (key === "age")     { var e = esrbOf(g); return e ? [e] : []; }
+        if (key === "year")    { var y = yearOf(g); return y ? [y] : []; }
+        if (key === "system")  { var s = systemOf(g); return s ? [s] : []; }
+        return [];
+    }
+    function buildCats() {
+        var defs = [["genre", "Genre"], ["players", "Players"], ["age", "Age rating"], ["year", "Release year"], ["system", "System"]], out = [];
+        for (var d = 0; d < defs.length; d++) {
+            var seen = {}, vals = [];
+            for (var i = 0; i < all.length; i++) {
+                var v = valuesFor(defs[d][0], all[i].g);
+                for (var k = 0; k < v.length; k++) if (!seen[v[k]]) { seen[v[k]] = true; vals.push(v[k]); }
+            }
+            if (vals.length < 2) continue;                  // nothing to choose between: left out
+            vals.sort(function(a, b) { return defs[d][0] === "year" ? (b < a ? -1 : 1) : a.localeCompare(b); });
+            out.push({ key: defs[d][0], name: defs[d][1], values: vals });
+        }
+        cats = out;
+    }
+    readonly property int appliedCount: {
+        var n = 0; for (var k in picked) for (var v in picked[k]) if (picked[k][v]) n++;
+        return n + (sortMode !== 0 ? 1 : 0);
+    }
+    function isPicked(key, v) { return !!(picked[key] && picked[key][v]); }
+    function togglePick(key, v) {
+        var p = {}; for (var k in picked) { p[k] = {}; for (var x in picked[k]) p[k][x] = picked[k][x]; }
+        if (!p[key]) p[key] = {};
+        p[key][v] = !p[key][v];
+        picked = p; apply();
+    }
+    function clearAll() { picked = {}; sortMode = 0; apply(); }
+    function apply() {
+        var keep = [], i, k;
+        for (i = 0; i < all.length; i++) {
+            var ok = true;
+            for (k in picked) {
+                var want = picked[k], any = false, has = false;
+                for (var w in want) if (want[w]) { any = true; break; }
+                if (!any) continue;
+                var vals = valuesFor(k, all[i].g);
+                for (var j = 0; j < vals.length; j++) if (want[vals[j]]) { has = true; break; }
+                if (!has) { ok = false; break; }
+            }
+            if (ok) keep.push(all[i]);
+        }
+        var m = sortMode;
+        function ts(d) { return d && !isNaN(d.getTime()) ? d.getTime() : 0; }
+        keep.sort(function(a, b) {
+            var ga = a.g, gb = b.g, r = 0;
+            if (m === 1) r = (gb.releaseYear || 0) - (ga.releaseYear || 0) || ts(gb.release) - ts(ga.release);
+            else if (m === 2) r = (gb.playTime || 0) - (ga.playTime || 0);
+            else if (m === 3) r = ts(gb.lastPlayed) - ts(ga.lastPlayed);
+            else if (m === 4) r = (gb.rating || 0) - (ga.rating || 0);
+            else if (m === 5) r = String(ga.title).localeCompare(String(gb.title));
+            else if (m === 6) r = String(gb.title).localeCompare(String(ga.title));
+            return r !== 0 ? r : a.i - b.i;
+        });
+        shown = keep;
+        grid.currentIndex = keep.length > 0 ? 0 : -1;
+        grid.positionViewAtBeginning();
+    }
+    readonly property var cur: grid.currentIndex >= 0 && grid.currentIndex < shown.length ? shown[grid.currentIndex].g : null
+
+    // ── Keys ──────────────────────────────────────────────────────────────
+    function backPress() {
+        if (quickOpen) { closeQuick(); return; }
+        if (panelOpen) { closePanel(); return; }
+        playBack(); closed();
+    }
+    Keys.onPressed: {
+        if (event.isAutoRepeat && !(event.key === Qt.Key_Up || event.key === Qt.Key_Down || event.key === Qt.Key_Left || event.key === Qt.Key_Right)) return;
+        if (api.keys.isCancel(event)) { event.accepted = true; backPress(); return; }
+        if (loading) { event.accepted = true; return; }
+        if (api.keys.isDetails(event)) { event.accepted = true; openPanel(); return; }
+        if (event.key === 1048587) { event.accepted = true; openQuick(); return; }
+        if (api.keys.isAccept(event)) { event.accepted = true; if (cur) { playAccept(); openGame(cur); } return; }
+        // Everything else stays on this page (Home's keys don't run under it).
+        if (event.key !== Qt.Key_Up && event.key !== Qt.Key_Down && event.key !== Qt.Key_Left && event.key !== Qt.Key_Right) event.accepted = true;
+    }
+
+    // ── The page ──────────────────────────────────────────────────────────
+    readonly property bool light: menuPal.light
+    readonly property color ink: theme.text
+    Rectangle { anchors.fill: parent; color: theme.main
+        MouseArea { anchors.fill: parent; hoverEnabled: true; onWheel: wheel.accepted = true } }
+    Item {
+    id: content
+        anchors.fill: parent
+        layer.enabled: page.quickOpen
+        layer.effect: FastBlur { radius: 40 }
+
+        Text {
+        id: header
+            x: homeMargin; y: vpx(32)
+            text: page.title
+            color: page.ink; font.family: subtitleFont.name; font.pixelSize: fpx(16); font.bold: true
+        }
+        // The page's prompts (Home has no prompt bar).
+        Row {
+            anchors { right: parent.right; rightMargin: homeMargin; verticalCenter: header.verticalCenter }
+            spacing: vpx(18)
+            visible: !page.loading
+            Repeater {
+                model: [{ b: "2", t: "FILTER", a: "filter" }, { b: "11", t: "QUICK ACTIONS", a: "quick" }]
+                delegate: Item {
+                    width: promptRow.width; height: promptRow.height
+                    Row {
+                    id: promptRow
+                        spacing: vpx(6)
+                        Image { width: vpx(18); height: width; anchors.verticalCenter: parent.verticalCenter
+                                source: "../assets/images/controller/" + modelData.b + ".png"
+                                sourceSize: Qt.size(Math.ceil(width * 2), Math.ceil(height * 2)); smooth: true }
+                        Text { anchors.verticalCenter: parent.verticalCenter; text: modelData.t
+                               color: page.ink; font.family: bodyFont.name; font.pixelSize: fpx(13); font.bold: true }
+                    }
+                    MouseArea { anchors.fill: parent
+                                onClicked: { if (modelData.a === "filter") page.openPanel(); else page.openQuick(); } }
+                }
+            }
+        }
+
+        // ── Hero ──────────────────────────────────────────────────────────
+        Image {
+        id: heroArt
+            anchors { right: parent.right; rightMargin: homeMargin }
+            y: vpx(67)
+            width: vpx(460); height: vpx(259)            // 690 x 388 at 1080p
+            source: page.cur ? artOf(page.cur) : ""
+            sourceSize: Qt.size(Math.ceil(width * 1.5), Math.ceil(height * 1.5))
+            fillMode: Image.PreserveAspectCrop
+            asynchronous: true
+            visible: !page.loading
+            Rectangle { anchors.fill: parent; z: -1; color: page.light ? "#D8D8D8" : "#2A2A2A" }
+        }
+        Column {
+        id: hero
+            x: homeMargin; y: vpx(76)
+            width: heroArt.x - x - vpx(30)
+            spacing: vpx(12)
+            visible: !page.loading && !!page.cur
+            Text {
+                width: parent.width; elide: Text.ElideRight
+                text: page.cur ? page.cur.title : ""
+                color: page.ink; font.family: titleFont.name; font.pixelSize: fpx(30)
+            }
+            // Stars, then pills: the system, Favorite; then its genres.
+            Flow {
+                width: parent.width; spacing: vpx(8)
+                StarRating {
+                    visible: page.cur && page.cur.rating > 0
+                    width: visible ? implicitWidth : 0; height: vpx(26)
+                    value: page.cur ? Math.min(1, page.cur.rating) * 5 : 0
+                    starSize: vpx(15); gap: vpx(3); color: page.ink
+                }
+                Repeater {
+                    model: {
+                        var g = page.cur; if (!g) return [];
+                        var p = [], s = systemOf(g), e = esrbOf(g), pl = playersOf(g);
+                        if (s) p.push(s.toUpperCase());
+                        if (g.favorite) p.push("FAVORITE");
+                        if (e) p.push("ESRB " + e);
+                        if (pl) p.push(pl.toUpperCase());
+                        return p;
+                    }
+                    delegate: Rectangle {
+                        height: vpx(26); width: pillT.implicitWidth + vpx(18); radius: vpx(3)
+                        color: page.light ? "#E2E2E2" : "#333333"
+                        Text { id: pillT; anchors.centerIn: parent; text: modelData; color: page.ink; font.family: bodyFont.name; font.pixelSize: fpx(12); font.bold: true }
+                    }
+                }
+            }
+            Flow {
+                width: parent.width; spacing: vpx(8)
+                Repeater {
+                    model: page.cur ? genresOf(page.cur).slice(0, 4) : []
+                    delegate: Rectangle {
+                        height: vpx(26); width: genreT.implicitWidth + vpx(20); radius: height / 2
+                        color: "transparent"; border.width: Math.max(1, vpx(1)); border.color: Qt.rgba(page.ink.r, page.ink.g, page.ink.b, 0.6)
+                        Text { id: genreT; anchors.centerIn: parent; text: String(modelData).toUpperCase(); color: page.ink; font.family: bodyFont.name; font.pixelSize: fpx(12); font.bold: true }
+                    }
+                }
+            }
+            Text {
+                width: parent.width; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
+                text: page.cur ? String(page.cur.description || page.cur.summary || "").replace(/\s+/g, " ").trim() : ""
+                visible: text !== ""
+                color: page.ink; opacity: 0.85; font.family: bodyFont.name; font.pixelSize: fpx(14); lineHeight: 1.1
+            }
+            Text {
+                text: page.cur ? playLine(page.cur) : ""
+                color: page.ink; font.family: bodyFont.name; font.pixelSize: fpx(15); font.bold: true
+            }
+        }
+
+        // ── Grid ──────────────────────────────────────────────────────────
+        readonly property real cGap: vpx(20)
+        readonly property real cTileW: Math.floor((homeContentW - cGap * 5) / 6)
+        readonly property real cCapH: vpx(44)
+        GridView {
+        id: grid
+            x: homeMargin - content.cGap / 2; y: vpx(380)
+            width: homeContentW + content.cGap; height: parent.height - y
+            cellWidth: content.cTileW + content.cGap
+            cellHeight: content.cTileW + content.cCapH + content.cGap
+            clip: true
+            focus: !page.panelOpen && !page.quickOpen
+            interactive: false
+            model: page.loading ? 0 : page.shown.length
+            keyNavigationWraps: false
+            topMargin: vpx(8); bottomMargin: vpx(30)
+            highlightRangeMode: GridView.ApplyRange
+            preferredHighlightBegin: vpx(8); preferredHighlightEnd: height - vpx(30)
+            highlightMoveDuration: animMs(150)
+            cacheBuffer: cellHeight * 2
+            Keys.onLeftPressed:  { if (currentIndex % 6 > 0) { moveCurrentIndexLeft(); playNav(); } }
+            Keys.onRightPressed: { if (currentIndex % 6 < 5 && currentIndex < count - 1) { moveCurrentIndexRight(); playNav(); } }
+            Keys.onUpPressed:    { if (currentIndex >= 6) { moveCurrentIndexUp(); playNav(); } }
+            Keys.onDownPressed:  { if (currentIndex + 6 < count) { moveCurrentIndexDown(); playNav(); }
+                                   else if (Math.floor(currentIndex / 6) < Math.floor((count - 1) / 6)) { currentIndex = count - 1; playNav(); } }
+            delegate: Item {
+            id: tile
+                readonly property var g: page.shown[index] ? page.shown[index].g : null
+                readonly property bool hot: GridView.isCurrentItem && grid.activeFocus
+                width: grid.cellWidth; height: grid.cellHeight
+                Rectangle {
+                id: card
+                    x: content.cGap / 2; y: 0
+                    width: content.cTileW; height: content.cTileW + content.cCapH
+                    radius: vpx(3); clip: true
+                    color: tile.hot ? (page.light ? "#FFFFFF" : "#474747") : (page.light ? "#E2E2E2" : "#2C2C2C")
+                    Image {
+                        width: parent.width; height: content.cTileW
+                        source: tileArt(tile.g)
+                        sourceSize: Qt.size(Math.ceil(width * 1.3), Math.ceil(height * 1.3))
+                        fillMode: Image.PreserveAspectCrop
+                        asynchronous: true
+                        Text {
+                            visible: parent.status !== Image.Ready
+                            anchors { fill: parent; margins: vpx(10) }
+                            text: tile.g ? tile.g.title : ""
+                            wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+                            color: page.ink; opacity: 0.7; font.family: bodyFont.name; font.pixelSize: fpx(14)
+                        }
+                    }
+                    // The caption strip: always shown (the hero's play-time line).
+                    Text {
+                        anchors { left: parent.left; leftMargin: vpx(10); right: parent.right; rightMargin: vpx(10); bottom: parent.bottom }
+                        height: content.cCapH; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight
+                        text: tile.g ? playLine(tile.g) : ""
+                        color: page.ink; font.family: bodyFont.name; font.pixelSize: fpx(13)
+                    }
+                }
+                FocusFrame { x: card.x; y: card.y; width: card.width; height: card.height; visible: tile.hot; artRadius: card.radius }
+                MouseArea {
+                    x: card.x; width: card.width; height: card.height
+                    onClicked: { if (tile.hot) { playAccept(); openGame(tile.g); } else { grid.currentIndex = index; grid.forceActiveFocus(); playNav(); } }
+                }
+            }
+        }
+        Text {
+            visible: !page.loading && page.shown.length === 0
+            x: homeMargin; y: grid.y + vpx(20)
+            text: "No games match these filters."
+            color: page.ink; opacity: 0.8; font.family: bodyFont.name; font.pixelSize: fpx(16)
+        }
+        Text {
+            visible: page.loading
+            anchors.centerIn: parent
+            text: "Loading…"
+            color: page.ink; opacity: 0.8; font.family: bodyFont.name; font.pixelSize: fpx(18)
+        }
+    }
+
+    // ── Filter and Sort panel (R09, R10) ──────────────────────────────────
+    property bool panelOpen: false
+    property int panelTab: 0                         // 0 Filter, 1 Sort
+    property int panelZone: 1                        // 0 Clear filters, 1 the list
+    property int panelPick: 0
+    property string panelCat: ""                     // a category open (its values), or ""
+    function openPanel() { if (loading) return; playAccept(); panelOpen = true; panelTab = 0; panelCat = ""; panelZone = 1; panelPick = 0; panel.forceActiveFocus(); }
+    function closePanel() { playBack(); panelOpen = false; grid.forceActiveFocus(); }
+    readonly property var panelRows: {
+        var e = picked, s = sortMode, r = [], i;
+        if (panelTab === 1) { for (i = 0; i < sortNames.length; i++) r.push({ t: sortNames[i], radio: true, on: sortMode === i }); return r; }
+        if (panelCat === "") { for (i = 0; i < cats.length; i++) r.push({ t: cats[i].name, chevron: true, key: cats[i].key }); return r; }
+        var c = null; for (i = 0; i < cats.length; i++) if (cats[i].key === panelCat) c = cats[i];
+        if (c) for (i = 0; i < c.values.length; i++) r.push({ t: c.values[i], check: true, on: isPicked(c.key, c.values[i]) });
+        return r;
+    }
+    function panelAccept() {
+        if (panelZone === 0) { if (appliedCount > 0) { playToggle(); clearAll(); } return; }
+        var r = panelRows[panelPick]; if (!r) return;
+        if (panelTab === 1) { playToggle(); sortMode = panelPick; apply(); return; }
+        if (panelCat === "") { playAccept(); panelCat = r.key; panelPick = 0; return; }
+        playToggle(); togglePick(panelCat, r.t);
+    }
+    Item {
+    id: panel
+        anchors.fill: parent
+        visible: opacity > 0
+        opacity: page.panelOpen ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: animMs(150) } }
+        z: 5
+        Rectangle { anchors.fill: parent; color: "#000000"; opacity: 0.55
+            MouseArea { anchors.fill: parent; onClicked: page.closePanel() } }
+        Rectangle {
+        id: sheet
+            width: parent.width * 0.6; height: parent.height
+            x: page.panelOpen ? parent.width - width : parent.width
+            Behavior on x { NumberAnimation { duration: animMs(200); easing.type: Easing.OutCubic } }
+            color: page.light ? "#F2F2F2" : "#2B2B2B"
+            MouseArea { anchors.fill: parent }
+            // Close, at the top (B / X).
+            Row {
+                anchors { right: parent.left; rightMargin: vpx(16); top: parent.top; topMargin: vpx(14) }
+                spacing: vpx(6)
+                Image { width: vpx(18); height: width; source: "../assets/images/controller/2.png"; sourceSize: Qt.size(36, 36); smooth: true }
+                Text { text: "CLOSE"; color: "#FFFFFF"; font.family: bodyFont.name; font.pixelSize: fpx(13); font.bold: true }
+            }
+            // Left: what's applied.
+            Column {
+                x: vpx(26); y: vpx(14)
+                width: parent.width * 0.42 - vpx(40)
+                spacing: vpx(14)
+                Text { text: page.appliedCount + " applied"; color: page.ink; font.family: bodyFont.name; font.pixelSize: fpx(24) }
+                Rectangle { width: parent.width; height: 1; color: page.ink; opacity: 0.25 }
+                Rectangle {
+                id: clearBtn
+                    readonly property bool hot: page.panelZone === 0 && panel.activeFocus
+                    width: parent.width; height: vpx(32); radius: vpx(3)
+                    color: hot ? (page.light ? "#FFFFFF" : "#555555") : (page.light ? "#E2E2E2" : "#3A3A3A")
+                    opacity: page.appliedCount > 0 ? 1 : 0.5
+                    Text { anchors { left: parent.left; leftMargin: vpx(12); verticalCenter: parent.verticalCenter }
+                           text: "✕  Clear filters"; color: page.ink; font.family: bodyFont.name; font.pixelSize: fpx(13); font.bold: true }
+                    FocusFrame { anchors.fill: parent; visible: clearBtn.hot; artRadius: parent.radius }
+                    MouseArea { anchors.fill: parent; onClicked: { page.panelZone = 0; page.panelAccept(); } }
+                }
+                Rectangle { width: parent.width; height: 1; color: page.ink; opacity: 0.25 }
+                Text {
+                    width: parent.width; wrapMode: Text.WordWrap
+                    text: page.appliedCount > 0
+                          ? (page.sortMode !== 0 ? "Sorted by " + page.sortNames[page.sortMode] + ". " : "") + page.shown.length + " of " + page.all.length + " games shown."
+                          : "Select filter and sort options in the menu to the right and they will appear here."
+                    color: page.ink; opacity: 0.85; font.family: bodyFont.name; font.pixelSize: fpx(13); lineHeight: 1.1
+                }
+            }
+            // Right: Filter and Sort tabs (LB / RB).
+            Rectangle {
+                x: parent.width * 0.42; width: parent.width - x; height: parent.height
+                color: page.light ? "#E8E8E8" : "#333333"
+                Row {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: vpx(14); spacing: vpx(40)
+                    Repeater {
+                        model: ["FILTER", "SORT"]
+                        delegate: Column {
+                            spacing: vpx(4)
+                            Text { text: modelData; color: page.ink; opacity: page.panelTab === index ? 1 : 0.7; font.family: bodyFont.name; font.pixelSize: fpx(13); font.bold: true }
+                            Rectangle { width: parent.width; height: vpx(3); radius: height / 2; color: theme.accent; visible: page.panelTab === index }
+                            MouseArea { width: parent.width; height: vpx(24); onClicked: { page.panelTab = index; page.panelCat = ""; page.panelPick = 0; page.panelZone = 1; playNav(); } }
+                        }
+                    }
+                }
+                Text {
+                    visible: page.panelTab === 0 && page.panelCat !== ""
+                    x: vpx(26); y: vpx(48)
+                    text: { for (var i = 0; i < page.cats.length; i++) if (page.cats[i].key === page.panelCat) return "‹  " + page.cats[i].name; return ""; }
+                    color: page.ink; opacity: 0.8; font.family: bodyFont.name; font.pixelSize: fpx(13)
+                }
+                Text {
+                    visible: page.panelTab === 0 && page.cats.length === 0
+                    x: vpx(26); y: vpx(70); width: parent.width - vpx(52); wrapMode: Text.WordWrap
+                    text: "This collection has nothing to filter by."
+                    color: page.ink; opacity: 0.8; font.family: bodyFont.name; font.pixelSize: fpx(13)
+                }
+                ListView {
+                id: panelList
+                    x: vpx(26); y: vpx(70)
+                    width: parent.width - vpx(52); height: parent.height - y - vpx(20)
+                    clip: true; interactive: false
+                    spacing: vpx(6)
+                    model: page.panelRows
+                    currentIndex: page.panelPick
+                    highlightRangeMode: ListView.ApplyRange
+                    preferredHighlightBegin: vpx(6); preferredHighlightEnd: height - vpx(6)
+                    highlightMoveDuration: animMs(120)
+                    topMargin: vpx(4)
+                    delegate: Rectangle {
+                    id: prow
+                        readonly property bool hot: index === page.panelPick && page.panelZone === 1 && panel.activeFocus
+                        width: panelList.width; height: vpx(34); radius: vpx(3)
+                        color: hot ? (page.light ? "#FFFFFF" : "#555555") : (page.light ? "#D6D6D6" : "#444444")
+                        Text { anchors { left: parent.left; leftMargin: vpx(12); right: mark.left; rightMargin: vpx(8); verticalCenter: parent.verticalCenter }
+                               text: modelData.t; elide: Text.ElideRight; color: page.ink; font.family: bodyFont.name; font.pixelSize: fpx(14) }
+                        Item {
+                        id: mark
+                            width: vpx(16); height: width
+                            anchors { right: parent.right; rightMargin: vpx(12); verticalCenter: parent.verticalCenter }
+                            Text { visible: modelData.chevron === true; anchors.centerIn: parent; text: "›"; color: page.ink; font.pixelSize: fpx(20) }
+                            Rectangle { visible: modelData.radio === true; anchors.fill: parent; radius: width / 2; color: "transparent"; border.width: Math.max(1, vpx(1.5)); border.color: page.ink
+                                Rectangle { visible: modelData.on === true; anchors.centerIn: parent; width: parent.width * 0.5; height: width; radius: width / 2; color: page.ink } }
+                            Rectangle { visible: modelData.check === true; anchors.fill: parent; radius: vpx(2); color: modelData.on === true ? theme.accent : "transparent"
+                                        border.width: Math.max(1, vpx(1.5)); border.color: modelData.on === true ? theme.accent : page.ink
+                                Text { visible: modelData.on === true; anchors.centerIn: parent; text: "✓"; color: "#FFFFFF"; font.pixelSize: fpx(12); font.bold: true } }
+                        }
+                        FocusFrame { anchors.fill: parent; visible: prow.hot; artRadius: parent.radius }
+                        MouseArea { anchors.fill: parent; onClicked: { page.panelZone = 1; page.panelPick = index; page.panelAccept(); } }
+                    }
+                }
+            }
+        }
+        Keys.onUpPressed: {
+            if (page.panelZone === 1 && page.panelPick > 0) { page.panelPick--; playNav(); }
+        }
+        Keys.onDownPressed: {
+            if (page.panelZone === 1 && page.panelPick < page.panelRows.length - 1) { page.panelPick++; playNav(); }
+        }
+        Keys.onLeftPressed: {
+            if (page.panelZone === 1 && page.panelCat !== "") { playBack(); page.panelPick = Math.max(0, page.cats.map(function(c) { return c.key; }).indexOf(page.panelCat)); page.panelCat = ""; return; }
+            if (page.panelZone === 1) { page.panelZone = 0; playNav(); }
+        }
+        Keys.onRightPressed: { if (page.panelZone === 0) { page.panelZone = 1; playNav(); } }
+        Keys.onPressed: {
+            if (event.isAutoRepeat) { if (event.key === Qt.Key_Up || event.key === Qt.Key_Down) return; event.accepted = true; return; }
+            if (api.keys.isCancel(event)) {
+                event.accepted = true;
+                if (page.panelCat !== "") { playBack(); page.panelPick = Math.max(0, page.cats.map(function(c) { return c.key; }).indexOf(page.panelCat)); page.panelCat = ""; }
+                else page.closePanel();
+                return;
+            }
+            if (api.keys.isDetails(event)) { event.accepted = true; page.closePanel(); return; }
+            if (api.keys.isAccept(event)) { event.accepted = true; page.panelAccept(); return; }
+            if (api.keys.isPrevPage(event) || api.keys.isNextPage(event)) {
+                event.accepted = true;
+                var t = api.keys.isNextPage(event) ? 1 : 0;
+                if (t !== page.panelTab) { page.panelTab = t; page.panelCat = ""; page.panelPick = 0; page.panelZone = 1; playNav(); }
+                return;
+            }
+            if (event.key !== Qt.Key_Up && event.key !== Qt.Key_Down && event.key !== Qt.Key_Left && event.key !== Qt.Key_Right) event.accepted = true;
+        }
+    }
+
+    // ── Quick actions (R11) ───────────────────────────────────────────────
+    property bool quickOpen: false
+    property int quickPick: 0
+    property bool quickGroups: false                 // the Add to a group list
+    property var quickGame: null
+    function openQuick() { if (!cur) return; playAccept(); quickGame = cur; quickGroups = false; quickPick = 0; quickOpen = true; quick.forceActiveFocus(); }
+    function closeQuick() { playBack(); quickOpen = false; quickGroups = false; grid.forceActiveFocus(); }
+    readonly property var quickRows: {
+        var e = homeEpoch, se = shelfEpoch, g = quickGame, a = [], i;
+        if (!g) return a;
+        var id = shelfId(g);
+        if (quickGroups) {
+            a.push({ group: "list:goto", t: "Go-to games", on: groupKeyHas("list:goto", g) });
+            var own = ownGroupNamesAll();
+            for (i = 0; i < own.length; i++) a.push({ group: "own:" + own[i], t: own[i], on: groupKeyHas("own:" + own[i], g) });
+            return a;
+        }
+        a.push({ act: "wish",  t: "ADD TO WISHLIST", soon: true, icon: "../assets/images/icon_heart.svg" });
+        a.push({ act: "groups", t: "ADD TO A GROUP", icon: "../assets/images/fluent/add.svg", rule: true });
+        a.push({ act: "fav",   t: g.favorite ? "REMOVE FROM FAVORITES" : "ADD TO FAVORITES", icon: "../assets/images/icon_heart.svg" });
+        a.push({ act: "pin",   t: homePinned(id) ? "UNPIN FROM HOME" : "PIN TO HOME", icon: "../assets/images/fluent/pin.svg" });
+        a.push({ act: "set",   t: homeGameOn(id) ? "REMOVE FROM HOME" : "SET TO HOME", icon: "../assets/images/fluent/home_add.svg" });
+        a.push({ act: "video", t: "AUTOPLAY VIDEO", soon: true, toggle: true, icon: "../assets/images/fluent/settings.svg", rule: true });
+        a.push({ act: "sound", t: "AUTOPLAY SOUND", soon: true, toggle: true, icon: "../assets/images/fluent/settings.svg" });
+        return a;
+    }
+    function quickAccept() {
+        var r = quickRows[quickPick], g = quickGame; if (!r || !g) return;
+        if (quickGroups) { var res = toggleGroupKey(r.group, g); if (res === "full") playBack(); else playToggle(); return; }
+        if (r.soon) return;                              // Coming soon (its tooltip says so)
+        if (r.act === "groups") { playAccept(); quickGroups = true; quickPick = 0; return; }
+        if (r.act === "fav") { g.favorite = !g.favorite; homeEpoch++; playToggle(); return; }
+        if (r.act === "pin") { var p = toggleHomePin(shelfId(g)); if (p === "full") playBack(); else playToggle(); return; }
+        if (r.act === "set") {
+            // An eleventh: the make-room dialog takes over (and gives focus
+            // back to the grid when it closes).
+            var room = homeGames.length >= homeGameCap && !homeGameOn(shelfId(g));
+            if (room) { quickOpen = false; quickGroups = false; grid.forceActiveFocus(); }
+            var sr = setHomeGameFrom(g);
+            if (sr !== "full") playToggle();
+            return;
+        }
+    }
+    Item {
+    id: quick
+        anchors.fill: parent
+        visible: page.quickOpen
+        z: 6
+        Rectangle { anchors.fill: parent; color: "#000000"; opacity: 0.35
+            MouseArea { anchors.fill: parent; onClicked: page.closeQuick() } }
+        Rectangle {
+        id: qbox
+            anchors.centerIn: parent
+            width: vpx(320); height: qcol.height + vpx(24)
+            radius: vpx(4)
+            color: page.light ? "#F2F2F2" : "#2B2B2B"
+            MouseArea { anchors.fill: parent }
+            Column {
+            id: qcol
+                x: vpx(12); y: vpx(12); width: parent.width - vpx(24)
+                spacing: vpx(6)
+                Text {
+                    width: parent.width; elide: Text.ElideRight
+                    text: page.quickGroups ? "Add to a group" : (page.quickGame ? page.quickGame.title : "")
+                    color: page.ink; font.family: bodyFont.name; font.pixelSize: fpx(14); font.bold: true
+                    bottomPadding: vpx(4)
+                }
+                Repeater {
+                    model: page.quickRows
+                    delegate: Item {
+                        width: qcol.width; height: qrow.height + (modelData.rule ? vpx(8) : 0)
+                        Rectangle {
+                        id: qrow
+                            readonly property bool hot: index === page.quickPick && quick.activeFocus
+                            y: modelData.rule ? vpx(8) : 0
+                            width: parent.width; height: vpx(34); radius: vpx(3)
+                            color: hot ? (page.light ? "#FFFFFF" : "#555555") : (page.light ? "#E2E2E2" : "#3A3A3A")
+                            Image {
+                            id: qicon
+                                visible: !page.quickGroups
+                                x: vpx(10); anchors.verticalCenter: parent.verticalCenter
+                                width: visible ? vpx(16) : 0; height: vpx(16)
+                                source: modelData.icon || ""
+                                sourceSize: Qt.size(32, 32); smooth: true
+                                layer.enabled: page.light
+                                layer.effect: ColorOverlay { color: page.ink }
+                            }
+                            Text {
+                                anchors { left: qicon.right; leftMargin: vpx(10); right: qmark.left; rightMargin: vpx(8); verticalCenter: parent.verticalCenter }
+                                text: modelData.t; elide: Text.ElideRight
+                                color: page.ink; font.family: bodyFont.name; font.pixelSize: fpx(13); font.bold: !page.quickGroups
+                            }
+                            Item {
+                            id: qmark
+                                width: vpx(28); height: vpx(16)
+                                anchors { right: parent.right; rightMargin: vpx(10); verticalCenter: parent.verticalCenter }
+                                // The autoplay toggles: drawn, off (Coming soon).
+                                Rectangle { visible: modelData.toggle === true; anchors.fill: parent; radius: height / 2; color: "transparent"; border.width: Math.max(1, vpx(1.5)); border.color: page.ink; opacity: 0.6
+                                    Rectangle { x: vpx(3); anchors.verticalCenter: parent.verticalCenter; width: parent.height - vpx(6); height: width; radius: width / 2; color: page.ink } }
+                                Rectangle { visible: page.quickGroups; anchors { right: parent.right; verticalCenter: parent.verticalCenter } width: vpx(16); height: width; radius: vpx(2)
+                                            color: modelData.on === true ? theme.accent : "transparent"; border.width: Math.max(1, vpx(1.5)); border.color: modelData.on === true ? theme.accent : page.ink
+                                    Text { visible: modelData.on === true; anchors.centerIn: parent; text: "✓"; color: "#FFFFFF"; font.pixelSize: fpx(12); font.bold: true } }
+                            }
+                            FocusFrame { anchors.fill: parent; visible: qrow.hot; artRadius: parent.radius }
+                            // Coming soon.
+                            Rectangle {
+                                visible: qrow.hot && modelData.soon === true
+                                anchors { left: parent.right; leftMargin: vpx(10); verticalCenter: parent.verticalCenter }
+                                width: qsoon.implicitWidth + vpx(16); height: qsoon.implicitHeight + vpx(8)
+                                radius: vpx(3)
+                                color: "#1E1E1E"; border.width: Math.max(1, Math.round(vpx(1))); border.color: "#FFFFFF"
+                                z: 6
+                                Text { id: qsoon; anchors.centerIn: parent; text: "Coming soon"; color: "#FFFFFF"; font.family: bodyFont.name; font.pixelSize: fpx(14) }
+                            }
+                            MouseArea { anchors.fill: parent; onClicked: { page.quickPick = index; page.quickAccept(); } }
+                        }
+                    }
+                }
+            }
+        }
+        Keys.onUpPressed:   { if (page.quickPick > 0) { page.quickPick--; playNav(); } }
+        Keys.onDownPressed: { if (page.quickPick < page.quickRows.length - 1) { page.quickPick++; playNav(); } }
+        Keys.onPressed: {
+            if (event.isAutoRepeat) { if (event.key === Qt.Key_Up || event.key === Qt.Key_Down) return; event.accepted = true; return; }
+            if (api.keys.isCancel(event) || event.key === 1048587) {
+                event.accepted = true;
+                if (page.quickGroups) { playBack(); page.quickGroups = false; page.quickPick = 1; }
+                else page.closeQuick();
+                return;
+            }
+            if (api.keys.isAccept(event)) { event.accepted = true; page.quickAccept(); return; }
+            event.accepted = true;
+        }
+    }
+}

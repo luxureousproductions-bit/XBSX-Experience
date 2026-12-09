@@ -1612,6 +1612,7 @@ id: root
             boxArt: collection.boxArt === true
             boxStyle: collection.boxStyle || "Box Art"
             homeLimit: 6; homeGap: homeCollectionGap
+            onMoreActivated: openCollectionMore(currentList)
 
             title: collection.title
             search: collection.search
@@ -1648,6 +1649,7 @@ id: root
             boxArt: collection.boxArt === true
             boxStyle: collection.boxStyle || "Box Art"
             homeLimit: 6; homeGap: homeCollectionGap
+            onMoreActivated: openCollectionMore(currentList)
 
             title: collection.title
             search: collection.search
@@ -1712,6 +1714,7 @@ id: root
             boxArt: collection.boxArt === true
             boxStyle: collection.boxStyle || "Box Art"
             homeLimit: 6; homeGap: homeCollectionGap
+            onMoreActivated: openCollectionMore(currentList)
 
             title: collection.title
             search: collection.search
@@ -1748,6 +1751,7 @@ id: root
             boxArt: collection.boxArt === true
             boxStyle: collection.boxStyle || "Box Art"
             homeLimit: 6; homeGap: homeCollectionGap
+            onMoreActivated: openCollectionMore(currentList)
 
             title: collection.title
             search: collection.search
@@ -1784,6 +1788,7 @@ id: root
             boxArt: collection.boxArt === true
             boxStyle: collection.boxStyle || "Box Art"
             homeLimit: 6; homeGap: homeCollectionGap
+            onMoreActivated: openCollectionMore(currentList)
 
             title: collection.title
             search: collection.search
@@ -1820,6 +1825,7 @@ id: root
             boxArt: collection.boxArt === true
             boxStyle: collection.boxStyle || "Box Art"
             homeLimit: 6; homeGap: homeCollectionGap
+            onMoreActivated: openCollectionMore(currentList)
 
             title: collection.title
             search: collection.search
@@ -2906,6 +2912,32 @@ id: root
         if (it.act === "bxapp")    { var bx = betterXcloudEntry(); closeHomeSheet(!!bx); if (bx) launchGame(bx); return; }
         if (it.act === "feednext") { closeHomeSheet(); tf.refresh(true); showToast("Refreshing…"); return; }
     }
+    // ── A collection's More page (build 382) ─────────────────────────────
+    // The More tile at the end of a Home collection row opens it; B comes
+    // back onto that More tile (the row keeps it while the page is up).
+    property var moreFocus: null
+    readonly property bool moreOpen: moreLoader.active
+    function openCollectionMore(row) {
+        if (!row || !row.search) return;
+        playAccept();
+        moreFocus = row.collectionList;
+        moreLoader.setSource("../Global/CollectionMorePage.qml",
+                             { search: row.search, title: row.title, count: row.srcCount });
+        moreLoader.active = true;
+    }
+    function closeCollectionMore() {
+        moreLoader.active = false;
+        if (moreFocus) moreFocus.forceActiveFocus();
+        moreFocus = null;
+    }
+    Loader {
+    id: moreLoader
+        anchors.fill: parent
+        z: 150                                       // over Home's rows, bar and sheets
+        active: false
+        onLoaded: item.closed.connect(root.closeCollectionMore)
+    }
+
     OptionsSheet {
     id: homeSheet
         items: root.homeSheetItems
