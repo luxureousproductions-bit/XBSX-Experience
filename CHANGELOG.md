@@ -6,7 +6,14 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 380) · version 1.0
+## Unreleased — main (build 381) · version 1.0
+
+- **Home collections 1 to 6: six games, then More** (the console's, R04, R05, R07): each collection row shows its first 6 games and stops (no wrap, no endless scrolling); with more than 6 a More tile follows. Six or fewer: no More tile.
+- **One size a shape**: each collection keeps its shape; Tall (poster) is now six across Home's content width with the console's gap (about 275 x 418 at 1080p, 2:3, gap about 15 px); Box Art / 3D Box the poster width at the box's height (about 275 x 385); Square and Wide fixed at what Medium was (about 313 x 313 and 492 x 325). The collections' Size and Ratio settings no longer change Home's rows (still shown in Settings for now).
+- **The More tile**: tall and narrow, the row's own height and alignment, peeking in at the right edge with a dot grid (new assets/images/fluent/dot_grid.svg, recoloured in code). Right from the sixth game moves onto it and the row slides it fully in: the dot grid centred, "Show more" bottom left, the tiles' focus outline. Left, Up or Down leave it and the row slides back. The More page is a later build: for now a Coming soon tooltip, and A does nothing.
+- Tiles, their footers and the focused title caption are unchanged. Game details' rows (the same component) are unchanged.
+
+## build 380
 
 - **Set to Home rows, to the console's size** (S08, S23): every row is the game's square tile and three wide tiles of one height, filling Home's content width with the group grid's gap, so every row ends at the same right edge (about 275 px tall at 1080p, wide tiles 1.75 as wide). The art tile's artwork and system strip are unchanged; only its size is.
 - **Which tiles**: capture (first screenshot, else fanart), achievement, Official club (always), then Looking for group only if a slot is still empty. Capture before achievement is a placeholder (the console's order varies). A game with neither a capture nor an achievement keeps three tiles (art, Official club, Looking for group).

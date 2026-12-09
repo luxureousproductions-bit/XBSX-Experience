@@ -74,6 +74,9 @@ id: root
         if (mode === "Screenshot") return shot || fan  || box  || "";
         return fan || shot || box || "";   // Fanart (default)
     }
+    // Home's collection rows (build 381): the console's gap (about 15 px
+    // at 1080p) and its first six games, then a More tile.
+    readonly property real homeCollectionGap: vpx(10)
     property var collection1: getCollection(settings.ShowcaseCollection1, settings.ShowcaseCollection1_Thumbnail, settings.ShowcaseCollection1_Size, settings.ShowcaseCollection1_Ratio)
     property var collection2: getCollection(settings.ShowcaseCollection2, settings.ShowcaseCollection2_Thumbnail, settings.ShowcaseCollection2_Size, settings.ShowcaseCollection2_Ratio)
     property var collection3: getCollection(settings.ShowcaseCollection3, settings.ShowcaseCollection3_Thumbnail, settings.ShowcaseCollection3_Size, settings.ShowcaseCollection3_Ratio)
@@ -87,38 +90,38 @@ id: root
         };
 
         var width = homeContentW;
-        var ratio = parseFloat(collectionRatio) || 0.66;
-        // Size -> divisor. Square: Small 6 / Medium 5.5 / Large 5.
-        //                  Tall:   Small 7 / Medium 6   / Large 5.
-        //                  Wide:   Small 4 / Medium 3.5 / Large 3.
-        var sDiv  = (collectionSize === "Large") ? 5.0 : (collectionSize === "Medium" ? 5.5 : 6.0);
-        var tDiv  = (collectionSize === "Large") ? 5.0 : (collectionSize === "Medium" ? 6.0 : 7.0);
-        var wDiv  = (collectionSize === "Large") ? 3.0 : (collectionSize === "Medium" ? 3.5 : 4.0);
+        // Build 381: one fixed size a shape (the console's: no Small /
+        // Medium / Large for Home's rows). The Size and Ratio settings no
+        // longer change these rows (still shown in Settings for now).
+        //   Tall (poster): six fill the content width with the rows' gap,
+        //     2:3 like the console (R04: about 275 x 418 at 1080p);
+        //   Box Art / 3D Box: the poster width, the box's own height;
+        //   Square and Wide: what Medium was (about 313 x 313 and
+        //     492 x 325 at 1080p).
+        var gap = homeCollectionGap;
+        var posterW = Math.floor((width - gap * 5) / 6);
 
         switch (collectionThumbnail) {
             case "Square":
-                collection.itemWidth = (width / sDiv);
+                collection.itemWidth = (width / 5.5);
                 collection.itemHeight = collection.itemWidth;
                 break;
             case "Tall":
-                collection.itemWidth = (width / tDiv);
-                collection.itemHeight = collection.itemWidth / ratio;
+                collection.itemWidth = posterW;
+                collection.itemHeight = Math.round(posterW * 1.52);
                 break;
             case "Box Art":
             case "3D Box":
-                // Same scheme as the grids: a typical box proportion scaled by
-                // the ratio, 0.66 being neutral. Uses the Tall widths.
-                collection.itemWidth = (width / tDiv);
-                collection.itemHeight = collection.itemWidth * 1.4 * (ratio / 0.66);
+                collection.itemWidth = posterW;
+                collection.itemHeight = Math.round(posterW * 1.4);
                 collection.boxArt = true;
                 collection.boxStyle = collectionThumbnail;    // "Box Art" or "3D Box"
                 break;
             case "Wide":
             default:
-                collection.itemWidth = (width / wDiv);
-                collection.itemHeight = collection.itemWidth * ratio;
+                collection.itemWidth = (width / 3.5);
+                collection.itemHeight = collection.itemWidth * 0.66;
                 break;
-            
         }
 
         collection.height = collection.itemHeight + vpx(40) + globalMargin
@@ -1608,6 +1611,7 @@ id: root
             itemHeight: collection.itemHeight
             boxArt: collection.boxArt === true
             boxStyle: collection.boxStyle || "Box Art"
+            homeLimit: 6; homeGap: homeCollectionGap
 
             title: collection.title
             search: collection.search
@@ -1643,6 +1647,7 @@ id: root
             itemHeight: collection.itemHeight
             boxArt: collection.boxArt === true
             boxStyle: collection.boxStyle || "Box Art"
+            homeLimit: 6; homeGap: homeCollectionGap
 
             title: collection.title
             search: collection.search
@@ -1706,6 +1711,7 @@ id: root
             itemHeight: collection.itemHeight
             boxArt: collection.boxArt === true
             boxStyle: collection.boxStyle || "Box Art"
+            homeLimit: 6; homeGap: homeCollectionGap
 
             title: collection.title
             search: collection.search
@@ -1741,6 +1747,7 @@ id: root
             itemHeight: collection.itemHeight
             boxArt: collection.boxArt === true
             boxStyle: collection.boxStyle || "Box Art"
+            homeLimit: 6; homeGap: homeCollectionGap
 
             title: collection.title
             search: collection.search
@@ -1776,6 +1783,7 @@ id: root
             itemHeight: collection.itemHeight
             boxArt: collection.boxArt === true
             boxStyle: collection.boxStyle || "Box Art"
+            homeLimit: 6; homeGap: homeCollectionGap
 
             title: collection.title
             search: collection.search
@@ -1811,6 +1819,7 @@ id: root
             itemHeight: collection.itemHeight
             boxArt: collection.boxArt === true
             boxStyle: collection.boxStyle || "Box Art"
+            homeLimit: 6; homeGap: homeCollectionGap
 
             title: collection.title
             search: collection.search
@@ -1897,6 +1906,9 @@ id: root
         }
         if (mainList.currentItem && (mainList.currentItem.groupRow === true || mainList.currentItem.gameRow === true)) return mainList.currentItem.centerX();
         if (mainList.currentItem && mainList.currentItem.collectionList) list = mainList.currentItem.collectionList;
+        if (mainList.currentItem && mainList.currentItem.onMore === true && list.footerItem) {   // the More tile (build 381)
+            var f = list.footerItem; return f.mapToItem(root, f.width / 2, 0).x;
+        }
         if (!list || !list.currentItem) return -1;
         var c = list.currentItem;
         return c.mapToItem(root, c.width / 2, 0).x;          // screen-x centre of current item

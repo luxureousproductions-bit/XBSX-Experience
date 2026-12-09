@@ -36,6 +36,51 @@ id: root
     property alias collectionList: collectionList
     property var search
 
+    // ── Home's collection rows (build 381) ───────────────────────────────
+    // homeLimit > 0: the row shows only its first homeLimit games, doesn't
+    // wrap, and when the collection has more a More tile follows them (the
+    // console's: R04, R05): a tall, narrow tile peeking in at the right edge
+    // with a dot grid; Right from the last game moves onto it and the row
+    // slides it fully in ("Show more", the focus outline). The More page is
+    // a later build: for now it says Coming soon and A does nothing.
+    // 0 (any other host): the row as it always was.
+    property int homeLimit: 0
+    property real homeGap: vpx(5)
+    readonly property bool limited: homeLimit > 0
+    // (A list's games are a model with a count, or a plain array.)
+    readonly property int srcCount: {
+        if (!search) return 0;
+        var g = search.games;
+        if (!g) return api.allGames.count;
+        if (g.count !== undefined) return g.count;
+        return g.length !== undefined ? g.length : 0;
+    }
+    readonly property bool hasMore: limited && srcCount > homeLimit
+    property bool onMore: false
+    readonly property real moreW: Math.min(itemWidth, Math.round(itemHeight * 0.66))
+    property real moreFromX: 0                       // where the row was before it slid to the More tile
+    // Leaving the row from the More tile (Up / Down): it slides back.
+    onFocusChanged: if (!focus && onMore) { onMore = false; slideList(moreFromX); }
+    onHasMoreChanged: if (!hasMore) onMore = false
+    NumberAnimation { id: slideTo; target: collectionList; property: "contentX"; duration: animMs(150); easing.type: Easing.OutCubic }
+    function slideList(x) {
+        var maxX = collectionList.originX + Math.max(0, collectionList.contentWidth - collectionList.width);
+        x = Math.max(collectionList.originX, Math.min(maxX, x));
+        slideTo.stop(); slideTo.to = x; slideTo.start();
+    }
+    function enterMore() {
+        if (!hasMore || onMore) return;
+        onMore = true; playNav();
+        moreFromX = collectionList.contentX;
+        var f = collectionList.footerItem;
+        if (f) slideList(f.x + f.width - collectionList.width + vpx(8));
+    }
+    function leaveMore() {
+        if (!onMore) return;
+        onMore = false; playNav();
+        slideList(moreFromX);
+    }
+
     // ── HQ: fanart prefetch ─────────────────────────────────────────────
     // While this row has focus, quietly decode the previous and next games'
     // backgrounds into Qt's image cache, at exactly the size the Showcase
@@ -125,10 +170,12 @@ id: root
             right: parent.right;
             bottom: parent.bottom
         }
-        spacing: vpx(5)
+        spacing: root.homeGap
         orientation: ListView.Horizontal
         preferredHighlightBegin: vpx(0)
-        preferredHighlightEnd: parent.width - vpx(60)
+        // Home's rows (build 381): to the edge, so the sixth game doesn't
+        // move the row (the More tile keeps peeking in, the console's).
+        preferredHighlightEnd: root.limited ? parent.width : parent.width - vpx(60)
         highlightRangeMode: ListView.ApplyRange
         snapMode: ListView.SnapOneItem 
         highlightMoveDuration: animMs(100)
@@ -138,7 +185,7 @@ id: root
         // Recycle tiles that scroll off instead of destroying them and
         // building new ones (ListView honours this; GridView doesn't).
         reuseItems: true
-        keyNavigationWraps: true
+        keyNavigationWraps: !root.limited               // Home's rows stop at the ends (build 381)
         
         property int savedIndex: 0
 
@@ -154,7 +201,9 @@ id: root
         currentIndex: focus ? savedIndex : -1
         Component.onCompleted: positionViewAtIndex(savedIndex, ListView.Visible)
 
-        model: search.games ? search.games : api.allGames
+        // Home's rows: the first homeLimit games only (rows by index; the
+        // tiles read their game from the list, as the rest of Home does).
+        model: root.limited ? Math.min(root.srcCount, root.homeLimit) : (search.games ? search.games : api.allGames)
         // Same pairing the grids use: the box-art tile for Box Art rows, the
         // dynamic tile otherwise. Both wire the same highlight/activate logic.
         delegate: root.boxArt ? boxArtDelegate : dynamicDelegate
@@ -162,7 +211,8 @@ id: root
         Component {
         id: dynamicDelegate
             DynamicGridItem {
-                selected: ListView.isCurrentItem && collectionList.focus
+                selected: ListView.isCurrentItem && collectionList.focus && !root.onMore
+                gameData: root.limited ? (root.search ? root.search.currentGame(index) : null) : modelData
                 ListView.onReused: resetForReuse()
                 systemBadge: (root.badges && gameData) ? systemBadgeSource(gameData) : ""
                 systemLogo: (root.badges && gameData) ? tileSystemLogo(gameData) : ""
@@ -199,7 +249,7 @@ id: root
         Component {
         id: boxArtDelegate
             BoxArtGridItem {
-                selected: ListView.isCurrentItem && collectionList.focus
+                selected: ListView.isCurrentItem && collectionList.focus && !root.onMore
                 ListView.onReused: resetForReuse()
                 titleMode: root.titleMode
                 reduceMotion: root.held
@@ -207,7 +257,7 @@ id: root
                 // Unlike the dynamic tile, this one has no default for gameData —
                 // without it the art has no game to draw (the title still showed,
                 // as it reads modelData directly).
-                gameData: modelData
+                gameData: root.limited ? (root.search ? root.search.currentGame(index) : null) : modelData
                 width: itemWidth
                 height: itemHeight
                 artStyle: root.boxStyle
@@ -236,7 +286,8 @@ id: root
                 width: collectionList.cellWidth
                 height: collectionList.cellHeight
                 game: search ? search.currentGame(collectionList.currentIndex) : ""
-                selected: collectionList.focus
+                selected: collectionList.focus && !root.onMore
+                visible: !root.onMore
                 boxArt: root.boxArt          // no video preview on box-art rows
                 // Relayed from whichever screen owns this row, so a preview
                 // stops when THAT screen is left — the Showcase and GameView
@@ -249,12 +300,82 @@ id: root
         }
 
         Keys.onLeftPressed: {
+            if (root.onMore) { root.leaveMore(); return; }
+            if (root.limited && currentIndex <= 0) return;           // no wrap on Home
             playNav(); noteHeld(event);
             collectionList.decrementCurrentIndex();
         }
         Keys.onRightPressed: {
+            if (root.onMore) return;
+            if (root.limited && currentIndex >= count - 1) { root.enterMore(); return; }
             playNav(); noteHeld(event);
             collectionList.incrementCurrentIndex();
+        }
+        Keys.onPressed: {
+            // A on the More tile: Coming soon (the More page is a later build).
+            if (root.onMore && api.keys.isAccept(event) && !event.isAutoRepeat) event.accepted = true;
+        }
+
+        // ── The More tile (Home, build 381) ──────────────────────────────
+        footer: root.hasMore ? moreComponent : null
+        Component {
+        id: moreComponent
+            Item {
+            id: more
+                readonly property bool hot: root.onMore && collectionList.focus
+                width: root.moreW + root.homeGap; height: root.itemHeight
+                Rectangle {
+                id: morePlate
+                    x: root.homeGap; width: root.moreW; height: parent.height
+                    radius: vpx(4)
+                    // At rest the size the tiles rest at (hqRestScale), full size focused.
+                    scale: more.hot ? 1 : hqRestScale
+                    Behavior on scale { NumberAnimation { duration: animMs(100) } }
+                    color: (root.ownScreen === "gameviewscreen" ? whiteBackground : showcaseWhiteBackground)
+                           ? (more.hot ? "#FFFFFF" : Qt.rgba(1, 1, 1, 0.75))
+                           : (more.hot ? "#474747" : Qt.rgba(0.2, 0.2, 0.2, 0.85))
+                    readonly property color ink: (root.ownScreen === "gameviewscreen" ? whiteBackground : showcaseWhiteBackground) ? "#1A1A1A" : "#FFFFFF"
+                    // The dot grid: near the left edge while it only peeks in,
+                    // centred once it has focus.
+                    Image {
+                        width: vpx(18); height: width
+                        x: more.hot ? (parent.width - width) / 2 : vpx(14)
+                        anchors.verticalCenter: parent.verticalCenter
+                        source: "../assets/images/fluent/dot_grid.svg"
+                        sourceSize: Qt.size(Math.ceil(width * 2), Math.ceil(height * 2))
+                        smooth: true
+                        layer.enabled: true
+                        layer.effect: ColorOverlay { color: morePlate.ink }
+                    }
+                    Text {
+                        visible: more.hot
+                        anchors { left: parent.left; leftMargin: vpx(10); right: parent.right; rightMargin: vpx(10); bottom: parent.bottom; bottomMargin: vpx(10) }
+                        elide: Text.ElideRight
+                        text: "Show more"
+                        color: morePlate.ink; font.family: bodyFont.name; font.pixelSize: fpx(14)
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        onClicked: { root.listHighlighted(); root.enterMore(); }
+                    }
+                }
+                // The tiles' focus outline.
+                FocusFrame {
+                    x: morePlate.x; width: morePlate.width; height: morePlate.height
+                    visible: more.hot
+                    artRadius: morePlate.radius
+                }
+                // Coming soon (the More page is a later build).
+                Rectangle {
+                    visible: more.hot
+                    anchors { horizontalCenter: morePlate.horizontalCenter; bottom: morePlate.top; bottomMargin: vpx(8) }
+                    width: moreSoon.implicitWidth + vpx(16); height: moreSoon.implicitHeight + vpx(8)
+                    radius: vpx(3)
+                    color: "#1E1E1E"; border.width: Math.max(1, Math.round(vpx(1))); border.color: "#FFFFFF"
+                    z: 6
+                    Text { id: moreSoon; anchors.centerIn: parent; text: "Coming soon"; color: "#FFFFFF"; font.family: bodyFont.name; font.pixelSize: fpx(14) }
+                }
+            }
         }
     }
 
