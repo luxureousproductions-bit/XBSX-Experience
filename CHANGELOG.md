@@ -6,7 +6,17 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 379) · version 1.0
+## Unreleased — main (build 380) · version 1.0
+
+- **Set to Home rows, to the console's size** (S08, S23): every row is the game's square tile and three wide tiles of one height, filling Home's content width with the group grid's gap, so every row ends at the same right edge (about 275 px tall at 1080p, wide tiles 1.75 as wide). The art tile's artwork and system strip are unchanged; only its size is.
+- **Which tiles**: capture (first screenshot, else fanart), achievement, Official club (always), then Looking for group only if a slot is still empty. Capture before achievement is a placeholder (the console's order varies). A game with neither a capture nor an achievement keeps three tiles (art, Official club, Looking for group).
+- **Achievements without opening the card**: each game set to Home asks RetroAchievements for its achievements itself, once a session, one game every few seconds (ten at most), only for a game matched on RetroAchievements and only with a login; never from scrolling. Same request and cache as the game card (its loader now lives in theme.qml and both use it). The tile shows the newest unlock (none: no tile, placeholder): its picture filling the tile, the points glyph and points top right, "Common Achievement" (placeholder, every one) and its name bottom left.
+- **A on tiles**: the achievement opens that game's achievement progress page; the capture tile says Coming soon (its captures page); Official club for a game matched on neither RetroAchievements nor Steam says Coming soon. The rest as before.
+- **Navigation**: Up / Down keep the column (the art tiles a lane down the left, the last tiles one down the right). Up from Edit goes to the row above's last tile, Down from Store to the next row's last tile, Left from either back to this row's last tile; the row slides back as you leave.
+- **Edit and Store**: a sliver at the screen's edge on the focused row; focused, the label sits in a dark band under the icon.
+- **Row title**: full white, focused or not (group rows unchanged).
+
+## build 379
 
 - **The device's Home button opens the Guide** (Pegasus X 2306+, as the default home app): api.device.homeButtonPressed() opens the Guide on the tab it always opens on, or closes it if it's open, through the same toggle the Guide button uses (so, like that button, nothing while search's keyboard is up). It also comes when Home brings Pegasus X back from a game. Only when api.device.homeButtonSupported exists and is true: stock Pegasus and older Pegasus X builds don't listen at all (no target, no warnings) and nothing changes there. The Guide button, the Guide itself, Power and the older Home bridge (api.device.homePressed) are unchanged.
 

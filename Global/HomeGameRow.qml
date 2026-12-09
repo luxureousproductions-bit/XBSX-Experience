@@ -1,21 +1,20 @@
 // XBSX-Experience – HomeGameRow.qml
 // One game set to Home (theme.qml homeGames[slot]), the way the console
-// shows a game's own row on Home (build 378: H25-H36). Its title,
-// then one line of tiles, all from what the theme already has (no new
-// request):
-//   - the game's square tile (Home's tile, the group rows' size);
-//   - its first screenshot, else its fanart (none: no tile);
-//   - one achievement: the newest the game card has already read this
-//     session (theme.qml raCardCache), on the card's achievement-tile look
-//     (none: no tile);
-//   - Official club: its Welcome page in the achievements hub, as the game
-//     card's club button opens it (RetroAchievements, else Steam; neither:
-//     no tile);
-//   - Looking for group: Coming soon.
-// Beside them, on the focused row only, two small stacked buttons: Edit
-// (Edit games on Home, on this game) and the Store button's spot (Pegasus
-// has no store: Coming soon). They peek in at the right edge; moving onto
-// them (or onto a tile past the edge) slides the row left.
+// shows a game's own row on Home (build 378; build 380 to the console's
+// size and order, S01-S24). Its title (full white), then four tiles of one
+// height filling Home's content width, all from what the theme has:
+//   - the game's square tile (Home's tile);
+//   - three wide tiles, 1.75 as wide: its first screenshot, else its
+//     fanart (its captures page: Coming soon); one achievement, the newest
+//     unlock (RetroAchievements: theme.qml raCardCache, which the row's own
+//     once-a-session request fills, raHomeTimer); Official club (its Welcome
+//     page, as the game card's club button; matched nowhere: Coming soon);
+//     Looking for group (Coming soon) only for a slot still empty.
+// Beside them, on the focused row only, two small stacked buttons, a
+// sliver at the screen's edge until focus moves onto them: Edit (Edit
+// games on Home, on this game) and the Store button's spot (Pegasus has
+// no store: Coming soon). Moving onto them slides the row left a square.
+// Up / Down keep the column (the buttons count as the last tile).
 // Lives in Home's row list as the group rows do (HomeGroupRow.qml).
 import QtQuick 2.15
 import QtQml.Models 2.15
@@ -47,25 +46,35 @@ id: row
     readonly property string sysShort: game && game.collections && game.collections.count > 0 ? game.collections.get(0).shortName : ""
     readonly property int raId: { var e = homeEpoch; if (!game || cheevosData.raUserName === "") return 0; var r = cheevosData.quickGameId(game.title, sysShort, game); return r > 0 ? r : 0; }
     readonly property int steamId: { var r = steamData.gamesRev; return game ? steamData.appIdForTitle(game.title) : 0; }
+    // The newest unlock (theme.qml raCardCache: the game card's or the
+    // row's own request, raHomeTimer). No unlock: no tile (PLACEHOLDER).
     readonly property var ach: { var c = raCardCache[raId]; return raId > 0 && c && c.recent && c.recent.length > 0 ? c.recent[0] : null; }
-    // The tiles: "art", "shot", "ach", "club", "lfg".
+    readonly property bool clubLive: raId > 0 || steamId > 0
+    // The tiles (build 380, the console's): the art tile, then three wide
+    // ones: capture, achievement, Official club (always), and Looking for
+    // group only for a slot still empty. Capture before achievement is a
+    // PLACEHOLDER (the console's order varies). A game with neither keeps
+    // three tiles: art, club, Looking for group.
     readonly property var kinds: {
         var k = ["art"];
         if (shotSrc !== "") k.push("shot");
         if (ach) k.push("ach");
-        if (raId > 0 || steamId > 0) k.push("club");
-        k.push("lfg");
+        k.push("club");
+        if (k.length < 4) k.push("lfg");
         return k;
     }
 
-    // ── Layout: the group rows' square, then wide tiles; the square and
-    // four wide ones fill the row ─────────────────────────────────────────
+    // ── Layout (build 380, the console's): one height for every tile; the
+    // art tile a square of it, three wide tiles 1.75 as wide, the group
+    // grid's gap: four tiles fill Home's content width, so every row ends
+    // at the same right edge. The buttons sit past that edge, the same x
+    // on every row.
     readonly property real gap: vpx(5)
-    readonly property real tileW: Math.floor((width - gap * 7) / 8)
-    readonly property real wideW: Math.floor((width - tileW - gap * 4) / 4)
+    readonly property real tileW: Math.floor((width - gap * 3) / 6.25)          // the height, and the square
+    readonly property real wideW: Math.floor((width - tileW - gap * 3) / 3)
     function tileX(i) { return i === 0 ? 0 : tileW + gap + (i - 1) * (wideW + gap); }
     function tileWidth(i) { return i === 0 ? tileW : wideW; }
-    readonly property real btnX: tileX(kinds.length)
+    readonly property real btnX: width + gap
     height: hasGame ? vpx(40) + tileW + globalMargin : 0
 
     // ── The cursor ───────────────────────────────────────────────────────
@@ -87,16 +96,19 @@ id: row
         syncGame();
     }
     onKindsChanged: if (cur > kinds.length - 1) cur = kinds.length - 1
-    // Home's Up / Down: the tile nearest the screen x.
+    // Home's Up / Down: the tile nearest the screen x, so a column stays a
+    // column (the art tiles down the left, the last tiles down the right).
+    // Measured as the row sits unslid, the buttons count as the last tile:
+    // Up from Edit and Down from Store land on the next row's last tile.
     function seatFrom(screenX, dir) {
         if (screenX < 0) { entryCur = 0; return; }
-        var local = line.mapFromItem(null, screenX, 0).x, best = 0, bd = 1e9;
+        var local = row.mapFromItem(null, screenX, 0).x, best = 0, bd = 1e9;
         for (var i = 0; i < kinds.length; i++) { var d = Math.abs(tileX(i) + tileWidth(i) / 2 - local); if (d < bd) { bd = d; best = i; } }
         entryCur = best;
     }
     function centerX() {
-        if (btn >= 0) return -1;
-        return line.mapToItem(null, tileX(cur) + tileWidth(cur) / 2, 0).x;
+        var i = btn >= 0 ? kinds.length - 1 : cur;
+        return row.mapToItem(null, tileX(i) + tileWidth(i) / 2, 0).x;
     }
 
     // ── Keys ─────────────────────────────────────────────────────────────
@@ -123,14 +135,15 @@ id: row
         var k = curKind;
         storedHomeSecondaryIndex = cur;
         if (k === "art")  { openGame(game); return; }
-        if (k === "shot" || k === "ach") { gameDetails(game); return; }   // the game card (its Media, its Achievements)
+        // The achievement: the game's achievement progress (the game card's
+        // and the Guide's page for it).
+        if (k === "ach") { if (raId > 0) { playAccept(); currentGame = game; raEntryScreen(); } return; }
         if (k === "club") {
-            playAccept();
-            if (raId > 0) { currentGame = game; raEntryScreen("Welcome"); }
-            else if (steamId > 0) steamEntryScreen(steamId, "Welcome");
-            return;
+            if (raId > 0) { playAccept(); currentGame = game; raEntryScreen("Welcome"); }
+            else if (steamId > 0) { playAccept(); steamEntryScreen(steamId, "Welcome"); }
+            return;                                        // not matched: Coming soon (its tooltip)
         }
-        // "lfg": Coming soon (its tooltip says so)
+        // "shot" (the game's captures) and "lfg": Coming soon (their tooltips)
     }
 
     // ── The title ────────────────────────────────────────────────────────
@@ -141,8 +154,8 @@ id: row
         font.family: subtitleFont.name
         font.pixelSize: fpx(18)
         font.bold: true
-        color: showcaseWhiteBackground ? theme.text : "#ebebeb"
-        opacity: row.focus ? 1 : 0.2
+        // Full white, focused or not (the console's; build 380).
+        color: showcaseWhiteBackground ? theme.text : "#FFFFFF"
         anchors { left: parent.left; leftMargin: vpx(10) }
         layer.enabled: !showcaseWhiteBackground
         layer.effect: DropShadow { cached: true; transparentBorder: true; horizontalOffset: 0; verticalOffset: vpx(1); radius: 7; samples: 15; color: Qt.rgba(0, 0, 0, 0.9) }
@@ -150,7 +163,6 @@ id: row
 
     // Built only while the row is near the screen.
     readonly property bool live: visible && !!mainList && y + height > mainList.contentY - mainList.height * 0.5 && y < mainList.contentY + mainList.height * 1.5
-    RAx.ArtColors { id: achColors }
 
     Item {
     id: line
@@ -202,8 +214,7 @@ id: row
                     anchors.fill: parent
                     radius: vpx(4)
                     clip: true
-                    color: tile.kind === "ach" && achFill.sampled !== "" ? achFill.sampled
-                         : tile.hot ? (showcaseWhiteBackground ? "#FFFFFF" : "#474747")
+                    color: tile.hot ? (showcaseWhiteBackground ? "#FFFFFF" : "#474747")
                          : (showcaseWhiteBackground ? Qt.rgba(1, 1, 1, 0.75) : Qt.rgba(0.2, 0.2, 0.2, 0.85))
                     // A screenshot (else the fanart), cropped to the tile.
                     Image {
@@ -217,28 +228,37 @@ id: row
                         opacity: status === Image.Ready ? 1 : 0
                         Behavior on opacity { NumberAnimation { duration: animMs(150) } }
                     }
-                    Rectangle {
-                        visible: tile.kind === "shot"
-                        anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-                        height: parent.height * 0.45
-                        gradient: Gradient { GradientStop { position: 0; color: "transparent" } GradientStop { position: 1; color: Qt.rgba(0, 0, 0, 0.7) } }
-                    }
-                    // One achievement: its badge whole on its own edge colour,
-                    // as the game card's achievement tiles draw it.
-                    QtObject {
-                    id: achFill
-                        readonly property string badge: tile.kind === "ach" && row.ach ? row.ach.badge : ""
-                        readonly property string sampled: badge !== "" ? (achColors.version, achColors.colorOf(badge, false)) : ""
-                    }
+                    // One achievement (build 380, the console's): its picture
+                    // filling the tile.
                     Image {
                         visible: tile.kind === "ach"
-                        anchors { right: parent.right; rightMargin: vpx(14); verticalCenter: parent.verticalCenter }
-                        width: parent.height * 0.62; height: width
-                        source: achFill.badge
+                        anchors.fill: parent
+                        source: tile.kind === "ach" && row.ach ? row.ach.badge : ""
                         sourceSize { width: hrpx(64); height: hrpx(64) }
-                        fillMode: Image.PreserveAspectFit
-                        smooth: false
+                        fillMode: Image.PreserveAspectCrop
+                        smooth: true
                         asynchronous: true
+                        opacity: status === Image.Ready ? 1 : 0
+                        Behavior on opacity { NumberAnimation { duration: animMs(150) } }
+                    }
+                    Rectangle {
+                        visible: tile.kind === "shot" || tile.kind === "ach"
+                        anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                        height: parent.height * 0.5
+                        gradient: Gradient { GradientStop { position: 0; color: "transparent" } GradientStop { position: 1; color: Qt.rgba(0, 0, 0, 0.7) } }
+                    }
+                    // Its points, top right, by the theme's score glyph.
+                    Row {
+                        visible: tile.kind === "ach" && !!row.ach
+                        anchors { right: parent.right; rightMargin: vpx(12); top: parent.top; topMargin: vpx(10) }
+                        spacing: vpx(5)
+                        RAx.PointsGlyph { letter: "P"; size: vpx(15); fill: "#FFFFFF"; textColor: "#202020"; anchors.verticalCenter: parent.verticalCenter }
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: row.ach ? String(row.ach.points || 0) : ""
+                            color: "#FFFFFF"; style: Text.Outline; styleColor: Qt.rgba(0, 0, 0, 0.35)
+                            font.family: bodyFont.name; font.pixelSize: fpx(14)
+                        }
                     }
                     // Club and Looking for group: an icon, top left.
                     Image {
@@ -257,7 +277,7 @@ id: row
                         Text {
                             width: parent.width; elide: Text.ElideRight
                             text: tile.kind === "shot" ? (row.game ? row.game.title : "")
-                                : tile.kind === "ach" ? "Achievement"
+                                : tile.kind === "ach" ? "Common Achievement"   // PLACEHOLDER: every one, for now
                                 : tile.kind === "club" ? "Official club" : "Looking for group"
                             color: tile.kind === "shot" || tile.kind === "ach" || !showcaseWhiteBackground ? "#FFFFFF" : "#1A1A1A"
                             style: tile.kind === "ach" ? Text.Outline : Text.Normal; styleColor: Qt.rgba(0, 0, 0, 0.35)
@@ -265,7 +285,7 @@ id: row
                         }
                         Text {
                             visible: tile.kind === "ach"
-                            width: parent.width * 0.62; elide: Text.ElideRight
+                            width: parent.width; elide: Text.ElideRight
                             text: row.ach ? row.ach.title : ""
                             color: "#FFFFFF"; opacity: 0.85
                             style: Text.Outline; styleColor: Qt.rgba(0, 0, 0, 0.35)
@@ -280,9 +300,10 @@ id: row
                     }
                 }
                 RAx.RAFocus { on: tile.hot && tile.kind !== "art" }
-                // Looking for group: Coming soon.
+                // Coming soon: Looking for group, the capture (the game's
+                // captures page) and Official club for a game matched nowhere.
                 Rectangle {
-                    visible: tile.hot && tile.kind === "lfg"
+                    visible: tile.hot && (tile.kind === "lfg" || tile.kind === "shot" || (tile.kind === "club" && !row.clubLive))
                     anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.top; bottomMargin: vpx(8) }
                     width: lfgSoon.implicitWidth + vpx(16); height: lfgSoon.implicitHeight + vpx(8)
                     radius: vpx(3)
@@ -295,7 +316,7 @@ id: row
 
         // ── Edit and the Store's spot ─────────────────────────────────────
         Column {
-            x: row.btnX + row.gap; y: 0
+            x: row.btnX; y: 0
             spacing: row.gap
             visible: row.focus
             z: 2
@@ -310,12 +331,21 @@ id: row
                                                    : (hot ? "#3C3C3C" : Qt.rgba(0.17, 0.17, 0.17, 0.85))
                     readonly property color ink: showcaseWhiteBackground ? "#1A1A1A" : "#FFFFFF"
                     RAx.RAFocus { on: sideBtn.hot }
+                    // The label's band (focused): dark, under the icon.
+                    readonly property real band: Math.round(height * 0.4)
+                    Rectangle {
+                        visible: sideBtn.hot
+                        anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                        height: sideBtn.band; radius: parent.radius
+                        color: showcaseWhiteBackground ? "#E4E4E4" : "#1A1A1A"
+                        Rectangle { anchors { left: parent.left; right: parent.right; top: parent.top } height: parent.radius; color: parent.color }
+                    }
                     // Edit: the pencil; the Store's spot: the theme's tiles icon.
                     Image {
-                        readonly property real s: vpx(16)
+                        readonly property real s: vpx(18)
                         width: s; height: s
-                        x: sideBtn.hot ? parent.width - width - vpx(8) : (parent.width - width) / 2
-                        y: sideBtn.hot ? vpx(7) : (parent.height - height) / 2
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        y: sideBtn.hot ? (parent.height - sideBtn.band - height) / 2 : (parent.height - height) / 2
                         source: index === 0 ? "../assets/images/fluent/pencil.svg" : "../assets/images/fluent/tiles.svg"
                         sourceSize: Qt.size(Math.ceil(s * 2), Math.ceil(s * 2))
                         smooth: true
@@ -324,7 +354,8 @@ id: row
                     }
                     Text {
                         visible: sideBtn.hot
-                        anchors { left: parent.left; leftMargin: vpx(8); bottom: parent.bottom; bottomMargin: vpx(5) }
+                        anchors { left: parent.left; leftMargin: vpx(8); bottom: parent.bottom }
+                        height: sideBtn.band; verticalAlignment: Text.AlignVCenter
                         width: parent.width - vpx(16); elide: Text.ElideRight
                         text: index === 0 ? "Edit" : "Store"
                         color: sideBtn.ink; font.family: bodyFont.name; font.pixelSize: fpx(13)

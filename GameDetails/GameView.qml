@@ -210,24 +210,8 @@ id: root
         if (id <= 0) { raCard = null; return; }
         if (raCardCache[id]) { raCard = raCardCache[id]; return; }
         raCard = null;
-        cheevosData.raRequest("GetGameInfoAndUserProgress",
-            "u=" + encodeURIComponent(cheevosData.raUserName) + "&g=" + id,
-            function(resp) {
-                var got = 0, of = 0, list = [], a = resp.Achievements || {};
-                for (var k in a) {
-                    var x = a[k]; of++;
-                    var when = Date.parse(x.DateEarnedHardcore || x.DateEarned || "");
-                    if (isNaN(when)) continue;
-                    got++;
-                    list.push({ title: x.Title || "", when: when,
-                                badge: x.BadgeName ? "https://media.retroachievements.org/Badge/" + x.BadgeName + ".png" : "" });
-                }
-                list.sort(function(p, q) { return q.when - p.when; });
-                var c = { id: id, got: got, of: of, recent: list.slice(0, 3) };
-                var cache = {}; for (var ck in raCardCache) cache[ck] = raCardCache[ck];   // a new object: Home's rows re-read it
-                cache[id] = c; raCardCache = cache;
-                if (raCardWanted === id) raCard = c;
-            });
+        // (Build 380: theme.qml's raCardLoad, shared with Home's game rows.)
+        raCardLoad(id, function(c) { if (raCardWanted === id) raCard = c; });
     }
     // Steam on the card (build 324). The card only matched against the Steam
     // game list read on the achievements pages (or once, for Home's Steam

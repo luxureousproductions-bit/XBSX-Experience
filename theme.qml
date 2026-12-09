@@ -1540,10 +1540,75 @@ id: root
         var r = idRowMap[id];
         return r === undefined ? null : api.allGames.get(r);
     }
-    // The newest achievements this session has already read for a game (the
-    // game card's Achievements panel, GameView loadRaCard): kept here so a
-    // Home game row can show one without asking RetroAchievements again.
+    // The newest achievements this session has read for a game: kept here so
+    // the game card's Achievements panel and a Home game row share them.
+    // { id, got, of, recent: [{ title, badge, when, points }] } (newest first).
     property var raCardCache: ({})
+    // Build 380: the one loader both use (the game card's, moved here). One
+    // request a game a session: a second ask while one is out waits for it.
+    property var raCardWaiting: ({})
+    function raCardLoad(id, done) {
+        if (id <= 0) return;
+        if (raCardCache[id]) { if (done) done(raCardCache[id]); return; }
+        if (raCardWaiting[id]) { if (done) raCardWaiting[id].push(done); return; }
+        raCardWaiting[id] = done ? [done] : [];
+        cheevosData.raRequest("GetGameInfoAndUserProgress",
+            "u=" + encodeURIComponent(cheevosData.raUserName) + "&g=" + id,
+            function(resp) {
+                var got = 0, of = 0, list = [], a = resp.Achievements || {};
+                for (var k in a) {
+                    var x = a[k]; of++;
+                    var when = Date.parse(x.DateEarnedHardcore || x.DateEarned || "");
+                    if (isNaN(when)) continue;
+                    got++;
+                    list.push({ title: x.Title || "", when: when, points: x.Points || 0,
+                                badge: x.BadgeName ? "https://media.retroachievements.org/Badge/" + x.BadgeName + ".png" : "" });
+                }
+                list.sort(function(p, q) { return q.when - p.when; });
+                var c = { id: id, got: got, of: of, recent: list.slice(0, 3) };
+                var cache = {}; for (var ck in raCardCache) cache[ck] = raCardCache[ck];   // a new object: bindings re-read it
+                cache[id] = c; raCardCache = cache;
+                var cbs = raCardWaiting[id] || []; delete raCardWaiting[id];
+                for (var i = 0; i < cbs.length; i++) cbs[i](c);
+            },
+            function() { delete raCardWaiting[id]; });          // failed: a later ask may try again
+    }
+    // Build 380: the games set to Home ask for their achievements themselves,
+    // so a row has its achievement without the game card having been opened:
+    // one request a game (ten at most), once a session, a few seconds apart,
+    // only for a game matched on RetroAchievements, only with a login. Never
+    // from scrolling: the set of games, the game list or the login starting
+    // it. A game whose console list isn't on this device yet (-1) is tried
+    // again when the queue next runs; the queue never downloads one.
+    property var raHomeAsked: ({})                     // RA game id -> true, this session
+    function raHomeQueue() { if (cheevosData.raUserName !== "" && homeGames.length > 0) raHomeTimer.restart(); }
+    onHomeGamesChanged: raHomeQueue()
+    onIdRowsReadyChanged: raHomeQueue()
+    Connections { target: cheevosData; ignoreUnknownSignals: true; function onRaUserNameChanged() { root.raHomeQueue(); } }
+    Timer {
+    id: raHomeTimer
+        interval: 2500; repeat: true
+        property int idle: 0
+        onTriggered: {
+            if (cheevosData.raUserName === "" || !idRowsReady) { stop(); return; }
+            var unknown = false;
+            for (var i = 0; i < homeGames.length; i++) {
+                var g = homeGameAt(homeGames[i]); if (!g) continue;
+                var sn = g.collections && g.collections.count > 0 ? g.collections.get(0).shortName : "";
+                var rid = cheevosData.quickGameId(g.title, sn, g);
+                if (rid < 0) { unknown = true; continue; }
+                if (rid === 0 || raHomeAsked[rid] || raCardCache[rid]) continue;
+                raHomeAsked[rid] = true;
+                console.log("[home] achievements for " + g.title + " (RA " + rid + ")");
+                raCardLoad(rid, null);
+                return;                                    // one at a time, a few seconds apart
+            }
+            // Nothing left to ask: stop (a console list still missing gets a
+            // few more looks, then waits for the next start of the queue).
+            if (unknown && ++idle < 6) return;
+            idle = 0; stop();
+        }
+    }
 
     function homeHiddenHas(id) { var e = homeEpoch; return !!id && homeHidden.indexOf(id) >= 0; }
     function setHomeHidden(id, on) {
