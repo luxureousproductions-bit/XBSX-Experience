@@ -214,7 +214,10 @@ id: row
                     anchors.fill: parent
                     radius: vpx(4)
                     clip: true
-                    color: tile.hot ? (showcaseWhiteBackground ? "#FFFFFF" : "#474747")
+                    // Official club and Looking for group (build 383): the
+                    // More tile's #2F2F2F (Light: #A5A5A5), focused or not.
+                    color: (tile.kind === "club" || tile.kind === "lfg") ? (showcaseWhiteBackground ? "#A5A5A5" : "#2F2F2F")
+                         : tile.hot ? (showcaseWhiteBackground ? "#FFFFFF" : "#474747")
                          : (showcaseWhiteBackground ? Qt.rgba(1, 1, 1, 0.75) : Qt.rgba(0.2, 0.2, 0.2, 0.85))
                     // A screenshot (else the fanart), cropped to the tile.
                     Image {
@@ -252,7 +255,11 @@ id: row
                         visible: tile.kind === "ach" && !!row.ach
                         anchors { right: parent.right; rightMargin: vpx(12); top: parent.top; topMargin: vpx(10) }
                         spacing: vpx(5)
-                        RAx.PointsGlyph { letter: "P"; size: vpx(15); fill: "#FFFFFF"; textColor: "#202020"; anchors.verticalCenter: parent.verticalCenter }
+                        Image {                                  // (build 383: the points.svg asset, not a drawn glyph)
+                            width: vpx(15); height: width; anchors.verticalCenter: parent.verticalCenter
+                            source: "../assets/images/fluent/points.svg"
+                            sourceSize: Qt.size(Math.ceil(width * 2), Math.ceil(height * 2)); smooth: true
+                        }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             text: row.ach ? String(row.ach.points || 0) : ""
@@ -318,8 +325,7 @@ id: row
         Column {
             x: row.btnX; y: 0
             spacing: row.gap
-            visible: row.focus
-            z: 2
+            z: 2                                   // (build 383: shown at all times, as the console)
             Repeater {
                 model: 2
                 delegate: Rectangle {
@@ -327,8 +333,7 @@ id: row
                     readonly property bool hot: row.focus && row.btn === index
                     width: row.tileW; height: Math.floor((row.tileW - row.gap) / 2)
                     radius: vpx(4)
-                    color: showcaseWhiteBackground ? (hot ? "#FFFFFF" : Qt.rgba(1, 1, 1, 0.75))
-                                                   : (hot ? "#3C3C3C" : Qt.rgba(0.17, 0.17, 0.17, 0.85))
+                    color: showcaseWhiteBackground ? "#A5A5A5" : "#2F2F2F"    // (build 383, the More tile's)
                     readonly property color ink: showcaseWhiteBackground ? "#1A1A1A" : "#FFFFFF"
                     RAx.RAFocus { on: sideBtn.hot }
                     // The label's band (focused): dark, under the icon.

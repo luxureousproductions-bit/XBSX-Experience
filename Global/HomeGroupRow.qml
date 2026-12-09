@@ -250,7 +250,7 @@ id: row
                                                    : (hot ? "#3C3C3C" : Qt.rgba(0.17, 0.17, 0.17, 0.85))
                     readonly property color ink: showcaseWhiteBackground ? "#1A1A1A" : "#FFFFFF"
                     RAFocus { on: sideBtn.hot }
-                    // Edit: the pencil; Go to group: a grid of dots.
+                    // Edit: the pencil; Go to group: the dot grid.
                     Image {
                         visible: index === 0
                         readonly property real s: vpx(16)
@@ -263,12 +263,18 @@ id: row
                         layer.enabled: showcaseWhiteBackground
                         layer.effect: ColorOverlay { color: sideBtn.ink }
                     }
-                    Grid {
+                    // (build 383: the dot_grid.svg asset, not drawn dots)
+                    Image {
                         visible: index === 1
-                        columns: 3; spacing: vpx(3)
-                        x: sideBtn.hot ? parent.width - width - vpx(9) : (parent.width - width) / 2
-                        y: sideBtn.hot ? vpx(8) : (parent.height - height) / 2
-                        Repeater { model: 9; Rectangle { width: vpx(3); height: width; radius: vpx(0.5); color: sideBtn.ink } }
+                        readonly property real s: Math.round(vpx(15) * 24 / 15.2)   // (the dots: vpx(15), as before)
+                        width: s; height: s
+                        x: sideBtn.hot ? parent.width - width - vpx(9) + (s - vpx(15)) / 2 : (parent.width - width) / 2
+                        y: sideBtn.hot ? vpx(8) - (s - vpx(15)) / 2 : (parent.height - height) / 2
+                        source: "../assets/images/fluent/dot_grid.svg"
+                        sourceSize: Qt.size(Math.ceil(s * 2), Math.ceil(s * 2))
+                        smooth: true
+                        layer.enabled: true
+                        layer.effect: ColorOverlay { color: sideBtn.ink }
                     }
                     Text {
                         visible: sideBtn.hot

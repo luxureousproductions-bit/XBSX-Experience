@@ -36,14 +36,15 @@ id: root
     property alias collectionList: collectionList
     property var search
 
-    // ── Home's collection rows (build 381) ───────────────────────────────
+    // ── Home's collection rows (build 381; sizes and More tile, build 383) ─
     // homeLimit > 0: the row shows only its first homeLimit games, doesn't
     // wrap, and when the collection has more a More tile follows them (the
-    // console's: R04, R05): a tall, narrow tile peeking in at the right edge
-    // with a dot grid; Right from the last game moves onto it and the row
-    // slides it fully in ("Show more", the focus outline). A opens the
-    // collection's More page (build 382, moreActivated).
+    // console's: M02, M03): while the row has focus, its left 76 px peek in
+    // at the right edge with a dot grid; Right from the last game moves onto
+    // it and the row slides one pitch left ("Show more", the focus ring).
+    // A opens the collection's More page (build 382, moreActivated).
     // 0 (any other host): the row as it always was.
+    // Sizes are the console's at 1080p, cx(px) in the theme's 720p vpx.
     property int homeLimit: 0
     property real homeGap: vpx(5)
     readonly property bool limited: homeLimit > 0
@@ -57,12 +58,22 @@ id: root
     }
     readonly property bool hasMore: limited && srcCount > homeLimit
     property bool onMore: false
-    readonly property real moreW: Math.min(itemWidth, Math.round(itemHeight * 0.66))
+    function cx(px) { return vpx(px / 1.5); }
+    // Box Art rows: the box tile draws its art inside a margin (its container
+    // vpx(6), the art vpx(2) more); on Home the tile is made that much bigger
+    // and the gap that much smaller, so the art itself is 277 wide with the
+    // 13 px gap and 290 px pitch.
+    readonly property real boxPad: (limited && boxArt) ? vpx(6) + vpx(2) : 0
+    readonly property real moreW: cx(277)            // always a poster's width; the row's height
     property real moreFromX: 0                       // where the row was before it slid to the More tile
     // Leaving the row from the More tile (Up / Down): it slides back.
     onFocusChanged: if (!focus && onMore) { onMore = false; slideList(moreFromX); }
     onHasMoreChanged: if (!hasMore) onMore = false
-    NumberAnimation { id: slideTo; target: collectionList; property: "contentX"; duration: animMs(150); easing.type: Easing.OutCubic }
+    // The slide (M08, M09): one contentX, the console's ease-out (about 38 %
+    // of the way at 50 ms, 63 % at 100, 89 % at 200, 97 % at 300, settled by
+    // about 450), the same both ways. Started again from wherever it is when
+    // the direction changes mid-slide (no `from`: the current position).
+    NumberAnimation { id: slideTo; target: collectionList; property: "contentX"; duration: animMs(575); easing.type: Easing.OutQuint }
     function slideList(x) {
         var maxX = collectionList.originX + Math.max(0, collectionList.contentWidth - collectionList.width);
         x = Math.max(collectionList.originX, Math.min(maxX, x));
@@ -71,9 +82,10 @@ id: root
     function enterMore() {
         if (!hasMore || onMore) return;
         onMore = true; playNav();
-        moreFromX = collectionList.contentX;
-        var f = collectionList.footerItem;
-        if (f) slideList(f.x + f.width - collectionList.width + vpx(8));
+        // (mid-slide back, the row's resting place is still moreFromX)
+        if (!slideTo.running) moreFromX = collectionList.contentX;
+        // exactly one pitch: the More tile and the gap before it
+        slideList(moreFromX + moreW + homeGap);
     }
     function leaveMore() {
         if (!onMore) return;
@@ -144,7 +156,8 @@ id: root
         // Game details the rows sit on the page's own fade, so Light counts.
         color: (ownScreen === "gameviewscreen" ? whiteBackground : showcaseWhiteBackground) ? theme.text : "#ebebeb"
         opacity: root.focus ? 1 : 0.2
-        anchors { left: parent.left; leftMargin: vpx(10) }
+        // (Home's rows: over the tiles' left edge, the console's 105 px)
+        anchors { left: parent.left; leftMargin: root.limited ? 0 : vpx(10) }
 
         // Shadow so the title stays legible over bright fanart. Only behind
         // light text: under black text (Light background) it smudged it.
@@ -166,22 +179,24 @@ id: root
 
         focus: root.focus
         anchors {
-            top: collectiontitle.bottom; topMargin: vpx(10)
-            left: parent.left; 
-            right: parent.right;
+            top: collectiontitle.bottom; topMargin: root.limited ? cx(19) - root.boxPad : vpx(10)
+            left: parent.left; leftMargin: -root.boxPad
+            right: parent.right; rightMargin: -root.boxPad
             bottom: parent.bottom
         }
-        spacing: root.homeGap
+        spacing: root.homeGap - 2 * root.boxPad
         orientation: ListView.Horizontal
         preferredHighlightBegin: vpx(0)
         // Home's rows (build 381): to the edge, so the sixth game doesn't
         // move the row (the More tile keeps peeking in, the console's).
-        preferredHighlightEnd: root.limited ? parent.width : parent.width - vpx(60)
+        preferredHighlightEnd: root.limited ? width : parent.width - vpx(60)   // (its own width: wider than the row on Box Art rows)
         highlightRangeMode: ListView.ApplyRange
         snapMode: ListView.SnapOneItem 
         highlightMoveDuration: animMs(100)
         highlight: highlightcomponent
         displayMarginEnd: itemWidth
+        // (Home's rows: the first game stays drawn as the row slides to More)
+        displayMarginBeginning: root.limited ? root.cx(400) : 0
         cacheBuffer: itemWidth * hqCacheTiles
         // Recycle tiles that scroll off instead of destroying them and
         // building new ones (ListView honours this; GridView doesn't).
@@ -227,6 +242,8 @@ id: root
                 deferArt: root.held
                 width: itemWidth
                 height: itemHeight
+                // Home's rows (build 383): one size, focused or not.
+                scale: root.limited ? 1 : (selected ? 1 : hqRestScale)
                 // Same relay the highlight gets, so the tile knows when its
                 // preview has actually been torn down and restores its art.
                 ownScreen: root.ownScreen
@@ -260,8 +277,9 @@ id: root
                 // without it the art has no game to draw (the title still showed,
                 // as it reads modelData directly).
                 gameData: root.limited ? (root.search ? root.search.currentGame(index) : null) : modelData
-                width: itemWidth
-                height: itemHeight
+                width: itemWidth + 2 * root.boxPad
+                height: itemHeight + 2 * root.boxPad
+                scale: root.limited ? 1 : (selected ? 1.1 : 1)   // (build 383: Home's rows don't grow)
                 artStyle: root.boxStyle
 
                 onHighlighted: {
@@ -319,52 +337,67 @@ id: root
             if (root.onMore && api.keys.isAccept(event) && !event.isAutoRepeat) { event.accepted = true; root.moreActivated(); }
         }
 
-        // ── The More tile (Home, build 381) ──────────────────────────────
+        // ── The More tile (Home, build 381; redone build 383) ─────────────
         footer: root.hasMore ? moreComponent : null
         Component {
         id: moreComponent
             Item {
             id: more
                 readonly property bool hot: root.onMore && collectionList.focus
-                width: root.moreW + root.homeGap; height: root.itemHeight
+                readonly property bool lightBg: root.ownScreen === "gameviewscreen" ? whiteBackground : showcaseWhiteBackground
+                // (a little slack past the tile, so the slide's one pitch is
+                // never cut short by the end of the list, e.g. on Wide rows)
+                width: root.homeGap - root.boxPad + root.moreW + root.cx(40); height: root.itemHeight + 2 * root.boxPad
+                // Only while the row has focus (M01: no peek otherwise).
+                visible: collectionList.focus
                 Rectangle {
                 id: morePlate
-                    x: root.homeGap; width: root.moreW; height: parent.height
-                    radius: vpx(4)
-                    // At rest the size the tiles rest at (hqRestScale), full size focused.
-                    scale: more.hot ? 1 : hqRestScale
-                    Behavior on scale { NumberAnimation { duration: animMs(100) } }
-                    color: (root.ownScreen === "gameviewscreen" ? whiteBackground : showcaseWhiteBackground)
-                           ? (more.hot ? "#FFFFFF" : Qt.rgba(1, 1, 1, 0.75))
-                           : (more.hot ? "#474747" : Qt.rgba(0.2, 0.2, 0.2, 0.85))
-                    readonly property color ink: (root.ownScreen === "gameviewscreen" ? whiteBackground : showcaseWhiteBackground) ? "#1A1A1A" : "#FFFFFF"
-                    // The dot grid: near the left edge while it only peeks in,
-                    // centred once it has focus.
+                    x: root.homeGap - root.boxPad; y: root.boxPad
+                    width: root.moreW; height: root.itemHeight
+                    radius: vpx(6)                                   // the game tiles' artRadius
+                    color: more.lightBg ? "#A5A5A5" : "#2F2F2F"
+                    readonly property color ink: more.lightBg ? "#1A1A1A" : "#FFFFFF"
+                    // The title bar (M10), with focus only: square on top,
+                    // the plate's rounding below.
+                    Rectangle {
+                    id: moreBar
+                        visible: more.hot
+                        anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                        height: root.cx(51)
+                        radius: morePlate.radius
+                        color: more.lightBg ? "#8C8C8C" : "#0F0F0F"
+                        Rectangle { anchors { left: parent.left; right: parent.right; top: parent.top }
+                                    height: parent.radius; color: parent.color }
+                        Text {
+                            anchors { left: parent.left; leftMargin: root.cx(12); right: parent.right; rightMargin: root.cx(12); verticalCenter: parent.verticalCenter }
+                            elide: Text.ElideRight
+                            text: "Show more"
+                            color: morePlate.ink; font.family: bodyFont.name; font.pixelSize: fpx(14)
+                        }
+                    }
+                    // The dot grid: 19 px centred in the 76 px that peek in;
+                    // 28 px centred over the title bar once it has focus.
+                    // (dot_grid.svg's dots fill 15.2 of its 24: the box is
+                    // sized so the dots come out at those sizes)
                     Image {
-                        width: vpx(18); height: width
-                        x: more.hot ? (parent.width - width) / 2 : vpx(14)
-                        anchors.verticalCenter: parent.verticalCenter
+                        width: Math.round((more.hot ? root.cx(28) : root.cx(19)) * 24 / 15.2); height: width
+                        x: more.hot ? (parent.width - width) / 2 : (root.cx(76) - width) / 2
+                        y: ((more.hot ? parent.height - moreBar.height : parent.height) - height) / 2
                         source: "../assets/images/fluent/dot_grid.svg"
-                        sourceSize: Qt.size(Math.ceil(width * 2), Math.ceil(height * 2))
+                        sourceSize: Qt.size(Math.ceil(root.cx(45) * 2), Math.ceil(root.cx(45) * 2))
                         smooth: true
                         layer.enabled: true
                         layer.effect: ColorOverlay { color: morePlate.ink }
-                    }
-                    Text {
-                        visible: more.hot
-                        anchors { left: parent.left; leftMargin: vpx(10); right: parent.right; rightMargin: vpx(10); bottom: parent.bottom; bottomMargin: vpx(10) }
-                        elide: Text.ElideRight
-                        text: "Show more"
-                        color: morePlate.ink; font.family: bodyFont.name; font.pixelSize: fpx(14)
                     }
                     MouseArea {
                         anchors.fill: parent
                         onClicked: { if (more.hot) root.moreActivated(); else { root.listHighlighted(); root.enterMore(); } }
                     }
                 }
-                // The tiles' focus outline.
+                // The game tiles' focus ring, outside the plate (anchors.fill:
+                // the frame reaches past it by its own margins).
                 FocusFrame {
-                    x: morePlate.x; width: morePlate.width; height: morePlate.height
+                    anchors.fill: morePlate
                     visible: more.hot
                     artRadius: morePlate.radius
                 }

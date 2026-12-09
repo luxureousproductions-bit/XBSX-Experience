@@ -203,7 +203,8 @@ id: root
     readonly property string sysColumns:  lv("Number of columns",        settings.GridColumns)
     readonly property string sysTitles:   lv("Systems Tile titles")
     // What this page is showing uses
-    readonly property string tileStyle:   scoped ? sysPref("Tile shape",        sysStyle)   : allStyle
+    // (build 383: 3D Box is no longer a shape; a saved one shows as Box Art)
+    readonly property string tileStyle:   { var t = scoped ? sysPref("Tile shape", sysStyle) : allStyle; return t === "3D Box" ? "Box Art" : t; }
     readonly property string tileRatioStr:scoped ? sysPref("Tile ratio",        sysRatio)   : allRatio
     readonly property string tileArt:     scoped ? sysPref("Tile art",          sysArt)     : allArt
     readonly property string tileLogo:    scoped ? sysPref("Show logo on tile", sysTileLogo): allLogo
@@ -1489,7 +1490,7 @@ id: root
     function appCatOf(g) { var e = appEpoch; return appCat[shelfId(g)]; }
 
     readonly property int  gridColumns: parseInt(tileColumns) || 5
-    readonly property bool gridBoxArt: tileStyle === "Box Art" || tileStyle === "3D Box"
+    readonly property bool gridBoxArt: tileStyle === "Box Art"
     // Like the Platform grid: when titles are Always, each cell grows so the
     // box-art title beneath the art has somewhere to sit.
     readonly property real gridTitleMargin: tileTitles === "Always" ? vpx(30) : 0
@@ -1502,7 +1503,7 @@ id: root
         else if (tileStyle === "Square")  h = w;
         // Box Art: a typical box proportion (1.4 tall) scaled by the ratio, the
         // same scheme the Platform grid uses — 0.66 is the neutral value.
-        else if (gridBoxArt)              h = w * 1.4 * (r / 0.66);   // Box Art and 3D Box
+        else if (gridBoxArt)              h = w * 1.4 * (r / 0.66);   // Box Art
         else                              h = w * r;    // Wide
         return h + gridTitleMargin;
     }
@@ -3627,7 +3628,7 @@ id: root
     property int  listRow: 0
     // Rows for the panel. `order` is the option string exactly as the Settings
     // page declares the row (it draws from "<key>Index"); null = no Settings row.
-    readonly property var tileShapes: ["Wide","Tall","Square","Box Art","3D Box"]
+    readonly property var tileShapes: ["Wide","Tall","Square","Box Art"]
     // Settings stores the ratio list in a jumbled order (0.66–0.99 first,
     // then 0.25–0.65); the panel steps through it in numeric order and the
     // index lookup below maps back into Settings' order.
@@ -3637,7 +3638,7 @@ id: root
     // which have no Settings row (order null).
     readonly property bool pageOwn: pagePrefix !== ""
     readonly property var gridRows: [
-        { key: pageKey("AllGames Tile Style", "Tile shape"),        label: "Tile shape",    opts: tileShapes, order: pageOwn ? null : "Wide,Tall,Square,Box Art,3D Box", dflt: allStyle },
+        { key: pageKey("AllGames Tile Style", "Tile shape"),        label: "Tile shape",    opts: tileShapes, order: pageOwn ? null : "Wide,Tall,Square,Box Art", dflt: allStyle },
         { key: pageKey("AllGames Tile Ratio", "Tile ratio"),        label: "Tile ratio",    opts: ratioOpts, order: pageOwn ? null : ratioOrder, dflt: allRatio },
         { key: pageKey("AllGames Items per row", "Tiles per row"),  label: "Tiles per row", opts: ["3","4","5","6","7","8"], order: pageOwn ? null : "3,4,5,6,7,8", dflt: allColumns },
         { key: pageKey("AllGames Tile Art", "Tile art"),            label: "Tile art",      opts: ["Fanart","Screenshot","Boxfront"], order: pageOwn ? null : "Fanart,Screenshot,Boxfront", dflt: allArt },
@@ -3665,8 +3666,8 @@ id: root
     function listValue(row) {
         var e = listEpoch; var r = panelRows[row];
         if (r.key === "__own") return sysOwn() ? "Its own" : "Follow Systems";
-        if (r.sys) return sysPref(r.sys, String(r.base));
-        return settingsStore.get(r.key, String(r.dflt));
+        var v = r.sys ? sysPref(r.sys, String(r.base)) : settingsStore.get(r.key, String(r.dflt));
+        return v === "3D Box" ? "Box Art" : v;
     }
     function rowValue(key) {
         for (var i = 0; i < panelRows.length; i++) if (panelRows[i].key === key) return listValue(i);
@@ -3683,7 +3684,7 @@ id: root
                 && rowValue(scoped ? sysKey + " - Show logo on tile" : pageKey("AllGames Tile Logo", "Logo on tile")) === "No") return true;
         }
         var shape = rowValue(scoped ? sysKey + " - Tile shape" : pageKey("AllGames Tile Style", "Tile shape"));
-        if (label === "Tile art" || label === "Logo on tile") return shape === "Box Art" || shape === "3D Box";
+        if (label === "Tile art" || label === "Logo on tile") return shape === "Box Art";
         if (label === "Tile ratio") return shape === "Square";
         return false;
     }
@@ -3858,7 +3859,7 @@ id: root
                                 Text { text: "‹"; color: menuPal.dim; font.family: subtitleFont.name; font.pixelSize: vpx(16); anchors.verticalCenter: parent.verticalCenter }
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
-                                    text: { var e = listEpoch; var v = listValue(index); return v === "Yes" ? "On" : v === "No" ? "Off" : v; }
+                                    text: { var e = listEpoch; var v = listValue(index); return v === "Yes" ? "On" : v === "No" ? "Off" : v === "Tall" ? "Poster" : v; }
                                     color: menuPal.ink; font.family: subtitleFont.name; font.pixelSize: vpx(15); font.bold: true
                                 }
                                 Text { text: "›"; color: menuPal.dim; font.family: subtitleFont.name; font.pixelSize: vpx(16); anchors.verticalCenter: parent.verticalCenter }

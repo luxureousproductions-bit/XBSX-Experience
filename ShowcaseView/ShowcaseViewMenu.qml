@@ -74,9 +74,13 @@ id: root
         if (mode === "Screenshot") return shot || fan  || box  || "";
         return fan || shot || box || "";   // Fanart (default)
     }
-    // Home's collection rows (build 381): the console's gap (about 15 px
-    // at 1080p) and its first six games, then a More tile.
-    readonly property real homeCollectionGap: vpx(10)
+    // Home's collection rows (build 381; sizes build 383): the console's
+    // 13 px gap and 290 px pitch at 1080p, the first six games (three Wide),
+    // then a More tile. The tiles start at 105 px, under the row's name.
+    readonly property real homeCollectionGap: vpx(13 / 1.5)
+    readonly property real homeCollectionX: vpx(105 / 1.5)
+    // Six posters and their gaps: 105 to 1832 px at 1080p.
+    readonly property real homeCollectionSpan: vpx(277 / 1.5) * 6 + homeCollectionGap * 5
     property var collection1: getCollection(settings.ShowcaseCollection1, settings.ShowcaseCollection1_Thumbnail, settings.ShowcaseCollection1_Size, settings.ShowcaseCollection1_Ratio)
     property var collection2: getCollection(settings.ShowcaseCollection2, settings.ShowcaseCollection2_Thumbnail, settings.ShowcaseCollection2_Size, settings.ShowcaseCollection2_Ratio)
     property var collection3: getCollection(settings.ShowcaseCollection3, settings.ShowcaseCollection3_Thumbnail, settings.ShowcaseCollection3_Size, settings.ShowcaseCollection3_Ratio)
@@ -89,42 +93,41 @@ id: root
             enabled: true,
         };
 
-        var width = homeContentW;
-        // Build 381: one fixed size a shape (the console's: no Small /
-        // Medium / Large for Home's rows). The Size and Ratio settings no
-        // longer change these rows (still shown in Settings for now).
-        //   Tall (poster): six fill the content width with the rows' gap,
-        //     2:3 like the console (R04: about 275 x 418 at 1080p);
-        //   Box Art / 3D Box: the poster width, the box's own height;
-        //   Square and Wide: what Medium was (about 313 x 313 and
-        //     492 x 325 at 1080p).
-        var gap = homeCollectionGap;
-        var posterW = Math.floor((width - gap * 5) / 6);
-
+        // Build 383: the console's sizes at 1080p (M02, M04, M06), the
+        // same at every text size; the Size and Ratio settings don't change
+        // Home's rows (Ratio is gone from Settings):
+        //   Poster (Tall) 277 x 416, Square 277 x 277, Box Art 277 wide at
+        //   the box's 1.4, six to a row; Wide 566 x 318, three to a row.
+        // A saved 3D Box shows as Box Art (3D Box is no longer a shape).
+        function c(px) { return vpx(px / 1.5); }
+        collection.homeLimit = 6;
         switch (collectionThumbnail) {
             case "Square":
-                collection.itemWidth = (width / 5.5);
-                collection.itemHeight = collection.itemWidth;
+                collection.itemWidth = c(277);
+                collection.itemHeight = c(277);
                 break;
             case "Tall":
-                collection.itemWidth = posterW;
-                collection.itemHeight = Math.round(posterW * 1.52);
+                collection.itemWidth = c(277);
+                collection.itemHeight = c(416);
                 break;
             case "Box Art":
             case "3D Box":
-                collection.itemWidth = posterW;
-                collection.itemHeight = Math.round(posterW * 1.4);
+                collection.itemWidth = c(277);
+                collection.itemHeight = c(388);
                 collection.boxArt = true;
-                collection.boxStyle = collectionThumbnail;    // "Box Art" or "3D Box"
+                collection.boxStyle = "Box Art";
                 break;
             case "Wide":
             default:
-                collection.itemWidth = (width / 3.5);
-                collection.itemHeight = collection.itemWidth * 0.66;
+                collection.itemWidth = c(566);
+                collection.itemHeight = c(318);
+                collection.homeLimit = 3;
                 break;
         }
 
-        collection.height = collection.itemHeight + vpx(40) + globalMargin
+        // The name, about 23 px over the tiles, and about 105 px from the
+        // tiles' bottom to the next row's name.
+        collection.height = collection.itemHeight + c(52) + c(102)
 
         switch (collectionName) {
             case "Favorites":
@@ -207,7 +210,7 @@ id: root
         listRandomSystem.refresh();
         pickBrowseArt(); pickNewGame(); pickSlideGame();
         if (homeTile2 === "Random genre") pickGenre(true);
-        currentHelpbarModel = gridviewHelpModel;
+        currentHelpbarModel = homeBaseHelp();
     }
 
 
@@ -1611,15 +1614,15 @@ id: root
             itemHeight: collection.itemHeight
             boxArt: collection.boxArt === true
             boxStyle: collection.boxStyle || "Box Art"
-            homeLimit: 6; homeGap: homeCollectionGap
+            homeLimit: collection.homeLimit || 6; homeGap: homeCollectionGap
             onMoreActivated: openCollectionMore(currentList)
 
             title: collection.title
             search: collection.search
 
             focus: selected
-            width: homeContentW + vpx(16)
-            x: homeMargin - vpx(8)
+            width: homeCollectionSpan
+            x: homeCollectionX
 
             savedIndex: (storedHomePrimaryIndex === currentList.ObjectModel.index) ? storedHomeSecondaryIndex : 0
 
@@ -1648,15 +1651,15 @@ id: root
             itemHeight: collection.itemHeight
             boxArt: collection.boxArt === true
             boxStyle: collection.boxStyle || "Box Art"
-            homeLimit: 6; homeGap: homeCollectionGap
+            homeLimit: collection.homeLimit || 6; homeGap: homeCollectionGap
             onMoreActivated: openCollectionMore(currentList)
 
             title: collection.title
             search: collection.search
 
             focus: selected
-            width: homeContentW + vpx(16)
-            x: homeMargin - vpx(8)
+            width: homeCollectionSpan
+            x: homeCollectionX
 
             savedIndex: (storedHomePrimaryIndex === currentList.ObjectModel.index) ? storedHomeSecondaryIndex : 0
 
@@ -1713,15 +1716,15 @@ id: root
             itemHeight: collection.itemHeight
             boxArt: collection.boxArt === true
             boxStyle: collection.boxStyle || "Box Art"
-            homeLimit: 6; homeGap: homeCollectionGap
+            homeLimit: collection.homeLimit || 6; homeGap: homeCollectionGap
             onMoreActivated: openCollectionMore(currentList)
 
             title: collection.title
             search: collection.search
 
             focus: selected
-            width: homeContentW + vpx(16)
-            x: homeMargin - vpx(8)
+            width: homeCollectionSpan
+            x: homeCollectionX
 
             savedIndex: (storedHomePrimaryIndex === currentList.ObjectModel.index) ? storedHomeSecondaryIndex : 0
 
@@ -1750,15 +1753,15 @@ id: root
             itemHeight: collection.itemHeight
             boxArt: collection.boxArt === true
             boxStyle: collection.boxStyle || "Box Art"
-            homeLimit: 6; homeGap: homeCollectionGap
+            homeLimit: collection.homeLimit || 6; homeGap: homeCollectionGap
             onMoreActivated: openCollectionMore(currentList)
 
             title: collection.title
             search: collection.search
 
             focus: selected
-            width: homeContentW + vpx(16)
-            x: homeMargin - vpx(8)
+            width: homeCollectionSpan
+            x: homeCollectionX
 
             savedIndex: (storedHomePrimaryIndex === currentList.ObjectModel.index) ? storedHomeSecondaryIndex : 0
 
@@ -1787,15 +1790,15 @@ id: root
             itemHeight: collection.itemHeight
             boxArt: collection.boxArt === true
             boxStyle: collection.boxStyle || "Box Art"
-            homeLimit: 6; homeGap: homeCollectionGap
+            homeLimit: collection.homeLimit || 6; homeGap: homeCollectionGap
             onMoreActivated: openCollectionMore(currentList)
 
             title: collection.title
             search: collection.search
 
             focus: selected
-            width: homeContentW + vpx(16)
-            x: homeMargin - vpx(8)
+            width: homeCollectionSpan
+            x: homeCollectionX
 
             savedIndex: (storedHomePrimaryIndex === currentList.ObjectModel.index) ? storedHomeSecondaryIndex : 0
 
@@ -1824,15 +1827,15 @@ id: root
             itemHeight: collection.itemHeight
             boxArt: collection.boxArt === true
             boxStyle: collection.boxStyle || "Box Art"
-            homeLimit: 6; homeGap: homeCollectionGap
+            homeLimit: collection.homeLimit || 6; homeGap: homeCollectionGap
             onMoreActivated: openCollectionMore(currentList)
 
             title: collection.title
             search: collection.search
 
             focus: selected
-            width: homeContentW + vpx(16)
-            x: homeMargin - vpx(8)
+            width: homeCollectionSpan
+            x: homeCollectionX
 
             savedIndex: (storedHomePrimaryIndex === currentList.ObjectModel.index) ? storedHomeSecondaryIndex : 0
 
@@ -2188,6 +2191,43 @@ id: root
                 }
             }
         }
+    }
+
+    // ── Collection rows' prompts (build 383, M02, M03, M12) ─────────────
+    // Home shows no prompts (build 355) except on Collections 1-6: a game
+    // tile has its More options (Start) and Y Settings, the More tile only
+    // Y Settings. They change as a cut 200 ms after focus moves (M12).
+    // (X refreshes Home, not a game action: not shown.)
+    readonly property string collectionHintNow: {
+        var it = mainList.currentItem;
+        if (!mainList.activeFocus || !it || !it.collectionList || !(it.homeLimit > 0)) return "";
+        return it.onMore === true ? "more" : "game";
+    }
+    property string collectionHint: ""
+    onCollectionHintNowChanged: collectionHintCut.restart()
+    Timer {
+    id: collectionHintCut
+        interval: 200
+        onTriggered: {
+            root.collectionHint = root.collectionHintNow;
+            // only over Home's own prompts, never another screen's
+            if (currentHelpbarModel === gridviewHelpModel || currentHelpbarModel === homeGameHelpModel
+                || currentHelpbarModel === homeMoreHelpModel)
+                currentHelpbarModel = root.homeBaseHelp();
+        }
+    }
+    function homeBaseHelp() {
+        return collectionHint === "more" ? homeMoreHelpModel : collectionHint === "game" ? homeGameHelpModel : gridviewHelpModel;
+    }
+    ListModel {
+        id: homeGameHelpModel
+        property bool menuOff: !root.sheetHere
+        ListElement { name: "More options"; button: "menu"; icon: ""; keep: false }
+        ListElement { name: "Settings"; button: "filters"; icon: ""; keep: true }
+    }
+    ListModel {
+        id: homeMoreHelpModel
+        ListElement { name: "Settings"; button: "filters"; icon: ""; keep: true }
     }
 
     // Helpbar buttons
@@ -2786,6 +2826,7 @@ id: root
         if (i === promoRow.myIndex && promoRow.shown[promoRow.cur] === 2 && passFeed.mode !== "") return { game: null, tile: { feed: passFeed }, groupKey: "" };
         if (it.groupRow === true) return { game: it.onTiles ? it.gameAt(it.cur) : null, tile: null, groupKey: it.key };
         if (it.gameRow === true) return { game: it.game, tile: null, groupKey: "" };
+        if (it.collectionList && it.search && it.onMore === true) return { game: null, tile: null, groupKey: "" };   // (the More tile: no sheet, build 383)
         if (it.collectionList && it.search) return { game: it.search.currentGame(it.currentIndex), tile: null, groupKey: it.key || "" };
         return { game: null, tile: null, groupKey: "" };
     }
@@ -2806,7 +2847,7 @@ id: root
     // Something open over Home: the More options sheet or the news reader.
     function overlayOpen() { return homeSheet.open || newsReaderOpen; }
     function closeOverlays() {
-        if (newsReaderOpen) { newsReaderOpen = false; readerLoader.active = false; currentHelpbarModel = gridviewHelpModel; }
+        if (newsReaderOpen) { newsReaderOpen = false; readerLoader.active = false; currentHelpbarModel = homeBaseHelp(); }
         if (homeSheet.open) { homeSheet.open = false; sheetPage = ""; sheetGame = null; sheetTile = null; }
     }
     // Home from the top: Jump back in's first tile, nothing remembered.
@@ -2966,7 +3007,7 @@ id: root
         playBack();
         newsReaderOpen = false;
         readerLoader.active = false;
-        currentHelpbarModel = gridviewHelpModel;
+        currentHelpbarModel = homeBaseHelp();
         mainList.forceActiveFocus();
         if (mainList.currentItem) mainList.currentItem.forceActiveFocus();
         console.log("[reader] closed");
@@ -3013,7 +3054,7 @@ id: root
     onActiveFocusChanged: {
         if (activeFocus) {
             focusCheck.restart();
-            currentHelpbarModel = gridviewHelpModel;
+            currentHelpbarModel = homeBaseHelp();
             listRecommended.maybeRefresh();   // re-pick Recommended only if the showcased count changed
             // Re-read live settings on every return to this screen. Coming back
             // from Settings always lands here, so the featured box picks up a

@@ -269,34 +269,28 @@ id: root
     id: collectionsSettingsModel
         ListElement { settingName: "Collection 1"; setting: ""; header: true }
         ListElement { settingName: "Collection 1"; label: "Content"; setting: "Recently Played,Most Played,Recommended,Top by Publisher,Top by Developer,Top by Genre,Top by Genre 2,System,None,Favorites" }
-        ListElement { settingName: "Collection 1 - Thumbnail"; label: "Tile shape"; setting: "Wide,Tall,Square,Box Art,3D Box" }
+        ListElement { settingName: "Collection 1 - Thumbnail"; label: "Tile shape"; setting: "Wide,Tall,Square,Box Art" }
         ListElement { settingName: "Collection 1 - Size"; label: "Tile size"; setting: "Small,Medium,Large" }
-        ListElement { settingName: "Collection 1 - Ratio"; label: "Tile ratio"; setting: "0.66,0.67,0.68,0.69,0.70,0.71,0.72,0.73,0.74,0.75,0.76,0.77,0.78,0.79,0.80,0.81,0.82,0.83,0.84,0.85,0.86,0.87,0.88,0.89,0.90,0.91,0.92,0.93,0.94,0.95,0.96,0.97,0.98,0.99,0.25,0.26,0.27,0.28,0.29,0.30,0.31,0.32,0.33,0.34,0.35,0.36,0.37,0.38,0.39,0.40,0.41,0.42,0.43,0.44,0.45,0.46,0.47,0.48,0.49,0.50,0.51,0.52,0.53,0.54,0.55,0.56,0.57,0.58,0.59,0.60,0.61,0.62,0.63,0.64,0.65" }
         ListElement { settingName: "Collection 2"; setting: ""; header: true }
         ListElement { settingName: "Collection 2"; label: "Content"; setting: "Most Played,Recommended,Top by Publisher,Top by Developer,Top by Genre,Top by Genre 2,System,None,Favorites,Recently Played" }
-        ListElement { settingName: "Collection 2 - Thumbnail"; label: "Tile shape"; setting: "Tall,Square,Wide,Box Art,3D Box" }
+        ListElement { settingName: "Collection 2 - Thumbnail"; label: "Tile shape"; setting: "Tall,Square,Wide,Box Art" }
         ListElement { settingName: "Collection 2 - Size"; label: "Tile size"; setting: "Small,Medium,Large" }
-        ListElement { settingName: "Collection 2 - Ratio"; label: "Tile ratio"; setting: "0.66,0.67,0.68,0.69,0.70,0.71,0.72,0.73,0.74,0.75,0.76,0.77,0.78,0.79,0.80,0.81,0.82,0.83,0.84,0.85,0.86,0.87,0.88,0.89,0.90,0.91,0.92,0.93,0.94,0.95,0.96,0.97,0.98,0.99,0.25,0.26,0.27,0.28,0.29,0.30,0.31,0.32,0.33,0.34,0.35,0.36,0.37,0.38,0.39,0.40,0.41,0.42,0.43,0.44,0.45,0.46,0.47,0.48,0.49,0.50,0.51,0.52,0.53,0.54,0.55,0.56,0.57,0.58,0.59,0.60,0.61,0.62,0.63,0.64,0.65" }
         ListElement { settingName: "Collection 3"; setting: ""; header: true }
         ListElement { settingName: "Collection 3"; label: "Content"; setting: "Top by Publisher,Top by Developer,Top by Genre,Top by Genre 2,System,None,Favorites,Recently Played,Most Played,Recommended" }
-        ListElement { settingName: "Collection 3 - Thumbnail"; label: "Tile shape"; setting: "Wide,Tall,Square,Box Art,3D Box" }
+        ListElement { settingName: "Collection 3 - Thumbnail"; label: "Tile shape"; setting: "Wide,Tall,Square,Box Art" }
         ListElement { settingName: "Collection 3 - Size"; label: "Tile size"; setting: "Small,Medium,Large" }
-        ListElement { settingName: "Collection 3 - Ratio"; label: "Tile ratio"; setting: "0.66,0.67,0.68,0.69,0.70,0.71,0.72,0.73,0.74,0.75,0.76,0.77,0.78,0.79,0.80,0.81,0.82,0.83,0.84,0.85,0.86,0.87,0.88,0.89,0.90,0.91,0.92,0.93,0.94,0.95,0.96,0.97,0.98,0.99,0.25,0.26,0.27,0.28,0.29,0.30,0.31,0.32,0.33,0.34,0.35,0.36,0.37,0.38,0.39,0.40,0.41,0.42,0.43,0.44,0.45,0.46,0.47,0.48,0.49,0.50,0.51,0.52,0.53,0.54,0.55,0.56,0.57,0.58,0.59,0.60,0.61,0.62,0.63,0.64,0.65" }
         ListElement { settingName: "Collection 4"; setting: ""; header: true }
         ListElement { settingName: "Collection 4"; label: "Content"; setting: "Top by Genre,Top by Genre 2,System,Top by Developer,None,Favorites,Recently Played,Most Played,Recommended,Top by Publisher" }
-        ListElement { settingName: "Collection 4 - Thumbnail"; label: "Tile shape"; setting: "Tall,Square,Wide,Box Art,3D Box" }
+        ListElement { settingName: "Collection 4 - Thumbnail"; label: "Tile shape"; setting: "Tall,Square,Wide,Box Art" }
         ListElement { settingName: "Collection 4 - Size"; label: "Tile size"; setting: "Small,Medium,Large" }
-        ListElement { settingName: "Collection 4 - Ratio"; label: "Tile ratio"; setting: "0.66,0.67,0.68,0.69,0.70,0.71,0.72,0.73,0.74,0.75,0.76,0.77,0.78,0.79,0.80,0.81,0.82,0.83,0.84,0.85,0.86,0.87,0.88,0.89,0.90,0.91,0.92,0.93,0.94,0.95,0.96,0.97,0.98,0.99,0.25,0.26,0.27,0.28,0.29,0.30,0.31,0.32,0.33,0.34,0.35,0.36,0.37,0.38,0.39,0.40,0.41,0.42,0.43,0.44,0.45,0.46,0.47,0.48,0.49,0.50,0.51,0.52,0.53,0.54,0.55,0.56,0.57,0.58,0.59,0.60,0.61,0.62,0.63,0.64,0.65" }
         ListElement { settingName: "Collection 5"; setting: ""; header: true }
         ListElement { settingName: "Collection 5"; label: "Content"; setting: "None,Favorites,Recently Played,Most Played,Recommended,Top by Publisher,Top by Developer,Top by Genre,Top by Genre 2,System" }
-        ListElement { settingName: "Collection 5 - Thumbnail"; label: "Tile shape"; setting: "Wide,Tall,Square,Box Art,3D Box" }
+        ListElement { settingName: "Collection 5 - Thumbnail"; label: "Tile shape"; setting: "Wide,Tall,Square,Box Art" }
         ListElement { settingName: "Collection 5 - Size"; label: "Tile size"; setting: "Small,Medium,Large" }
-        ListElement { settingName: "Collection 5 - Ratio"; label: "Tile ratio"; setting: "0.66,0.67,0.68,0.69,0.70,0.71,0.72,0.73,0.74,0.75,0.76,0.77,0.78,0.79,0.80,0.81,0.82,0.83,0.84,0.85,0.86,0.87,0.88,0.89,0.90,0.91,0.92,0.93,0.94,0.95,0.96,0.97,0.98,0.99,0.25,0.26,0.27,0.28,0.29,0.30,0.31,0.32,0.33,0.34,0.35,0.36,0.37,0.38,0.39,0.40,0.41,0.42,0.43,0.44,0.45,0.46,0.47,0.48,0.49,0.50,0.51,0.52,0.53,0.54,0.55,0.56,0.57,0.58,0.59,0.60,0.61,0.62,0.63,0.64,0.65" }
         ListElement { settingName: "Collection 6"; setting: ""; header: true }
         ListElement { settingName: "Collection 6"; label: "Content"; setting: "None,Favorites,Recently Played,Most Played,Recommended,Top by Publisher,Top by Developer,Top by Genre,Top by Genre 2,System" }
-        ListElement { settingName: "Collection 6 - Thumbnail"; label: "Tile shape"; setting: "Wide,Tall,Square,Box Art,3D Box" }
+        ListElement { settingName: "Collection 6 - Thumbnail"; label: "Tile shape"; setting: "Wide,Tall,Square,Box Art" }
         ListElement { settingName: "Collection 6 - Size"; label: "Tile size"; setting: "Small,Medium,Large" }
-        ListElement { settingName: "Collection 6 - Ratio"; label: "Tile ratio"; setting: "0.66,0.67,0.68,0.69,0.70,0.71,0.72,0.73,0.74,0.75,0.76,0.77,0.78,0.79,0.80,0.81,0.82,0.83,0.84,0.85,0.86,0.87,0.88,0.89,0.90,0.91,0.92,0.93,0.94,0.95,0.96,0.97,0.98,0.99,0.25,0.26,0.27,0.28,0.29,0.30,0.31,0.32,0.33,0.34,0.35,0.36,0.37,0.38,0.39,0.40,0.41,0.42,0.43,0.44,0.45,0.46,0.47,0.48,0.49,0.50,0.51,0.52,0.53,0.54,0.55,0.56,0.57,0.58,0.59,0.60,0.61,0.62,0.63,0.64,0.65" }
         ListElement { settingName: "While a preview plays"; setting: ""; header: true }
         ListElement { settingName: "Hide logo when thumbnail video plays"; label: "Hide logo"; setting: "No,Yes" }
     }
@@ -629,14 +623,14 @@ id: root
     ListModel {
     id: librarySettingsModel
         ListElement { settingName: "All Games"; setting: ""; header: true }
-        ListElement { settingName: "AllGames Tile Style"; label: "Tile shape"; setting: "Wide,Tall,Square,Box Art,3D Box" }
+        ListElement { settingName: "AllGames Tile Style"; label: "Tile shape"; setting: "Wide,Tall,Square,Box Art" }
         ListElement { settingName: "AllGames Tile Ratio"; label: "Tile ratio"; setting: "0.66,0.67,0.68,0.69,0.70,0.71,0.72,0.73,0.74,0.75,0.76,0.77,0.78,0.79,0.80,0.81,0.82,0.83,0.84,0.85,0.86,0.87,0.88,0.89,0.90,0.91,0.92,0.93,0.94,0.95,0.96,0.97,0.98,0.99,0.25,0.26,0.27,0.28,0.29,0.30,0.31,0.32,0.33,0.34,0.35,0.36,0.37,0.38,0.39,0.40,0.41,0.42,0.43,0.44,0.45,0.46,0.47,0.48,0.49,0.50,0.51,0.52,0.53,0.54,0.55,0.56,0.57,0.58,0.59,0.60,0.61,0.62,0.63,0.64,0.65" }
         ListElement { settingName: "AllGames Items per row"; label: "Tiles per row"; setting: "3,4,5,6,7,8" }
         ListElement { settingName: "AllGames Tile Art"; label: "Tile art"; setting: "Fanart,Screenshot,Boxfront" }
         ListElement { settingName: "AllGames Tile Logo"; label: "Logo on tile"; setting: "Yes,No" }
         ListElement { settingName: "AllGames Tile titles"; label: "Tile titles"; setting: "On focus,Always,Never" }
         ListElement { settingName: "Systems"; setting: ""; header: true }
-        ListElement { settingName: "Grid Thumbnail"; label: "Tile shape"; setting: "Wide,Tall,Square,Box Art,3D Box" }
+        ListElement { settingName: "Grid Thumbnail"; label: "Tile shape"; setting: "Wide,Tall,Square,Box Art" }
         ListElement { settingName: "Grid Ratio"; label: "Tile ratio"; setting: "0.66,0.67,0.68,0.69,0.70,0.71,0.72,0.73,0.74,0.75,0.76,0.77,0.78,0.79,0.80,0.81,0.82,0.83,0.84,0.85,0.86,0.87,0.88,0.89,0.90,0.91,0.92,0.93,0.94,0.95,0.96,0.97,0.98,0.99,0.25,0.26,0.27,0.28,0.29,0.30,0.31,0.32,0.33,0.34,0.35,0.36,0.37,0.38,0.39,0.40,0.41,0.42,0.43,0.44,0.45,0.46,0.47,0.48,0.49,0.50,0.51,0.52,0.53,0.54,0.55,0.56,0.57,0.58,0.59,0.60,0.61,0.62,0.63,0.64,0.65" }
         ListElement { settingName: "Number of columns"; label: "Tiles per row"; setting: "3,4,5,6,7,8" }
         ListElement { settingName: "Grid art"; label: "Tile art"; setting: "Fanart,Screenshot,Boxfront" }
@@ -826,7 +820,7 @@ id: root
         out.push({ kind: "header", row: r, col: 1, text: "Systems · default for every system" });
         r++;
         var rows = [
-            ["Tile shape",    "AllGames Tile Style",    "Grid Thumbnail",      null],
+            ["Tile shape",    "AllGames Tile Style",    "Grid Thumbnail",      { "Tall": "Poster", "3D Box": "Box Art" }],
             ["Tile ratio",    "AllGames Tile Ratio",    "Grid Ratio",          null],
             ["Tiles per row", "AllGames Items per row", "Number of columns",   null],
             ["Tile art",      "AllGames Tile Art",      "Grid art",            null],
@@ -847,7 +841,7 @@ id: root
             var coll = api.collections.get(c), sn = coll.shortName || "";
             if (!sn || settingsStore.get(sn + " - Use theme settings", "Yes") !== "No") continue;
             any = true;
-            var sub = settingsStore.get(sn + " - Tile shape", "") + " · " + settingsStore.get(sn + " - Tiles per row", "") + " per row";
+            var sub = shownOption("", String(settingsStore.get(sn + " - Tile shape", ""))) + " · " + settingsStore.get(sn + " - Tiles per row", "") + " per row";
             out.push({ kind: "item", row: r, col: 0, span: 2, text: coll.name, sub: sub, sys: sn, action: "Back to Systems" });
             r++;
         }
@@ -1010,6 +1004,9 @@ id: root
     }
     function shownOption(name, v) {
         if (name === "Xbox Logo" && v === "RetroAchievements") return "Achievements";
+        // (build 383) Tall is shown as Poster; a saved 3D Box reads as Box Art.
+        if (v === "Tall") return "Poster";
+        if (v === "3D Box") return "Box Art";
         return v === "Yes" ? "On" : v === "No" ? "Off" : v;
     }
 
@@ -1567,15 +1564,9 @@ id: root
             || settingName === "Systems List hide on video")
             return mem("Systems Video preview") === "No";
 
-        // A collection set to None has no thumbnail, size or ratio to configure.
-        var cm = settingName.match(/^(Collection \d) - (Thumbnail|Size|Ratio)$/);
+        // A collection set to None has no thumbnail or size to configure.
+        var cm = settingName.match(/^(Collection \d) - (Thumbnail|Size)$/);
         if (cm && mem(cm[1], "") === "None") return true;
-        // A collection's Ratio row is inert when its shape is Square
-        if (settingName.indexOf("Collection ") === 0 && settingName.indexOf(" - Ratio") !== -1) {
-            var coll = settingName.replace(" - Ratio", "");
-            var shp = settingsStore.get(coll + " - Thumbnail", "Wide");
-            return shp === "Square";
-        }
         // Ratio is inert only for Square; Box Art scales with it on both grids.
         if (settingName === "Grid Ratio") {
             var gth = settingsStore.get("Grid Thumbnail");

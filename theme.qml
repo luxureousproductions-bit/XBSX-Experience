@@ -3623,7 +3623,9 @@ id: root
         // pill's first prompt (ButtonHelpBar), clear of the rail's corner.
         // Settings shows only Y Search, as the console does.
         // Discover's pill has all four of its own prompts instead.
-        leftPromptText: (drawerOpen || hideAppsPrompt || homeEditOpen || root.state === "settingsscreen" || root.state === "discoverscreen" || root.state === "gameviewscreen") ? "" : "Guide"
+        // (Home's collection rows, build 383: their own prompts only, as the console.)
+        leftPromptText: (drawerOpen || hideAppsPrompt || homeEditOpen || root.state === "settingsscreen" || root.state === "discoverscreen" || root.state === "gameviewscreen"
+                         || (root.state === "showcasescreen" && !!showcaseLoader.item && showcaseLoader.item.collectionHint !== "")) ? "" : "Guide"
         // Path is relative to ButtonHelpBar.qml, NOT this file: the string is
         // converted to a url by the `source:` binding inside that component, so
         // it resolves against that component's folder. Same "../" the delegate

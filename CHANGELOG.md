@@ -6,7 +6,16 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 382) · version 1.0
+## Unreleased — main (build 383) · version 1.0
+
+- **Home collections 1 to 6, the console's sizes** (M02, M04, M06, at 1080p): Poster 277 x 416, Square 277 x 277, Box Art 277 wide (art) at the box's 1.4 (388), six to a row; Wide 566 x 318, three to a row. Gap 13 px (pitch 290, Wide 579). The tiles start at 105 px, under the row's name, and six posters (or three Wide) end at 1832 px, so nothing scrolls before More. The name sits about 23 px over the tiles and about 105 px under the row above. A focused tile no longer grows (and an unfocused one no longer shrinks).
+- **The More tile, redone** (M02, M03, M10, M11): always 277 wide, the row's height, #2F2F2F (Light: #A5A5A5), the game tiles' corner. While the row has focus its left 76 px peek in at the right edge with a 19 px dot grid; with the row unfocused nothing shows. Right onto it: the row slides exactly one pitch (290 px) left, with the console's ease-out (Easing.OutQuint, about 575 ms: about 38 % of the way at 50 ms, 63 % at 100, 89 % at 200, 97 % at 300, settled by about 450), the same back, picking up from wherever it is if the direction changes mid-slide. Focused: a 28 px dot grid over a 51 px #0F0F0F title bar (Light: #8C8C8C) with "Show more", and the game tiles' outer focus ring (it was drawn inset inside a grey frame, M13).
+- **Prompts on the collection rows** (M12): a game tile shows More options (Start) and Y Settings; the More tile only Y Settings. They change as a cut 200 ms after focus moves. The rest of Home still shows none. Start on the More tile no longer opens the sixth game's sheet.
+- **Set to Home rows**: Edit and Store show at all times; Official club, Looking for group, Edit and Store are #2F2F2F (Light: #A5A5A5). The achievement tile's points glyph is the points.svg asset.
+- **Group rows**: Go to group's dots are the dot_grid.svg asset (they were drawn in code).
+- **Settings**: Tile ratio is gone from Home rows. 3D Box is gone from the Home rows' and the Library's tile shapes (Settings and the Full library / system options panel); a saved 3D Box shows and draws as Box Art. Tall is shown as Poster everywhere (still saved as Tall). The 3D box artwork and its other uses (the carousel's 3D box) are unchanged.
+
+## build 382
 
 - **A collection's More page** (the console's "Show more", R08-R12): A on the More tile at the end of a Home collection row opens it (it said Coming soon); B comes back to Home on that More tile. A short "Loading…" while it builds.
   - Header: the collection's name, small, top left; top right, X FILTER and Menu QUICK ACTIONS.
