@@ -1396,7 +1396,11 @@ id: root
 
             // Wide, last in the bar: swaps the card's middle row between the
             // normal view and the details view, in place, both ways.
-            text: "GAME DETAILS"
+            // Build 386: it names where it takes you: GAME DETAILS on the
+            // normal view (your stats / achievements panel: it opens the
+            // description and media), GAME HUB on the details view (it goes
+            // back to the achievements panel).
+            text: detailsView ? "GAME HUB" : "GAME DETAILS"
             iconVisible: false
             minWidth: detailsBtnW
             height: parent.height

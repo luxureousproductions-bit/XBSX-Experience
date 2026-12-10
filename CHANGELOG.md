@@ -6,7 +6,11 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 385) · version 1.0
+## Unreleased — main (build 386) · version 1.0
+
+- **Game card: GAME DETAILS / GAME HUB.** The wide button names where it takes you: GAME DETAILS on the achievements panel view (it opens the description and media view), GAME HUB on the description and media view (it goes back to the achievements panel).
+
+## build 385
 
 - **More page background** (MR03–MR05): the focused game's fanart, heavily blurred and darkened, crossfading (300 ms) when focus moves to another card; a game with no fanart shows the flat #15181A (Light: #E9EBEC). Light on the device: the art is decoded small (192 x 108), blurred once and cached (not redrawn every frame), drawn scaled up, and only asked for 180 ms after focus settles, never mid-swipe.
 - **More page system logos**: the system line under the description is gone; each card's caption shows its system's logo (the theme's own, or a collection's own logo), the name only for a system the theme has no logo for.
