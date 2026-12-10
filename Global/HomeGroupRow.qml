@@ -80,6 +80,10 @@ id: row
     // them past the edge, so the grid slides left to show them.
     readonly property real btnX: Math.min(count, cols) * step
     readonly property real shiftX: btn >= 0 ? Math.max(0, btnX + tileW - width) : 0
+    // How much of the Edit / Go to group column is on screen (build 389):
+    // past a full first line only a sliver shows, so the icons sit in the
+    // middle of what shows (the whole tile once it slides in or fits).
+    readonly property real btnVis: Math.max(0, Math.min(tileW, homeContentW + homeMargin * 2 - (x + btnX - shiftX)))
 
     function syncGame() { if (selected && onTiles) highlightedGame = gameAt(cur); }
     onCurChanged: { syncGame(); if (selected) seeSoon(); }
@@ -246,20 +250,20 @@ id: row
         }
 
         // ── Edit and Go to group ──────────────────────────────────────────
-        // Build 388: Edit (the pencil) shows on every group, focused or not,
-        // as the console's; Go to group on the focused group alone, as before.
         // At rest, the Set to Home rows' plate (#2F2F2F, Light #A5A5A5) and
-        // their 18 px icon (HomeGameRow.qml).
+        // their 18 px icon (HomeGameRow.qml). Build 389: both only on the
+        // focused group, as the collection rows' More tile (388 left the
+        // pencil on every group); an unfocused group shows no action tiles.
         Column {
             x: row.btnX; y: 0
             spacing: row.gap
             z: 2
+            visible: row.focus
             Repeater {
                 model: 2
                 delegate: Rectangle {
                 id: sideBtn
                     readonly property bool hot: row.focus && row.btn === index
-                    visible: index === 0 || row.focus
                     width: row.tileW; height: Math.floor((row.tileW - row.gap) / 2)
                     radius: vpx(4)
                     color: showcaseWhiteBackground ? (hot ? "#FFFFFF" : "#A5A5A5")
@@ -271,7 +275,7 @@ id: row
                         visible: index === 0
                         readonly property real s: vpx(18)
                         width: s; height: s
-                        x: sideBtn.hot ? parent.width - width - vpx(8) : (parent.width - width) / 2
+                        x: sideBtn.hot ? parent.width - width - vpx(8) : Math.round((row.btnVis - width) / 2)   // (build 389: in the part on screen)
                         y: sideBtn.hot ? vpx(7) : (parent.height - height) / 2
                         source: "../assets/images/fluent/pencil.svg"
                         sourceSize: Qt.size(Math.ceil(s * 2), Math.ceil(s * 2))
@@ -284,7 +288,7 @@ id: row
                         visible: index === 1
                         readonly property real s: Math.round(vpx(15) * 24 / 15.2)   // (the dots: vpx(15), as before)
                         width: s; height: s
-                        x: sideBtn.hot ? parent.width - width - vpx(9) + (s - vpx(15)) / 2 : (parent.width - width) / 2
+                        x: sideBtn.hot ? parent.width - width - vpx(9) + (s - vpx(15)) / 2 : Math.round((row.btnVis - width) / 2)
                         y: sideBtn.hot ? vpx(8) - (s - vpx(15)) / 2 : (parent.height - height) / 2
                         source: "../assets/images/fluent/dot_grid.svg"
                         sourceSize: Qt.size(Math.ceil(s * 2), Math.ceil(s * 2))

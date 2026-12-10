@@ -75,6 +75,11 @@ id: row
     function tileX(i) { return i === 0 ? 0 : tileW + gap + (i - 1) * (wideW + gap); }
     function tileWidth(i) { return i === 0 ? tileW : wideW; }
     readonly property real btnX: width + gap
+    // How much of the Edit / Store column is on screen (build 389): Home is
+    // the full screen wide (homeContentW + both margins); a slid-out row
+    // shows only a sliver past its last tile, so the icons sit in the middle
+    // of what shows, and back in the tile's middle once it slides fully in.
+    readonly property real btnVis: Math.max(0, Math.min(tileW, homeContentW + homeMargin * 2 - (x + btnX - shiftX)))
     height: hasGame ? vpx(40) + tileW + globalMargin : 0
 
     // ── The cursor ───────────────────────────────────────────────────────
@@ -372,10 +377,13 @@ id: row
         }
 
         // ── Edit and the Store's spot ─────────────────────────────────────
+        // Build 389: only on the focused row, as the collection rows' More
+        // tile; an unfocused row shows no action tiles at all.
         Column {
             x: row.btnX; y: 0
             spacing: row.gap
-            z: 2                                   // (build 383: shown at all times, as the console)
+            z: 2
+            visible: row.focus
             Repeater {
                 model: 2
                 delegate: Rectangle {
@@ -399,7 +407,8 @@ id: row
                     Image {
                         readonly property real s: vpx(18)
                         width: s; height: s
-                        anchors.horizontalCenter: parent.horizontalCenter
+                        x: Math.round((row.btnVis - width) / 2)         // (build 389: in the part on screen)
+                        Behavior on x { NumberAnimation { duration: animMs(150); easing.type: Easing.OutCubic } }
                         y: sideBtn.hot ? (parent.height - sideBtn.band - height) / 2 : (parent.height - height) / 2
                         source: index === 0 ? "../assets/images/fluent/pencil.svg" : "../assets/images/fluent/tiles.svg"
                         sourceSize: Qt.size(Math.ceil(s * 2), Math.ceil(s * 2))

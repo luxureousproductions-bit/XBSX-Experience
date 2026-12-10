@@ -6,7 +6,11 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 388) · version 1.0
+## Unreleased — main (build 389) · version 1.0
+
+- **Home Set to Home rows and group rows: the action tiles follow row focus**, like the collection rows' More tile. On the focused row, the Edit (pencil) and Store tiles (on a group, Edit and Go to group) show at the right edge, and while only a sliver of them is on screen their icons sit in the middle of that sliver, so they show; once the row slides onto them the icons are back in the middle of the tile. An unfocused row shows no action tiles at all (388 left the group's pencil on every group; that's gone). The slide, Edit, Store (Coming soon), Go to group, labels and animations are as before. Icons: the theme's fluent/pencil.svg, fluent/tiles.svg (the Store spot, unchanged) and fluent/dot_grid.svg.
+
+## build 388
 
 - **More page: Players split pill** (ref 05, the console's BUNDLE pill): under the star rating, the player count in a grey part (#424248; Light: #DCDCDC) and PLAYER / PLAYERS in a black part (#111214; Light: white), 47 px tall, 6 px corners, bold, with 387's thin outline. FAVORITE and the age rating stay beside the stars.
 - **More page: developer and publisher** as pills beside the Players pill (the publisher left out when it's the developer; a long name is cut short).
