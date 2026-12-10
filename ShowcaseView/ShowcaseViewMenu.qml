@@ -265,7 +265,11 @@ id: root
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
         smooth: true
-        z: -1
+        // Build 387: also the More page's No results background. Lifted over
+        // Home's rows, bar and art, just under the page (z 150), while that
+        // page asks for it and Home is on screen (not under a game card,
+        // not hidden): the same layer and drift, never a second copy.
+        z: moreHomeBg ? 149 : -1
         source: (settings.CustomBackground === "Yes") ? "../assets/images/backgrounds/background.png" : ""
         // Screen size: a 4K background.png was a 33 MB texture.
         sourceSize: Qt.size(root.width, root.height)
@@ -283,7 +287,7 @@ id: root
         // on top of it), and hidden the instant it's fully covered. No fade of
         // its own: fading it against the art is what let the color through.
         // When art goes away, the art layers fade out over it instead.
-        opacity: (settings.CustomBackground === "Yes" && (bgShownImg === null || bgFadeRunning)) ? 1.0 : 0
+        opacity: (settings.CustomBackground === "Yes" && (bgShownImg === null || bgFadeRunning || moreHomeBg)) ? 1.0 : 0
 
         // ── Dynamic Background on the custom image ────────────────────────
         // Same drift as the fanart layers. One difference: this image has no
@@ -2970,6 +2974,9 @@ id: root
     // back onto that More tile (the row keeps it while the page is up).
     property var moreFocus: null
     readonly property bool moreOpen: moreLoader.active
+    // The page's No results state shows Home's background.png layer (build 387).
+    readonly property bool moreHomeBg: moreOpen && !!moreLoader.item && moreLoader.item.wantsHomeBg === true
+                                       && root.visible && !cardOverHome
     function openCollectionMore(row) {
         if (!row || !row.search) return;
         playAccept();

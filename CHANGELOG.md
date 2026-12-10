@@ -6,7 +6,15 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 386) · version 1.0
+## Unreleased — main (build 387) · version 1.0
+
+- **More page: Filter and Sort panel, the console's layout** (refs 02, 03). Left: "N applied", Clear filters, then a chip for each filter picked (funnel, value, X) and one for a sort other than Relevance (sort arrows, name, X); A, a tap or a click on a chip removes it, on Clear filters clears everything. N counts the filter chips and the sort chip (Relevance, the collection's own order, is the default and isn't counted). Nothing applied: the helper line, as before. Right: LB FILTER SORT RB, the accent line under the open tab; LB / RB (or a tap on a tab or its glyph) switch. Filter lists the categories this collection has data for (Genre, Players, Age rating, Release year, System); A opens one: "< Genre" (the chevron goes back), Any (clears that category), then its values with a checkbox, ticked when applied; A toggles and the chip changes at once. Several values in one category widen the results; different categories narrow them. Sort: Relevance, Release date: newest, Most played, Last played, Rating, Title: A-Z, Title: Z-A, with a radio. Left moves to the left side, Right back; B steps out of a category, then closes; X closes. X CLOSE and B BACK at the top left, outside the panel. A thin scrollbar with a round thumb when a list runs past the panel. The mouse wheel steps either list, a swipe scrolls it. Same open and close animation.
+- **Focus ring no longer cut off** in the panel (ref 01). The list clipped to the rows' own width, and the ring is drawn outside its row, so its sides (and the top and bottom while scrolled) were cut. Each list is now as much wider and taller than its rows as the ring reaches (its margins), and rows are spaced so a ring never reaches the next one. Same for the chips and Clear filters.
+- **FILTER (N)**: the page's Filter prompt shows how many are applied.
+- **No results** (ref 04): when the filters leave nothing, the collection's name, "No results.", "Looks like the filters you applied didn't return any results. Try being less restrictive or resetting them." and a focused RESET FILTERS (A, Enter, a tap or a click clears every filter and focuses the first card); a "?" where the hero art is and six empty grey cards (not focusable). FILTER (N) stays; Quick actions is hidden (there's no game). B goes back to the More tile. Behind it, Home's own default background: with Custom Background on, Home's background.png layer, drifting when Dynamic Background is on (the same layer, lifted over Home's rows while this shows, never a second copy; it stops when the page is covered or Home is hidden); off, the theme's colour.
+- **Thinner pill outline** (ref 05): the More page pills (stars, FAVORITE, age rating, players, genres) and the applied chips: 1.5 px at 1080p (never under 1), white at 22 % (Light: #9E9E9E), was 2 px #424242. The square pills' side padding is 14 px (was 17).
+
+## build 386
 
 - **Game card: GAME DETAILS / GAME HUB.** The wide button names where it takes you: GAME DETAILS on the achievements panel view (it opens the description and media view), GAME HUB on the description and media view (it goes back to the achievements panel).
 

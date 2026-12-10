@@ -129,10 +129,19 @@ id: page
         }
         cats = out;
     }
-    readonly property int appliedCount: {
-        var n = 0; for (var k in picked) for (var v in picked[k]) if (picked[k][v]) n++;
-        return n + (sortMode !== 0 ? 1 : 0);
+    // What's applied (build 387), in the panel's left side as chips: each
+    // value picked, category by category, then a sort other than Relevance
+    // (the collection's own order, the default: not counted).
+    readonly property var chips: {
+        var e = picked, r = [], i, j;
+        for (i = 0; i < cats.length; i++) {
+            var c = cats[i];
+            for (j = 0; j < c.values.length; j++) if (isPicked(c.key, c.values[j])) r.push({ key: c.key, v: c.values[j], t: c.values[j] });
+        }
+        if (sortMode !== 0) r.push({ sort: true, t: sortNames[sortMode] });
+        return r;
     }
+    readonly property int appliedCount: chips.length
     function isPicked(key, v) { return !!(picked[key] && picked[key][v]); }
     function togglePick(key, v) {
         var p = {}; for (var k in picked) { p[k] = {}; for (var x in picked[k]) p[k][x] = picked[k][x]; }
@@ -141,6 +150,10 @@ id: page
         picked = p; apply();
     }
     function clearAll() { picked = {}; sortMode = 0; apply(); }
+    function clearCat(key) {
+        var p = {}; for (var k in picked) if (k !== key) { p[k] = {}; for (var x in picked[k]) p[k][x] = picked[k][x]; }
+        picked = p; apply();
+    }
     function apply() {
         var keep = [], i, k;
         for (i = 0; i < all.length; i++) {
@@ -176,6 +189,17 @@ id: page
         if (at === 0) grid.positionViewAtBeginning();
     }
     readonly property var cur: grid.currentIndex >= 0 && grid.currentIndex < shown.length ? shown[grid.currentIndex].g : null
+    // No results (build 387, ref 04): the filters left nothing. RESET FILTERS
+    // takes the focus (A, Enter, a tap or a click clears them all; the
+    // first card is focused). Behind it, Home's default background: with
+    // Custom Background on, Home shows its own background.png layer over
+    // its rows while this is up (ShowcaseViewMenu customBg, with its Dynamic
+    // Background drift when that's on); off, the theme's colour.
+    readonly property bool noResults: !loading && all.length > 0 && shown.length === 0
+    readonly property bool wantsHomeBg: noResults
+    readonly property bool homeBgOn: noResults && settings.CustomBackground === "Yes"
+    readonly property color chromeInk: homeBgOn ? "#FFFFFF" : ink         // the header, prompts and No results text over it
+    function resetFilters() { playAccept(); clearAll(); grid.forceActiveFocus(); }
     // The game the hero and the background show (build 385): the focused
     // one, but only once a swipe has come to rest (a flick runs the focus
     // over many cards: no art loads or blurs for the ones it passes).
@@ -202,7 +226,7 @@ id: page
         if (loading) { event.accepted = true; return; }
         if (api.keys.isDetails(event)) { event.accepted = true; openPanel(); return; }
         if (event.key === 1048587) { event.accepted = true; openQuick(); return; }
-        if (api.keys.isAccept(event)) { event.accepted = true; if (cur) { playAccept(); openGame(cur); } return; }
+        if (api.keys.isAccept(event)) { event.accepted = true; if (cur) { playAccept(); openGame(cur); } else if (noResults) resetFilters(); return; }
         // Select (the Guide) goes on to the theme, as on every other page
         // (build 385: it was kept here, so the Guide couldn't open over it).
         if (appDrawerKeys.indexOf(event.key) >= 0) return;
@@ -222,7 +246,12 @@ id: page
     readonly property color pageBg: light ? "#E9EBEC" : "#15181A"          // flat, measured #121415-#181C1D
     readonly property color cardBg: light ? "#FFFFFF" : "#262A2C"
     readonly property color pillBg: light ? "#E1E4E5" : "#111516"
-    readonly property color pillLine: light ? "#9E9E9E" : "#424242"
+    // The pills' and the applied chips' outline (build 387, the console's,
+    // ref 05): thin, 1.5 px at 1080p (never under 1), white at 22 % on Dark
+    // (over the pill it reads about #464646, as the console's measures), the
+    // light palette's #9E9E9E on Light. A plain border, nothing drawn over.
+    readonly property real lineW: Math.max(1, sx(1.5))
+    readonly property color lineCol: light ? "#9E9E9E" : Qt.rgba(1, 1, 1, 0.22)
     // The art a tile and the hero use: fanart (theme.qml fanartFor, with
     // the screenshot fallback), else the first screenshot; never box art.
     function fanOf(g) {
@@ -242,7 +271,7 @@ id: page
         }
         return g.assets.logo || "";
     }
-    Rectangle { anchors.fill: parent; color: page.pageBg
+    Rectangle { anchors.fill: parent; color: page.homeBgOn ? "transparent" : page.noResults ? theme.main : page.pageBg
         MouseArea { anchors.fill: parent; hoverEnabled: true; onWheel: wheel.accepted = true } }
     // ── Background (build 385, MR03-MR05): the focused game's fanart, heavily
     // blurred and darkened; a short crossfade when it changes; the flat
@@ -300,10 +329,10 @@ id: page
             Rectangle { anchors.fill: parent; color: page.light ? "#E9EBEC" : "#000000"; opacity: page.light ? 0.7 : 0.55 }
         }
     }
-    Loader { id: bgA; anchors.fill: parent; sourceComponent: bgLayerC
+    Loader { id: bgA; anchors.fill: parent; sourceComponent: bgLayerC; visible: !page.noResults
              property string src: ""; onSrcChanged: if (item) item.src = src
              onLoaded: { item.src = src; item.front = Qt.binding(function() { return page.bgFront === 0; }); } }
-    Loader { id: bgB; anchors.fill: parent; sourceComponent: bgLayerC
+    Loader { id: bgB; anchors.fill: parent; sourceComponent: bgLayerC; visible: !page.noResults
              property string src: ""; onSrcChanged: if (item) item.src = src
              onLoaded: { item.src = src; item.front = Qt.binding(function() { return page.bgFront === 1; }); } }
     Item {
@@ -319,7 +348,7 @@ id: page
             x: page.sx(108)
             anchors.baseline: headerBase.top
             text: page.title
-            color: page.ink; font.family: subtitleFont.name; font.pixelSize: page.fx(30); font.bold: true
+            color: page.chromeInk; font.family: subtitleFont.name; font.pixelSize: page.fx(30); font.bold: true
         }
         // The page's prompts (Home has no prompt bar): X FILTER, Menu QUICK
         // ACTIONS, right edge 1813.
@@ -331,7 +360,9 @@ id: page
             Repeater {
                 model: [{ b: "2", t: "FILTER", a: "filter" }, { b: "11", t: "QUICK ACTIONS", a: "quick" }]
                 delegate: Item {
-                    width: promptRow.width; height: promptRow.height
+                    // (No results: only FILTER, as the console; there's no game for Quick actions.)
+                    visible: !(page.noResults && modelData.a === "quick")
+                    width: visible ? promptRow.width : 0; height: promptRow.height
                     Row {
                     id: promptRow
                         spacing: page.sx(10)
@@ -339,9 +370,11 @@ id: page
                                 source: "../assets/images/controller/" + modelData.b + ".png"
                                 sourceSize: Qt.size(Math.ceil(width * 2), Math.ceil(height * 2)); smooth: true
                                 // (the theme's glyphs, as its prompt bar; Menu's is white: dark in Light)
-                                layer.enabled: page.light && modelData.b === "11"; layer.effect: ColorOverlay { color: page.ink } }
-                        Text { anchors.verticalCenter: parent.verticalCenter; text: modelData.t
-                               color: page.ink; font.family: subtitleFont.name; font.pixelSize: page.fx(24); font.bold: true }
+                                layer.enabled: page.light && !page.homeBgOn && modelData.b === "11"; layer.effect: ColorOverlay { color: page.ink } }
+                        // FILTER (N): what's applied (build 387).
+                        Text { anchors.verticalCenter: parent.verticalCenter
+                               text: modelData.a === "filter" && page.appliedCount > 0 ? modelData.t + " (" + page.appliedCount + ")" : modelData.t
+                               color: page.chromeInk; font.family: subtitleFont.name; font.pixelSize: page.fx(24); font.bold: true }
                     }
                     MouseArea { anchors.fill: parent
                                 onClicked: { if (modelData.a === "filter") page.openPanel(); else page.openQuick(); } }
@@ -407,7 +440,7 @@ id: page
                         visible: page.heroG && page.heroG.rating > 0
                         width: visible ? starRow.width + page.sx(26) : 0; height: page.sx(47)
                         radius: page.sx(6); color: page.pillBg
-                        border.width: page.sx(2); border.color: page.pillLine
+                        border.width: page.lineW; border.color: page.lineCol
                         Row {
                         id: starRow
                             anchors.centerIn: parent
@@ -442,9 +475,9 @@ id: page
                             return p;
                         }
                         delegate: Rectangle {
-                            height: page.sx(47); width: pillT.implicitWidth + page.sx(34)
+                            height: page.sx(47); width: pillT.implicitWidth + page.sx(28)
                             radius: page.sx(6); color: page.pillBg
-                            border.width: page.sx(2); border.color: page.pillLine
+                            border.width: page.lineW; border.color: page.lineCol
                             Text { id: pillT; anchors.centerIn: parent; text: modelData
                                    color: page.ink; font.family: subtitleFont.name; font.pixelSize: page.fx(23); font.bold: true }
                         }
@@ -459,7 +492,7 @@ id: page
                         model: page.heroG ? genresOf(page.heroG).slice(0, 4) : []
                         delegate: Rectangle {
                             height: page.sx(47); width: genreT.implicitWidth + page.sx(36); radius: height / 2
-                            color: page.pillBg; border.width: page.sx(2); border.color: page.pillLine
+                            color: page.pillBg; border.width: page.lineW; border.color: page.lineCol
                             Text { id: genreT; anchors.centerIn: parent; text: String(modelData).toUpperCase()
                                    color: page.ink; font.family: subtitleFont.name; font.pixelSize: page.fx(23); font.bold: true }
                         }
@@ -611,11 +644,62 @@ id: page
             active: !page.panelOpen && !page.quickOpen && !page.loading
             onStepped: function(quiet) { if (!quiet) playNav(); }
         }
-        Text {
-            visible: !page.loading && page.shown.length === 0
-            x: page.sx(109); y: page.sx(580)
-            text: "No games match these filters."
-            color: page.ink; opacity: 0.8; font.family: bodyFont.name; font.pixelSize: page.fx(24)
+        // ── No results (build 387, ref 04) ────────────────────────────────
+        // "No results.", the line under it and RESET FILTERS where the title
+        // and pills are; a "?" where the hero art is (a font character); six
+        // empty cards where the first line is. Only the button takes focus
+        // (the grid keeps it: A and Enter reach the page, which resets).
+        readonly property color nrFill: page.homeBgOn || !page.light ? Qt.rgba(1, 1, 1, 0.18) : Qt.rgba(0, 0, 0, 0.08)
+        Item {
+        id: noRes
+            visible: page.noResults
+            anchors.fill: parent
+            Rectangle {
+                x: page.sx(1122); y: page.sx(100)
+                width: page.sx(695); height: page.sx(388)
+                radius: vpx(6); color: content.nrFill
+                Text { anchors.centerIn: parent; text: "?"; color: page.chromeInk; opacity: 0.9
+                       font.family: bodyFont.name; font.pixelSize: page.fx(220) }
+            }
+            Repeater {
+                model: 6
+                delegate: Rectangle {
+                    x: page.sx(109) + index * page.sx(291); y: page.sx(580)
+                    width: content.cardW; height: content.artH + content.capH
+                    radius: vpx(6); color: content.nrFill
+                }
+            }
+            Item {
+                x: page.sx(108)
+                width: page.sx(1122) - x - page.sx(32); height: parent.height
+                Item { id: nrBase; y: page.sx(160) }
+                Text {
+                id: nrTitle
+                    anchors.baseline: nrBase.top
+                    text: "No results."
+                    color: page.chromeInk; font.family: bodyFont.name; font.pixelSize: page.fx(45)
+                }
+                Text {
+                id: nrLine
+                    y: nrBase.y + page.sx(22)
+                    width: parent.width; wrapMode: Text.WordWrap
+                    text: "Looks like the filters you applied didn't return any results. Try being less restrictive or resetting them."
+                    color: page.chromeInk; opacity: 0.9; font.family: bodyFont.name; font.pixelSize: page.fx(24)
+                }
+                Rectangle {
+                id: resetBtn
+                    readonly property bool hot: page.noResults && grid.activeFocus
+                    y: nrLine.y + nrLine.height + page.sx(34)
+                    width: resetT.implicitWidth + page.sx(56); height: page.sx(56)
+                    radius: vpx(4)
+                    color: page.light && !page.homeBgOn ? "#FFFFFF" : "#3A3A3A"
+                    Text { id: resetT; anchors.centerIn: parent; text: "RESET FILTERS"
+                           color: page.light && !page.homeBgOn ? page.ink : "#FFFFFF"
+                           font.family: subtitleFont.name; font.pixelSize: page.fx(22); font.bold: true }
+                    FocusFrame { anchors.fill: parent; visible: resetBtn.hot; artRadius: parent.radius }
+                    MouseArea { anchors.fill: parent; onClicked: page.resetFilters() }
+                }
+            }
         }
         Text {
             visible: page.loading
@@ -625,29 +709,71 @@ id: page
         }
     }
 
-    // ── Filter and Sort panel (R09, R10) ──────────────────────────────────
+    // ── Filter and Sort panel (R09, R10; laid out as the console's in build
+    // 387) ────────────────────────────────────────────────────────────────
+    //   Left: "N applied", Clear filters, then a chip for each value picked
+    //   (funnel, value, X) and one for a sort other than Relevance (the sort
+    //   arrows, its name, X). Nothing applied: the helper line.
+    //   Right: LB FILTER SORT RB. Filter: the categories; A opens one:
+    //   "< Genre", Any (clears it), its values with a checkbox. Sort: the
+    //   sorts with a radio.
+    //   Left goes to the left side (A on a chip removes it, on Clear filters
+    //   clears all), Right back. B steps out of a category, then closes; X
+    //   closes. Top left, outside the panel: X CLOSE, B BACK.
+    // The focus rings (Global/FocusFrame.qml) draw `ringRoom` past their row.
+    // Both lists clip (they scroll), so each is ringRoom wider and taller
+    // than its rows on every side (its margins) and the rows are spaced so a
+    // ring never reaches the next row: the whole ring always shows.
+    readonly property real ringRoom: vpx(2) + vpx(3) + vpx(6) + 1      // FocusFrame's reach (gap + ring + glow + 1)
+    readonly property real rowGap: vpx(10)                              // more than the gap + ring (vpx 5)
     property bool panelOpen: false
     property int panelTab: 0                         // 0 Filter, 1 Sort
-    property int panelZone: 1                        // 0 Clear filters, 1 the list
+    property int panelZone: 1                        // 0 the left side, 1 the list
     property int panelPick: 0
+    property int leftPick: 0                         // 0 Clear filters, 1.. the chips
     property string panelCat: ""                     // a category open (its values), or ""
-    function openPanel() { if (loading) return; playAccept(); panelOpen = true; panelTab = 0; panelCat = ""; panelZone = 1; panelPick = 0; panel.forceActiveFocus(); }
+    function openPanel() { if (loading) return; playAccept(); panelOpen = true; panelTab = 0; panelCat = ""; panelZone = 1; panelPick = 0; leftPick = 0; panel.forceActiveFocus(); }
     function closePanel() { playBack(); panelOpen = false; grid.forceActiveFocus(); }
     readonly property var panelRows: {
         var e = picked, s = sortMode, r = [], i;
         if (panelTab === 1) { for (i = 0; i < sortNames.length; i++) r.push({ t: sortNames[i], radio: true, on: sortMode === i }); return r; }
         if (panelCat === "") { for (i = 0; i < cats.length; i++) r.push({ t: cats[i].name, chevron: true, key: cats[i].key }); return r; }
         var c = null; for (i = 0; i < cats.length; i++) if (cats[i].key === panelCat) c = cats[i];
-        if (c) for (i = 0; i < c.values.length; i++) r.push({ t: c.values[i], check: true, on: isPicked(c.key, c.values[i]) });
+        if (!c) return r;
+        var none = true; for (i = 0; i < c.values.length; i++) if (isPicked(c.key, c.values[i])) { none = false; break; }
+        r.push({ t: "Any", any: true, check: true, on: none });
+        for (i = 0; i < c.values.length; i++) r.push({ t: c.values[i], check: true, on: isPicked(c.key, c.values[i]) });
         return r;
     }
+    readonly property string panelCatName: { for (var i = 0; i < cats.length; i++) if (cats[i].key === panelCat) return cats[i].name; return ""; }
+    function removeChip(i) {
+        var c = chips[i]; if (!c) return;
+        playToggle();
+        if (c.sort) { sortMode = 0; apply(); } else togglePick(c.key, c.v);
+        leftPick = Math.min(leftPick, chips.length);
+    }
     function panelAccept() {
-        if (panelZone === 0) { if (appliedCount > 0) { playToggle(); clearAll(); } return; }
+        if (panelZone === 0) {
+            if (leftPick === 0) { if (appliedCount > 0) { playToggle(); clearAll(); } return; }
+            removeChip(leftPick - 1); return;
+        }
         var r = panelRows[panelPick]; if (!r) return;
         if (panelTab === 1) { playToggle(); sortMode = panelPick; apply(); return; }
         if (panelCat === "") { playAccept(); panelCat = r.key; panelPick = 0; return; }
-        playToggle(); togglePick(panelCat, r.t);
+        playToggle();
+        if (r.any) clearCat(panelCat); else togglePick(panelCat, r.t);
     }
+    // B, or the "<" by the category's name: out of the category, else closed.
+    function panelBack() {
+        if (panelCat !== "") {
+            playBack();
+            panelPick = Math.max(0, cats.map(function(c) { return c.key; }).indexOf(panelCat));
+            panelCat = ""; panelZone = 1;
+            return;
+        }
+        closePanel();
+    }
+    function panelTabTo(t) { if (t === panelTab) return; panelTab = t; panelCat = ""; panelPick = 0; panelZone = 1; playNav(); }
     Item {
     id: panel
         anchors.fill: parent
@@ -664,15 +790,32 @@ id: page
             Behavior on x { NumberAnimation { duration: animMs(200); easing.type: Easing.OutCubic } }
             color: page.light ? "#F2F2F2" : "#2B2B2B"
             MouseArea { anchors.fill: parent }
-            // Close, at the top (B / X).
-            Row {
+            readonly property color rowCol: page.light ? "#D6D6D6" : "#444444"
+            readonly property color hotCol: page.light ? "#FFFFFF" : "#555555"
+            // X CLOSE, B BACK: top left, outside the panel (the theme's glyphs).
+            Column {
                 anchors { right: parent.left; rightMargin: vpx(16); top: parent.top; topMargin: vpx(14) }
                 spacing: vpx(6)
-                Image { width: vpx(18); height: width; source: "../assets/images/controller/2.png"; sourceSize: Qt.size(36, 36); smooth: true }
-                Text { text: "CLOSE"; color: "#FFFFFF"; font.family: bodyFont.name; font.pixelSize: fpx(13); font.bold: true }
+                Repeater {
+                    model: [{ b: "2", t: "CLOSE" }, { b: "1", t: "BACK" }]
+                    delegate: Item {
+                        anchors.right: parent.right
+                        width: hintRow.width; height: hintRow.height
+                        Row {
+                        id: hintRow
+                            spacing: vpx(6)
+                            Image { width: vpx(18); height: width; anchors.verticalCenter: parent.verticalCenter
+                                    source: "../assets/images/controller/" + modelData.b + ".png"; sourceSize: Qt.size(36, 36); smooth: true }
+                            Text { anchors.verticalCenter: parent.verticalCenter; text: modelData.t; color: "#FFFFFF"
+                                   font.family: bodyFont.name; font.pixelSize: fpx(13); font.bold: true }
+                        }
+                        MouseArea { anchors.fill: parent; onClicked: { if (index === 0) page.closePanel(); else page.panelBack(); } }
+                    }
+                }
             }
-            // Left: what's applied.
+            // ── Left: what's applied ──
             Column {
+            id: leftCol
                 x: vpx(26); y: vpx(14)
                 width: parent.width * 0.42 - vpx(40)
                 spacing: vpx(14)
@@ -680,9 +823,9 @@ id: page
                 Rectangle { width: parent.width; height: 1; color: page.ink; opacity: 0.25 }
                 Rectangle {
                 id: clearBtn
-                    readonly property bool hot: page.panelZone === 0 && panel.activeFocus
+                    readonly property bool hot: page.panelZone === 0 && page.leftPick === 0 && panel.activeFocus
                     width: parent.width; height: vpx(32); radius: vpx(3)
-                    color: hot ? (page.light ? "#FFFFFF" : "#555555") : (page.light ? "#E2E2E2" : "#3A3A3A")
+                    color: hot ? sheet.hotCol : (page.light ? "#E2E2E2" : "#3A3A3A")
                     opacity: page.appliedCount > 0 ? 1 : 0.5
                     Image { id: clearX; x: vpx(12); anchors.verticalCenter: parent.verticalCenter; width: vpx(14); height: width
                             source: "../assets/images/fluent/dismiss.svg"; sourceSize: Qt.size(28, 28); smooth: true
@@ -690,39 +833,112 @@ id: page
                     Text { anchors { left: clearX.right; leftMargin: vpx(8); verticalCenter: parent.verticalCenter }
                            text: "Clear filters"; color: page.ink; font.family: bodyFont.name; font.pixelSize: fpx(13); font.bold: true }
                     FocusFrame { anchors.fill: parent; visible: clearBtn.hot; artRadius: parent.radius }
-                    MouseArea { anchors.fill: parent; onClicked: { page.panelZone = 0; page.panelAccept(); } }
+                    MouseArea { anchors.fill: parent; onClicked: { page.panelZone = 0; page.leftPick = 0; page.panelAccept(); } }
                 }
                 Rectangle { width: parent.width; height: 1; color: page.ink; opacity: 0.25 }
                 Text {
+                    visible: page.appliedCount === 0
                     width: parent.width; wrapMode: Text.WordWrap
-                    text: page.appliedCount > 0
-                          ? (page.sortMode !== 0 ? "Sorted by " + page.sortNames[page.sortMode] + ". " : "") + page.shown.length + " of " + page.all.length + " games shown."
-                          : "Select filter and sort options in the menu to the right and they will appear here."
+                    text: "Select filter and sort options in the menu to the right and they will appear here."
                     color: page.ink; opacity: 0.85; font.family: bodyFont.name; font.pixelSize: fpx(13); lineHeight: 1.1
                 }
             }
-            // Right: Filter and Sort tabs (LB / RB).
+            // The chips: a funnel (a filter) or the sort arrows (the sort), the
+            // value, an X. A, a tap or a click on one removes it.
+            ListView {
+            id: chipList
+                visible: page.appliedCount > 0
+                x: leftCol.x - page.ringRoom
+                y: leftCol.y + leftCol.height + leftCol.spacing - page.ringRoom
+                width: leftCol.width + page.ringRoom * 2
+                height: parent.height - y - vpx(8)
+                leftMargin: page.ringRoom; rightMargin: page.ringRoom; topMargin: page.ringRoom; bottomMargin: page.ringRoom
+                clip: true
+                interactive: contentHeight + topMargin + bottomMargin > height
+                boundsBehavior: Flickable.StopAtBounds
+                spacing: page.rowGap
+                model: page.chips
+                currentIndex: page.leftPick - 1
+                highlightRangeMode: ListView.ApplyRange
+                preferredHighlightBegin: page.ringRoom; preferredHighlightEnd: height - page.ringRoom
+                highlightMoveDuration: animMs(120)
+                delegate: Rectangle {
+                id: chip
+                    readonly property bool hot: page.panelZone === 0 && page.leftPick === index + 1 && panel.activeFocus
+                    width: chipList.width - chipList.leftMargin - chipList.rightMargin; height: vpx(26); radius: vpx(3)
+                    color: hot ? sheet.hotCol : sheet.rowCol
+                    border.width: page.lineW; border.color: page.lineCol
+                    Image { id: chipIcon; x: vpx(9); anchors.verticalCenter: parent.verticalCenter; width: vpx(13); height: width
+                            source: modelData.sort === true ? "../assets/images/fluent/arrow_sort_down.svg" : "../assets/images/fluent/filter.svg"
+                            sourceSize: Qt.size(26, 26); smooth: true
+                            layer.enabled: page.light; layer.effect: ColorOverlay { color: page.ink } }
+                    Text { anchors { left: chipIcon.right; leftMargin: vpx(8); right: chipX.left; rightMargin: vpx(8); verticalCenter: parent.verticalCenter }
+                           text: modelData.t; elide: Text.ElideRight; color: page.ink; font.family: bodyFont.name; font.pixelSize: fpx(13); font.bold: true }
+                    Image { id: chipX; anchors { right: parent.right; rightMargin: vpx(9); verticalCenter: parent.verticalCenter } width: vpx(12); height: width
+                            source: "../assets/images/fluent/dismiss.svg"; sourceSize: Qt.size(24, 24); smooth: true
+                            layer.enabled: page.light; layer.effect: ColorOverlay { color: page.ink } }
+                    FocusFrame { anchors.fill: parent; visible: chip.hot; artRadius: parent.radius }
+                    MouseArea { anchors.fill: parent; onClicked: { page.panelZone = 0; page.leftPick = index + 1; page.panelAccept(); } }
+                }
+            }
+            // The wheel steps the chips like the D-pad (a sibling of the list).
+            MouseArea {
+                anchors.fill: chipList
+                acceptedButtons: Qt.NoButton
+                property int acc: 0
+                onWheel: {
+                    acc += wheel.angleDelta.y;
+                    while (acc >= 120)  { acc -= 120; if (page.leftPick > 0) { page.panelZone = 0; page.leftPick--; playNav(); } }
+                    while (acc <= -120) { acc += 120; if (page.leftPick < page.chips.length) { page.panelZone = 0; page.leftPick++; playNav(); } }
+                }
+            }
+            // ── Right: Filter and Sort (LB / RB) ──
             Rectangle {
+            id: rightPane
                 x: parent.width * 0.42; width: parent.width - x; height: parent.height
                 color: page.light ? "#E8E8E8" : "#333333"
+                // (the tab names' line height: the LB / RB glyphs are centred on it)
+                Text { id: tabProbe; visible: false; text: "FILTER"; font.family: bodyFont.name; font.pixelSize: fpx(13); font.bold: true }
                 Row {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    y: vpx(14); spacing: vpx(40)
-                    Repeater {
-                        model: ["FILTER", "SORT"]
-                        delegate: Column {
-                            spacing: vpx(4)
-                            Text { text: modelData; color: page.ink; opacity: page.panelTab === index ? 1 : 0.7; font.family: bodyFont.name; font.pixelSize: fpx(13); font.bold: true }
-                            Rectangle { width: parent.width; height: vpx(3); radius: height / 2; color: theme.accent; visible: page.panelTab === index }
-                            MouseArea { width: parent.width; height: vpx(24); onClicked: { page.panelTab = index; page.panelCat = ""; page.panelPick = 0; page.panelZone = 1; playNav(); } }
+                    y: vpx(14); spacing: vpx(36)
+                    Image { y: Math.round((tabProbe.implicitHeight - height) / 2); width: vpx(22); height: Math.round(width * 19 / 27)
+                            source: "../assets/images/kb_badge_lb" + (page.light ? "_dark" : "") + ".svg"; sourceSize: Qt.size(54, 38); smooth: true
+                            MouseArea { anchors { fill: parent; margins: -vpx(6) } onClicked: page.panelTabTo(0) } }
+                    Row {
+                        spacing: vpx(40)
+                        Repeater {
+                            model: ["FILTER", "SORT"]
+                            delegate: Item {
+                                width: tabCol.width; height: tabCol.height
+                                Column {
+                                id: tabCol
+                                    spacing: vpx(4)
+                                    Text { text: modelData; color: page.ink; opacity: page.panelTab === index ? 1 : 0.7; font.family: bodyFont.name; font.pixelSize: fpx(13); font.bold: true }
+                                    Rectangle { width: parent.width; height: vpx(3); radius: height / 2; color: theme.accent; opacity: page.panelTab === index ? 1 : 0 }
+                                }
+                                MouseArea { anchors { fill: parent; margins: -vpx(6) } onClicked: page.panelTabTo(index) }
+                            }
                         }
                     }
+                    Image { y: Math.round((tabProbe.implicitHeight - height) / 2); width: vpx(22); height: Math.round(width * 19 / 27)
+                            source: "../assets/images/kb_badge_rb" + (page.light ? "_dark" : "") + ".svg"; sourceSize: Qt.size(54, 38); smooth: true
+                            MouseArea { anchors { fill: parent; margins: -vpx(6) } onClicked: page.panelTabTo(1) } }
                 }
-                Text {
+                // "< Genre": a category open. The chevron (or the name) goes back.
+                Item {
                     visible: page.panelTab === 0 && page.panelCat !== ""
-                    x: vpx(26); y: vpx(48)
-                    text: { for (var i = 0; i < page.cats.length; i++) if (page.cats[i].key === page.panelCat) return "‹  " + page.cats[i].name; return ""; }
-                    color: page.ink; opacity: 0.8; font.family: bodyFont.name; font.pixelSize: fpx(13)
+                    x: vpx(26); y: vpx(40)
+                    width: catRow.width; height: catRow.height
+                    Row {
+                    id: catRow
+                        spacing: vpx(8)
+                        Image { anchors.verticalCenter: parent.verticalCenter; width: vpx(9); height: vpx(14)
+                                source: "../assets/images/kb_chev_left" + (page.light ? "_dark" : "") + ".svg"; sourceSize: Qt.size(18, 28)
+                                fillMode: Image.PreserveAspectFit; smooth: true }
+                        Text { text: page.panelCatName; color: page.ink; font.family: bodyFont.name; font.pixelSize: fpx(15); font.bold: true }
+                    }
+                    MouseArea { anchors { fill: parent; margins: -vpx(6) } onClicked: page.panelBack() }
                 }
                 Text {
                     visible: page.panelTab === 0 && page.cats.length === 0
@@ -732,21 +948,24 @@ id: page
                 }
                 ListView {
                 id: panelList
-                    x: vpx(26); y: vpx(70)
-                    width: parent.width - vpx(52); height: parent.height - y - vpx(20)
-                    clip: true; interactive: false
-                    spacing: vpx(6)
+                    // (its top edge, where a scrolled row is cut, stays under the "< Genre" line)
+                    x: vpx(26) - page.ringRoom; y: vpx(64)
+                    width: parent.width - vpx(52) + page.ringRoom * 2; height: parent.height - y - vpx(8)
+                    leftMargin: page.ringRoom; rightMargin: page.ringRoom; topMargin: page.ringRoom; bottomMargin: page.ringRoom
+                    clip: true
+                    interactive: contentHeight + topMargin + bottomMargin > height
+                    boundsBehavior: Flickable.StopAtBounds
+                    spacing: page.rowGap
                     model: page.panelRows
                     currentIndex: page.panelPick
                     highlightRangeMode: ListView.ApplyRange
-                    preferredHighlightBegin: vpx(6); preferredHighlightEnd: height - vpx(6)
+                    preferredHighlightBegin: page.ringRoom; preferredHighlightEnd: height - page.ringRoom
                     highlightMoveDuration: animMs(120)
-                    topMargin: vpx(4)
                     delegate: Rectangle {
                     id: prow
                         readonly property bool hot: index === page.panelPick && page.panelZone === 1 && panel.activeFocus
-                        width: panelList.width; height: vpx(34); radius: vpx(3)
-                        color: hot ? (page.light ? "#FFFFFF" : "#555555") : (page.light ? "#D6D6D6" : "#444444")
+                        width: panelList.width - panelList.leftMargin - panelList.rightMargin; height: vpx(34); radius: vpx(3)
+                        color: hot ? sheet.hotCol : sheet.rowCol
                         Text { anchors { left: parent.left; leftMargin: vpx(12); right: mark.left; rightMargin: vpx(8); verticalCenter: parent.verticalCenter }
                                text: modelData.t; elide: Text.ElideRight; color: page.ink; font.family: bodyFont.name; font.pixelSize: fpx(14) }
                         Item {
@@ -755,6 +974,7 @@ id: page
                             anchors { right: parent.right; rightMargin: vpx(12); verticalCenter: parent.verticalCenter }
                             Image { visible: modelData.chevron === true; anchors.fill: parent; source: visible ? "../assets/images/fluent/chevron_right.svg" : ""
                                     sourceSize: Qt.size(32, 32); smooth: true; layer.enabled: page.light; layer.effect: ColorOverlay { color: page.ink } }
+                            // The radio and the checkbox stay drawn until their art comes (build 387).
                             Rectangle { visible: modelData.radio === true; anchors.fill: parent; radius: width / 2; color: "transparent"; border.width: Math.max(1, vpx(1.5)); border.color: page.ink
                                 Rectangle { visible: modelData.on === true; anchors.centerIn: parent; width: parent.width * 0.5; height: width; radius: width / 2; color: page.ink } }
                             Rectangle { visible: modelData.check === true; anchors.fill: parent; radius: vpx(2); color: modelData.on === true ? theme.accent : "transparent"
@@ -765,33 +985,50 @@ id: page
                         MouseArea { anchors.fill: parent; onClicked: { page.panelZone = 1; page.panelPick = index; page.panelAccept(); } }
                     }
                 }
+                MouseArea {
+                    anchors.fill: panelList
+                    acceptedButtons: Qt.NoButton
+                    property int acc: 0
+                    onWheel: {
+                        acc += wheel.angleDelta.y;
+                        while (acc >= 120)  { acc -= 120; if (page.panelPick > 0) { page.panelZone = 1; page.panelPick--; playNav(); } }
+                        while (acc <= -120) { acc += 120; if (page.panelPick < page.panelRows.length - 1) { page.panelZone = 1; page.panelPick++; playNav(); } }
+                    }
+                }
+                // A thin scrollbar with a round thumb, when the list runs past.
+                Item {
+                id: sbar
+                    readonly property real ratio: panelList.visibleArea.heightRatio
+                    visible: panelList.interactive && ratio < 1
+                    x: parent.width - vpx(13); y: panelList.y + page.ringRoom
+                    width: vpx(10); height: panelList.height - page.ringRoom * 2
+                    Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: Math.max(1, vpx(1)); height: parent.height; color: page.ink; opacity: 0.35 }
+                    Rectangle {
+                        width: vpx(10); height: width; radius: width / 2
+                        color: page.ink
+                        y: (parent.height - height) * Math.max(0, Math.min(1, panelList.visibleArea.yPosition / Math.max(0.0001, 1 - sbar.ratio)))
+                    }
+                }
             }
         }
         Keys.onUpPressed: {
             if (page.panelZone === 1 && page.panelPick > 0) { page.panelPick--; playNav(); }
+            else if (page.panelZone === 0 && page.leftPick > 0) { page.leftPick--; playNav(); }
         }
         Keys.onDownPressed: {
             if (page.panelZone === 1 && page.panelPick < page.panelRows.length - 1) { page.panelPick++; playNav(); }
+            else if (page.panelZone === 0 && page.leftPick < page.chips.length) { page.leftPick++; playNav(); }
         }
-        Keys.onLeftPressed: {
-            if (page.panelZone === 1 && page.panelCat !== "") { playBack(); page.panelPick = Math.max(0, page.cats.map(function(c) { return c.key; }).indexOf(page.panelCat)); page.panelCat = ""; return; }
-            if (page.panelZone === 1) { page.panelZone = 0; playNav(); }
-        }
+        Keys.onLeftPressed:  { if (page.panelZone === 1) { page.panelZone = 0; page.leftPick = Math.min(page.leftPick, page.chips.length); playNav(); } }
         Keys.onRightPressed: { if (page.panelZone === 0) { page.panelZone = 1; playNav(); } }
         Keys.onPressed: {
             if (event.isAutoRepeat) { if (event.key === Qt.Key_Up || event.key === Qt.Key_Down) return; event.accepted = true; return; }
-            if (api.keys.isCancel(event)) {
-                event.accepted = true;
-                if (page.panelCat !== "") { playBack(); page.panelPick = Math.max(0, page.cats.map(function(c) { return c.key; }).indexOf(page.panelCat)); page.panelCat = ""; }
-                else page.closePanel();
-                return;
-            }
+            if (api.keys.isCancel(event)) { event.accepted = true; page.panelBack(); return; }
             if (api.keys.isDetails(event)) { event.accepted = true; page.closePanel(); return; }
             if (api.keys.isAccept(event)) { event.accepted = true; page.panelAccept(); return; }
             if (api.keys.isPrevPage(event) || api.keys.isNextPage(event)) {
                 event.accepted = true;
-                var t = api.keys.isNextPage(event) ? 1 : 0;
-                if (t !== page.panelTab) { page.panelTab = t; page.panelCat = ""; page.panelPick = 0; page.panelZone = 1; playNav(); }
+                page.panelTabTo(api.keys.isNextPage(event) ? 1 : 0);
                 return;
             }
             if (event.key !== Qt.Key_Up && event.key !== Qt.Key_Down && event.key !== Qt.Key_Left && event.key !== Qt.Key_Right) event.accepted = true;
