@@ -28,8 +28,14 @@ id: root
     signal close
     property var mediaModel: []
     property int mediaIndex: 0
+    // Build 385: a Set to Home row's carousel shows this viewer over Home
+    // (ShowcaseViewMenu.qml). Its video plays while that screen owns
+    // playback (the game card's by default). A slide may also be a card
+    // instead of a file: { kind: "ach", ach, label } for an achievement,
+    // { kind: "club" } for the Official club, drawn as the row's tiles are.
+    property string videoOwner: "gameviewscreen"
     // Any common video format, any capitals (.MP4, .mkv and .avi are usual on PC).
-    property bool isVideo: mediaModel.length ? Utils.isVideoFile(mediaModel[mediaIndex]) : false
+    property bool isVideo: mediaModel.length && typeof mediaModel[mediaIndex] === "string" ? Utils.isVideoFile(mediaModel[mediaIndex]) : false
 
     function next() {
         if (mediaIndex == mediaModel.length-1)
@@ -72,7 +78,7 @@ id: root
             // was the one video with no gate: root.focus is SCOPED focus, so
             // it stays true when the drawer or another app takes active
             // focus, and the audio carried on underneath.
-            readonly property bool shouldPlay: playbackOwner === "gameviewscreen"
+            readonly property bool shouldPlay: playbackOwner === root.videoOwner
             muted: !shouldPlay || settings.MediaViewerAudio === "No"
             autoPlay: false
             onShouldPlayChanged: { if (shouldPlay) { if (source != "") play(); } else pause(); }
@@ -123,23 +129,122 @@ id: root
         snapMode: ListView.SnapOneItem
         keyNavigationWraps: true
         model: mediaModel
-        delegate: Image {
-        id: imageholder
-
+        delegate: Item {
             width: root.width
             height: root.height
-            // Nothing decodes until the viewer is open: the list exists
-            // (and builds delegates) with the details page, and these are
-            // full-screen images.
-            source: (!root.visible || Utils.isVideoFile(modelData)) ? "" : modelData
-            sourceSize { width: root.width; height: root.height }
-            smooth: true
-            fillMode: Image.PreserveAspectFit
-            visible: !isVideo
-            asynchronous: true
+            readonly property bool card: typeof modelData === "object" && modelData !== null
+            Image {
+            id: imageholder
+                anchors.fill: parent
+                // Nothing decodes until the viewer is open: the list exists
+                // (and builds delegates) with the details page, and these are
+                // full-screen images.
+                source: (parent.card || !root.visible || Utils.isVideoFile(modelData)) ? "" : modelData
+                sourceSize { width: root.width; height: root.height }
+                smooth: true
+                fillMode: Image.PreserveAspectFit
+                visible: !isVideo && !parent.card
+                asynchronous: true
+            }
+            Loader {
+                anchors.centerIn: parent
+                active: parent.card && root.visible
+                readonly property var slide: parent.card ? modelData : null
+                sourceComponent: !parent.card ? null : modelData.kind === "ach" ? achSlide : clubSlide
+            }
         }
         Keys.onLeftPressed: { sfxNav.play(); decrementCurrentIndex() }
         Keys.onRightPressed: { sfxNav.play(); incrementCurrentIndex() }
+    }
+
+    // ── Card slides (build 385, a Set to Home row's carousel) ────────────
+    // The row's achievement and Official club tiles, full size: the same
+    // plate, picture, gradient, glyphs and words, at the viewer's size.
+    readonly property real cardW: Math.round(width * 0.62)
+    readonly property real cardH: Math.round(cardW / 1.75)              // the row's wide tiles
+    Component {
+    id: achSlide
+        Rectangle {
+            readonly property var sl: parent ? parent.slide : null
+            readonly property var a: sl ? sl.ach : null
+            width: root.cardW; height: root.cardH
+            radius: vpx(8); clip: true
+            color: "#2F2F2F"
+            Image {
+                anchors.fill: parent
+                source: a ? a.badge : ""
+                sourceSize { width: hrpx(64); height: hrpx(64) }      // RA's badges are 64 px
+                fillMode: Image.PreserveAspectCrop
+                smooth: true; asynchronous: true
+                opacity: status === Image.Ready ? 1 : 0
+            }
+            Rectangle {
+                anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                height: parent.height * 0.6
+                gradient: Gradient { GradientStop { position: 0; color: "transparent" } GradientStop { position: 1; color: Qt.rgba(0, 0, 0, 0.8) } }
+            }
+            Row {
+                anchors { right: parent.right; rightMargin: vpx(24); top: parent.top; topMargin: vpx(20) }
+                spacing: vpx(10)
+                Image {
+                    width: vpx(30); height: width; anchors.verticalCenter: parent.verticalCenter
+                    source: "../assets/images/fluent/points.svg"
+                    sourceSize: Qt.size(Math.ceil(width * 2), Math.ceil(height * 2)); smooth: true
+                }
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: a ? String(a.points || 0) : ""
+                    color: "#FFFFFF"; style: Text.Outline; styleColor: Qt.rgba(0, 0, 0, 0.35)
+                    font.family: bodyFont.name; font.pixelSize: fpx(28)
+                }
+            }
+            Column {
+                anchors { left: parent.left; leftMargin: vpx(24); right: parent.right; rightMargin: vpx(24); bottom: parent.bottom; bottomMargin: vpx(20) }
+                spacing: vpx(4)
+                Text {
+                    width: parent.width; elide: Text.ElideRight
+                    text: sl ? String(sl.label || "") : ""
+                    color: "#FFFFFF"; opacity: 0.85
+                    style: Text.Outline; styleColor: Qt.rgba(0, 0, 0, 0.35)
+                    font.family: bodyFont.name; font.pixelSize: fpx(20)
+                }
+                Text {
+                    width: parent.width; elide: Text.ElideRight
+                    text: a ? a.title : ""
+                    color: "#FFFFFF"; style: Text.Outline; styleColor: Qt.rgba(0, 0, 0, 0.35)
+                    font.family: titleFont.name; font.pixelSize: fpx(30)
+                }
+                Text {
+                    width: parent.width; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
+                    visible: text !== ""
+                    text: a ? String(a.desc || "") : ""
+                    color: "#FFFFFF"; opacity: 0.85
+                    style: Text.Outline; styleColor: Qt.rgba(0, 0, 0, 0.35)
+                    font.family: bodyFont.name; font.pixelSize: fpx(18)
+                }
+            }
+        }
+    }
+    Component {
+    id: clubSlide
+        Rectangle {
+            width: root.cardW; height: root.cardH
+            radius: vpx(8)
+            color: "#2F2F2F"
+            Image {
+                x: vpx(24); y: vpx(24)
+                width: vpx(40); height: width
+                source: "../assets/icons/guide/club.svg"
+                sourceSize: Qt.size(Math.ceil(width * 2), Math.ceil(height * 2))
+                smooth: true
+            }
+            Text {
+                anchors { left: parent.left; leftMargin: vpx(24); bottom: parent.bottom; bottomMargin: vpx(20) }
+                text: "Official club"
+                color: "#FFFFFF"
+                font.family: bodyFont.name; font.pixelSize: fpx(28)
+            }
+        }
     }
 
     // Wheel moves the selection (see Global/WheelNav.qml) — a sibling of the

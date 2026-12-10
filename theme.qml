@@ -1542,7 +1542,11 @@ id: root
     }
     // The newest achievements this session has read for a game: kept here so
     // the game card's Achievements panel and a Home game row share them.
-    // { id, got, of, recent: [{ title, badge, when, points }] } (newest first).
+    // { id, got, of, recent: [{ title, badge, when, points, desc }] } (newest
+    // first). Build 385, for a Set to Home row's carousel: also `closest`,
+    // the locked one the most players have (RetroAchievements reports no
+    // partial progress), and `random`, a locked one picked once, for when
+    // RA sends no player counts. Each { title, desc, badge, points, pct }.
     property var raCardCache: ({})
     // Build 380: the one loader both use (the game card's, moved here). One
     // request a game a session: a second ask while one is out waits for it.
@@ -1555,17 +1559,28 @@ id: root
         cheevosData.raRequest("GetGameInfoAndUserProgress",
             "u=" + encodeURIComponent(cheevosData.raUserName) + "&g=" + id,
             function(resp) {
-                var got = 0, of = 0, list = [], a = resp.Achievements || {};
+                var got = 0, of = 0, list = [], locked = [], a = resp.Achievements || {};
+                var players = Number(resp.NumDistinctPlayers || resp.NumDistinctPlayersCasual || 0);
                 for (var k in a) {
                     var x = a[k]; of++;
                     var when = Date.parse(x.DateEarnedHardcore || x.DateEarned || "");
-                    if (isNaN(when)) continue;
+                    if (isNaN(when)) {
+                        locked.push({ title: x.Title || "", desc: x.Description || "", points: x.Points || 0,
+                                      awarded: Number(x.NumAwarded || 0),
+                                      pct: players > 0 ? Number(x.NumAwarded || 0) / players : -1,
+                                      badge: x.BadgeName ? "https://media.retroachievements.org/Badge/" + x.BadgeName + "_lock.png" : "" });
+                        continue;
+                    }
                     got++;
-                    list.push({ title: x.Title || "", when: when, points: x.Points || 0,
+                    list.push({ title: x.Title || "", when: when, points: x.Points || 0, desc: x.Description || "",
                                 badge: x.BadgeName ? "https://media.retroachievements.org/Badge/" + x.BadgeName + ".png" : "" });
                 }
                 list.sort(function(p, q) { return q.when - p.when; });
-                var c = { id: id, got: got, of: of, recent: list.slice(0, 3) };
+                var closest = null;
+                for (var li = 0; li < locked.length; li++)
+                    if (locked[li].awarded > 0 && (!closest || locked[li].awarded > closest.awarded)) closest = locked[li];
+                var c = { id: id, got: got, of: of, recent: list.slice(0, 3), closest: closest,
+                          random: locked.length > 0 ? locked[Math.floor(Math.random() * locked.length)] : null };
                 var cache = {}; for (var ck in raCardCache) cache[ck] = raCardCache[ck];   // a new object: bindings re-read it
                 cache[id] = c; raCardCache = cache;
                 var cbs = raCardWaiting[id] || []; delete raCardWaiting[id];

@@ -105,6 +105,21 @@ id: grid
     onCurrentRowChanged: syncCurrent()
 
     function forceLayout() { list.forceLayout(); }
+    // True while a swipe is scrolling the rows (build 385).
+    readonly property bool moving: list.moving
+    // After a swipe comes to rest (build 385): if the focused row went out
+    // of view, focus moves to the nearest row that's fully in view (same
+    // column), so the D-pad carries on from what's on screen and the range
+    // mode has nothing to scroll back.
+    function focusInView() {
+        if (currentIndex < 0 || columns <= 0 || rows <= 0) return;
+        var top = list.contentY, bottom = list.contentY + list.height - bottomReserve;
+        var y = currentRow * cellHeight;
+        if (y >= top - 1 && y + cellHeight <= bottom + 1) return;
+        var r = y < top ? Math.ceil((top - 1) / cellHeight) : Math.floor((bottom + 1) / cellHeight) - 1;
+        r = Math.max(0, Math.min(rows - 1, r));
+        currentIndex = Math.min(navCount - 1, r * columns + currentColumn);
+    }
     // Scrolls so the current row sits at the top of the view (used after a
     // restore, where the range mode alone can leave it anywhere in range).
     function positionAtCurrent(mode) {
@@ -116,7 +131,10 @@ id: grid
         anchors.fill: parent
         model: rowModel
         orientation: ListView.Vertical
-        interactive: false
+        // Build 385: a swipe scrolls the rows (normal flick speed); taps
+        // still reach the tiles. Focus follows when it comes to rest.
+        interactive: true
+        onMovementEnded: grid.focusInView()
         keyNavigationEnabled: false
         boundsBehavior: Flickable.StopAtBounds
         cacheBuffer: grid.cacheBuffer

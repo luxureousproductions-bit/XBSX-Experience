@@ -67,7 +67,7 @@ id: root
     readonly property real moreW: cx(277)            // always a poster's width; the row's height
     property real moreFromX: 0                       // where the row was before it slid to the More tile
     // Leaving the row from the More tile (Up / Down): it slides back.
-    onFocusChanged: if (!focus && onMore) { onMore = false; slideList(moreFromX); }
+    onFocusChanged: if (!focus && onMore) { onMore = false; slideList(moreFromX); tileFocus(); }
     onHasMoreChanged: if (!hasMore) onMore = false
     // The slide (M08, M09): one contentX, the console's ease-out (about 38 %
     // of the way at 50 ms, 63 % at 100, 89 % at 200, 97 % at 300, settled by
@@ -79,18 +79,36 @@ id: root
         x = Math.max(collectionList.originX, Math.min(maxX, x));
         slideTo.stop(); slideTo.to = x; slideTo.start();
     }
+    // Build 385: on the More tile the keys go to the tile itself (the
+    // footer), not to the game under it. A game tile's A and its click are
+    // the same signal (activated), so with the game holding the keys a click
+    // on any game opened the More page. Now a game tile only hears A while a
+    // game is focused, and its activated on the More tile is always a click.
+    function tileFocus() {
+        if (!collectionList.currentItem) return;
+        if (collectionList.activeFocus) collectionList.currentItem.forceActiveFocus();
+        else collectionList.currentItem.focus = true;      // (scoped: for when the row gets focus back)
+    }
     function enterMore() {
         if (!hasMore || onMore) return;
         onMore = true; playNav();
+        if (collectionList.activeFocus && collectionList.footerItem) collectionList.footerItem.forceActiveFocus();
         // (mid-slide back, the row's resting place is still moreFromX)
         if (!slideTo.running) moreFromX = collectionList.contentX;
         // exactly one pitch: the More tile and the gap before it
         slideList(moreFromX + moreW + homeGap);
     }
-    function leaveMore() {
+    function leaveMore(quiet) {
         if (!onMore) return;
-        onMore = false; playNav();
+        onMore = false; if (quiet !== true) playNav();
+        tileFocus();
         slideList(moreFromX);
+    }
+    // A click (or hover) on a game while the More tile has focus: that game.
+    function pickFromMore(i) {
+        collectionList.currentIndex = i; collectionList.savedIndex = i;
+        leaveMore(true);
+        listHighlighted();
     }
 
     // ── HQ: fanart prefetch ─────────────────────────────────────────────
@@ -249,12 +267,13 @@ id: root
                 ownScreen: root.ownScreen
 
                 onHighlighted: {
+                    if (root.onMore) { root.pickFromMore(index); return; }
                     collectionList.savedIndex = index;
                     collectionList.currentIndex = index;
                     listHighlighted();
                 }
                 onActivated: {
-                    if (root.onMore) { root.moreActivated(); return; }   // (the tile keeps focus under the More tile)
+                    if (root.onMore) { root.pickFromMore(index); return; }   // (build 385: only a click gets here on More)
                     if (selected) {
                         activateSelected();
                         openGame(search.currentGame(currentIndex));
@@ -283,12 +302,13 @@ id: root
                 artStyle: root.boxStyle
 
                 onHighlighted: {
+                    if (root.onMore) { root.pickFromMore(index); return; }
                     collectionList.savedIndex = index;
                     collectionList.currentIndex = index;
                     listHighlighted();
                 }
                 onActivate: {
-                    if (root.onMore) { root.moreActivated(); return; }
+                    if (root.onMore) { root.pickFromMore(index); return; }
                     if (selected) {
                         activateSelected();
                         openGame(search.currentGame(currentIndex));
@@ -391,7 +411,10 @@ id: root
                     }
                     MouseArea {
                         anchors.fill: parent
-                        onClicked: { if (more.hot) root.moreActivated(); else { root.listHighlighted(); root.enterMore(); } }
+                        // Build 385: the first click opens the More page (moving onto
+                        // the tile slid it out from under the pointer, so a second
+                        // click missed). B comes back onto the More tile.
+                        onClicked: { if (!more.hot) { root.listHighlighted(); root.enterMore(); } root.moreActivated(); }
                     }
                 }
                 // The game tiles' focus ring, outside the plate (anchors.fill:

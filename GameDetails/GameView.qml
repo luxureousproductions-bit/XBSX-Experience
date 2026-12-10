@@ -1057,7 +1057,8 @@ id: root
     Item {
     id: cardHead
         width: esrbX
-        height: Math.max(gamesubtitle.y + gamesubtitle.height, cardStarRow.y + cardStarRow.height, gametitle.y + gametitle.height) + vpx(12)
+        height: Math.max(gamesubtitle.y + gamesubtitle.height, cardStarRow.y + cardStarRow.height, gametitle.y + gametitle.height,
+                         cardSysLogo.visible ? cardSysLogo.y + cardSysLogo.height : 0) + vpx(12)
         z: logoAtTop ? 10 : -10
         layer.enabled: logoAtTop
         layer.effect: headShadowFx
@@ -1105,6 +1106,25 @@ id: root
             color: theme.text
             opacity: logoAtTop ? 0.7 : 0
             font: gamesubtitle.font
+            z: logoAtTop ? 10 : -10
+        }
+        // Build 385: the game's system logo, small, under the developer line
+        // (the theme's own system logos, theme.qml systemLogoSource; an app
+        // gets the Android one, as its tiles do). No logo: nothing.
+        Image {
+        id: cardSysLogo
+            readonly property var sysColl: game ? gameSystemCollection(game, null) : null
+            x: gametitle.x
+            y: (gamesubtitle.visible ? gamesubtitle.y + gamesubtitle.height
+                : cardStarRow.visible ? cardStarRow.y + cardStarRow.height : gametitle.y + gametitle.height) + c1080(10)
+            height: c1080(26)
+            width: status === Image.Ready ? Math.min(c1080(170), Math.round(height * implicitWidth / Math.max(1, implicitHeight))) : 0
+            visible: status === Image.Ready
+            source: !game ? "" : (!onDesktop && isAppEntry(game)) ? "../assets/images/logospng/android.png" : (systemLogoSource(sysColl) || "")
+            sourceSize.height: Math.round(height * 2)
+            fillMode: Image.PreserveAspectFit
+            asynchronous: true; smooth: true
+            opacity: logoAtTop ? 1 : 0
             z: logoAtTop ? 10 : -10
         }
         TextMetrics { id: subtitleCaps; font: gamesubtitle.font; text: "H" }

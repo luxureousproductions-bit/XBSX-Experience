@@ -65,6 +65,14 @@ id: page
         return out;
     }
     function systemOf(g) { var c = gameSystemCollection(g, null); return c ? String(c.name || c.shortName || "") : ""; }
+    // Its system's logo (build 385): the theme's (theme.qml systemLogoSource,
+    // a collection's own logo first); an Android app the Android one, as on
+    // the game tiles (tileSystemLogo).
+    function sysLogoOf(g) {
+        if (!g) return "";
+        if (!onDesktop && isAppEntry(g)) return "../assets/images/logospng/android.png";
+        return systemLogoSource(gameSystemCollection(g, null)) || "";
+    }
     function esrbOf(g) {
         var k = String(g && g.extra ? cheevosData.extraValue(g.extra, "esrb") : "").trim().toUpperCase().replace(/\s+/g, " ");
         var map = { "EC": "EC", "EARLY CHILDHOOD": "EC", "E": "E", "EVERYONE": "E", "E10": "E10+", "E10+": "E10+", "EVERYONE 10+": "E10+",
@@ -168,6 +176,11 @@ id: page
         if (at === 0) grid.positionViewAtBeginning();
     }
     readonly property var cur: grid.currentIndex >= 0 && grid.currentIndex < shown.length ? shown[grid.currentIndex].g : null
+    // The game the hero and the background show (build 385): the focused
+    // one, but only once a swipe has come to rest (a flick runs the focus
+    // over many cards: no art loads or blurs for the ones it passes).
+    property var heroG: null
+    onCurChanged: if (!grid.moving) heroG = cur
 
     // Focus back on the page (build 384): onto what was focused, the panel,
     // Quick actions or the grid (its card is kept: currentIndex). Home calls
@@ -190,6 +203,9 @@ id: page
         if (api.keys.isDetails(event)) { event.accepted = true; openPanel(); return; }
         if (event.key === 1048587) { event.accepted = true; openQuick(); return; }
         if (api.keys.isAccept(event)) { event.accepted = true; if (cur) { playAccept(); openGame(cur); } return; }
+        // Select (the Guide) goes on to the theme, as on every other page
+        // (build 385: it was kept here, so the Guide couldn't open over it).
+        if (appDrawerKeys.indexOf(event.key) >= 0) return;
         // Everything else stays on this page (Home's keys don't run under it).
         if (event.key !== Qt.Key_Up && event.key !== Qt.Key_Down && event.key !== Qt.Key_Left && event.key !== Qt.Key_Right) event.accepted = true;
     }
@@ -228,6 +244,68 @@ id: page
     }
     Rectangle { anchors.fill: parent; color: page.pageBg
         MouseArea { anchors.fill: parent; hoverEnabled: true; onWheel: wheel.accepted = true } }
+    // ── Background (build 385, MR03-MR05): the focused game's fanart, heavily
+    // blurred and darkened; a short crossfade when it changes; the flat
+    // colour above when the game has none. Cheap by design: the art is
+    // decoded small (bgW x bgH), blurred ONCE at that size (cached: true, so
+    // the blur isn't redrawn every frame) and drawn scaled up; a new picture
+    // is only asked for 180 ms after focus settles, never mid-swipe or while
+    // a held D-pad is running over the cards.
+    readonly property int bgW: 192
+    readonly property int bgH: 108
+    property int bgFront: 0                       // which layer is showing
+    property string bgWant: ""
+    function bgSet() {
+        var src = page.heroG ? (fanartFor(page.heroG) || "") : "";
+        if (src === bgWant) return;
+        bgWant = src;
+        var back = bgFront === 0 ? bgB : bgA;
+        back.src = src;                           // "" fades the art out to the flat colour
+        if (src === "" || (back.item && back.item.ready)) bgFlip();   // (nothing to wait for)
+    }
+    function bgFlip() { bgFront = bgFront === 0 ? 1 : 0; }
+    onHeroGChanged: bgTimer.restart()
+    Timer { id: bgTimer; interval: 180; onTriggered: { if (grid.moving) restart(); else page.bgSet(); } }
+    Component {
+    id: bgLayerC
+        Item {
+        id: lay
+            property string src: ""
+            property bool front: false
+            readonly property bool ready: src !== "" && img.status === Image.Ready
+            anchors.fill: parent
+            opacity: front && ready ? 1 : 0
+            visible: opacity > 0
+            Behavior on opacity { NumberAnimation { duration: animMs(300); easing.type: Easing.InOutQuad } }
+            onReadyChanged: if (ready && !front) page.bgFlip()
+            Item {
+            id: small
+                width: page.bgW; height: page.bgH
+                transformOrigin: Item.TopLeft
+                scale: Math.max(lay.width / page.bgW, lay.height / page.bgH)
+                Image {
+                id: img
+                    anchors.fill: parent
+                    source: lay.src
+                    sourceSize: Qt.size(page.bgW, page.bgH)
+                    fillMode: Image.PreserveAspectCrop
+                    asynchronous: true
+                    visible: false
+                    // (a picture that won't load: the flat colour, not the last game's)
+                    onStatusChanged: if (status === Image.Error && !lay.front && lay.src !== "") page.bgFlip()
+                }
+                FastBlur { anchors.fill: parent; source: img; radius: 32; cached: true; transparentBorder: false }
+            }
+            // Darkened so the text stays readable (MR03: about 55 %).
+            Rectangle { anchors.fill: parent; color: page.light ? "#E9EBEC" : "#000000"; opacity: page.light ? 0.7 : 0.55 }
+        }
+    }
+    Loader { id: bgA; anchors.fill: parent; sourceComponent: bgLayerC
+             property string src: ""; onSrcChanged: if (item) item.src = src
+             onLoaded: { item.src = src; item.front = Qt.binding(function() { return page.bgFront === 0; }); } }
+    Loader { id: bgB; anchors.fill: parent; sourceComponent: bgLayerC
+             property string src: ""; onSrcChanged: if (item) item.src = src
+             onLoaded: { item.src = src; item.front = Qt.binding(function() { return page.bgFront === 1; }); } }
     Item {
     id: content
         anchors.fill: parent
@@ -280,12 +358,12 @@ id: page
             width: page.sx(695); height: page.sx(388)
             radius: vpx(6)
             color: page.cardBg
-            visible: !page.loading && !!page.cur
+            visible: !page.loading && !!page.heroG
             Image {
             id: heroImg
                 anchors.fill: parent
                 visible: heroFx.failed
-                source: page.cur ? page.fanOf(page.cur) : ""
+                source: page.heroG ? page.fanOf(page.heroG) : ""
                 sourceSize: Qt.size(Math.ceil(width), Math.ceil(height))
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
@@ -295,7 +373,7 @@ id: page
             Image {
                 visible: heroImg.source == "" || heroImg.status === Image.Error
                 anchors { fill: parent; margins: parent.width / 6 }
-                source: visible && page.cur ? page.logoOf(page.cur) : ""
+                source: visible && page.heroG ? page.logoOf(page.heroG) : ""
                 sourceSize: Qt.size(400, 300)
                 fillMode: Image.PreserveAspectFit
                 asynchronous: true
@@ -305,13 +383,13 @@ id: page
         id: hero
             x: page.sx(108)
             width: heroArt.x - x - page.sx(32); height: parent.height
-            visible: !page.loading && !!page.cur
+            visible: !page.loading && !!page.heroG
             Item { id: titleBase; y: page.sx(160) }
             Text {
             id: heroTitle
                 width: parent.width; elide: Text.ElideRight
                 anchors.baseline: titleBase.top
-                text: page.cur ? page.cur.title : ""
+                text: page.heroG ? page.heroG.title : ""
                 color: page.ink; font.family: bodyFont.name; font.pixelSize: page.fx(45)
             }
             // Pills (188 down, 47 tall, 16 apart): the rating, Favorite, the
@@ -322,11 +400,11 @@ id: page
                 spacing: page.sx(17)
                 Flow {
                     width: parent.width; spacing: page.sx(16)
-                    visible: (page.cur && page.cur.rating > 0) || pillRep.count > 0
+                    visible: (page.heroG && page.heroG.rating > 0) || pillRep.count > 0
                     // The rating: five stars (Pegasus's rating; a part-filled
                     // star for the remainder). No review count: Pegasus has none.
                     Rectangle {
-                        visible: page.cur && page.cur.rating > 0
+                        visible: page.heroG && page.heroG.rating > 0
                         width: visible ? starRow.width + page.sx(26) : 0; height: page.sx(47)
                         radius: page.sx(6); color: page.pillBg
                         border.width: page.sx(2); border.color: page.pillLine
@@ -337,7 +415,7 @@ id: page
                             Repeater {
                                 model: 5
                                 delegate: Item {
-                                    readonly property real fill: page.cur ? Math.max(0, Math.min(1, page.cur.rating * 5 - index)) : 0
+                                    readonly property real fill: page.heroG ? Math.max(0, Math.min(1, page.heroG.rating * 5 - index)) : 0
                                     width: page.sx(21); height: width
                                     Image { anchors.fill: parent; source: "../assets/images/fluent/star_outline.svg"
                                             sourceSize: Qt.size(Math.ceil(width * 2), Math.ceil(height * 2)); smooth: true
@@ -356,7 +434,7 @@ id: page
                     Repeater {
                     id: pillRep
                         model: {
-                            var g = page.cur; if (!g) return [];
+                            var g = page.heroG; if (!g) return [];
                             var p = [], e = esrbOf(g), pl = playersOf(g);
                             if (g.favorite) p.push("FAVORITE");
                             if (e) p.push("ESRB " + e);
@@ -378,7 +456,7 @@ id: page
                     visible: genreRep.count > 0
                     Repeater {
                     id: genreRep
-                        model: page.cur ? genresOf(page.cur).slice(0, 4) : []
+                        model: page.heroG ? genresOf(page.heroG).slice(0, 4) : []
                         delegate: Rectangle {
                             height: page.sx(47); width: genreT.implicitWidth + page.sx(36); radius: height / 2
                             color: page.pillBg; border.width: page.sx(2); border.color: page.pillLine
@@ -397,16 +475,9 @@ id: page
                 y: descBase.y - page.sx(37) * 0.7          // (its first baseline on descBase)
                 wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
                 lineHeightMode: Text.FixedHeight; lineHeight: page.sx(37)
-                text: page.cur ? String(page.cur.description || page.cur.summary || "").replace(/\s+/g, " ").trim() : ""
+                text: page.heroG ? String(page.heroG.description || page.heroG.summary || "").replace(/\s+/g, " ").trim() : ""
                 visible: text !== ""
                 color: page.inkDim; font.family: bodyFont.name; font.pixelSize: page.fx(24)
-            }
-            Item { id: sysBase; y: desc.visible ? descBase.y + (desc.lineCount - 1) * page.sx(37) + page.sx(57) : descBase.y }
-            Text {
-                anchors.baseline: sysBase.top
-                width: parent.width; elide: Text.ElideRight
-                text: page.cur ? systemOf(page.cur) : ""
-                color: page.ink; font.family: subtitleFont.name; font.pixelSize: page.fx(31); font.bold: true
             }
         }
 
@@ -427,7 +498,13 @@ id: page
             cellHeight: content.artH + content.capH + page.sx(34)
             clip: true
             focus: !page.panelOpen && !page.quickOpen
-            interactive: false
+            // Build 385: a swipe scrolls it, at the normal flick speed. The
+            // range mode keeps focus on a line in view, so after a swipe the
+            // D-pad carries on from what's on screen; a tap still focuses,
+            // and opens the focused card, like A.
+            interactive: !page.panelOpen && !page.quickOpen
+            boundsBehavior: Flickable.StopAtBounds
+            onMovingChanged: if (!moving) page.heroG = page.cur
             model: page.loading ? 0 : page.shown.length
             keyNavigationWraps: false
             leftMargin: content.ring; topMargin: content.ring; bottomMargin: page.sx(40)
@@ -489,11 +566,28 @@ id: page
                             style: Text.Outline; styleColor: Qt.rgba(0, 0, 0, 0.35)
                         }
                     }
-                    // The caption: where the console shows the price, the
-                    // game's system (white, bold, 19 px in, centred).
+                    // The caption: where the console shows the price, the game's
+                    // system logo (build 385; the theme's own, theme.qml
+                    // systemLogoSource), 19 px in, centred. A system with no
+                    // logo keeps its name (white, bold).
+                    Image {
+                    id: capLogo
+                        x: page.sx(19)
+                        anchors.verticalCenter: capText.verticalCenter
+                        height: page.sx(34)
+                        width: status === Image.Ready ? Math.min(card.width - page.sx(38), Math.round(height * implicitWidth / Math.max(1, implicitHeight))) : 0
+                        source: page.sysLogoOf(tile.g)
+                        sourceSize.height: Math.round(height * 2)
+                        fillMode: Image.PreserveAspectFit
+                        horizontalAlignment: Image.AlignLeft
+                        asynchronous: true; smooth: true
+                        visible: status === Image.Ready
+                    }
                     Text {
+                    id: capText
                         anchors { left: parent.left; leftMargin: page.sx(19); right: parent.right; rightMargin: page.sx(19); bottom: parent.bottom }
                         height: content.capH; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight
+                        visible: capLogo.status === Image.Error || capLogo.source == ""
                         text: tile.g ? systemOf(tile.g) : ""
                         color: page.ink; font.family: subtitleFont.name; font.pixelSize: page.fx(28); font.bold: true
                     }
@@ -506,6 +600,16 @@ id: page
                     onClicked: { if (tile.hot) { playAccept(); openGame(tile.g); } else { grid.currentIndex = index; grid.forceActiveFocus(); playNav(); } }
                 }
             }
+        }
+        // The mouse wheel (build 385): a line a notch, anywhere on the page, as
+        // the D-pad moves (Global/WheelNav.qml: the focus moves, so the two
+        // never drift apart). A sibling of the grid, never a child.
+        WheelNav {
+            anchors.fill: parent
+            view: grid
+            columns: 6
+            active: !page.panelOpen && !page.quickOpen && !page.loading
+            onStepped: function(quiet) { if (!quiet) playNav(); }
         }
         Text {
             visible: !page.loading && page.shown.length === 0

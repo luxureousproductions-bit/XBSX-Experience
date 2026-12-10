@@ -36,16 +36,27 @@ id: row
     x: homeMargin - vpx(8)
 
     // The group's api.allGames rows, in its order: the id index (no pass
-    // over the library), the library's and Home's hides left out.
+    // over the library), the library's and Home's hides left out. Build 385:
+    // except "Hide apps from Home": a group is your own choice, so its apps
+    // stay in its row (the option still hides them everywhere it did).
     readonly property var rows: {
         var e = homeEpoch, se = shelfEpoch;
         if (!hasKey || !idRowsReady) return [];
-        var ids = homeGroupIds(key), m = idRowMap, hr = homeHideRows, out = [];
+        var ids = homeGroupIds(key), m = idRowMap, hr = homeHideRows, lib = libraryHideRows, out = [];
         for (var i = 0; i < ids.length && out.length < groupItemCap; i++) {
             var r = m[ids[i]];
-            if (r !== undefined && hr[r] !== true) out.push(r);
+            if (r === undefined || lib[r] === true) continue;
+            if (hr[r] === true && !onlyAppHidden(api.allGames.get(r))) continue;
+            out.push(r);
         }
         return out;
+    }
+    // Hidden from Home only by "Hide apps from Home" (theme.qml homeHideRows:
+    // homeAppTitleSet or the Application genre), not by Hide emulators.
+    function onlyAppHidden(g) {
+        if (!g || !omitAppsLive) return false;
+        if (omitEmulatorsLive && (emulatorTitleSet[g.title] === true || hasGenre(g, "emulator"))) return false;
+        return homeAppTitleSet[g.title] === true || hasGenre(g, "application");
     }
     readonly property int count: rows.length
     function gameAt(i) { return i >= 0 && i < count ? api.allGames.get(rows[i]) : null; }

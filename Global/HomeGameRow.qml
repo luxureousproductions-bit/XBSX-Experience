@@ -143,8 +143,57 @@ id: row
             else if (steamId > 0) { playAccept(); steamEntryScreen(steamId, "Welcome"); }
             return;                                        // not matched: Coming soon (its tooltip)
         }
-        // "shot" (the game's captures) and "lfg": Coming soon (their tooltips)
+        // The screenshot (build 385): the game's media carousel, over Home.
+        if (k === "shot") { openCarousel(); return; }
+        // "lfg": Coming soon (its tooltip)
     }
+
+    // ── The media carousel (build 385) ───────────────────────────────────
+    // A on the big screenshot tile opens the game card's media viewer over
+    // Home (ShowcaseViewMenu.qml openMediaCarousel) with, in order:
+    //   a game with achievements: its screenshot, an achievement, Official
+    //     club (the row's tiles, full size);
+    //   a game without: its video, its screenshot, its fanart.
+    // The achievement: the newest unlock; none yet, the locked one the most
+    // players have; RA gave no counts, a random one (theme.qml raCardLoad).
+    // A slide the game has nothing for is left out, never shown empty.
+    property bool carouselWaiting: false
+    function mediaSlides() {
+        if (!game) return [];
+        var a = game.assets, out = [];
+        var c = raId > 0 ? raCardCache[raId] : null;
+        var hasAch = !!c && c.of > 0;
+        if (hasAch) {
+            if (shotSrc !== "") out.push(shotSrc);
+            var pick = c.recent && c.recent.length > 0 ? { ach: c.recent[0], label: "Latest achievement" }
+                     : c.closest ? { ach: c.closest, label: "Closest to unlock" }
+                     : c.random ? { ach: c.random, label: "Achievement" } : null;
+            if (pick) out.push({ kind: "ach", ach: pick.ach, label: pick.label });
+            if (clubLive) out.push({ kind: "club" });
+            else if (a.background && a.background !== shotSrc) out.push(a.background);   // (no club: its fanart)
+        } else {
+            var v = a.videoList && a.videoList.length > 0 ? a.videoList[0] : "";
+            if (v) out.push(v);
+            if (shotSrc !== "") out.push(shotSrc);
+            if (a.background && a.background !== shotSrc) out.push(a.background);
+        }
+        return out;
+    }
+    function openCarousel() {
+        // Matched on RetroAchievements but its list not read yet: read it
+        // first (the row's own request), then open.
+        if (raId > 0 && !raCardCache[raId]) {
+            if (carouselWaiting) return;
+            carouselWaiting = true;
+            var me = row, id = raId;
+            raCardLoad(id, function() { if (!me.carouselWaiting) return; me.carouselWaiting = false; carouselWait.stop(); if (me.selected && me.raId === id) openMediaCarousel(me.mediaSlides(), me); });
+            // (no answer within 3 s: open with what's here)
+            carouselWait.restart();
+            return;
+        }
+        openMediaCarousel(mediaSlides(), row);
+    }
+    Timer { id: carouselWait; interval: 3000; onTriggered: if (row.carouselWaiting) { row.carouselWaiting = false; if (row.selected) openMediaCarousel(row.mediaSlides(), row); } }
 
     // ── The title ────────────────────────────────────────────────────────
     Text {
@@ -307,10 +356,11 @@ id: row
                     }
                 }
                 RAx.RAFocus { on: tile.hot && tile.kind !== "art" }
-                // Coming soon: Looking for group, the capture (the game's
-                // captures page) and Official club for a game matched nowhere.
+                // Coming soon: Looking for group and Official club for a game
+                // matched nowhere. (Build 385: the screenshot opens the
+                // game's media carousel now.)
                 Rectangle {
-                    visible: tile.hot && (tile.kind === "lfg" || tile.kind === "shot" || (tile.kind === "club" && !row.clubLive))
+                    visible: tile.hot && (tile.kind === "lfg" || (tile.kind === "club" && !row.clubLive))
                     anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.top; bottomMargin: vpx(8) }
                     width: lfgSoon.implicitWidth + vpx(16); height: lfgSoon.implicitHeight + vpx(8)
                     radius: vpx(3)

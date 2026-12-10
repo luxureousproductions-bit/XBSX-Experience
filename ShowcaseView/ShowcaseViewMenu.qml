@@ -2271,11 +2271,14 @@ id: root
     // current row does: the keys that move and select have nowhere to go.
     function focusLost() {
         // A collection's More page is up (build 384): focus belongs on it.
+        // (Build 385: so does a Set to Home row's media carousel.)
+        if (carouselOpen) return root.activeFocus && !(carouselLoader.item && carouselLoader.item.activeFocus);
         if (moreOpen) return root.activeFocus && !(moreLoader.item && moreLoader.item.activeFocus);
         return root.activeFocus && !headerFocused() && !newsReaderOpen
             && !(mainList.activeFocus && mainList.currentItem && mainList.currentItem.activeFocus);
     }
     function reseatFocus() {
+        if (carouselOpen) { if (carouselLoader.item) carouselLoader.item.forceActiveFocus(); return; }
         if (moreOpen) { if (moreLoader.item) moreLoader.item.restoreFocus(); console.log("[home] focus re-seated on the More page"); return; }
         // Index 0 is the spacer above the top row: nothing to focus there.
         if (mainList.currentIndex <= 0 || !mainList.currentItem)
@@ -2848,8 +2851,13 @@ id: root
     }
     // ── Android's Home button (Pegasus X, theme.qml homeButtonPressed) ─────
     // Something open over Home: the More options sheet or the news reader.
-    function overlayOpen() { return homeSheet.open || newsReaderOpen; }
+    // Build 385: a collection's More page counts (it sits over Home without
+    // a screen change, so the device's Home button took it for Home itself:
+    // it toggled the Guide and never closed the page).
+    function overlayOpen() { return homeSheet.open || newsReaderOpen || moreOpen || carouselOpen; }
     function closeOverlays() {
+        if (carouselOpen) closeMediaCarousel(true);
+        if (moreOpen) { moreLoader.active = false; moreFocus = null; }
         if (newsReaderOpen) { newsReaderOpen = false; readerLoader.active = false; currentHelpbarModel = homeBaseHelp(); }
         if (homeSheet.open) { homeSheet.open = false; sheetPage = ""; sheetGame = null; sheetTile = null; }
     }
@@ -2863,6 +2871,7 @@ id: root
         mainList.currentIndex = topRow.myIndex;
         mainList.positionViewAtBeginning();
         if (mainList.currentItem) mainList.currentItem.forceActiveFocus();
+        currentHelpbarModel = homeBaseHelp();      // (build 385: Home's own prompts back)
     }
     // quiet: the item that closed it has played its own sound (a pin's
     // toggle, a launch's accept), so the sheet's back stays out.
@@ -2982,6 +2991,41 @@ id: root
         onLoaded: item.closed.connect(root.closeCollectionMore)
     }
 
+    // ── A Set to Home row's media carousel (build 385) ───────────────────
+    // A (or a tap) on the row's big screenshot tile: the game card's media
+    // viewer (GameDetails/MediaView.qml) over Home, with the row's slides
+    // (Global/HomeGameRow.qml mediaSlides). Left / Right move, B closes
+    // back onto the same tile, on Home (not a game card). Built only while
+    // open.
+    property var carouselFocus: null
+    readonly property bool carouselOpen: carouselLoader.active
+    function openMediaCarousel(slides, from) {
+        if (!slides || slides.length === 0) return;
+        playAccept();
+        carouselFocus = from;
+        hideAppsPrompt = true;                       // (the viewer swallows the Guide key, as on the game card)
+        carouselLoader.setSource("../GameDetails/MediaView.qml",
+                                 { mediaModel: slides, mediaIndex: 0, videoOwner: "showcasescreen" });
+        carouselLoader.active = true;
+        if (carouselLoader.item) carouselLoader.item.forceActiveFocus();
+    }
+    function closeMediaCarousel(quiet) {
+        if (!carouselLoader.active) return;
+        if (quiet !== true) playBack();
+        carouselLoader.active = false;
+        hideAppsPrompt = false;
+        if (carouselFocus) carouselFocus.forceActiveFocus();
+        carouselFocus = null;
+        currentHelpbarModel = homeBaseHelp();
+    }
+    Loader {
+    id: carouselLoader
+        anchors.fill: parent
+        z: 160                                       // over Home's rows, bar and sheets
+        active: false
+        onLoaded: { item.close.connect(function() { root.closeMediaCarousel(); }); item.forceActiveFocus(); }
+    }
+
     OptionsSheet {
     id: homeSheet
         items: root.homeSheetItems
@@ -3058,9 +3102,11 @@ id: root
         if (activeFocus) {
             // Back from a game's details (or anything over Home) with a More
             // page up: straight back onto it, on the same card (build 384).
-            if (moreOpen && moreLoader.item && !moreLoader.item.activeFocus) moreLoader.item.restoreFocus();
+            if (carouselOpen && carouselLoader.item && !carouselLoader.item.activeFocus) carouselLoader.item.forceActiveFocus();
+            else if (moreOpen && moreLoader.item && !moreLoader.item.activeFocus) moreLoader.item.restoreFocus();
             focusCheck.restart();
-            currentHelpbarModel = homeBaseHelp();
+            // (the carousel keeps its own Back prompt)
+            if (!carouselOpen) currentHelpbarModel = homeBaseHelp();
             listRecommended.maybeRefresh();   // re-pick Recommended only if the showcased count changed
             // Re-read live settings on every return to this screen. Coming back
             // from Settings always lands here, so the featured box picks up a

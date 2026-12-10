@@ -30,35 +30,65 @@ id: root
     // console, everyone knows A selects, B goes back and Y searches), and
     // More options (Start) always leftmost of the screen's prompts, so it
     // sits to the left of X. Re-read when a screen edits its model in place.
-    property int modelEpoch: 0
-    Connections {
-        target: (currentHelpbarModel && typeof currentHelpbarModel === "object") ? currentHelpbarModel : null
-        ignoreUnknownSignals: true
-        onDataChanged:  root.modelEpoch++
-        onRowsInserted: root.modelEpoch++
-        onRowsRemoved:  root.modelEpoch++
-        onModelReset:   root.modelEpoch++
+    //
+    // Build 385 (Odin fan log): this was a binding that returned a NEW array
+    // every time anything it read changed, and the Repeater below rebuilds
+    // every prompt for a new array, even an identical one. On Home the
+    // collection rows' More options reads the focused tile (menuOff), so
+    // every move re-made the bar; reading that during the binding could
+    // also change it (the "Binding loop detected for property shown"
+    // warnings). And the model was watched with a Connections whose target
+    // followed the screen's model: each switch logged a deprecation warning
+    // (ButtonHelpBar.qml:34 in lastrun.log, once a move). Now: the model's
+    // change signals are wired in script (no Connections, no warning), the
+    // list is worked out after the change (Qt.callLater, not a binding: no
+    // loop), and handed to the Repeater only when what it shows changed.
+    property var shown: []
+    property string shownSig: ""
+    readonly property var watchModel: (currentHelpbarModel && typeof currentHelpbarModel === "object") ? currentHelpbarModel : null
+    property var wired: null
+    property bool refreshPending: false
+    function bump() {
+        if (refreshPending) return;
+        refreshPending = true;
+        Qt.callLater(root.refresh);
     }
-    readonly property var shown: {
-        var e = modelEpoch, m = currentHelpbarModel, out = [], menu = [];
-        if (!m || m.count === undefined) return out;
-        // A model can drop its More options prompt while what's focused has
-        // none (menuOff: Start then goes to Pegasus' own menu).
-        var menuOff = m.menuOff === true;
-        for (var i = 0; i < m.count; i++) {
-            var it = m.get(i); if (!it) continue;
-            var b = it.button;
-            // A screen can keep one (keep: true): Settings shows Y Search, as the console does.
-            // (and a screen can show them all: showAll, Discover)
-            if ((b === "accept" || b === "cancel" || b === "filters") && it.keep !== true && !root.showAll) continue;
-            var o = { name: it.name, button: b, icon: (it.icon !== undefined && it.icon !== null) ? it.icon : "",
-                      // A second glyph, for a prompt that pairs two buttons
-                      // (LB / RB, the D-pad's left / right): build 316.
-                      button2: (it.button2 !== undefined && it.button2 !== null) ? it.button2 : "",
-                      icon2: (it.icon2 !== undefined && it.icon2 !== null) ? it.icon2 : "" };
-            if (b === "menu") { if (!menuOff) menu.push(o); } else out.push(o);
+    function wire(m) {
+        var sigs = ["dataChanged", "rowsInserted", "rowsRemoved", "modelReset", "menuOffChanged"], k;
+        if (wired) for (k = 0; k < sigs.length; k++) { try { if (wired[sigs[k]]) wired[sigs[k]].disconnect(root.bump); } catch (e) {} }
+        wired = m;
+        if (m) for (k = 0; k < sigs.length; k++) { try { if (m[sigs[k]]) m[sigs[k]].connect(root.bump); } catch (e2) {} }
+    }
+    onWatchModelChanged: { wire(watchModel); bump(); }
+    onShowAllChanged: bump()
+    Component.onCompleted: { wire(watchModel); refresh(); }
+    Component.onDestruction: wire(null)
+    function refresh() {
+        refreshPending = false;
+        var m = watchModel, out = [], menu = [];
+        if (m && m.count !== undefined) {
+            // A model can drop its More options prompt while what's focused has
+            // none (menuOff: Start then goes to Pegasus' own menu).
+            var menuOff = m.menuOff === true;
+            for (var i = 0; i < m.count; i++) {
+                var it = m.get(i); if (!it) continue;
+                var b = it.button;
+                // A screen can keep one (keep: true): Settings shows Y Search, as the console does.
+                // (and a screen can show them all: showAll, Discover)
+                if ((b === "accept" || b === "cancel" || b === "filters") && it.keep !== true && !root.showAll) continue;
+                var o = { name: it.name, button: b, icon: (it.icon !== undefined && it.icon !== null) ? it.icon : "",
+                          // A second glyph, for a prompt that pairs two buttons
+                          // (LB / RB, the D-pad's left / right): build 316.
+                          button2: (it.button2 !== undefined && it.button2 !== null) ? it.button2 : "",
+                          icon2: (it.icon2 !== undefined && it.icon2 !== null) ? it.icon2 : "" };
+                if (b === "menu") { if (!menuOff) menu.push(o); } else out.push(o);
+            }
         }
-        return out.concat(menu);   // right to left: the last is leftmost
+        out = out.concat(menu);   // right to left: the last is leftmost
+        var sig = JSON.stringify(out);
+        if (sig === shownSig) return;
+        shownSig = sig;
+        shown = out;
     }
 
     Component {

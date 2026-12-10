@@ -6,7 +6,19 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 384) · version 1.0
+## Unreleased — main (build 385) · version 1.0
+
+- **More page background** (MR03–MR05): the focused game's fanart, heavily blurred and darkened, crossfading (300 ms) when focus moves to another card; a game with no fanart shows the flat #15181A (Light: #E9EBEC). Light on the device: the art is decoded small (192 x 108), blurred once and cached (not redrawn every frame), drawn scaled up, and only asked for 180 ms after focus settles, never mid-swipe.
+- **More page system logos**: the system line under the description is gone; each card's caption shows its system's logo (the theme's own, or a collection's own logo), the name only for a system the theme has no logo for.
+- **Game card**: the game's system logo, small, under the developer line.
+- **Hide apps from Home** no longer empties your groups: apps in a group that's on Home stay in its row. The option still hides apps everywhere it did before.
+- **Set to Home rows: media carousel.** A or a tap on the big screenshot tile opens the game card's media viewer over Home. A game with achievements: its screenshot, an achievement (the newest unlock; none yet, the locked one the most players have; RetroAchievements gave no counts, a random one), Official club (and its fanart when it has no club). A game without: its video, its screenshot, its fanart. Missing media is skipped. Left / Right move, B (or a tap) closes back onto the same tile on Home. The screenshot tile's Coming soon tip is gone.
+- **Touch and mouse**: a swipe scrolls the More page grid and the Full library grid at the normal flick speed; taps still select and open like A; after a swipe the focus moves onto what's in view, so the D-pad carries on from there. The mouse wheel scrolls the More page grid, a line a notch, anywhere on the page.
+- **Home collection rows**: clicking a game while the More tile has focus now focuses that game (it opened the More page); one click on the More tile opens the More page (it slid out from under the pointer, so the second click missed). A on the More tile works as before.
+- **Home button from the More page** (Pegasus X): lands on the main Home page with the Guide closed and focus on Home, as from every other page (the More page sits over Home without a screen change, so the Home handler didn't know it was open). Select now opens the Guide over the More page too.
+- **Help bar**: no longer rebuilt on every move (it re-made all its prompts whenever anything it read changed, even to the same prompts), no "Binding loop detected for property shown", and no "Implicitly defined onFoo properties" warning in lastrun.log on every screen change.
+
+## build 384
 
 - **The More page, the console's look** (R08, R12; sizes at 1920 x 1080, scaled by the screen's width):
   - Flat near-black background, #15181A (Light: #E9EBEC).
