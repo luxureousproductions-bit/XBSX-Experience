@@ -1035,6 +1035,11 @@ id: root
             if (appLib.savedCategories[appKeyOf(currentGame)] !== undefined) a.push({ cat: "__auto", text: "Reset to automatic", icon: fluentDir + "arrow_undo.svg" });
             return a;
         }
+        // Play game (build 388), a game only (an Android game too; no other
+        // app). Its icon, the console's controller-with-play, is an empty
+        // slot until its art comes.
+        var pc = appCatOf(currentGame);
+        if (pc === undefined || pc === "game") a.push({ act: "play", text: "Play game", icon: "" });
         a.push({ act: "card",   text: "Game card",      icon: "../assets/images/icon_games.svg" });
         a.push({ act: "goto", text: inList("goto", currentGame) ? "Remove from Go-to games" : "Add to Go-to games",
                  icon: inList("goto", currentGame) ? fluentDir + "subtract_circle.svg" : "../assets/images/icon_games.svg" });
@@ -1154,6 +1159,7 @@ id: root
         // and no tile had it (before 307 the page was rebuilt on the way back,
         // which hid the gap).
         if (it.act === "card") { var g0 = currentGame; shelfOpen = false; sheetPage = ""; focusGames(); gameDetails(g0); return; }      // (it plays the accept)
+        if (it.act === "play") { var gp = currentGame; shelfOpen = false; sheetPage = ""; focusGames(); launchGame(gp); return; }       // (build 388; it plays the accept)
         if (it.act === "home" || it.act === "homesys") {
             var pk = it.act === "home" ? shelfId(currentGame) : ("sys:" + api.collections.get(systemIndex).shortName);
             var pr = toggleHomePin(pk);
@@ -2226,7 +2232,7 @@ id: root
             visible: scoped && status === Image.Ready
             anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
             width: parent.width
-            source: scoped ? (systemLogoSource(scopedColl) || "") : ""
+            source: scoped ? (whiteBackground ? logoOnLight(systemLogoSource(scopedColl)) : (systemLogoSource(scopedColl) || "")) : ""   // (build 388: its dark version on Light)
             fillMode: Image.PreserveAspectFit
             horizontalAlignment: Image.AlignLeft
             sourceSize.height: Math.round(height * 2)

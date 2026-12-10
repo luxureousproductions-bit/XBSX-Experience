@@ -2745,7 +2745,9 @@ id: root
         id: gt
             selected: parent ? parent.selected : false
             label: root.genreName !== "" ? root.genreLabel : "No genres yet"
-            function activate() { if (root.genreName !== "") genrePageScreen(root.genreName, root.genreLabel); }
+            // Build 388: the genre's games on the More page (as a collection
+            // row's More tile), headed with this tile's label; B comes back here.
+            function activate() { if (root.genreName !== "") root.openGenreMore(root.genreName, root.genreLabel); }
             // Which layer shows the current genre; the other fades out.
             property bool flipG: false
             property string gA: ""
@@ -2900,6 +2902,9 @@ id: root
         }
         if (g) {
             var id = shelfId(g), pinned = homePinned(id);
+            // Play game (build 388), a game only: no other app. Its icon, the
+            // console's controller-with-play, is an empty slot until its art comes.
+            if (!isAppEntry(g) || hasTag(g, "game")) a.push({ act: "play", text: "Play game", icon: "" });
             a.push({ act: "card",   text: "Game card",      icon: controllerIcon });
             a.push({ act: "groups", text: "Add to a group", icon: fluentDir + "add.svg", sub: true });
             a.push({ act: "pin",    text: pinned ? "Unpin from Home" : "Pin to Home", icon: fluentDir + (pinned ? "subtract_circle.svg" : "pin.svg") });
@@ -2937,6 +2942,7 @@ id: root
         }
         if (it.act === "groups") { playAccept(); sheetPage = "groups"; homeSheet.pick = 0; return; }
         if (it.act === "card")   { var g0 = g; homeSheet.open = false; sheetPage = ""; gameDetails(g0); return; }      // (it plays the accept)
+        if (it.act === "play")   { var gp = g; closeHomeSheet(true); launchGame(gp); return; }                         // (build 388; it plays the accept)
         if (it.act === "open")   { homeSheet.open = false; sheetPage = ""; currentCollectionIndex = t.idx; collectionVisited = true; softwareScreen(); return; }
         if (it.act === "pin") {
             var key = g ? shelfId(g) : (t ? t.key : "");
@@ -2984,6 +2990,18 @@ id: root
         moreLoader.setSource("../Global/CollectionMorePage.qml",
                              { search: row.search, title: row.title, count: row.srcCount });
         moreLoader.active = true;
+    }
+    // The Genre promo tile (build 388): its genre's games, no apps, in the
+    // library's order, on the More page under the tile's label.
+    function openGenreMore(name, label) {
+        var n = api.allGames.count, rows = [];
+        for (var i = 0; i < n; i++) { var g = api.allGames.get(i); if (g && g.genre && gameHasGenre(g, name) && !isAppEntry(g)) rows.push(i); }
+        playAccept();
+        moreFocus = promoRow;
+        moreLoader.setSource("../Global/CollectionMorePage.qml",
+                             { search: { currentGame: function(k) { return api.allGames.get(rows[k]); } }, title: label || name, count: rows.length });
+        moreLoader.active = true;
+        console.log("[home] genre " + name + " on the More page: " + rows.length + " games");
     }
     function closeCollectionMore() {
         moreLoader.active = false;

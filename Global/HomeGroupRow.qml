@@ -246,25 +246,30 @@ id: row
         }
 
         // ── Edit and Go to group ──────────────────────────────────────────
+        // Build 388: Edit (the pencil) shows on every group, focused or not,
+        // as the console's; Go to group on the focused group alone, as before.
+        // At rest, the Set to Home rows' plate (#2F2F2F, Light #A5A5A5) and
+        // their 18 px icon (HomeGameRow.qml).
         Column {
             x: row.btnX; y: 0
             spacing: row.gap
-            visible: row.focus                             // the focused group's alone
+            z: 2
             Repeater {
                 model: 2
                 delegate: Rectangle {
                 id: sideBtn
                     readonly property bool hot: row.focus && row.btn === index
+                    visible: index === 0 || row.focus
                     width: row.tileW; height: Math.floor((row.tileW - row.gap) / 2)
                     radius: vpx(4)
-                    color: showcaseWhiteBackground ? (hot ? "#FFFFFF" : Qt.rgba(1, 1, 1, 0.75))
-                                                   : (hot ? "#3C3C3C" : Qt.rgba(0.17, 0.17, 0.17, 0.85))
+                    color: showcaseWhiteBackground ? (hot ? "#FFFFFF" : "#A5A5A5")
+                                                   : (hot ? "#3C3C3C" : "#2F2F2F")
                     readonly property color ink: showcaseWhiteBackground ? "#1A1A1A" : "#FFFFFF"
                     RAFocus { on: sideBtn.hot }
                     // Edit: the pencil; Go to group: the dot grid.
                     Image {
                         visible: index === 0
-                        readonly property real s: vpx(16)
+                        readonly property real s: vpx(18)
                         width: s; height: s
                         x: sideBtn.hot ? parent.width - width - vpx(8) : (parent.width - width) / 2
                         y: sideBtn.hot ? vpx(7) : (parent.height - height) / 2
@@ -298,7 +303,9 @@ id: row
                         anchors.fill: parent
                         hoverEnabled: settings.MouseHover == "Yes"
                         onEntered: { if (row.focus && row.btn !== index && pointerMoved()) { row.btn = index; playNav(); } }
-                        onClicked: { if (row.btn === index) row.activateCurrent(); else { row.btn = index; if (!row.selected) mainList.currentIndex = row.myIndex; } }
+                        // (build 388: the row is focused first, then the button,
+                        // so a click on a group that isn't focused lands on it)
+                        onClicked: { if (row.focus && row.btn === index) row.activateCurrent(); else { if (!row.selected) mainList.currentIndex = row.myIndex; row.btn = index; playNav(); } }
                     }
                 }
             }

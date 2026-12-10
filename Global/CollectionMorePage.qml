@@ -17,8 +17,8 @@
 //     Age rating from x-esrb, Release year, System). Sort: Relevance (the
 //     collection's order), Release date: newest, Most played, Last played,
 //     Rating, Title A-Z, Title Z-A. The focused game stays focused.
-//   - Start: Quick actions for the focused game (existing actions; Add to
-//     wishlist and the autoplay toggles are Coming soon).
+//   - Start: Quick actions for the focused game (build 388: Add to wishlist
+//     gone; Auto-play video and Sound work, for the hero's preview video).
 //   - B: back to Home, onto the More tile.
 // Nothing here is Pegasus X-only.
 import QtQuick 2.15
@@ -70,8 +70,8 @@ id: page
     // the game tiles (tileSystemLogo).
     function sysLogoOf(g) {
         if (!g) return "";
-        if (!onDesktop && isAppEntry(g)) return "../assets/images/logospng/android.png";
-        return systemLogoSource(gameSystemCollection(g, null)) || "";
+        var src = (!onDesktop && isAppEntry(g)) ? "../assets/images/logospng/android.png" : (systemLogoSource(gameSystemCollection(g, null)) || "");
+        return light ? logoOnLight(src) : src;               // (build 388: the caption is white on Light)
     }
     function esrbOf(g) {
         var k = String(g && g.extra ? cheevosData.extraValue(g.extra, "esrb") : "").trim().toUpperCase().replace(/\s+/g, " ");
@@ -79,6 +79,17 @@ id: page
                     "T": "T", "TEEN": "T", "M": "M", "MATURE": "M", "MATURE 17+": "M", "AO": "AO", "ADULTS ONLY": "AO",
                     "RP": "RP", "RATING PENDING": "RP", "KA": "K-A", "K-A": "K-A" };
         return map[k] || "";
+    }
+    // The Players split pill (build 388): the count, and Player / Players.
+    function playerCount(g) { var n = g ? g.players : 0; return n > 0 ? n : 0; }
+    // Developer and publisher (build 388): each once, the publisher left out
+    // when it's the developer.
+    function makersOf(g) {
+        if (!g) return [];
+        var d = String(g.developer || "").trim(), p = String(g.publisher || "").trim(), out = [];
+        if (d !== "") out.push(d);
+        if (p !== "" && p.toLowerCase() !== d.toLowerCase()) out.push(p);
+        return out;
     }
     function playersOf(g) { var n = g ? g.players : 0; return n > 1 ? (n >= 4 ? "4+ players" : n + " players") : n === 1 ? "1 player" : ""; }
     function yearOf(g) { return g && g.releaseYear > 0 ? String(g.releaseYear) : ""; }
@@ -403,6 +414,21 @@ id: page
             }
             RoundedArt { id: heroFx; anchors.fill: parent; source: heroImg; crop: true; radius: heroArt.radius
                          visible: !failed && heroImg.status === Image.Ready }
+            // Build 388: with Auto-play video on (Quick actions), the focused
+            // game's preview video over its art: the theme's own tile preview
+            // (Global/ItemHighlight.qml), one here, so one video at a time. It
+            // waits for focus to settle (none mid-swipe), stops when focus
+            // moves on, when Quick actions, the panel, a game card or the
+            // Guide take over (the grid loses focus), and when the page closes.
+            ItemHighlight {
+                anchors.fill: parent
+                game: page.heroG
+                selected: page.moreVideo && grid.activeFocus && !!page.heroG
+                racing: grid.moving
+                ownScreen: "showcasescreen"
+                playVideo: page.moreVideo
+                allowAudio: page.moreSound
+            }
             Image {
                 visible: heroImg.source == "" || heroImg.status === Image.Error
                 anchors { fill: parent; margins: parent.width / 6 }
@@ -468,17 +494,65 @@ id: page
                     id: pillRep
                         model: {
                             var g = page.heroG; if (!g) return [];
-                            var p = [], e = esrbOf(g), pl = playersOf(g);
+                            var p = [], e = esrbOf(g);
                             if (g.favorite) p.push("FAVORITE");
                             if (e) p.push("ESRB " + e);
-                            if (pl) p.push(pl.toUpperCase());
-                            return p;
+                            return p;                    // (build 388: players has its own pill, below)
                         }
                         delegate: Rectangle {
                             height: page.sx(47); width: pillT.implicitWidth + page.sx(28)
                             radius: page.sx(6); color: page.pillBg
                             border.width: page.lineW; border.color: page.lineCol
                             Text { id: pillT; anchors.centerIn: parent; text: modelData
+                                   color: page.ink; font.family: subtitleFont.name; font.pixelSize: page.fx(23); font.bold: true }
+                        }
+                    }
+                }
+                // Build 388: under the stars, the Players split pill (the console's
+                // BUNDLE pill, ref 05: the count in a grey part where its icon
+                // is, Player / Players in the black part where its word is),
+                // then the developer and the publisher.
+                Flow {
+                    width: parent.width; spacing: page.sx(16)
+                    visible: plPill.n > 0 || makerRep.count > 0
+                    Rectangle {
+                    id: plPill
+                        readonly property int n: page.playerCount(page.heroG)
+                        visible: n > 0
+                        width: visible ? plNum.width + plWord.implicitWidth + page.sx(28) + page.lineW : 0
+                        height: page.sx(47)
+                        radius: page.sx(6)
+                        color: page.light ? "#FFFFFF" : "#111214"           // the black part (Light: the palette's card)
+                        border.width: page.lineW; border.color: page.lineCol
+                        // The grey part: rounded on the left only (its right
+                        // corners squared by a plain block), inside the outline.
+                        Rectangle {
+                        id: plNum
+                            x: page.lineW; y: page.lineW
+                            width: Math.max(Math.round(page.sx(58)), plNumT.implicitWidth + page.sx(28))
+                            height: parent.height - page.lineW * 2
+                            radius: Math.max(0, parent.radius - page.lineW)
+                            color: page.light ? "#DCDCDC" : "#424248"           // (Light: the palette's plate)
+                            Rectangle { anchors { right: parent.right; top: parent.top; bottom: parent.bottom } width: parent.radius; color: parent.color }
+                            Text { id: plNumT; anchors.centerIn: parent; text: plPill.n
+                                   color: page.ink; font.family: subtitleFont.name; font.pixelSize: page.fx(23); font.bold: true }
+                        }
+                        Text {
+                        id: plWord
+                            anchors { left: plNum.right; leftMargin: page.sx(14); verticalCenter: parent.verticalCenter }
+                            text: plPill.n === 1 ? "PLAYER" : "PLAYERS"
+                            color: page.ink; font.family: subtitleFont.name; font.pixelSize: page.fx(23); font.bold: true
+                        }
+                    }
+                    Repeater {
+                    id: makerRep
+                        model: page.makersOf(page.heroG)
+                        delegate: Rectangle {
+                            height: page.sx(47); width: Math.min(makerT.implicitWidth, page.sx(360)) + page.sx(28)
+                            radius: page.sx(6); color: page.pillBg
+                            border.width: page.lineW; border.color: page.lineCol
+                            Text { id: makerT; anchors.centerIn: parent; width: Math.min(implicitWidth, page.sx(360)); elide: Text.ElideRight
+                                   text: String(modelData).toUpperCase()
                                    color: page.ink; font.family: subtitleFont.name; font.pixelSize: page.fx(23); font.bold: true }
                         }
                     }
@@ -603,23 +677,27 @@ id: page
                     // system logo (build 385; the theme's own, theme.qml
                     // systemLogoSource), 19 px in, centred. A system with no
                     // logo keeps its name (white, bold).
+                    // Build 388: every logo the same visual size, about the Genesis
+                    // logo's (138 x 34 at 1080p): scaled to that area whatever
+                    // its shape (at most 52 tall, and the caption's width less
+                    // 19 a side), centred, so wide and tall logos look even.
                     Image {
                     id: capLogo
-                        x: page.sx(19)
-                        anchors.verticalCenter: capText.verticalCenter
-                        height: page.sx(34)
-                        width: status === Image.Ready ? Math.min(card.width - page.sx(38), Math.round(height * implicitWidth / Math.max(1, implicitHeight))) : 0
+                        readonly property real ar: implicitHeight > 0 ? implicitWidth / implicitHeight : 4
+                        readonly property real fitH: Math.min(page.sx(52), Math.sqrt(page.sx(138) * page.sx(34) / ar), (card.width - page.sx(38)) / ar)
+                        anchors { horizontalCenter: parent.horizontalCenter; verticalCenter: capText.verticalCenter }
+                        height: Math.round(fitH)
+                        width: status === Image.Ready ? Math.round(fitH * ar) : 0
                         source: page.sysLogoOf(tile.g)
-                        sourceSize.height: Math.round(height * 2)
+                        sourceSize.height: Math.ceil(page.sx(52) * 2)
                         fillMode: Image.PreserveAspectFit
-                        horizontalAlignment: Image.AlignLeft
                         asynchronous: true; smooth: true
                         visible: status === Image.Ready
                     }
                     Text {
                     id: capText
                         anchors { left: parent.left; leftMargin: page.sx(19); right: parent.right; rightMargin: page.sx(19); bottom: parent.bottom }
-                        height: content.capH; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight
+                        height: content.capH; verticalAlignment: Text.AlignVCenter; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
                         visible: capLogo.status === Image.Error || capLogo.source == ""
                         text: tile.g ? systemOf(tile.g) : ""
                         color: page.ink; font.family: subtitleFont.name; font.pixelSize: page.fx(28); font.bold: true
@@ -1040,6 +1118,13 @@ id: page
     property int quickPick: 0
     property bool quickGroups: false                 // the Add to a group list
     property var quickGame: null
+    // Auto-play video and Sound (build 388): this page's own, for the focused
+    // game's preview in the hero art (Home and other pages keep theirs).
+    // Kept in Pegasus's theme memory, both off until turned on.
+    readonly property string videoKey: "More page auto-play video"
+    readonly property string soundKey: "More page sound"
+    property bool moreVideo: api.memory.has(videoKey) ? api.memory.get(videoKey) === true : false
+    property bool moreSound: api.memory.has(soundKey) ? api.memory.get(soundKey) === true : false
     function openQuick() { if (!cur) return; playAccept(); quickGame = cur; quickGroups = false; quickPick = 0; quickOpen = true; quick.forceActiveFocus(); }
     function closeQuick() { playBack(); quickOpen = false; quickGroups = false; grid.forceActiveFocus(); }
     readonly property var quickRows: {
@@ -1052,13 +1137,14 @@ id: page
             for (i = 0; i < own.length; i++) a.push({ group: "own:" + own[i], t: own[i], on: groupKeyHas("own:" + own[i], g) });
             return a;
         }
-        a.push({ act: "wish",  t: "ADD TO WISHLIST", soon: true, icon: "../assets/images/icon_heart.svg" });
-        a.push({ act: "groups", t: "ADD TO A GROUP", icon: "../assets/images/fluent/add.svg", rule: true });
-        a.push({ act: "fav",   t: g.favorite ? "REMOVE FROM FAVORITES" : "ADD TO FAVORITES", icon: "../assets/images/icon_heart.svg" });
+        // (build 388: Add to wishlist removed; Add to favorites takes the
+        // console's heart+ icon, an empty slot until its art comes)
+        a.push({ act: "groups", t: "ADD TO A GROUP", icon: "../assets/images/fluent/add.svg" });
+        a.push({ act: "fav",   t: g.favorite ? "REMOVE FROM FAVORITES" : "ADD TO FAVORITES", icon: "" });
         a.push({ act: "pin",   t: homePinned(id) ? "UNPIN FROM HOME" : "PIN TO HOME", icon: "../assets/images/fluent/pin.svg" });
         a.push({ act: "set",   t: homeGameOn(id) ? "REMOVE FROM HOME" : "SET TO HOME", icon: "../assets/images/fluent/home_add.svg" });
-        a.push({ act: "video", t: "AUTOPLAY VIDEO", soon: true, toggle: true, icon: "../assets/images/fluent/settings.svg", rule: true });
-        a.push({ act: "sound", t: "AUTOPLAY SOUND", soon: true, toggle: true, icon: "../assets/images/fluent/settings.svg" });
+        a.push({ act: "video", t: "AUTOPLAY VIDEO", toggle: true, on: moreVideo, icon: "../assets/images/fluent/settings.svg", rule: true });
+        a.push({ act: "sound", t: "AUTOPLAY SOUND", toggle: true, on: moreSound, icon: "../assets/images/fluent/settings.svg" });
         return a;
     }
     function quickAccept() {
@@ -1066,6 +1152,8 @@ id: page
         if (quickGroups) { var res = toggleGroupKey(r.group, g); if (res === "full") playBack(); else playToggle(); return; }
         if (r.soon) return;                              // Coming soon (its tooltip says so)
         if (r.act === "groups") { playAccept(); quickGroups = true; quickPick = 0; return; }
+        if (r.act === "video") { moreVideo = !moreVideo; api.memory.set(videoKey, moreVideo); playToggle(); return; }
+        if (r.act === "sound") { moreSound = !moreSound; api.memory.set(soundKey, moreSound); playToggle(); return; }
         if (r.act === "fav") { g.favorite = !g.favorite; homeEpoch++; playToggle(); return; }
         if (r.act === "pin") { var p = toggleHomePin(shelfId(g)); if (p === "full") playBack(); else playToggle(); return; }
         if (r.act === "set") {
@@ -1131,9 +1219,12 @@ id: page
                             id: qmark
                                 width: vpx(28); height: vpx(16)
                                 anchors { right: parent.right; rightMargin: vpx(10); verticalCenter: parent.verticalCenter }
-                                // The autoplay toggles: drawn, off (Coming soon).
-                                Rectangle { visible: modelData.toggle === true; anchors.fill: parent; radius: height / 2; color: "transparent"; border.width: Math.max(1, vpx(1.5)); border.color: page.ink; opacity: 0.6
-                                    Rectangle { x: vpx(3); anchors.verticalCenter: parent.verticalCenter; width: parent.height - vpx(6); height: width; radius: width / 2; color: page.ink } }
+                                // The autoplay toggles (build 388: working; on, the accent).
+                                Rectangle { visible: modelData.toggle === true; anchors.fill: parent; radius: height / 2
+                                            color: modelData.on === true ? theme.accent : "transparent"
+                                            border.width: Math.max(1, vpx(1.5)); border.color: modelData.on === true ? theme.accent : page.ink; opacity: modelData.on === true ? 1 : 0.6
+                                    Rectangle { x: modelData.on === true ? parent.width - width - vpx(3) : vpx(3); anchors.verticalCenter: parent.verticalCenter
+                                                width: parent.height - vpx(6); height: width; radius: width / 2; color: modelData.on === true ? "#FFFFFF" : page.ink } }
                                 Rectangle { visible: page.quickGroups; anchors { right: parent.right; verticalCenter: parent.verticalCenter } width: vpx(16); height: width; radius: vpx(2)
                                             color: modelData.on === true ? theme.accent : "transparent"; border.width: Math.max(1, vpx(1.5)); border.color: modelData.on === true ? theme.accent : page.ink
                                     Image { visible: modelData.on === true; anchors { fill: parent; margins: vpx(2) } source: "../assets/images/fluent/checkmark.svg"; sourceSize: Qt.size(32, 32); smooth: true } }
@@ -1161,7 +1252,7 @@ id: page
             if (event.isAutoRepeat) { if (event.key === Qt.Key_Up || event.key === Qt.Key_Down) return; event.accepted = true; return; }
             if (api.keys.isCancel(event) || event.key === 1048587) {
                 event.accepted = true;
-                if (page.quickGroups) { playBack(); page.quickGroups = false; page.quickPick = 1; }
+                if (page.quickGroups) { playBack(); page.quickGroups = false; page.quickPick = 0; }   // (build 388: Add to a group is first)
                 else page.closeQuick();
                 return;
             }

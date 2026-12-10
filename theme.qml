@@ -127,6 +127,17 @@ id: root
         if (coll.assets && coll.assets.logo) return coll.assets.logo;
         return "../assets/images/logospng/" + Utils.processPlatformName(coll.shortName) + ".png";
     }
+    // A system logo on a white bar in Light (build 388): its dark version,
+    // assets/images/logospng/dark/<same name>.png, for the logos listed here
+    // once that file exists; every other logo stays as it is. Nothing is
+    // tinted: a white logo with no dark file yet shows as before.
+    readonly property var darkLogoNames: []
+    function logoOnLight(src) {
+        var s = String(src || "");
+        var m = s.match(/logospng\/([^\/]+)\.png$/);
+        if (!m || darkLogoNames.indexOf(m[1]) < 0) return s;
+        return s.replace(/logospng\/[^\/]+\.png$/, "logospng/dark/" + m[1] + ".png");
+    }
     function hasGenre(g, want) {
         var gl = g ? g.genreList : null;
         if (!gl) return false;
