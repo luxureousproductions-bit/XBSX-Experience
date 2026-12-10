@@ -97,6 +97,9 @@ id: tab
         return { "Source": "steam", "AppID": g.appid, "GameID": 0, "Title": g.name, "ConsoleName": "Steam", "ConsoleID": 0,
                  "ImageIcon": "", "Art": "https://cdn.cloudflare.steamstatic.com/steam/apps/" + g.appid + "/library_600x900_2x.jpg",
                  "Header": "https://cdn.cloudflare.steamstatic.com/steam/apps/" + g.appid + "/header.jpg", "Icon": g.icon,
+                 // (build 390: the list's art, a wide background with no logo, and the logo on its own)
+                 "Hero": "https://cdn.cloudflare.steamstatic.com/steam/apps/" + g.appid + "/library_hero.jpg",
+                 "LogoArt": "https://cdn.cloudflare.steamstatic.com/steam/apps/" + g.appid + "/logo.png",
                  "MaxPossible": g.total, "NumAwarded": g.unlocked, "NumAwardedHardcore": 0,
                  "Award": done ? "perfect" : "", "AwardDate": "", "LastUnlockMs": g.lastUnlock || g.lastPlayed,
                  "Progress": g.total > 0 ? g.unlocked / g.total : 0, "Playtime": g.playtime };
@@ -678,25 +681,36 @@ id: tab
                     // edge, cropped, no fade. The text follows its box.
                     height: parent.height; width: Math.round(height * 1.12)
                     fitNarrow: false
-                    // A Steam game's own art (build 364): drawn whole, so its
-                    // logo is never cut. Its portrait library picture (600x900
-                    // at 2x), else the header, else the Store's header (newer
-                    // games keep theirs under a hashed address, read once both
-                    // fail), else its icon. Box art and fanart of your own,
-                    // RetroAchievements and Xbox: as before.
+                    // A Steam game's own art (build 390; 364 drew the portrait
+                    // library picture whole on its edge colour, with blends at
+                    // the sides): its library hero, a wide background with no
+                    // logo, filling the box edge to edge like every other row,
+                    // and its transparent logo whole over it (the frame's logo,
+                    // in its usual spot), so no logo is ever cut. No hero: the
+                    // header (it has the logo in it, so no logo over it),
+                    // cropped to fill, else the Store's header (newer games keep
+                    // theirs under a hashed address, read once both fail), else
+                    // its icon. No logo file: the hero alone. Box art and fanart
+                    // of your own, RetroAchievements and Xbox: as before.
                     readonly property bool steamOwn: card.steamGame && card.fanart === "" && card.boxArt === ""
-                    fitWhole: steamOwn
+                    property bool heroFailed: false
+                    onSourceChanged: heroFailed = false
                     fallbacks: steamOwn ? (g.Header ? [g.Header] : []).concat(steamData.storeArtFor(g.AppID) !== "" ? [steamData.storeArtFor(g.AppID)] : [], g.Icon ? [g.Icon] : []) : []
-                    onArtFailed: if (steamOwn && url === g.Header) steamData.loadStoreArt(g.AppID)
+                    onArtFailed: {
+                        if (steamOwn && url === g.Hero) heroFailed = true;
+                        if (steamOwn && url === g.Header) steamData.loadStoreArt(g.AppID);
+                    }
                     radius: vpx(4)
                     cropY: card.fanart === "" && card.boxArt !== "" ? 0 : 0.5
                     mastered: card.mastered
                     fallback: card.steamGame || card.xboxGame ? (g.Icon || "") : ""
                     source: card.fanart !== "" ? card.fanart
                           : card.boxArt !== "" ? card.boxArt
+                          : steamOwn ? (g.Hero || g.Header || g.Icon || "")
                           : card.steamGame || card.xboxGame ? (g.Art || g.Icon || "")
                           : (g.ImageIcon ? "https://media.retroachievements.org" + g.ImageIcon : "")
-                    logo: card.fanart !== "" ? (card.local.assets.logo || "") : ""
+                    logo: card.fanart !== "" ? (card.local.assets.logo || "")
+                        : steamOwn && !heroFailed ? (g.LogoArt || "") : ""
                 }
                 Column {
                     anchors { left: artBox.right; leftMargin: vpx(22); right: parent.right; rightMargin: vpx(22); verticalCenter: parent.verticalCenter }

@@ -6,7 +6,11 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 389) · version 1.0
+## Unreleased — main (build 390) · version 1.0
+
+- **Achievements › Gaming, Steam games' art**: a Steam game with no box art or fanart of yours now fills its art box edge to edge, cropped and centred, like RetroAchievements and Xbox rows, with no fill colour and no side blends (build 364 drew the 600x900 portrait library picture whole on its edge colour, blended at the sides). The picture is Steam's library hero (library_hero.jpg, a wide background with no logo) with Steam's transparent logo (logo.png) drawn whole over it, in the frame's usual logo spot (bottom left; top left on a Mythic card), so no logo is cut. No hero: header.jpg cropped to fill, then the Store's header, then the icon, as before, with no logo over them (the header has its own). No logo file: the hero alone. RetroAchievements and Xbox rows, Steam games with your own box art or fanart, and the Mythic frame are unchanged.
+
+## build 389
 
 - **Home Set to Home rows and group rows: the action tiles follow row focus**, like the collection rows' More tile. On the focused row, the Edit (pencil) and Store tiles (on a group, Edit and Go to group) show at the right edge, and while only a sliver of them is on screen their icons sit in the middle of that sliver, so they show; once the row slides onto them the icons are back in the middle of the tile. An unfocused row shows no action tiles at all (388 left the group's pencil on every group; that's gone). The slide, Edit, Store (Coming soon), Go to group, labels and animations are as before. Icons: the theme's fluent/pencil.svg, fluent/tiles.svg (the Store spot, unchanged) and fluent/dot_grid.svg.
 
