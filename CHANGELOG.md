@@ -6,7 +6,14 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 390) · version 1.0
+## Unreleased — main (build 391) · version 1.0
+
+- **More page: the console's own More games background** (refs 01-06), whenever the focused game has no fan art and always on No results, on Dark and Light alike (the console has no light version; over it the header, title, text, pills and prompts are light on dark, the cards keep their palette). A dark gradient, teal on the left to muted purple on the right, darker along the top and darkest top left, in native QML gradients (no Canvas, no shader); it replaces the flat #15181A.
+- **Moving triangles and streaks** over it: about 14 small triangle outlines drifting slowly down and left, turning as they go, and 9 thin streaks rising left to right that slide along their slant and fade in and out; each on its own 20-30 s run that fades out and back in while unseen, so no loop shows. Plain Images animated on position, rotation and opacity only (no layer, shader, blur, timer or per-frame script); built only while the default background shows, and paused when the page is hidden or under a game card, when the app isn't active and while a preview video plays. **Art not in yet**: assets/images/morebg/triangle.png and streak.png are empty slots, so until they're added only the gradient shows and nothing animates.
+- **Never Home's custom or Dynamic background on the More page**: build 387's No results path (Home's background.png layer lifted under the page) is removed. Home and every other page keep theirs as before.
+- The blurred fan art of a game that has it is unchanged.
+
+## build 390
 
 - **Achievements › Gaming, Steam games' art**: a Steam game with no box art or fanart of yours now fills its art box edge to edge, cropped and centred, like RetroAchievements and Xbox rows, with no fill colour and no side blends (build 364 drew the 600x900 portrait library picture whole on its edge colour, blended at the sides). The picture is Steam's library hero (library_hero.jpg, a wide background with no logo) with Steam's transparent logo (logo.png) drawn whole over it, in the frame's usual logo spot (bottom left; top left on a Mythic card), so no logo is cut. No hero: header.jpg cropped to fill, then the Store's header, then the icon, as before, with no logo over them (the header has its own). No logo file: the hero alone. RetroAchievements and Xbox rows, Steam games with your own box art or fanart, and the Mythic frame are unchanged.
 

@@ -202,14 +202,23 @@ id: page
     readonly property var cur: grid.currentIndex >= 0 && grid.currentIndex < shown.length ? shown[grid.currentIndex].g : null
     // No results (build 387, ref 04): the filters left nothing. RESET FILTERS
     // takes the focus (A, Enter, a tap or a click clears them all; the
-    // first card is focused). Behind it, Home's default background: with
-    // Custom Background on, Home shows its own background.png layer over
-    // its rows while this is up (ShowcaseViewMenu customBg, with its Dynamic
-    // Background drift when that's on); off, the theme's colour.
+    // first card is focused). Behind it, the page's own default background
+    // (build 391; 387 showed Home's custom / Dynamic background here).
     readonly property bool noResults: !loading && all.length > 0 && shown.length === 0
-    readonly property bool wantsHomeBg: noResults
-    readonly property bool homeBgOn: noResults && settings.CustomBackground === "Yes"
-    readonly property color chromeInk: homeBgOn ? "#FFFFFF" : ink         // the header, prompts and No results text over it
+    // Build 391: the console's More games background (refs 01-06) whenever
+    // the focused game's blurred fan art isn't showing, on Light too, as the
+    // console (it has no light version). Over it the header, title, text,
+    // pills and prompts take the dark palette; over fan art on Light, the
+    // light one as before. The cards keep theirs.
+    readonly property bool fanartOn: !noResults && ((bgA.item !== null && bgA.item.front && bgA.item.ready)
+                                                    || (bgB.item !== null && bgB.item.front && bgB.item.ready))
+    readonly property bool defaultBg: !fanartOn
+    readonly property bool hLight: light && fanartOn                      // the hero's palette
+    readonly property color hInk: hLight ? "#101010" : "#FFFFFF"
+    readonly property color hInkDim: hLight ? "#4A4A4A" : "#C8C8C8"
+    readonly property color hPillBg: hLight ? "#E1E4E5" : "#111516"
+    readonly property color hLineCol: hLight ? "#9E9E9E" : Qt.rgba(1, 1, 1, 0.22)
+    readonly property color chromeInk: hInk                                // the header, prompts and No results text
     function resetFilters() { playAccept(); clearAll(); grid.forceActiveFocus(); }
     // The game the hero and the background show (build 385): the focused
     // one, but only once a swipe has come to rest (a flick runs the focus
@@ -254,7 +263,6 @@ id: page
     readonly property bool light: menuPal.light
     readonly property color ink: light ? "#101010" : "#FFFFFF"
     readonly property color inkDim: light ? "#4A4A4A" : "#C8C8C8"          // the description
-    readonly property color pageBg: light ? "#E9EBEC" : "#15181A"          // flat, measured #121415-#181C1D
     readonly property color cardBg: light ? "#FFFFFF" : "#262A2C"
     readonly property color pillBg: light ? "#E1E4E5" : "#111516"
     // The pills' and the applied chips' outline (build 387, the console's,
@@ -282,8 +290,150 @@ id: page
         }
         return g.assets.logo || "";
     }
-    Rectangle { anchors.fill: parent; color: page.homeBgOn ? "transparent" : page.noResults ? theme.main : page.pageBg
-        MouseArea { anchors.fill: parent; hoverEnabled: true; onWheel: wheel.accepted = true } }
+    // ── The default background (build 391, refs 01-06): the console's More
+    // games background, when the focused game has no fan art and always on
+    // No results; never Home's custom or Dynamic background. Two native
+    // gradients (no Canvas, no shader): teal on the left to muted purple on
+    // the right along the middle (sampled #0B2E34, #19262C, #22202E), darker
+    // along the top, darkest top left, a little bluer along the bottom.
+    Rectangle {
+        anchors.fill: parent
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+            GradientStop { position: 0.0; color: "#0B2E34" }
+            GradientStop { position: 0.5; color: "#19262C" }
+            GradientStop { position: 1.0; color: "#22202E" }
+        }
+        MouseArea { anchors.fill: parent; hoverEnabled: true; onWheel: wheel.accepted = true }
+    }
+    Rectangle {
+        anchors.fill: parent
+        gradient: Gradient {
+            GradientStop { position: 0.0;  color: Qt.rgba(0, 0.06, 0.03, 0.32) }
+            GradientStop { position: 0.42; color: Qt.rgba(0, 0, 0, 0) }
+            GradientStop { position: 1.0;  color: Qt.rgba(0.02, 0.07, 0.2, 0.22) }
+        }
+    }
+    // Top left, darker still (#051512 against #0B2E34 below it).
+    Rectangle {
+        width: parent.width * 0.45; height: parent.height * 0.4
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+            GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, 0.32) }
+            GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0) }
+        }
+    }
+    // The moving triangles and streaks over it: plain Images, animated on
+    // x, y, rotation and opacity only (no layer, shader or blur, no timers or
+    // per-frame script). Built only while the default background shows (the
+    // Loader unloads under fan art and goes with the page), and paused when
+    // the page is hidden or under a game card, when the app isn't active (a
+    // game running) and while a preview video plays. Each piece fades in,
+    // drifts down and left (or slides along its slant), turns, fades out and
+    // starts again while unseen, each on its own 20-30 s, so no loop shows.
+    // The art: two empty slots until it's supplied (build 391), so nothing
+    // is built or animated until then:
+    //   assets/images/morebg/triangle.png  56 x 56, transparent, a thin
+    //     triangle outline, 4 px stroke (2 px at 1080p), #C8D4E0, opaque
+    //   assets/images/morebg/streak.png    500 x 4, transparent, a white
+    //     line, soft ends (fading over the last 15-20 % each side)
+    readonly property string triSrc: ""
+    readonly property string streakSrc: ""
+    readonly property bool mbgLive: page.visible && !cardOverHome && Qt.application.state === Qt.ApplicationActive && !rowPreviewPlaying
+    function rnd(i, k) { var v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); }
+    Loader {
+        anchors.fill: parent
+        active: page.defaultBg && (page.triSrc !== "" || page.streakSrc !== "")
+        sourceComponent: Item {
+            Repeater {
+                model: page.triSrc !== "" ? 14 : 0
+                delegate: Image {
+                id: tri
+                    // spread over the screen (a grid with a jitter), each its own pace
+                    readonly property real x0: page.width * ((index % 5) / 5 + page.rnd(index, 1) * 0.2) + page.sx(260)
+                    readonly property real y0: page.height * (Math.floor(index / 5) / 3 + page.rnd(index, 2) * 0.33) - page.sx(140)
+                    readonly property int dur: 20000 + Math.round(page.rnd(index, 3) * 10000)
+                    readonly property real dx: -page.sx(9) * dur / 1000      // about 9 px/s left
+                    readonly property real dy: page.sx(6) * dur / 1000       // about 6 px/s down
+                    readonly property real r0: page.rnd(index, 4) * 360
+                    readonly property real turn: (page.rnd(index, 5) > 0.5 ? 1 : -1) * (40 + page.rnd(index, 6) * 50)
+                    readonly property real a: 0.35 + page.rnd(index, 7) * 0.15
+                    readonly property real p: page.rnd(index, 8)               // where in its run it starts
+                    source: page.triSrc
+                    width: page.sx(22 + page.rnd(index, 9) * 8); height: width
+                    sourceSize: Qt.size(56, 56); smooth: true; asynchronous: true
+                    x: x0; y: y0; rotation: r0; opacity: 0
+                    SequentialAnimation {
+                        running: true; paused: !page.mbgLive
+                        // the first run starts part way through, so the screen isn't empty at first
+                        ParallelAnimation {
+                            NumberAnimation { target: tri; property: "x"; from: tri.x0 + tri.dx * tri.p; to: tri.x0 + tri.dx; duration: tri.dur * (1 - tri.p) }
+                            NumberAnimation { target: tri; property: "y"; from: tri.y0 + tri.dy * tri.p; to: tri.y0 + tri.dy; duration: tri.dur * (1 - tri.p) }
+                            NumberAnimation { target: tri; property: "rotation"; from: tri.r0 + tri.turn * tri.p; to: tri.r0 + tri.turn; duration: tri.dur * (1 - tri.p) }
+                            SequentialAnimation {
+                                PropertyAction { target: tri; property: "opacity"; value: tri.a }
+                                PauseAnimation { duration: Math.max(0, tri.dur * (0.85 - tri.p)) }
+                                NumberAnimation { target: tri; property: "opacity"; to: 0; duration: tri.dur * Math.min(0.15, 1 - tri.p) }
+                            }
+                        }
+                        ParallelAnimation {
+                            loops: Animation.Infinite
+                            NumberAnimation { target: tri; property: "x"; from: tri.x0; to: tri.x0 + tri.dx; duration: tri.dur }
+                            NumberAnimation { target: tri; property: "y"; from: tri.y0; to: tri.y0 + tri.dy; duration: tri.dur }
+                            NumberAnimation { target: tri; property: "rotation"; from: tri.r0; to: tri.r0 + tri.turn; duration: tri.dur }
+                            SequentialAnimation {
+                                NumberAnimation { target: tri; property: "opacity"; from: 0; to: tri.a; duration: tri.dur * 0.15 }
+                                PauseAnimation { duration: tri.dur * 0.7 }
+                                NumberAnimation { target: tri; property: "opacity"; to: 0; duration: tri.dur * 0.15 }
+                            }
+                        }
+                    }
+                }
+            }
+            Repeater {
+                model: page.streakSrc !== "" ? 9 : 0
+                delegate: Image {
+                id: stk
+                    readonly property real ang: -(25 + page.rnd(index, 11) * 5)          // rising left to right
+                    readonly property real len: page.sx(100 + page.rnd(index, 12) * 150)
+                    readonly property real x0: page.width * ((index % 3) / 3 + page.rnd(index, 13) * 0.3)
+                    readonly property real y0: page.height * (Math.floor(index / 3) / 3 + page.rnd(index, 14) * 0.3)
+                    readonly property int dur: 20000 + Math.round(page.rnd(index, 15) * 10000)
+                    readonly property real run: page.sx(220)                              // how far it slides along its slant
+                    readonly property real ux: Math.cos(ang * Math.PI / 180)
+                    readonly property real uy: Math.sin(ang * Math.PI / 180)
+                    readonly property real a: 0.2 + page.rnd(index, 16) * 0.15
+                    readonly property real p: page.rnd(index, 17)
+                    source: page.streakSrc
+                    width: len; height: Math.max(1, page.sx(1 + page.rnd(index, 18)))
+                    sourceSize: Qt.size(500, 4); smooth: true; asynchronous: true
+                    rotation: ang; x: x0; y: y0; opacity: 0
+                    SequentialAnimation {
+                        running: true; paused: !page.mbgLive
+                        ParallelAnimation {
+                            NumberAnimation { target: stk; property: "x"; from: stk.x0 - stk.ux * stk.run * stk.p; to: stk.x0 - stk.ux * stk.run; duration: stk.dur * (1 - stk.p) }
+                            NumberAnimation { target: stk; property: "y"; from: stk.y0 - stk.uy * stk.run * stk.p; to: stk.y0 - stk.uy * stk.run; duration: stk.dur * (1 - stk.p) }
+                            SequentialAnimation {
+                                NumberAnimation { target: stk; property: "opacity"; from: 0; to: stk.a; duration: stk.dur * Math.min(0.3, 1 - stk.p) }
+                                PauseAnimation { duration: Math.max(0, stk.dur * (0.6 - stk.p)) }
+                                NumberAnimation { target: stk; property: "opacity"; to: 0; duration: stk.dur * Math.min(0.3, 1 - stk.p) }
+                            }
+                        }
+                        ParallelAnimation {
+                            loops: Animation.Infinite
+                            NumberAnimation { target: stk; property: "x"; from: stk.x0; to: stk.x0 - stk.ux * stk.run; duration: stk.dur }
+                            NumberAnimation { target: stk; property: "y"; from: stk.y0; to: stk.y0 - stk.uy * stk.run; duration: stk.dur }
+                            SequentialAnimation {
+                                NumberAnimation { target: stk; property: "opacity"; from: 0; to: stk.a; duration: stk.dur * 0.3 }
+                                PauseAnimation { duration: stk.dur * 0.4 }
+                                NumberAnimation { target: stk; property: "opacity"; to: 0; duration: stk.dur * 0.3 }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
     // ── Background (build 385, MR03-MR05): the focused game's fanart, heavily
     // blurred and darkened; a short crossfade when it changes; the flat
     // colour above when the game has none. Cheap by design: the art is
@@ -381,7 +531,7 @@ id: page
                                 source: "../assets/images/controller/" + modelData.b + ".png"
                                 sourceSize: Qt.size(Math.ceil(width * 2), Math.ceil(height * 2)); smooth: true
                                 // (the theme's glyphs, as its prompt bar; Menu's is white: dark in Light)
-                                layer.enabled: page.light && !page.homeBgOn && modelData.b === "11"; layer.effect: ColorOverlay { color: page.ink } }
+                                layer.enabled: page.hLight && modelData.b === "11"; layer.effect: ColorOverlay { color: page.hInk } }
                         // FILTER (N): what's applied (build 387).
                         Text { anchors.verticalCenter: parent.verticalCenter
                                text: modelData.a === "filter" && page.appliedCount > 0 ? modelData.t + " (" + page.appliedCount + ")" : modelData.t
@@ -449,7 +599,7 @@ id: page
                 width: parent.width; elide: Text.ElideRight
                 anchors.baseline: titleBase.top
                 text: page.heroG ? page.heroG.title : ""
-                color: page.ink; font.family: bodyFont.name; font.pixelSize: page.fx(45)
+                color: page.hInk; font.family: bodyFont.name; font.pixelSize: page.fx(45)
             }
             // Pills (188 down, 47 tall, 16 apart): the rating, Favorite, the
             // age rating and players; then the genres, round-ended.
@@ -465,8 +615,8 @@ id: page
                     Rectangle {
                         visible: page.heroG && page.heroG.rating > 0
                         width: visible ? starRow.width + page.sx(26) : 0; height: page.sx(47)
-                        radius: page.sx(6); color: page.pillBg
-                        border.width: page.lineW; border.color: page.lineCol
+                        radius: page.sx(6); color: page.hPillBg
+                        border.width: page.lineW; border.color: page.hLineCol
                         Row {
                         id: starRow
                             anchors.centerIn: parent
@@ -478,13 +628,13 @@ id: page
                                     width: page.sx(21); height: width
                                     Image { anchors.fill: parent; source: "../assets/images/fluent/star_outline.svg"
                                             sourceSize: Qt.size(Math.ceil(width * 2), Math.ceil(height * 2)); smooth: true
-                                            layer.enabled: page.light; layer.effect: ColorOverlay { color: page.ink } }
+                                            layer.enabled: page.hLight; layer.effect: ColorOverlay { color: page.hInk } }
                                     Item {
                                         width: parent.width * (parent.fill >= 0.75 ? 1 : parent.fill >= 0.25 ? 0.5 : 0)
                                         height: parent.height; clip: true
                                         Image { width: page.sx(21); height: width; source: "../assets/images/fluent/star_filled.svg"
                                                 sourceSize: Qt.size(Math.ceil(width * 2), Math.ceil(height * 2)); smooth: true
-                                                layer.enabled: page.light; layer.effect: ColorOverlay { color: page.ink } }
+                                                layer.enabled: page.hLight; layer.effect: ColorOverlay { color: page.hInk } }
                                     }
                                 }
                             }
@@ -501,10 +651,10 @@ id: page
                         }
                         delegate: Rectangle {
                             height: page.sx(47); width: pillT.implicitWidth + page.sx(28)
-                            radius: page.sx(6); color: page.pillBg
-                            border.width: page.lineW; border.color: page.lineCol
+                            radius: page.sx(6); color: page.hPillBg
+                            border.width: page.lineW; border.color: page.hLineCol
                             Text { id: pillT; anchors.centerIn: parent; text: modelData
-                                   color: page.ink; font.family: subtitleFont.name; font.pixelSize: page.fx(23); font.bold: true }
+                                   color: page.hInk; font.family: subtitleFont.name; font.pixelSize: page.fx(23); font.bold: true }
                         }
                     }
                 }
@@ -522,8 +672,8 @@ id: page
                         width: visible ? plNum.width + plWord.implicitWidth + page.sx(28) + page.lineW : 0
                         height: page.sx(47)
                         radius: page.sx(6)
-                        color: page.light ? "#FFFFFF" : "#111214"           // the black part (Light: the palette's card)
-                        border.width: page.lineW; border.color: page.lineCol
+                        color: page.hLight ? "#FFFFFF" : "#111214"           // the black part (Light: the palette's card)
+                        border.width: page.lineW; border.color: page.hLineCol
                         // The grey part: rounded on the left only (its right
                         // corners squared by a plain block), inside the outline.
                         Rectangle {
@@ -532,16 +682,16 @@ id: page
                             width: Math.max(Math.round(page.sx(58)), plNumT.implicitWidth + page.sx(28))
                             height: parent.height - page.lineW * 2
                             radius: Math.max(0, parent.radius - page.lineW)
-                            color: page.light ? "#DCDCDC" : "#424248"           // (Light: the palette's plate)
+                            color: page.hLight ? "#DCDCDC" : "#424248"           // (Light: the palette's plate)
                             Rectangle { anchors { right: parent.right; top: parent.top; bottom: parent.bottom } width: parent.radius; color: parent.color }
                             Text { id: plNumT; anchors.centerIn: parent; text: plPill.n
-                                   color: page.ink; font.family: subtitleFont.name; font.pixelSize: page.fx(23); font.bold: true }
+                                   color: page.hInk; font.family: subtitleFont.name; font.pixelSize: page.fx(23); font.bold: true }
                         }
                         Text {
                         id: plWord
                             anchors { left: plNum.right; leftMargin: page.sx(14); verticalCenter: parent.verticalCenter }
                             text: plPill.n === 1 ? "PLAYER" : "PLAYERS"
-                            color: page.ink; font.family: subtitleFont.name; font.pixelSize: page.fx(23); font.bold: true
+                            color: page.hInk; font.family: subtitleFont.name; font.pixelSize: page.fx(23); font.bold: true
                         }
                     }
                     Repeater {
@@ -549,11 +699,11 @@ id: page
                         model: page.makersOf(page.heroG)
                         delegate: Rectangle {
                             height: page.sx(47); width: Math.min(makerT.implicitWidth, page.sx(360)) + page.sx(28)
-                            radius: page.sx(6); color: page.pillBg
-                            border.width: page.lineW; border.color: page.lineCol
+                            radius: page.sx(6); color: page.hPillBg
+                            border.width: page.lineW; border.color: page.hLineCol
                             Text { id: makerT; anchors.centerIn: parent; width: Math.min(implicitWidth, page.sx(360)); elide: Text.ElideRight
                                    text: String(modelData).toUpperCase()
-                                   color: page.ink; font.family: subtitleFont.name; font.pixelSize: page.fx(23); font.bold: true }
+                                   color: page.hInk; font.family: subtitleFont.name; font.pixelSize: page.fx(23); font.bold: true }
                         }
                     }
                 }
@@ -566,9 +716,9 @@ id: page
                         model: page.heroG ? genresOf(page.heroG).slice(0, 4) : []
                         delegate: Rectangle {
                             height: page.sx(47); width: genreT.implicitWidth + page.sx(36); radius: height / 2
-                            color: page.pillBg; border.width: page.lineW; border.color: page.lineCol
+                            color: page.hPillBg; border.width: page.lineW; border.color: page.hLineCol
                             Text { id: genreT; anchors.centerIn: parent; text: String(modelData).toUpperCase()
-                                   color: page.ink; font.family: subtitleFont.name; font.pixelSize: page.fx(23); font.bold: true }
+                                   color: page.hInk; font.family: subtitleFont.name; font.pixelSize: page.fx(23); font.bold: true }
                         }
                     }
                 }
@@ -584,7 +734,7 @@ id: page
                 lineHeightMode: Text.FixedHeight; lineHeight: page.sx(37)
                 text: page.heroG ? String(page.heroG.description || page.heroG.summary || "").replace(/\s+/g, " ").trim() : ""
                 visible: text !== ""
-                color: page.inkDim; font.family: bodyFont.name; font.pixelSize: page.fx(24)
+                color: page.hInkDim; font.family: bodyFont.name; font.pixelSize: page.fx(24)
             }
         }
 
@@ -727,7 +877,7 @@ id: page
         // and pills are; a "?" where the hero art is (a font character); six
         // empty cards where the first line is. Only the button takes focus
         // (the grid keeps it: A and Enter reach the page, which resets).
-        readonly property color nrFill: page.homeBgOn || !page.light ? Qt.rgba(1, 1, 1, 0.18) : Qt.rgba(0, 0, 0, 0.08)
+        readonly property color nrFill: Qt.rgba(1, 1, 1, 0.18)        // (build 391: always over the dark default)
         Item {
         id: noRes
             visible: page.noResults
@@ -770,9 +920,9 @@ id: page
                     y: nrLine.y + nrLine.height + page.sx(34)
                     width: resetT.implicitWidth + page.sx(56); height: page.sx(56)
                     radius: vpx(4)
-                    color: page.light && !page.homeBgOn ? "#FFFFFF" : "#3A3A3A"
+                    color: "#3A3A3A"
                     Text { id: resetT; anchors.centerIn: parent; text: "RESET FILTERS"
-                           color: page.light && !page.homeBgOn ? page.ink : "#FFFFFF"
+                           color: "#FFFFFF"
                            font.family: subtitleFont.name; font.pixelSize: page.fx(22); font.bold: true }
                     FocusFrame { anchors.fill: parent; visible: resetBtn.hot; artRadius: parent.radius }
                     MouseArea { anchors.fill: parent; onClicked: page.resetFilters() }
@@ -783,7 +933,7 @@ id: page
             visible: page.loading
             anchors.centerIn: parent
             text: "Loading…"
-            color: page.ink; opacity: 0.8; font.family: bodyFont.name; font.pixelSize: page.fx(27)
+            color: page.hInk; opacity: 0.8; font.family: bodyFont.name; font.pixelSize: page.fx(27)
         }
     }
 
