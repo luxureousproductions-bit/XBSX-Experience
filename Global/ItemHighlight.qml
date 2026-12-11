@@ -152,7 +152,10 @@ id: root
             fillMode: VideoOutput.PreserveAspectCrop
             // Rounded corners in one shader pass over the video's own layer
             // (one offscreen buffer, only while this preview exists).
-            layer.enabled: true
+            // Build 398: HQ only. With HQ off the video plays as it is, square
+            // corners and no layer: on the original Odin (Snapdragon 845) the
+            // layered video showed a black box while its audio played.
+            layer.enabled: hqMode
             layer.effect: RoundedArt { radius: root.artRadius }
             muted: !root.allowAudio || !root.playbackActive
             loops: MediaPlayer.Infinite

@@ -6,7 +6,11 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 397) · version 1.0
+## Unreleased — main (build 398) · version 1.0
+
+- **Video previews without HQ: no corner layer (test build)**: the tile preview (Global/ItemHighlight.qml) rounded its corners through a layer effect (RoundedArt) whether HQ was on or not. It now does that only with HQ on; with HQ off the video plays as it is, with square corners and no layer. On the original Odin (Snapdragon 845) previews on Home rows, Set to Home rows and the More page showed a black box while their audio played; this tests whether that layer was the cause. It applies wherever the tile preview is used: Home rows, Set to Home rows, Home group rows, Full library and the More page. HQ on is unchanged. The media viewer, Discover and the preview timing are untouched. Unconfirmed until it's tested on the original Odin.
+
+## build 397
 
 - **Stock Pegasus shows nothing that only works on Pegasus X**: one shared check, `platform.onPegasusX` (Global/Platform.qml: Pegasus X naming itself, or any of its own api.device values), decides what stock Pegasus shows. On stock Pegasus these are simply not there, and the lists close up:
   - Guide › Profile & system › **Power** (it said "Coming soon"). The list ends at XBOX Support.
