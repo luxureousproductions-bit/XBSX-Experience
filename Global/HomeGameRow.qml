@@ -70,7 +70,9 @@ id: row
     // at the same right edge. The buttons sit past that edge, the same x
     // on every row.
     readonly property real gap: vpx(5)
-    readonly property real tileW: Math.floor((width - gap * 3) / 6.25)          // the height, and the square
+    // (build 392: the square is Home's square tile, theme.qml homeSquare,
+    // 277 px at 1080p; the wide tiles still fill the row's width)
+    readonly property real tileW: homeSquare                                     // the height, and the square
     readonly property real wideW: Math.floor((width - tileW - gap * 3) / 3)
     function tileX(i) { return i === 0 ? 0 : tileW + gap + (i - 1) * (wideW + gap); }
     function tileWidth(i) { return i === 0 ? tileW : wideW; }

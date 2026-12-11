@@ -1,8 +1,13 @@
 // XBSX-Experience – HomeGroupRow.qml
 // One group on Home (theme.qml homeGroups[slot]), the way the console shows
 // a group added to Home (build 376): its name, then its games and apps as
-// square tiles in a grid eight to a line, in the group's own order (at most
-// 40, groupItemCap). Beside the first line, two small stacked buttons, on
+// square tiles in a grid six to a line (build 392: Home's square tile and
+// gap, 277 and 13 px at 1080p, from the collection rows' left edge; was
+// eight), in the group's own order (at most 40, groupItemCap), then the
+// plus tile (build 392): accent blue with a white plus, "Add more" on it
+// when focused; A opens "Add to <group>" (Global/GroupAddPage.qml). An
+// empty group shows only the plus tile; a full one (40) has none.
+// Beside the first line, two small stacked buttons, on
 // the focused group only: Edit (Edit groups on Home, build 377) and
 // Go to group (the library's Groups page, at this group). Moving onto them
 // from a full line slides the grid left a column so they're in view; on a
@@ -32,8 +37,9 @@ id: row
     enabled: hasKey
     visible: hasKey
     focus: selected
-    width: homeContentW + vpx(16)
-    x: homeMargin - vpx(8)
+    // (build 392: from the collection rows' left edge, six tiles wide)
+    width: homeSquare * cols + homeTileGap * (cols - 1)
+    x: homeTileX
 
     // The group's api.allGames rows, in its order: the id index (no pass
     // over the library), the library's and Home's hides left out. Build 385:
@@ -60,13 +66,19 @@ id: row
     }
     readonly property int count: rows.length
     function gameAt(i) { return i >= 0 && i < count ? api.allGames.get(rows[i]) : null; }
+    // The plus tile, after the games (build 392): a group of yours or
+    // Go-to games, under its cap (40; what's stored, hidden games too).
+    readonly property bool canAdd: { var e = homeEpoch; return hasKey && (key.indexOf("own:") === 0 || key === "list:goto")
+                                     && homeGroupIds(key).length < (key === "list:goto" ? goToCap : groupItemCap); }
+    readonly property int items: count + (canAdd ? 1 : 0)
+    readonly property bool onPlus: btn < 0 && canAdd && cur === count
 
-    // ── Layout: eight square tiles a line, Home's tile gap ───────────────
-    readonly property int cols: 8
-    readonly property real gap: vpx(5)
-    readonly property real tileW: Math.floor((width - gap * (cols - 1)) / cols)
+    // ── Layout: six square tiles a line, Home's tile and gap ─────────────
+    readonly property int cols: 6
+    readonly property real gap: homeTileGap
+    readonly property real tileW: homeSquare
     readonly property real step: tileW + gap
-    readonly property int lines: Math.max(1, Math.ceil(count / cols))
+    readonly property int lines: Math.max(1, Math.ceil(items / cols))
     readonly property real gridTop: title.height + vpx(10)
     height: hasKey ? vpx(40) + lines * tileW + (lines - 1) * gap + globalMargin : 0
 
@@ -75,10 +87,10 @@ id: row
     property int btn: -1                                   // 0 Edit, 1 Go to group, -1 on the tiles
     property int entryCur: -1                              // Home's Up / Down seat it (navPreset)
     readonly property int line: Math.floor(cur / cols)
-    readonly property bool onTiles: btn < 0 && count > 0
+    readonly property bool onTiles: btn < 0 && count > 0 && cur < count
     // The buttons follow the first line's last tile; a full line puts
     // them past the edge, so the grid slides left to show them.
-    readonly property real btnX: Math.min(count, cols) * step
+    readonly property real btnX: Math.min(items, cols) * step
     readonly property real shiftX: btn >= 0 ? Math.max(0, btnX + tileW - width) : 0
     // How much of the Edit / Go to group column is on screen (build 389):
     // past a full first line only a sliver shows, so the icons sit in the
@@ -91,26 +103,26 @@ id: row
     onSelectedChanged: {
         if (!selected) { btn = -1; return; }
         sysTileBgActive = false;
-        if (entryCur >= 0) { cur = Math.min(entryCur, Math.max(0, count - 1)); entryCur = -1; }
-        else if (storedHomePrimaryIndex === myIndex) cur = Math.min(storedHomeSecondaryIndex, Math.max(0, count - 1));
-        else cur = Math.min(cur, Math.max(0, count - 1));
-        btn = count > 0 ? -1 : 0;
+        if (entryCur >= 0) { cur = Math.min(entryCur, Math.max(0, items - 1)); entryCur = -1; }
+        else if (storedHomePrimaryIndex === myIndex) cur = Math.min(storedHomeSecondaryIndex, Math.max(0, items - 1));
+        else cur = Math.min(cur, Math.max(0, items - 1));
+        btn = items > 0 ? -1 : 0;
         syncGame();
         seeSoon();
     }
-    onCountChanged: { if (cur > count - 1) cur = Math.max(0, count - 1); if (count === 0 && selected) btn = 0; }
+    onItemsChanged: { if (cur > items - 1) cur = Math.max(0, items - 1); if (items === 0 && selected) btn = 0; }
 
     // Home's Up / Down: the column nearest the screen x, on the first line
     // coming down, the last coming up.
     function seatFrom(screenX, dir) {
-        if (count === 0) { entryCur = 0; return; }
+        if (items === 0) { entryCur = 0; return; }
         var local = screenX < 0 ? 0 : grid.mapFromItem(null, screenX, 0).x;
         var c = Math.max(0, Math.min(cols - 1, Math.round((local - tileW / 2) / step)));
         var ln = dir < 0 ? lines - 1 : 0;
-        entryCur = Math.min(ln * cols + c, count - 1);
+        entryCur = Math.min(ln * cols + c, items - 1);
     }
     function centerX() {
-        if (btn >= 0 || count === 0) return -1;
+        if (btn >= 0 || items === 0) return -1;
         var p = grid.mapToItem(null, (cur % cols) * step + tileW / 2, 0);
         return p.x;
     }
@@ -137,12 +149,12 @@ id: row
 
     // ── Keys ─────────────────────────────────────────────────────────────
     Keys.onLeftPressed: {
-        if (btn >= 0) { if (count > 0) { btn = -1; cur = Math.min(count, cols) - 1; playNav(); } return; }
+        if (btn >= 0) { if (items > 0) { btn = -1; cur = Math.min(items, cols) - 1; playNav(); } return; }
         if (cur % cols > 0) { cur--; playNav(); }
     }
     Keys.onRightPressed: {
         if (btn >= 0) return;
-        if (cur % cols < cols - 1 && cur + 1 < count) { cur++; playNav(); }
+        if (cur % cols < cols - 1 && cur + 1 < items) { cur++; playNav(); }
         else if (line === 0) { btn = 0; playNav(); }     // the first line's end: the buttons
     }
     Keys.onUpPressed: {
@@ -154,9 +166,9 @@ id: row
         if (btn === 0) { btn = 1; playNav(); return; }
         // Go to group sits beside the first line: Down goes on to the
         // second (its last column), when there is one.
-        if (btn === 1 && count > cols) { btn = -1; cur = Math.min(count - 1, cols * 2 - 1); playNav(); return; }
-        if (btn < 0 && cur + cols < count) { cur += cols; playNav(); return; }
-        if (btn < 0 && line < lines - 1) { cur = count - 1; playNav(); return; }   // onto a short last line
+        if (btn === 1 && items > cols) { btn = -1; cur = Math.min(items - 1, cols * 2 - 1); playNav(); return; }
+        if (btn < 0 && cur + cols < items) { cur += cols; playNav(); return; }
+        if (btn < 0 && line < lines - 1) { cur = items - 1; playNav(); return; }   // onto a short last line
         event.accepted = false;                            // Home: the row below
     }
     Keys.onPressed: {
@@ -167,6 +179,7 @@ id: row
     function activateCurrent() {
         if (btn === 0) { openHomeGroupsEdit(key); return; }   // Edit groups on Home (build 377), on this group
         if (btn === 1) { goToGroupScreen(key); return; }
+        if (onPlus) { storedHomeSecondaryIndex = cur; openGroupAdd(row); return; }   // (build 392)
         var g = gameAt(cur); if (!g) return;
         storedHomeSecondaryIndex = cur;
         openGame(g);
@@ -182,7 +195,7 @@ id: row
         font.bold: true
         color: showcaseWhiteBackground ? theme.text : "#ebebeb"
         opacity: row.focus ? 1 : 0.2
-        anchors { left: parent.left; leftMargin: vpx(10) }
+        anchors { left: parent.left; leftMargin: 0 }                 // (build 392: over the first tile, as the collection rows' names)
         layer.enabled: !showcaseWhiteBackground
         layer.effect: DropShadow {
             cached: true
@@ -246,6 +259,49 @@ id: row
                         else { row.btn = -1; row.cur = index; if (!row.selected) mainList.currentIndex = row.myIndex; }
                     }
                 }
+            }
+        }
+
+        // ── The plus tile (build 392, refs 10, 11) ────────────────────────
+        // Your accent colour, a white plus (the theme's add.svg); focused,
+        // the focus ring and an "Add more" bar along its foot.
+        Rectangle {
+        id: plus
+            readonly property bool hot: row.focus && row.onPlus
+            visible: row.canAdd
+            x: (row.count % row.cols) * row.step; y: Math.floor(row.count / row.cols) * row.step
+            width: row.tileW; height: row.tileW
+            radius: vpx(4)
+            color: theme.accent
+            z: 1
+            Image {
+                anchors.centerIn: parent
+                anchors.verticalCenterOffset: plus.hot ? -vpx(10) : 0
+                width: vpx(30); height: width
+                source: "../assets/images/fluent/add.svg"
+                sourceSize: Qt.size(Math.ceil(width * 2), Math.ceil(width * 2))
+                smooth: true
+                layer.enabled: true
+                layer.effect: ColorOverlay { color: "#FFFFFF" }
+            }
+            Rectangle {
+                visible: plus.hot
+                anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                height: vpx(38); radius: vpx(4)
+                color: Qt.rgba(0, 0, 0, 0.45)
+                Rectangle { anchors { left: parent.left; right: parent.right; top: parent.top } height: parent.radius; color: parent.color }
+                Text {
+                    anchors { left: parent.left; leftMargin: vpx(12); verticalCenter: parent.verticalCenter }
+                    text: "Add more"
+                    color: "#FFFFFF"; font.family: bodyFont.name; font.pixelSize: fpx(15)
+                }
+            }
+            FocusFrame { anchors.fill: parent; visible: plus.hot; artRadius: parent.radius }
+            MouseArea {
+                anchors.fill: parent
+                hoverEnabled: settings.MouseHover == "Yes"
+                onEntered: { if (row.focus && !plus.hot && pointerMoved()) { row.btn = -1; row.cur = row.count; playNav(); } }
+                onClicked: { if (plus.hot) row.activateCurrent(); else { if (!row.selected) mainList.currentIndex = row.myIndex; row.btn = -1; row.cur = row.count; playNav(); } }
             }
         }
 

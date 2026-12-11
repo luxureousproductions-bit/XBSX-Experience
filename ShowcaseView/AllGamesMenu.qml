@@ -38,6 +38,7 @@ id: root
     // first; this is the page itself, mirroring its key handler. B is
     // left to mouseBack(), which mirrors it.
     function helpAction(button) {
+        if (groupAddOpen) return true;                     // (build 392: the "Add to" page answers its own)
         if (filterOpen || listPanelOpen || searching || sortOpen || shelfOpen || removeOpen) return false;
         if (button === "accept") {
             if (!gamesFocused) { chromeAccept(); return true; }
@@ -52,6 +53,7 @@ id: root
     }
 
     function mouseBack() {
+        if (groupAddOpen)    { if (groupAddLoader.item) groupAddLoader.item.cancel(); return; }
         if (jumpOpen)        { closeJump(-1); return; }
         if (removeOpen)      { closeRemove(); return; }
         if (shelfOpen)       { sheetBack(); return; }
@@ -657,7 +659,7 @@ id: root
     // (shelfId, in the order added) in memory: "GoTo" is the Games page
     // (and a group), "Pins" a group for now (Home's pins later). Shelf data
     // is left as it is.
-    readonly property int listCap: 20
+    readonly property int listCap: goToCap               // (build 392: 40, was 20)
     readonly property var listInfo: ({ goto: { mem: "GoTo", name: "Go-to games" }, pins: { mem: "HomePins", name: "Pins" } })
     function loadList(mem) {
         var v = api.memory.has(mem) ? api.memory.get(mem) : null, out = [];
@@ -758,7 +760,7 @@ id: root
     property var groupSecs: []
     property int groupsBuiltShelf: -1
     property int groupsBuiltLists: -1
-    readonly property int groupMax: 10
+    readonly property int groupMax: groupItemCap           // (build 392: every game shows, wrapping; was ten)
     // Favorites, in C++ (a role filter): no pass over the library.
     SortFilterProxyModel {
     id: favGames
@@ -784,7 +786,7 @@ id: root
                 var on = key.substring(4), oids = ownGroups[on] || [], oa = [];
                 if (!idx) idx = idRows();
                 for (var oi = 0; oi < oids.length; oi++) if (idx[oids[oi]] !== undefined) oa.push(idx[oids[oi]]);
-                out.push({ key: key, name: on, count: oa.length, rows: oa.slice(0, groupMax), canAdd: true, more: oa.length > groupMax });
+                out.push({ key: key, name: on, count: oa.length, rows: oa.slice(0, groupMax), canAdd: oids.length < groupItemCap, more: oa.length > groupMax });
             }
         }
         groupsBuiltAt = groupsEpoch; groupsBuiltShelf = shelfEpoch; groupsBuiltLists = listsEpoch; groupsFresh = true;
@@ -842,6 +844,47 @@ id: root
         for (var k = 0; k < list.length && k < 25; k++) out[list[k].row] = true;
         genreRowsCache = { name: name, rows: out };
         return out;
+    }
+    // ── "Add to <group>" (build 392, refs 12-15) ─────────────────────────
+    // A on a group's plus tile: Global/GroupAddPage.qml over the page. B or
+    // Cancel comes back onto the plus tile; Add comes back onto it ("Add
+    // more"; the group's last game if it just filled) and says what went in.
+    readonly property bool groupAddOpen: groupAddLoader.active
+    property int groupAddFrom: -1
+    function openGroupAdd(key, name) {
+        playAccept();
+        groupAddFrom = groupGrid.currentIndex;
+        groupAddLoader.setSource("../Global/GroupAddPage.qml", { groupKey: key, groupName: name });
+        groupAddLoader.active = true;
+        currentHelpbarModel = null;
+    }
+    function closeGroupAdd() {
+        groupAddLoader.active = false;
+        buildGroups();
+        var f = groupAddFrom; groupAddFrom = -1;
+        Qt.callLater(function() {
+            groupGrid.onHeader = false;
+            if (f >= 0) groupGrid.currentIndex = Math.min(f, groupGrid.count - 1);
+            var a = groupGrid.slots(groupGrid.currentIndex), k = a.length - 1;
+            for (var i = 0; i < a.length; i++) if (a[i].t === "add") { k = i; break; }
+            groupGrid.col = Math.max(0, k);
+            groupGrid.syncGame();
+            focusGames();
+            groupGrid.seeSoon();
+        });
+    }
+    Loader {
+    id: groupAddLoader
+        anchors.fill: parent
+        z: 60
+        active: false
+        onLoaded: {
+            item.closed.connect(root.closeGroupAdd);
+            item.added.connect(function(n, title) {
+                if (n > 1) root.showToast("Multiple items added to " + item.groupName);
+                else if (n === 1) root.showToast(title + " added to " + item.groupName);
+            });
+        }
     }
     // "+" on a group: the whole library, A ticks a game in or out, B is done.
     property string pickGroup: ""
@@ -3028,9 +3071,14 @@ id: root
             bottom: parent.bottom   // (build 373: rows run to the edge; see bottomMargin)
         }
         readonly property real pad: vpx(14)              // room for the focus frame (FocusFrame.reach)
-        readonly property real tileH: vpx(124)
+        // (Build 392, the console's, refs 10, 11: 252 px tiles, 16 px apart,
+        // five to a line at 1080p; was 186 px in one sideways row.)
+        readonly property real tileH: vpx(252 / 1.5)
         readonly property real tileW: tileH               // square, as on Xbox; the fanart is cropped to fit
-        readonly property real gap: vpx(10)
+        readonly property real gap: vpx(16 / 1.5)
+        readonly property int cols: 5
+        readonly property real step: tileW + gap
+        function linesOf(n) { return Math.max(1, Math.ceil(n / cols)); }
         readonly property real cornerR: vpx(6)            // the tiles' and their frame's corners (as Full library)
         clip: true
         interactive: false
@@ -3081,7 +3129,7 @@ id: root
             var e = root.groupSecs[currentIndex], c = cur(); if (!e || !c) return;
             if (c.t === "game") { var g = api.allGames.get(c.row); if (g) launchGame(g); }
             else if (c.t === "more") root.openGroup(currentIndex);
-            else if (c.t === "add") root.startPick(e.key, e.name);
+            else if (c.t === "add") root.openGroupAdd(e.key, e.name);       // (build 392: the "Add to" page; was pick mode)
             else if (c.t === "name") root.openJump();                // build 377: the group-name jump list
             // Add to Home: the group becomes a row on Home (theme.qml homeGroups).
             else if (c.t === "home") {
@@ -3103,7 +3151,7 @@ id: root
             width: groupGrid.width
             height: none ? groupGrid.height - groupGrid.bottomMargin
                   : foot ? vpx(50) + vpx(44) + groupGrid.pad * 2
-                  : vpx(50) + groupGrid.tileH + groupGrid.pad * 2
+                  : vpx(50) + groupGrid.linesOf(sl.length) * groupGrid.step - groupGrid.gap + groupGrid.pad * 2
             // (Build 373) After your groups: More options and its buttons;
             // with none, the empty state (the console's picture goes where
             // the outline is: a placeholder until it's supplied).
@@ -3208,117 +3256,171 @@ id: root
                 }
                 TapHandler { onTapped: { groupGrid.currentIndex = index; groupGrid.onHeader = true; groupGrid.headCol = 1; groupGrid.accept(); } }
             }
-            ListView {
-            id: secRow
+            // (Build 392, the console's, refs 10, 11) Every game in the group,
+            // five to a line (252 px tiles, 16 px apart at 1080p), wrapping,
+            // then the plus tile; it no longer scrolls sideways or stops at ten.
+            Item {
+            id: secGrid
                 visible: !sec.foot
                 x: 0; y: vpx(50)
-                width: parent.width; height: groupGrid.tileH + groupGrid.pad * 2
-                orientation: ListView.Horizontal
-                interactive: false
-                clip: true
-                spacing: groupGrid.gap
-                leftMargin: groupGrid.pad; rightMargin: groupGrid.pad
-                model: sec.sl.length
-                currentIndex: sec.here ? Math.min(groupGrid.col, count - 1) : 0
-                highlightRangeMode: ListView.ApplyRange
-                preferredHighlightBegin: groupGrid.pad; preferredHighlightEnd: width - groupGrid.pad
-                highlightMoveDuration: animMs(160)
-                delegate: Item {
-                    readonly property var it: sec.sl[index]
-                    readonly property var g: it && it.t === "game" ? api.allGames.get(it.row) : null
-                    readonly property bool hot: sec.here && !groupGrid.onHeader && index === groupGrid.col
-                    // Square, games included (their fanart is cropped).
-                    width: groupGrid.tileW
-                    height: groupGrid.tileH
-                    y: groupGrid.pad
-                    Rectangle {
-                    id: gtile
-                        anchors.fill: parent
-                        radius: groupGrid.cornerR; color: root.cardColor
-                        // Fanart (else box art, else a screenshot), its corners
-                        // rounded in one pass like Full library's tiles.
-                        Image {
-                        id: gart
-                            anchors.fill: parent
-                            visible: false
-                            source: g ? root.tileArtOf(g) : ""
-                            fillMode: Image.PreserveAspectCrop
-                            // Height only: the art keeps its own shape and the
-                            // square tile crops it (a fixed 16:9 size left a
-                            // black band under it).
-                            sourceSize.height: hrpx(250)
-                            asynchronous: true; cache: true; smooth: true
-                        }
-                        RoundedArt {
-                        id: gartFx
-                            anchors.fill: parent
-                            source: gart
-                            crop: true
-                            radius: groupGrid.cornerR
-                            visible: !!g && gart.status === Image.Ready && !failed
-                        }
-                        Image {
-                            anchors.fill: parent
-                            visible: !!g && gart.status === Image.Ready && gartFx.failed
-                            source: gart.source; fillMode: Image.PreserveAspectCrop
-                            sourceSize: gart.sourceSize; asynchronous: true; cache: true
-                        }
-                        // A light shade so the logo reads on bright fanart.
+                width: parent.width
+                height: groupGrid.linesOf(sec.sl.length) * groupGrid.step - groupGrid.gap + groupGrid.pad * 2
+                Repeater {
+                    model: sec.foot ? 0 : sec.sl.length
+                    delegate: Item {
+                        readonly property var it: sec.sl[index]
+                        readonly property var g: it && it.t === "game" ? api.allGames.get(it.row) : null
+                        readonly property bool hot: sec.here && !groupGrid.onHeader && index === groupGrid.col
+                        x: groupGrid.pad + (index % groupGrid.cols) * groupGrid.step
+                        y: groupGrid.pad + Math.floor(index / groupGrid.cols) * groupGrid.step
+                        width: groupGrid.tileW
+                        height: groupGrid.tileH
                         Rectangle {
-                            anchors.fill: parent; radius: groupGrid.cornerR
-                            visible: !!g && glogo.status === Image.Ready
-                            color: "#000000"; opacity: hot ? 0.12 : 0.28
+                        id: gtile
+                            anchors.fill: parent
+                            radius: groupGrid.cornerR; color: root.cardColor
+                            // Fanart (else box art, else a screenshot), its corners
+                            // rounded in one pass like Full library's tiles.
+                            Image {
+                            id: gart
+                                anchors.fill: parent
+                                visible: false
+                                source: g ? root.tileArtOf(g) : ""
+                                fillMode: Image.PreserveAspectCrop
+                                // Height only: the art keeps its own shape and the
+                                // square tile crops it (a fixed 16:9 size left a
+                                // black band under it).
+                                sourceSize.height: hrpx(250)
+                                asynchronous: true; cache: true; smooth: true
+                            }
+                            RoundedArt {
+                            id: gartFx
+                                anchors.fill: parent
+                                source: gart
+                                crop: true
+                                radius: groupGrid.cornerR
+                                visible: !!g && gart.status === Image.Ready && !failed
+                            }
+                            Image {
+                                anchors.fill: parent
+                                visible: !!g && gart.status === Image.Ready && gartFx.failed
+                                source: gart.source; fillMode: Image.PreserveAspectCrop
+                                sourceSize: gart.sourceSize; asynchronous: true; cache: true
+                            }
+                            // A light shade so the logo reads on bright fanart.
+                            Rectangle {
+                                anchors.fill: parent; radius: groupGrid.cornerR
+                                visible: !!g && glogo.status === Image.Ready
+                                color: "#000000"; opacity: hot ? 0.12 : 0.28
+                            }
+                            Image {
+                            id: glogo
+                                anchors { fill: parent; margins: parent.height * 0.16 }
+                                source: g ? Utils.logo(g) : ""
+                                fillMode: Image.PreserveAspectFit
+                                sourceSize: Qt.size(hrpx(280), hrpx(140))
+                                asynchronous: true; cache: true; smooth: true
+                            }
+                            Text {
+                                visible: !!g && (glogo.source == "" || glogo.status === Image.Error)
+                                anchors { fill: parent; margins: vpx(10) }
+                                text: g ? g.title : ""
+                                wrapMode: Text.WordWrap; elide: Text.ElideRight
+                                horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+                                color: "white"; style: Text.Outline; styleColor: "#66000000"
+                                font.family: bodyFont.name; font.pixelSize: fpx(15); font.bold: true
+                            }
+                            // The plus tile (build 392, refs 10, 11): your accent
+                            // colour, a white plus (the theme's add.svg); focused,
+                            // "Add more" on a bar along its foot.
+                            Rectangle {
+                                visible: it && it.t === "add"
+                                anchors.fill: parent; radius: groupGrid.cornerR
+                                color: theme.accent
+                                Image {
+                                    anchors.centerIn: parent
+                                    anchors.verticalCenterOffset: hot ? -vpx(10) : 0
+                                    width: vpx(28); height: width
+                                    source: root.fluentDir + "add.svg"
+                                    sourceSize: Qt.size(Math.ceil(width * 2), Math.ceil(width * 2))
+                                    smooth: true
+                                    layer.enabled: true
+                                    layer.effect: ColorOverlay { color: "#FFFFFF" }
+                                }
+                                Rectangle {
+                                    visible: hot
+                                    anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                                    height: vpx(36); radius: groupGrid.cornerR
+                                    color: Qt.rgba(0, 0, 0, 0.45)
+                                    Rectangle { anchors { left: parent.left; right: parent.right; top: parent.top } height: parent.radius; color: parent.color }
+                                    Text {
+                                        anchors { left: parent.left; leftMargin: vpx(12); verticalCenter: parent.verticalCenter }
+                                        text: "Add more"
+                                        color: "#FFFFFF"; font.family: bodyFont.name; font.pixelSize: fpx(15)
+                                    }
+                                }
+                            }
+                            Column {
+                                visible: it && it.t === "more"
+                                anchors.centerIn: parent
+                                spacing: vpx(2)
+                                Text { anchors.horizontalCenter: parent.horizontalCenter; text: "See all"; color: theme.text; font.family: bodyFont.name; font.pixelSize: fpx(16) }
+                                Text { anchors.horizontalCenter: parent.horizontalCenter; text: sec.e ? sec.e.count + " games" : ""; color: theme.text; opacity: 0.6; font.family: bodyFont.name; font.pixelSize: fpx(13) }
+                            }
                         }
-                        Image {
-                        id: glogo
-                            anchors { fill: parent; margins: parent.height * 0.16 }
-                            source: g ? Utils.logo(g) : ""
-                            fillMode: Image.PreserveAspectFit
-                            sourceSize: Qt.size(hrpx(280), hrpx(140))
-                            asynchronous: true; cache: true; smooth: true
-                        }
-                        Text {
-                            visible: !!g && (glogo.source == "" || glogo.status === Image.Error)
-                            anchors { fill: parent; margins: vpx(10) }
-                            text: g ? g.title : ""
-                            wrapMode: Text.WordWrap; elide: Text.ElideRight
-                            horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-                            color: "white"; style: Text.Outline; styleColor: "#66000000"
-                            font.family: bodyFont.name; font.pixelSize: fpx(15); font.bold: true
-                        }
-                        // "+": add games.
-                        Text {
-                            visible: it && it.t === "add"
-                            anchors.centerIn: parent
-                            text: "+"; color: theme.text; opacity: 0.85
-                            font.family: bodyFont.name; font.pixelSize: fpx(44)
-                        }
-                        Column {
-                            visible: it && it.t === "more"
-                            anchors.centerIn: parent
-                            spacing: vpx(2)
-                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: "See all"; color: theme.text; font.family: bodyFont.name; font.pixelSize: fpx(16) }
-                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: sec.e ? sec.e.count + " games" : ""; color: theme.text; opacity: 0.6; font.family: bodyFont.name; font.pixelSize: fpx(13) }
-                        }
+                        Loader { active: hot; anchors.fill: gtile; sourceComponent: Component { Item { FocusFrame { anchors.fill: parent; artRadius: groupGrid.cornerR } } } }
+                        TapHandler { onTapped: { if (hot) groupGrid.accept(); else { groupGrid.forceActiveFocus(); root.zone = "grid"; groupGrid.onHeader = false; groupGrid.currentIndex = sec.secIndex; groupGrid.col = index; groupGrid.syncGame(); groupGrid.seeSoon(); } } }
                     }
-                    Loader { active: hot; anchors.fill: gtile; sourceComponent: Component { Item { FocusFrame { anchors.fill: parent; artRadius: groupGrid.cornerR } } } }
-                    TapHandler { onTapped: { if (hot) groupGrid.accept(); else { groupGrid.forceActiveFocus(); root.zone = "grid"; groupGrid.onHeader = false; groupGrid.currentIndex = sec.secIndex; groupGrid.col = index; groupGrid.syncGame(); } } }
                 }
             }
         }
         function toRail() { playNav(); root.railCursor = root.railIndex; root.focusChrome("rail"); }
+        // (Build 392) The lines wrap: Up / Down move a line within a group,
+        // Up from its first line to its header, Down from its last line to
+        // the next group's first; Up from a header to the last line above.
+        // Left / Right stay on the line. A tall group scrolls with the line.
+        function toPrevSection() {
+            var keep = col % cols;
+            onHeader = false; currentIndex--;
+            var n = slots(currentIndex).length;
+            col = isFoot(currentIndex) ? 0 : Math.min(n - 1, (linesOf(n) - 1) * cols + keep);
+        }
         Keys.onUpPressed: {
-            if (isFoot(currentIndex)) { if (currentIndex > 0) { onHeader = false; currentIndex--; playNav(); syncGame(); } else toRail(); }
-            else if (!onHeader) { onHeader = true; headCol = 0; playNav(); syncGame(); }
-            else if (currentIndex > 0) { onHeader = false; currentIndex--; playNav(); syncGame(); }
+            if (isFoot(currentIndex)) { if (currentIndex > 0) { toPrevSection(); playNav(); syncGame(); seeSoon(); } else toRail(); }
+            else if (!onHeader) {
+                if (col >= cols) { col -= cols; playNav(); syncGame(); seeSoon(); }
+                else { onHeader = true; headCol = 0; playNav(); syncGame(); seeSoon(); }
+            }
+            else if (currentIndex > 0) { toPrevSection(); playNav(); syncGame(); seeSoon(); }
             else toRail();
         }
         Keys.onDownPressed: {
-            if (onHeader) { onHeader = false; playNav(); syncGame(); }
-            else if (currentIndex < count - 1) { currentIndex++; playNav(); syncGame(); }
+            if (onHeader) { onHeader = false; col = Math.min(col % cols, slots(currentIndex).length - 1); playNav(); syncGame(); seeSoon(); return; }
+            var n = slots(currentIndex).length;
+            if (!isFoot(currentIndex) && col + cols < n) { col += cols; playNav(); syncGame(); seeSoon(); }
+            else if (!isFoot(currentIndex) && Math.floor(col / cols) < linesOf(n) - 1) { col = n - 1; playNav(); syncGame(); seeSoon(); }
+            else if (currentIndex < count - 1) { var keep = col % cols; currentIndex++; col = Math.min(keep, slots(currentIndex).length - 1); playNav(); syncGame(); seeSoon(); }
         }
-        Keys.onLeftPressed:  { if (onHeader && headCol === 1) { headCol = 0; playNav(); } else if (onHeader) toRail(); else if (col > 0) { col--; playNav(); syncGame(); } else toRail(); }
-        Keys.onRightPressed: { if (onHeader) { if (headCol === 0) { headCol = 1; playNav(); } } else if (col < slots(currentIndex).length - 1) { col++; playNav(); syncGame(); } }
+        Keys.onLeftPressed:  { if (onHeader && headCol === 1) { headCol = 0; playNav(); } else if (onHeader) toRail(); else if (!isFoot(currentIndex) ? col % cols > 0 : col > 0) { col--; playNav(); syncGame(); } else toRail(); }
+        Keys.onRightPressed: { if (onHeader) { if (headCol === 0) { headCol = 1; playNav(); } } else if (col < slots(currentIndex).length - 1 && (isFoot(currentIndex) || col % cols < cols - 1)) { col++; playNav(); syncGame(); } }
+        // A tall group: after the list's own move, the cursor's line (or the
+        // header) is brought into view.
+        Timer { id: seeTimer; interval: animMs(210) + 10; onTriggered: groupGrid.seeLine() }
+        function seeSoon() { seeTimer.restart(); }
+        function seeLine() {
+            var it = itemAtIndex(currentIndex); if (!it || isFoot(currentIndex)) return;
+            var top = onHeader ? it.y : it.y + vpx(50) + Math.floor(col / cols) * step;
+            var bot = onHeader ? it.y + vpx(50) : top + tileH + pad * 2;
+            if (!onHeader && col < cols) top = it.y;          // the first line shows the header too
+            var to = contentY, endY = height - bottomMargin;
+            if (bot > to + endY) to = bot - endY;
+            if (top < to) to = top;
+            var maxY = originY + Math.max(0, contentHeight + bottomMargin - height);
+            to = Math.max(originY, Math.min(maxY, to));
+            if (Math.abs(to - contentY) < 1) return;
+            seeAnim.stop(); seeAnim.to = to; seeAnim.start();
+        }
+        NumberAnimation { id: seeAnim; target: groupGrid; property: "contentY"; duration: animMs(200); easing.type: Easing.OutCubic }
         Keys.onPressed: {
             if (event.isAutoRepeat) return;
             if (api.keys.isAccept(event)) { event.accepted = true; accept(); }
@@ -4465,6 +4567,7 @@ id: root
     }
     function refreshHelpbar() {
         if (!focus) return;
+        if (groupAddOpen) { currentHelpbarModel = null; return; }   // (build 392: the page has its own buttons)
         if (managePage) { manageHelpModel.setProperty(1, "name", zone === "mlist" ? manageRows[manageRow].a : "Select");
                           manageHelpModel.setProperty(0, "name", (zone === "mlist" && manageRows[manageRow].x) ? manageRows[manageRow].x : "Back");
                           manageHelpModel.setProperty(0, "button", (zone === "mlist" && manageRows[manageRow].x) ? "details" : "cancel");

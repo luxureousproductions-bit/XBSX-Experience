@@ -77,10 +77,10 @@ id: root
     // Home's collection rows (build 381; sizes build 383): the console's
     // 13 px gap and 290 px pitch at 1080p, the first six games (three Wide),
     // then a More tile. The tiles start at 105 px, under the row's name.
-    readonly property real homeCollectionGap: vpx(13 / 1.5)
-    readonly property real homeCollectionX: vpx(105 / 1.5)
+    readonly property real homeCollectionGap: homeTileGap        // (build 392: theme.qml's, shared with the group rows)
+    readonly property real homeCollectionX: homeTileX
     // Six posters and their gaps: 105 to 1832 px at 1080p.
-    readonly property real homeCollectionSpan: vpx(277 / 1.5) * 6 + homeCollectionGap * 5
+    readonly property real homeCollectionSpan: homeSquare * 6 + homeCollectionGap * 5
     property var collection1: getCollection(settings.ShowcaseCollection1, settings.ShowcaseCollection1_Thumbnail, settings.ShowcaseCollection1_Size, settings.ShowcaseCollection1_Ratio)
     property var collection2: getCollection(settings.ShowcaseCollection2, settings.ShowcaseCollection2_Thumbnail, settings.ShowcaseCollection2_Size, settings.ShowcaseCollection2_Ratio)
     property var collection3: getCollection(settings.ShowcaseCollection3, settings.ShowcaseCollection3_Thumbnail, settings.ShowcaseCollection3_Size, settings.ShowcaseCollection3_Ratio)
@@ -103,8 +103,8 @@ id: root
         collection.homeLimit = 6;
         switch (collectionThumbnail) {
             case "Square":
-                collection.itemWidth = c(277);
-                collection.itemHeight = c(277);
+                collection.itemWidth = homeSquare;              // (build 392: theme.qml's, shared with the group rows)
+                collection.itemHeight = homeSquare;
                 break;
             case "Tall":
                 collection.itemWidth = c(277);
@@ -2326,7 +2326,7 @@ id: root
         }
         for (i = 0; i < listLastPlayed.max && out.length < 4; i++) add(listLastPlayed.currentGame(i));
         if (out.length < 4) {
-            var ids = loadIdList("GoTo", 20), rows = idRows();
+            var ids = loadIdList("GoTo", goToCap), rows = idRows();
             for (i = 0; i < ids.length && out.length < 4; i++) if (rows[ids[i]] !== undefined) add(api.allGames.get(rows[ids[i]]));
         }
         var n = api.allGames.count;
@@ -2932,7 +2932,7 @@ id: root
         if (it.group) {
             if (!g) return;
             var r = toggleGroupKey(it.group, g);
-            if (r === "full") { playBack(); showToast(it.group.indexOf("own:") === 0 ? groupFullText : "Go-to games is full (20)"); }
+            if (r === "full") { playBack(); showToast(it.group.indexOf("own:") === 0 ? groupFullText : "Go-to games is full (" + goToCap + ")"); }
             else playToggle();
             return;                                            // stays open: tick more
         }
@@ -2995,6 +2995,24 @@ id: root
                              { search: { currentGame: function(k) { return api.allGames.get(rows[k]); } }, title: label || name, count: rows.length });
         moreLoader.active = true;
         console.log("[home] genre " + name + " on the More page: " + rows.length + " games");
+    }
+    // A group's plus tile on Home (build 392): "Add to <group>"
+    // (Global/GroupAddPage.qml) over Home, in the More page's place (so it
+    // is an overlay the same way: Home's key, focus and Back go to it). B
+    // or Cancel comes back to the plus tile; Add comes back onto it ("Add
+    // more"), or the last tile if the group just filled, and says so.
+    function openGroupAdd(row) {
+        if (!row || !row.key) return;
+        playAccept();
+        moreFocus = row;
+        moreLoader.setSource("../Global/GroupAddPage.qml", { groupKey: row.key, groupName: homeGroupName(row.key) });
+        moreLoader.active = true;
+        if (moreLoader.item && moreLoader.item.added) moreLoader.item.added.connect(function(n, title) {
+            var nm = homeGroupName(row.key);
+            if (n > 1) root.showToast("Multiple items added to " + nm);
+            else if (n === 1) root.showToast(title + " added to " + nm);
+            Qt.callLater(function() { row.btn = -1; row.cur = Math.max(0, row.items - 1); });
+        });
     }
     function closeCollectionMore() {
         moreLoader.active = false;

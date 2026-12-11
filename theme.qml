@@ -1480,6 +1480,7 @@ id: root
     // in a group (every add checks: groupFull).
     readonly property int homeGroupCap: 10
     readonly property int groupItemCap: 40
+    readonly property int goToCap: 40                     // Go-to games (build 392: was 20, now as a group)
     // PLACEHOLDER wording (build 376): what a full group says, wherever an
     // add is refused. To be replaced with the console's text.
     readonly property string groupFullText: "This group is full. A group can have up to " + groupItemCap + " games and apps."
@@ -1655,7 +1656,7 @@ id: root
     // A group's game ids, for a Home row (the auto groups aren't pinnable).
     function homeGroupIds(key) {
         var e = homeEpoch, se = shelfEpoch;
-        if (key === "list:goto") return loadIdList("GoTo", 20);
+        if (key === "list:goto") return loadIdList("GoTo", goToCap);
         if (key === "list:pins") return homePinGames();
         if (key.indexOf("own:") === 0) { var g = api.memory.has("Groups") ? api.memory.get("Groups") : {}; return (g[key.substring(4)] || []).slice(0, groupItemCap); }
         if (key.indexOf("shelf:") === 0) { var st = key.substring(6), out = []; for (var k in shelfMap) if (shelfMap[k] === st) out.push(k); return out.slice(0, 20); }
@@ -1855,7 +1856,7 @@ id: root
         var e = homeEpoch, se = shelfEpoch, id = shelfId(g);
         if (!g || !id) return false;
         if (key === "fav") return !!g.favorite;
-        if (key === "list:goto") return loadIdList("GoTo", 20).indexOf(id) >= 0;
+        if (key === "list:goto") return loadIdList("GoTo", goToCap).indexOf(id) >= 0;
         if (key === "list:pins") return homePinned(id);
         if (key.indexOf("shelf:") === 0) return shelfStatus(g) === key.substring(6);
         if (key.indexOf("own:") === 0) { var m = api.memory.has("Groups") ? api.memory.get("Groups") : {}; var l = m[key.substring(4)]; return !!l && l.indexOf(id) >= 0; }
@@ -1866,8 +1867,8 @@ id: root
         var id = shelfId(g); if (!g || !id) return "";
         if (key === "fav") { g.favorite = !g.favorite; homeEpoch++; return g.favorite ? "added" : "removed"; }
         if (key === "list:goto") {
-            var l = loadIdList("GoTo", 20), i = l.indexOf(id);
-            if (i >= 0) l.splice(i, 1); else { if (l.length >= 20) return "full"; l.push(id); }
+            var l = loadIdList("GoTo", goToCap), i = l.indexOf(id);
+            if (i >= 0) l.splice(i, 1); else { if (l.length >= goToCap) return "full"; l.push(id); }
             api.memory.set("GoTo", l); homeEpoch++;
             return i >= 0 ? "removed" : "added";
         }
@@ -1970,7 +1971,7 @@ id: root
             made[oldKey] = "own:" + nm;
         }
         take("fav", "Favorites", fav);
-        take("list:pins", "Pins", pins);
+        // (Build 392: Pins no longer becomes a group; Home's pins stay pins.)
         // The order you had (the saved one, else build 347's: the three,
         // then yours A-Z), with the old keys renamed or dropped.
         var old = ["fav", "list:goto", "list:pins"];
@@ -2109,6 +2110,13 @@ id: root
     readonly property real homeMargin: vpx(66)
     readonly property real homeGap: vpx(19)
     readonly property real homeContentW: width - homeMargin * 2
+    // Home's square tile, the gap between Home's tiles and where they start
+    // (build 392, the console's, measured for the collection rows in build
+    // 383): 277 px, 13 px and 105 px at 1080p. The Square collection rows,
+    // the group rows and the Set to Home rows' first tile all use them.
+    readonly property real homeSquare: vpx(277 / 1.5)
+    readonly property real homeTileGap: vpx(13 / 1.5)
+    readonly property real homeTileX: vpx(105 / 1.5)
 
     // Finds the games for a list of keys in one pass over the library.
     function resolveGameKeys(keys) {
