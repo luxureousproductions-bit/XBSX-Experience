@@ -16,6 +16,7 @@
 
 import QtQuick 2.15
 import QtGraphicalEffects 1.15
+import "sysbadges.js" as SysBadges
 
 Item {
 id: root
@@ -86,6 +87,21 @@ id: root
     property string systemLogo: ""
     property string systemBadge: ""
     property string systemName: ""       // the shortName: the drawn badge (build 333)
+    // Build 395: a cover strip (sysbadges.js, f "spine") is part of the box:
+    // the art starts beside it (below it on a Tall tile) instead of behind
+    // it, and the name bar's text, the logo and the centre title move clear
+    // of it. stripEnd: the strip's inner edge, from the tile's edge (the
+    // badge sits vpx(2) in). stripArt: where the art starts, the strip's
+    // reach (its curve's shallowest point; its inner edge when straight)
+    // less the corner radius, so the art's rounded corners tuck under it.
+    readonly property var stripSpec: (systemName !== "" && !isImportedApp) ? SysBadges.badgeFor(systemName) : null
+    readonly property real stripW: SysBadges.stripThick(stripSpec, Math.max(1, Math.min(width, height)), vpx(12))
+    readonly property bool stripShown: stripW > 0
+    readonly property bool stripAcross: height > width
+    readonly property real stripEnd: stripShown ? vpx(2) + stripW : 0
+    readonly property real stripArt: stripShown ? Math.max(artInset, vpx(2) + Math.round(stripW * SysBadges.stripReach(stripSpec)) - artRadius) : artInset
+    readonly property real stripLeft: (stripShown && !stripAcross) ? stripEnd : 0
+    readonly property real stripTop: (stripShown && stripAcross) ? stripEnd : 0
     // The game's shelf list (Full library): a small chip, top right.
     property string shelfLabel: ""
 
@@ -257,6 +273,7 @@ id: root
         id: titleBar
             z: 20
             anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+            anchors.leftMargin: root.stripLeft > 0 ? root.stripArt : 0   // (build 395: with the art, beside a strip)
             height: Math.max(vpx(44), container.height * 0.16, container.width * 0.16, nameBarText.contentHeight + vpx(16))   // scales with tile size; wide tiles use width factor
             color: root.fastArt ? "transparent" : "#99000000"   // ~60% black; text stays full-opacity
             // Game tile titles: Never hides it even on focus; Always keeps it up.
@@ -295,7 +312,7 @@ id: root
             }
             Text {
                 anchors {
-                    left: parent.left; leftMargin: vpx(8)
+                    left: parent.left; leftMargin: vpx(8) + (root.stripLeft > 0 ? root.stripLeft - root.stripArt : 0)
                     right: parent.right
                     rightMargin: (gameData && gameData.favorite) ? (favicon.width + vpx(14)) : vpx(6)
                     verticalCenter: parent.verticalCenter
@@ -378,6 +395,9 @@ id: root
 
             anchors.fill: parent
             anchors.margins: root.artInset
+            // (build 395: beside / below a cover strip)
+            anchors.leftMargin: root.stripLeft > 0 ? root.stripArt : root.artInset
+            anchors.topMargin: root.stripTop > 0 ? root.stripArt : root.artInset
             // Fast corners: this Image only decodes; artFx below draws it.
             visible: !appTile.visible && !root.fastArt
             // HQ: dissolve in on load. Starts hidden and lifts on Ready with a
@@ -430,6 +450,8 @@ id: root
             anchors.fill: parent
             anchors.centerIn: parent
             anchors.margins: root.width/10
+            anchors.leftMargin: root.width/10 + root.stripLeft   // (build 395: clear of a cover strip)
+            anchors.topMargin: root.width/10 + root.stripTop
             function logoFor(g) {
                 if (!g) return "";
                 var sn = g.collections.count > 0 ? g.collections.get(0).shortName : "";
@@ -451,7 +473,8 @@ id: root
         }
 
         // Full library's All games tab: the game's system badge, bottom left
-        // (Xbox-dashboard style, drawn, build 333); it fades out on focus.
+        // (Xbox-dashboard style, drawn, build 333); it fades out on focus,
+        // except a cover strip, which stays (build 395).
         Loader {
         id: badgeLoader
             active: root.systemName !== "" || root.systemBadge !== ""
@@ -544,6 +567,8 @@ id: root
                                        && (favelogo.source == "" || favelogo.status === Image.Error)
         text: wanted && gameData ? gameData.title : ""
         anchors { fill: parent; margins: vpx(10) }
+        anchors.leftMargin: vpx(10) + root.stripLeft   // (build 395: clear of a cover strip)
+        anchors.topMargin: vpx(10) + root.stripTop
         color: "white"
         scale: selected ? 1.1 : 1
         Behavior on opacity { enabled: !reduceMotion; NumberAnimation { duration: animMs(100) } }

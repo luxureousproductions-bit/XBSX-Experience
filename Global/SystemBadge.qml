@@ -22,7 +22,8 @@
 // The Canvas paints when the badge is built or resized, never per frame.
 //
 // Focus: the badge fades out (150 ms) while the tile's name shows, and back
-// in after.
+// in after. Build 395: a cover strip stays (the tile's art starts beside it,
+// so it's part of the box); the other looks fade as before.
 //
 // `system` is the collection's shortName, or "@androidgames" / "@emulators"
 // for Android app tiles (theme.systemShortOf). With none (an app), the
@@ -44,6 +45,10 @@ id: badge
     // (build 335): the Xbox spines sit flush with the art, rounded like it.
     property real artInset: 0
     property real artRadius: 0
+    // The tile's short side to decode a cover strip for (build 395). 0: the
+    // badge's own. A tile that grows on focus (Home's top row) passes its
+    // big size, so the strip is decoded once, not on every animation frame.
+    property real decodeSide: 0
 
     readonly property var spec: system !== "" ? SysBadges.badgeFor(system) : null
     // The tile's short side: every size below is a share of it.
@@ -51,7 +56,8 @@ id: badge
     readonly property real m: Math.round(s * 0.05)              // the corner margin
     function px(v) { return Math.max(vpx(7), Math.round(v)); }   // a font size, never tiny
 
-    opacity: focused ? 0 : 1
+    readonly property bool isStrip: !!spec && spec.f === "spine"
+    opacity: (focused && !isStrip) ? 0 : 1
     visible: opacity > 0
     Behavior on opacity { enabled: !badge.reduceMotion; NumberAnimation { duration: animMs(150) } }
 
@@ -274,82 +280,87 @@ id: badge
         }
     }
 
-    // ── The Xbox family's own case spines (build 334, E's art) ─────────────
+    // ── Cover strips (build 334, E's art) ─────────────────────────────────
     // assets/images/sysbadge/spine/<img>.png: the spine strip of a square
     // box (pw x ph pixels, in sysbadges.js), its width the same share of
     // the tile's short side as of the box, its foot (the logo) at the bottom.
-    // On a tile taller than wide the strip is shorter than the tile: its top
-    // few rows stretch up to fill the rest.
-    // Build 335: it sits flush with the tile's art (the art is inset in the
-    // tile by artInset; the spine filled the whole tile and poked out past
-    // it), and its left corners are rounded with the art's radius: the strip
-    // is painted once on a Canvas clipped to that shape.
-    // Build 337: on a Tall tile (taller than wide) the strip runs across the
-    // top instead, turned a quarter: its foot (the logo) at the left, so the
-    // name reads left to right; flush with the art, its top corners rounded.
-    // Every other tile: as before.
+    // It sits flush with the tile's art (artInset in), its outer corners
+    // rounded with the art's radius (build 335). On a Tall tile (taller than
+    // wide) it runs across the top, turned a quarter, its foot at the left
+    // so the name reads left to right (build 337).
+    // Build 395: no Canvas. The file is decoded once at the size it's drawn
+    // (shared by every tile of that system and size) and drawn by one small
+    // shader that rounds only the outer corners, with a pixel of
+    // anti-aliasing, like the art's own corners (Global/RoundedArt.qml). The
+    // Canvas clipped its corners without anti-aliasing (stair-stepped edges)
+    // and repainted for every tile it built while scrolling. The strip covers
+    // its box: scaled to fill it, outer edge and foot kept (every file is
+    // within a pixel of its box's shape, so nothing visible is cut). If the
+    // shader can't run, the plain image shows instead (square corners).
     Component {
     id: spineArtLook
         Item {
         id: sa
-            // (build 341: share, a row's strip thickness as a share of the tile's short side, when set)
-            readonly property real w: Math.max(vpx(12), Math.round(badge.s * (badge.spec.share || badge.spec.pw / badge.spec.ph)))
+            readonly property real w: SysBadges.stripThick(badge.spec, badge.s, vpx(12))
             readonly property bool across: parent && parent.height > parent.width
-            Canvas {
-            id: saCv
-                x: badge.artInset; y: badge.artInset
-                width: sa.across ? Math.max(1, parent.width - 2 * badge.artInset) : sa.w
-                height: sa.across ? sa.w : Math.max(1, parent.height - 2 * badge.artInset)
-                renderTarget: Canvas.Image
-                // the file at its own size (pw x ph): the Canvas reads it there
-                readonly property url src: Qt.resolvedUrl("../assets/images/sysbadge/spine/" + badge.spec.img + ".png")
-                Component.onCompleted: loadImage(src)
-                onImageLoaded: requestPaint()
-                property int tries: 0
-                Timer { id: saRetry; interval: 120; onTriggered: { saCv.tries++; saCv.requestPaint(); } }
-                onWidthChanged: requestPaint()
-                onHeightChanged: requestPaint()
-                onPaint: {
-                    var ctx = getContext("2d");
-                    ctx.reset();
-                    if (!isImageLoaded(src)) {
-                        // (a Canvas not yet ready ignores loadImage; another tile
-                        // may be loading the same file: look again shortly)
-                        if (!isImageLoading(src)) loadImage(src);
-                        if (tries < 25) saRetry.restart();
-                        return;
+            // the strip's length: the tile's side along it
+            readonly property real len: Math.max(1, (across ? parent.width : parent.height) - 2 * badge.artInset)
+            readonly property real decodeW: SysBadges.stripThick(badge.spec, badge.decodeSide > 0 ? badge.decodeSide : badge.s, vpx(12))
+            // upright (outer edge left, foot at the bottom); on a Tall tile
+            // turned a quarter clockwise: outer edge on top, foot at the left
+            Item {
+                width: sa.w; height: sa.len
+                x: badge.artInset + (sa.across ? sa.len : 0)
+                y: badge.artInset
+                rotation: sa.across ? 90 : 0
+                transformOrigin: Item.TopLeft
+                Image {
+                id: saImg
+                    anchors.fill: parent
+                    visible: saFx.failed && status === Image.Ready
+                    source: Qt.resolvedUrl("../assets/images/sysbadge/spine/" + badge.spec.img + ".png")
+                    sourceSize.width: Math.max(1, Math.round(sa.decodeW))
+                    fillMode: Image.PreserveAspectCrop
+                    horizontalAlignment: Image.AlignLeft
+                    verticalAlignment: Image.AlignBottom
+                    asynchronous: true; cache: true; smooth: true
+                }
+                ShaderEffect {
+                id: saFx
+                    anchors.fill: parent
+                    property variant source: saImg
+                    property size itemSize: Qt.size(Math.max(1, width), Math.max(1, height))
+                    property real r: Math.max(0, Math.min(badge.artRadius, width / 2, height / 2))
+                    // the share of the file shown on each axis (it covers the box)
+                    property size frac: {
+                        var iw = Math.max(1, saImg.implicitWidth), ih = Math.max(1, saImg.implicitHeight);
+                        var k = Math.max(width / iw, height / ih);
+                        return Qt.size(Math.min(1, width / (iw * k)), Math.min(1, height / (ih * k)));
                     }
-                    var W = width, H = height, r = Math.max(0, Math.min(badge.artRadius, W / 2, H / 2));
-                    if (sa.across) {
-                        // the art's top edge: rounded top-left and top-right corners
-                        ctx.beginPath();
-                        ctx.moveTo(0, H); ctx.lineTo(0, r); ctx.arcTo(0, 0, r, 0, r);
-                        ctx.lineTo(W - r, 0); ctx.arcTo(W, 0, W, r, r); ctx.lineTo(W, H);
-                        ctx.closePath();
-                        ctx.clip();
-                        // draw the upright strip (H thick, W long) turned: its
-                        // bottom (the foot) to the left, its outer edge on top
-                        ctx.transform(0, 1, -1, 0, W, 0);
-                        var T = H, L = W;
-                        W = T; H = L;
-                    } else {
-                    // the art's left edge: rounded top-left and bottom-left corners
-                    ctx.beginPath();
-                    ctx.moveTo(r, 0); ctx.lineTo(W, 0); ctx.lineTo(W, H); ctx.lineTo(r, H);
-                    ctx.arcTo(0, H, 0, H - r, r); ctx.lineTo(0, r); ctx.arcTo(0, 0, r, 0, r);
-                    ctx.closePath();
-                    ctx.clip();
-                    }
-                    var iw = badge.spec.pw, ih = badge.spec.ph, im = src;
-                    var fullH = W * ih / iw;
-                    if (fullH >= H) {
-                        // the strip's lower part, its foot at the bottom
-                        var srcH = H * iw / W;
-                        ctx.drawImage(im, 0, ih - srcH, iw, srcH, 0, 0, W, H);
-                    } else {
-                        ctx.drawImage(im, 0, 0, iw, ih, 0, H - fullH, W, fullH);
-                        ctx.drawImage(im, 0, 0, iw, Math.max(1, Math.round(ih * 0.06)), 0, 0, W, H - fullH);
-                    }
+                    // a real failure carries a log (see RoundedArt.qml)
+                    readonly property bool failed: status === ShaderEffect.Error && log.length > 0
+                    onFailedChanged: if (failed) console.warn("Cover strip shader failed:", log)
+                    visible: saImg.status === Image.Ready && !failed
+                    fragmentShader: "
+                        uniform sampler2D source;
+                        uniform lowp float qt_Opacity;
+                        uniform highp vec2 itemSize;
+                        uniform highp float r;
+                        uniform highp vec2 frac;
+                        varying highp vec2 qt_TexCoord0;
+                        void main() {
+                            // outer edge (left) and foot (bottom) kept
+                            highp vec2 uv = vec2(qt_TexCoord0.x * frac.x, 1.0 - frac.y + qt_TexCoord0.y * frac.y);
+                            lowp vec4 c = texture2D(source, uv);
+                            // distance to the outer edge's two rounded corners;
+                            // the inner edge stays square, under the art's edge
+                            highp vec2 p = qt_TexCoord0 * itemSize;
+                            highp vec2 q = vec2(r - p.x, max(r - p.y, p.y - (itemSize.y - r)));
+                            highp float d = length(max(q, vec2(0.0))) + min(max(q.x, q.y), 0.0) - r;
+                            lowp float a = 1.0 - smoothstep(-0.5, 0.5, d);
+                            gl_FragColor = c * (a * qt_Opacity);
+                        }
+                    "
                 }
             }
         }
@@ -359,7 +370,7 @@ id: badge
     Component {
     id: spineLook
         Item {
-            readonly property real w: Math.max(vpx(12), Math.round(badge.s * 0.13))
+            readonly property real w: SysBadges.stripThick(badge.spec, badge.s, vpx(12))
             Rectangle {
             id: spine
                 width: parent.w; height: parent.height

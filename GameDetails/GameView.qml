@@ -23,6 +23,7 @@ import QtMultimedia 5.15
 import "../Global"
 import "../Lists"
 import "../utils.js" as Utils
+import "../Global/sysbadges.js" as SysBadges
 import "../RetroAchievements" as RAx
 
 FocusScope {
@@ -2573,8 +2574,19 @@ id: root
                     width: parent.width; height: devArtH
                     color: devCard.sampled !== "" ? devCard.sampled : Qt.rgba(0, 0, 0, 0.35)
                     clip: true
+                    // Build 395: a cover strip (sysbadges.js) is part of the
+                    // box, as on the tiles: the art starts beside it (below it
+                    // when the card is taller than wide), at the strip's reach
+                    // (its curve's shallowest point; its inner edge when
+                    // straight), and the logo clear of it.
+                    readonly property var stripSpec: devCard.g ? SysBadges.badgeFor(systemShortOf(devCard.g)) : null
+                    readonly property real stripW: SysBadges.stripThick(stripSpec, Math.max(1, Math.min(width, height)), vpx(12))
+                    readonly property bool stripAcross: height > width
+                    readonly property real stripArt: Math.round(stripW * SysBadges.stripReach(stripSpec))
                     Image {
                         anchors.fill: parent
+                        anchors.leftMargin: devCardArt.stripAcross ? 0 : devCardArt.stripArt
+                        anchors.topMargin: devCardArt.stripAcross ? devCardArt.stripArt : 0
                         source: devCard.fan !== "" ? devCard.fan : devCard.art
                         sourceSize { width: hrpx(devCard.fan !== "" ? 900 : 512); height: hrpx(512) }
                         fillMode: devCard.fan !== "" ? Image.PreserveAspectCrop : Image.PreserveAspectFit
@@ -2583,6 +2595,8 @@ id: root
                     Image {
                         visible: devCard.fan !== "" && status === Image.Ready
                         anchors.fill: parent; anchors.margins: parent.width / 10
+                        anchors.leftMargin: parent.width / 10 + (devCardArt.stripAcross ? 0 : devCardArt.stripW)
+                        anchors.topMargin: parent.width / 10 + (devCardArt.stripAcross ? devCardArt.stripW : 0)
                         source: devCard.fan !== "" ? devLogo(devCard.g) : ""
                         sourceSize { width: hrpx(400); height: hrpx(300) }
                         fillMode: Image.PreserveAspectFit

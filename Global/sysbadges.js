@@ -17,7 +17,8 @@
 //           console's colour, with a sphere and the name turned up the spine.
 //           name, color, ink (the name's colour), edge (the thin light edge);
 //           or img: the console's own spine art (the Xbox family), with
-//           pw / ph, its size in pixels.
+//           pw / ph, its size in pixels; reach (build 395, curved strips):
+//           how deep the tile's art starts under it (see stripReach).
 //
 // Build 335: PlayStation systems all EA Play with the PlayStation symbol;
 // Game Boy, Game Boy Advance and Dreamcast moved to the Game Pass look.
@@ -56,8 +57,8 @@ add(["arcade", "mame", "fbneo", "fba", "cps", "cps1", "cps2", "cps3", "naomi", "
 // 3. Game Pass look (two stacked words)
 add(["gb", "gameboy"],                                  { f: "pass", t: "GAME BOY" });
 add(["gbc", "gameboycolor"],                            { f: "ea", mark: "GB", markStyle: "glyph", name: "Color" });   // build 342
-add(["gba", "gameboyadvance"],                          { f: "spine", img: "gba", pw: 207, ph: 894 });   // build 342
-add(["dreamcast", "dc"],                                { f: "spine", img: "dreamcast", pw: 165, ph: 887 });   // build 342
+add(["gba", "gameboyadvance"],                          { f: "spine", img: "gba", pw: 207, ph: 894, reach: 0.87 });   // build 342 (395: reach)
+add(["dreamcast", "dc"],                                { f: "spine", img: "dreamcast", pw: 165, ph: 887, reach: 0.61 });   // build 342 (395: reach)
 add(["ngp", "ngpc", "neogeopocket", "neogeopocketcolor"], { f: "pass", t: "NGP", t2: "COLOR" });   // build 342
 add(["segacd", "megacd", "scd"],                        { f: "spine", img: "segacd", pw: 232, ph: 1325, share: 179 / 1024 });   // build 340: cover strip (E's art)
 add(["mastersystem", "sms"],                            { f: "pass", t: "MASTER", t2: "SYSTEM" });   // build 342
@@ -87,11 +88,24 @@ add(["xbox"],                                           { f: "spine", img: "xbox
 add(["xbox360", "x360"],                                { f: "spine", img: "xbox360",    pw: 179, ph: 1024 });
 add(["xboxone", "xone"],                                { f: "spine", img: "xboxone",    pw: 112, ph: 640 });
 add(["xboxseries", "xboxseriesx", "xboxseriess", "xboxseriesxs", "xsx", "xss"], { f: "spine", img: "xboxseries", pw: 114, ph: 640 });
-add(["gc", "gamecube", "ngc"],                          { f: "spine", img: "gc", pw: 176, ph: 1036 });   // build 342
-add(["wii"],                                            { f: "spine", img: "wii", pw: 105, ph: 518 });   // build 340: cover strip (E's art)
-add(["wiiu"],                                           { f: "spine", img: "wiiu", pw: 76, ph: 410 });   // build 342
+add(["gc", "gamecube", "ngc"],                          { f: "spine", img: "gc", pw: 176, ph: 1036, reach: 0.56 });   // build 342 (395: reach)
+add(["wii"],                                            { f: "spine", img: "wii", pw: 105, ph: 518, reach: 0.22 });   // build 340: cover strip (E's art) (395: reach)
+add(["wiiu"],                                           { f: "spine", img: "wiiu", pw: 76, ph: 410, reach: 0.57 });   // build 342 (395: reach)
 add(["switch", "nswitch", "ns"],                        { f: "spine", img: "switch", pw: 217, ph: 1240, share: 179 / 1024 });   // build 340: cover strip (E's art)
 add(["switch2", "nswitch2", "ns2"],                     { f: "spine", img: "switch2", pw: 217, ph: 1240, share: 179 / 1024 });   // build 340: new row, cover strip (E's art)
+
+// Build 395: a cover strip on a tile. stripThick: its thickness, in pixels,
+// on a tile whose short side is s (never under minPx); 0 for any other
+// badge. stripReach: how deep into the strip the tile's art starts, as a
+// share of that thickness: 1 for a straight strip (the art begins at its
+// inner edge), less for a curved one (reach: the curve's shallowest point,
+// measured from the file with alpha above 128, so the curve overlaps the
+// art as on the real boxes).
+function stripThick(spec, s, minPx) {
+    if (!spec || spec.f !== "spine") return 0;
+    return Math.max(minPx, Math.round(s * (spec.img ? (spec.share || spec.pw / spec.ph) : 0.13)));
+}
+function stripReach(spec) { return (spec && spec.reach) ? spec.reach : 1; }
 
 // The badge for a shortName (any case; spaces, dashes and dots ignored for
 // the lookup, so "Master System", "master-system" and "mastersystem" match).

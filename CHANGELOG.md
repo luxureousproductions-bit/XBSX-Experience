@@ -6,7 +6,14 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 394) · version 1.0
+## Unreleased — main (build 395) · version 1.0
+
+- **Cover strips read like a real box**: on tiles with a system's cover strip (Xbox, Xbox 360, GBA, GameCube, Wii U and the rest), the art now starts beside the strip (below it on Tall tiles) instead of running behind it. On curved strips (GameCube, Wii, Wii U, Dreamcast, GBA) it starts at the curve's shallowest point, so the curve overlaps the art as on the real boxes. The focused tile's name bar text, the game logo and the centre title move clear of the strip. This covers Full library's All games tab, Home and Guide rows and groups (with System badges on Home), Home's top row, and the game card's developer cards.
+- **Strips stay on focus**: a cover strip no longer fades out when its tile is focused; the other badges (X|S, Gold, Game Pass, EA Play) still do.
+- **Smooth strip edges, no Canvas**: strips were painted on a Canvas whose rounded corners were clipped without anti-aliasing (stair-stepped, with a few art pixels showing round them). Each strip is now its image file decoded once at the size it's drawn (shared by every tile of that system and size), drawn by one small shader that rounds only the outer corners with a pixel of anti-aliasing, like the art's own corners. If the shader can't run, the plain image shows (square corners). Home's top row decodes its strips at the big tile size, so growing on focus doesn't decode again. No image files changed.
+- `Global/sysbadges.js`: `reach` for the five curved strips (measured from the files), and `stripThick` / `stripReach`, shared by the badge and the tiles.
+
+## build 394
 
 - **Even system logos in the Full library header**: a system's logo above the tabs now shows at the same visual size for every system, with GameCube's logo (as it showed before) as the reference: each logo gets GameCube's artwork area, measured from its trimmed artwork so transparent padding no longer makes it look small, scaled only with its shape kept, and at most vpx(60) (90 px at 1080p) tall. Left edge and bottom line stay where GameCube's are, so taller logos grow upward. Light mode keeps build 388's dark logos. A collection's own logo (Pegasus X) isn't measured and fills the box as before.
 - **Game card system logo in the top right**: the logo moved from under the developer / genre / stars line to the card's top right corner, its right edge on the card's right margin (1840 at 1080p) and its top level with the ESRB box's (177). Every logo gets the Xbox logo's artwork area as it showed there (163 x 26 at 1080p), trimmed and scaled the same way, at most c1080(44) tall; it keeps the header's shadow and shows only at the top of the card, as before. On Light it takes its dark version where one exists (build 388's list). The ESRB block, text, pills, art and media strip are unchanged.

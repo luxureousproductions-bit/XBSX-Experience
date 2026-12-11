@@ -24,6 +24,7 @@ import "../Global"
 import "../Lists"
 import "../RetroAchievements"
 import "../utils.js" as Utils
+import "../Global/sysbadges.js" as SysBadges
 
 FocusScope {
 id: root
@@ -1388,6 +1389,13 @@ id: root
                         // only a logo of yours counts, on the app's colour.
                         // Never on stock Pegasus.
                         readonly property bool ownArt: isApp && importCustom(tile.game, settings.HeroBoxArt === "Boxfront")
+                        // Build 395: with System badges on Home, a cover strip
+                        // (down the left of these square tiles) is part of the
+                        // box: the art starts beside it, the logo and the name
+                        // clear of it (see Global/DynamicGridItem.qml).
+                        readonly property var stripSpec: (homeBadges && !tile.isSys && tile.game !== null && !tile.isApp) ? SysBadges.badgeFor(systemShortOf(tile.game)) : null
+                        readonly property real stripW: SysBadges.stripThick(stripSpec, Math.max(1, Math.min(width, height)), vpx(12))
+                        readonly property real stripArt: stripW > 0 ? Math.max(0, Math.round(stripW * SysBadges.stripReach(stripSpec)) - topRow.cornerR) : 0
                         Loader {
                             active: tile.ownArt
                             anchors.fill: parent
@@ -1425,6 +1433,7 @@ id: root
                         Image {
                         id: art
                             anchors.fill: parent
+                            anchors.leftMargin: tile.stripArt   // (build 395: beside a cover strip)
                             fillMode: Image.PreserveAspectCrop
                             asynchronous: true; smooth: true; cache: true
                             source: tile.isApp ? "" : tile.isSys ? sysArtSource(tile.coll) : heroArtSource(tile.game)
@@ -1446,6 +1455,7 @@ id: root
                         Image {
                             anchors.fill: parent
                             anchors.margins: tile.isSys ? parent.width * 0.12 : vpx(10)
+                            anchors.leftMargin: tile.isSys ? parent.width * 0.12 : vpx(10) + tile.stripW   // (build 395: clear of a cover strip)
                             anchors.bottomMargin: tile.isSys ? parent.width * 0.12 : (tile.big ? vpx(32) : vpx(10))
                             fillMode: Image.PreserveAspectFit
                             asynchronous: true; smooth: true
@@ -1461,7 +1471,7 @@ id: root
                             active: homeBadges && !tile.isSys && tile.game !== null
                             anchors.fill: parent
                             z: 20
-                            sourceComponent: Component { SystemBadge { system: systemShortOf(tile.game); source: systemBadgeSource(tile.game); focused: tile.selected; reduceMotion: false; artRadius: topRow.cornerR } }
+                            sourceComponent: Component { SystemBadge { system: systemShortOf(tile.game); source: systemBadgeSource(tile.game); focused: tile.selected; reduceMotion: false; artRadius: topRow.cornerR; decodeSide: topRow.big } }
                         }
                         // Pinned to Home: the console's tab in the corner.
                         Loader {
@@ -1475,6 +1485,7 @@ id: root
                         Item {
                         id: nameBar
                             anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                            anchors.leftMargin: tile.stripArt   // (build 395: with the art, beside a cover strip)
                             // (Build 355: 10 px above and below the text at 1536x864, the
                             // console's 65 px band for two lines; vpx(12) in all before.)
                             height: Math.max(vpx(26), topRow.big * 0.17, nameText.contentHeight + vpx(20 / 1.2))
@@ -1494,11 +1505,11 @@ id: root
                             }
                             Text {
                             id: nameText
-                                anchors { left: parent.left; leftMargin: vpx(8 - 1 / 1.2); verticalCenter: parent.verticalCenter }   // (build 355: vpx(8) before)
+                                anchors { left: parent.left; leftMargin: vpx(8 - 1 / 1.2) + (tile.stripW > 0 ? tile.stripW - tile.stripArt : 0); verticalCenter: parent.verticalCenter }   // (build 355: vpx(8) before; 395: clear of a cover strip)
                                 // (Build 357: one width, the big tile's, so the
                                 // lines never break differently mid-animation;
                                 // vpx(6) on the right as before.)
-                                width: topRow.big - vpx(8 - 1 / 1.2) - vpx(6)
+                                width: topRow.big - vpx(8 - 1 / 1.2) - vpx(6) - (tile.stripW > 0 ? SysBadges.stripThick(tile.stripSpec, topRow.big, vpx(12)) : 0)
                                 text: tile.isSys ? (tile.coll ? tile.coll.name : "") : (tile.game ? tile.game.title : "")
                                 color: "white"; font.family: subtitleFont.name
                                 // textCurves.topRowName, capped so two lines fit the bar
