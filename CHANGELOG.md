@@ -6,7 +6,11 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 395) · version 1.0
+## Unreleased — main (build 396) · version 1.0
+
+- **Cleaned GBA cover strip**: a new file, `assets/images/sysbadge/spine/gba_clean.png` (414 x 1788, the same shape at twice the size), made from `gba.png` without redrawing: upscaled 2x, the JPEG blocking and halos around the letters and panel removed with an edge-preserving clean-up, lightly sharpened, and the outline re-smoothed. The original's outline carried a 1 px light halo along the strip's inner edge; the edge is pulled in by one original pixel so it is a clean anti-aliased line. GBA tiles use the new file (`sysbadges.js`: img gba_clean, pw / ph 414 / 1788, reach 0.86, measured from it). `gba.png` is unchanged and stays until it's confirmed unused.
+
+## build 395
 
 - **Cover strips read like a real box**: on tiles with a system's cover strip (Xbox, Xbox 360, GBA, GameCube, Wii U and the rest), the art now starts beside the strip (below it on Tall tiles) instead of running behind it. On curved strips (GameCube, Wii, Wii U, Dreamcast, GBA) it starts at the curve's shallowest point, so the curve overlaps the art as on the real boxes. The focused tile's name bar text, the game logo and the centre title move clear of the strip. This covers Full library's All games tab, Home and Guide rows and groups (with System badges on Home), Home's top row, and the game card's developer cards.
 - **Strips stay on focus**: a cover strip no longer fades out when its tile is focused; the other badges (X|S, Gold, Game Pass, EA Play) still do.

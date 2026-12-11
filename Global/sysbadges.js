@@ -57,7 +57,7 @@ add(["arcade", "mame", "fbneo", "fba", "cps", "cps1", "cps2", "cps3", "naomi", "
 // 3. Game Pass look (two stacked words)
 add(["gb", "gameboy"],                                  { f: "pass", t: "GAME BOY" });
 add(["gbc", "gameboycolor"],                            { f: "ea", mark: "GB", markStyle: "glyph", name: "Color" });   // build 342
-add(["gba", "gameboyadvance"],                          { f: "spine", img: "gba", pw: 207, ph: 894, reach: 0.87 });   // build 342 (395: reach)
+add(["gba", "gameboyadvance"],                          { f: "spine", img: "gba_clean", pw: 414, ph: 1788, reach: 0.86 });   // build 342 (395: reach; 396: the cleaned copy, gba.png kept)
 add(["dreamcast", "dc"],                                { f: "spine", img: "dreamcast", pw: 165, ph: 887, reach: 0.61 });   // build 342 (395: reach)
 add(["ngp", "ngpc", "neogeopocket", "neogeopocketcolor"], { f: "pass", t: "NGP", t2: "COLOR" });   // build 342
 add(["segacd", "megacd", "scd"],                        { f: "spine", img: "segacd", pw: 232, ph: 1325, share: 179 / 1024 });   // build 340: cover strip (E's art)
