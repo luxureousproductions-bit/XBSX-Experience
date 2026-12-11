@@ -88,9 +88,13 @@ id: pop
     // The actions, in order: the two the view always had, then the two that
     // bring the side panel out (the tracker; the tips, as the console's
     // "Search for help": RA achievements on Pegasus X), then the friend's.
+    // Build 397: picking a match by hand (Change match; Find in your library
+    // for an RA game you have no copy of) is Pegasus X only: on stock
+    // Pegasus neither row is there, and the rows below move up.
     readonly property var actions: {
-        var a = ["main"];
-        if (canChange) a.push("match");
+        var a = [];
+        if (host && (host.localGame || ext || platform.onPegasusX)) a.push("main");
+        if (canChange && platform.onPegasusX) a.push("match");
         a.push("tracker");
         if (tipsAllowed) a.push("help");
         if (friend) a.push("friend");

@@ -6,7 +6,16 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 396) · version 1.0
+## Unreleased — main (build 397) · version 1.0
+
+- **Stock Pegasus shows nothing that only works on Pegasus X**: one shared check, `platform.onPegasusX` (Global/Platform.qml: Pegasus X naming itself, or any of its own api.device values), decides what stock Pegasus shows. On stock Pegasus these are simply not there, and the lists close up:
+  - Guide › Profile & system › **Power** (it said "Coming soon"). The list ends at XBOX Support.
+  - Settings › System › Status bar › **Headset: show on** (only Pegasus X reports the audio output), and the page's intro no longer mentions the headset. Its saved value is kept.
+  - RetroAchievements **picking a match by hand**: Change match and Find in your library in an achievement's view, and on a game RetroAchievements doesn't match, the "Press A to pick its RetroAchievements game yourself" line, A / tap and its help prompt. Settings › Retro Achievements' matching note drops "Pick the game by hand". Matches picked earlier keep working.
+- Pegasus X: everything as before (Power with its own checks, the Headset row where it was, the pickers).
+- Already absent on stock Pegasus before this build, unchanged: the Bluetooth, controller and heat-warning symbols and rows, the Diagnostics device lines, the Manual button, Search for help, the Home button, Pegasus X's own art for Android imports. Kept on stock Pegasus because they work there: the theme's own clock and Wi-Fi symbol, and the Diagnostics frontend lines.
+
+## build 396
 
 - **Cleaned GBA cover strip**: a new file, `assets/images/sysbadge/spine/gba_clean.png` (414 x 1788, the same shape at twice the size), made from `gba.png` without redrawing: upscaled 2x, the JPEG blocking and halos around the letters and panel removed with an edge-preserving clean-up, lightly sharpened, and the outline re-smoothed. The original's outline carried a 1 px light halo along the strip's inner edge; the edge is pulled in by one original pixel so it is a clean anti-aliased line. GBA tiles use the new file (`sysbadges.js`: img gba_clean, pw / ph 414 / 1788, reach 0.86, measured from it). `gba.png` is unchanged and stays until it's confirmed unused.
 

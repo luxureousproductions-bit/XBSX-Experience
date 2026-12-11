@@ -458,10 +458,12 @@ id: root
         ListElement { settingName: "Wi-Fi pages"; label: "Wi-Fi: show on"; setting: ""; pages: true; item: "Wi-Fi" }
         ListElement { settingName: "Show Battery Percentage"; label: "Battery indicator"; setting: "Battery Only,Percentage Only,Combined,No" }
         ListElement { settingName: "Battery pages"; label: "Battery: show on"; setting: ""; pages: true; item: "Battery" }
-        ListElement { settingName: "Headset pages"; label: "Headset: show on"; setting: ""; pages: true; item: "Headset" }
         // Pegasus X only: rows for its new symbols (stock Pegasus has
         // nothing to show for them, so the rows aren't there at all).
+        // Build 397: Headset too (only Pegasus X reports the audio output);
+        // first, where its row always was. Its saved value is kept either way.
         Component.onCompleted: {
+            if (platform.onPegasusX) append({ settingName: "Headset pages", label: "Headset: show on", setting: "", pages: true, item: "Headset" });
             if (pgxBt) append({ settingName: "Bluetooth pages", label: "Bluetooth: show on", setting: "", pages: true, item: "Bluetooth" });
             if (pgx) {
                 append({ settingName: "Controllers pages", label: "Controllers: show on", setting: "", pages: true, item: "Controllers" });
@@ -674,7 +676,7 @@ id: root
         { name: "System", panels: [
             { title: "Console info",          icon: "console_info",    page: { pageName: "Console info",          listmodel: consoleInfoModel,     lead: "This build, the frontend and your library, for bug reports." } },
             { title: "Startup",               icon: "startup",         page: { pageName: "Startup",               listmodel: startupModel,         lead: "What happens when the theme starts and when a game launches." } },
-            { title: "Status bar",            icon: "status_bar",      page: { pageName: "Status bar",            listmodel: statusBarModel,       lead: "The clock, Wi-Fi, battery and headset in the top corner, and which pages show them." } }
+            { title: "Status bar",            icon: "status_bar",      page: { pageName: "Status bar",            listmodel: statusBarModel,       lead: platform.onPegasusX ? "The clock, Wi-Fi, battery and headset in the top corner, and which pages show them." : "The clock, Wi-Fi and battery in the top corner, and which pages show them." } }
         ] },
         { name: "Devices & connections", panels: [
             { title: "Apps & App drawer",     icon: "apps",            page: { pageName: "Apps & App drawer",     listmodel: appsModel,            lead: "How apps launch and what the App drawer reads." } },

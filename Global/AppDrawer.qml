@@ -1244,10 +1244,12 @@ id: root
         { label: "" }, { label: "Add or switch" }, { label: "Sign out", soon: true },
         { label: "Settings", icon: "../assets/images/fluent/settings.svg" },
         { label: "Customize the guide", icon: "../assets/images/fluent/guide_customize.svg" },
-        { label: "XBOX Support", icon: "../assets/images/fluent/support.svg", soon: true },
-        // (Build 374) Pegasus X 2300+: Android's power menu; elsewhere Coming soon.
-        { label: "Power", icon: "../assets/images/fluent/power.svg", soon: !pgxPower }
-    ]
+        { label: "XBOX Support", icon: "../assets/images/fluent/support.svg", soon: true }
+    ].concat(platform.onPegasusX
+        // (Build 374) Pegasus X 2300+: Android's power menu; an older Pegasus
+        // X: Coming soon. (Build 397) Stock Pegasus: not there at all (the
+        // last row, so nothing above it moves).
+        ? [{ label: "Power", icon: "../assets/images/fluent/power.svg", soon: !pgxPower }] : [])
     readonly property var cardRows: [
         { label: "My full profile" }, { label: "My account" }, { label: "My subscriptions", soon: true },
         { label: "Cloud playtime", soon: true }, { label: "My Rewards", soon: true }, { label: "Appear online", soon: true, chevron: true }

@@ -1096,7 +1096,7 @@ id: root
         anchors.fill: parent
         z: 40                       // over the page, under the clock (50) and the prompts
         color: theme.main
-        MouseArea { anchors.fill: parent; onClicked: if (root.lookup === "notfound") root.openRaPicker(raDetailsGame) }
+        MouseArea { anchors.fill: parent; onClicked: if (root.lookup === "notfound" && platform.onPegasusX) root.openRaPicker(raDetailsGame) }   // (build 397: Pegasus X only)
         RATabBar {
             anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: vpx(22) }
             tabs: root.pageTabs
@@ -1124,7 +1124,7 @@ id: root
                           + "\nTo change it, pick its game in Pegasus X's Library (RetroAchievements)."
                       : (cheevosData.lookupStatusMsg !== "" ? cheevosData.lookupStatusMsg : "No RetroAchievements game matches this one.")
                         + (cheevosData.pegasusXMatch ? "\nNot checked by Pegasus X yet." : "")
-                        + "\nPress A to pick its RetroAchievements game yourself."
+                        + (platform.onPegasusX ? "\nPress A to pick its RetroAchievements game yourself." : "")   // (build 397: Pegasus X only)
                 color: theme.text; opacity: 0.65
                 font.family: bodyFont.name; font.pixelSize: fpx(17)
                 SequentialAnimation on opacity {
@@ -1161,7 +1161,7 @@ id: root
             return;
         }
         if (lookup !== "") {
-            if (lookup === "notfound") localHelpModel.append({ name: "Select", button: "accept" });
+            if (lookup === "notfound" && platform.onPegasusX) localHelpModel.append({ name: "Select", button: "accept" });
             localHelpModel.append({ name: "Back", button: "cancel" });
             return;
         }
@@ -1296,7 +1296,7 @@ id: root
         // left to the page) leaves; nothing else.
         if (lookup !== "" && api.keys.isAccept(event)) {
             event.accepted = true;
-            if (lookup === "notfound" && !event.isAutoRepeat) openRaPicker(raDetailsGame);
+            if (lookup === "notfound" && !event.isAutoRepeat && platform.onPegasusX) openRaPicker(raDetailsGame);
             return;
         }
         // The sort drop-down: A picks, B closes, nothing else.
@@ -1366,7 +1366,10 @@ id: root
     // ── Match picker ─────────────────────────────────────────────────────
     property string pickerMode: ""               // "library" | "ra"
     property var pickerGame: null                // "ra": the game of yours being matched
+    // Build 397: the pickers are Pegasus X only (nothing opens them on stock
+    // Pegasus; this is the backstop).
     function openLibraryPicker() {
+        if (!platform.onPegasusX) return;
         var t = det.Title || "";
         pickerMode = "library"; pickerGame = null;
         matchPicker.open("Find in your library", "Which of your games is " + t + " (" + (det.ConsoleName || "") + ")?", t);
@@ -1390,6 +1393,7 @@ id: root
     // achievements, points }), saved with the pick.
     property var pickerInfo: ({})
     function openRaPicker(g) {
+        if (!platform.onPegasusX) return;
         pickerMode = "ra"; pickerGame = g; pickerInfo = ({});
         matchPicker.open("Match to RetroAchievements", "Which RetroAchievements game is " + g.title + "?", g.title);
         updateHelp();

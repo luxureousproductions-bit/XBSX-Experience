@@ -101,7 +101,7 @@ id: root
     readonly property string matchNote: { var e = listsEpoch;
         return pegasusXMatch ? "Matching: Pegasus X matches each game by its ROM and saves it."
              : "Matching: by title, against each system's RetroAchievements list (" + Object.keys(_lists).length
-               + " downloaded this session; a system's list downloads when you first open one of its games). Unmatched? Pick the game by hand on its achievements page."; }
+               + " downloaded this session; a system's list downloads when you first open one of its games)."; }   // (build 397: picking by hand is Pegasus X only)
     property string verifyName:  ""
     function verify() {
         var u = api.memory.has("RA Username") ? ("" + api.memory.get("RA Username")) : "";

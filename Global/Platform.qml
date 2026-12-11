@@ -20,6 +20,13 @@ id: platform
     // ── Pegasus / Pegasus X ───────────────────────────────────────────────
     readonly property var  frontendInfo: (typeof api.frontendInfo !== "undefined" && api.frontendInfo) ? api.frontendInfo : null
     readonly property bool isPegasusX: !!frontendInfo && frontendInfo.name === "Pegasus X"
+    // Build 397: THE check for showing anything that only works on Pegasus
+    // X. On stock Pegasus such an item isn't there at all (no row, no tile,
+    // no "Coming soon"). True when Pegasus X names itself, or when any of
+    // its own api.device values exists (builds before frontendInfo; theme.qml
+    // pgx / pgxBt). What a Pegasus X build can do is still decided by the
+    // feature checks below and in theme.qml, so Pegasus X behaves as before.
+    readonly property bool onPegasusX: isPegasusX || pgx || pgxBt
     readonly property string frontendName:    frontendInfo ? (frontendInfo.name || "Pegasus") : "Pegasus"
     readonly property string frontendVersion: frontendInfo ? String(frontendInfo.version || "") : ""
     readonly property int    frontendBuild:   frontendInfo ? (parseInt(frontendInfo.build) || 0) : 0
