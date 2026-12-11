@@ -520,7 +520,7 @@ id: root
             return out;
         }
         var ids = key.indexOf("own:") === 0 ? groupOwnIds(key.substring(4))
-                : key === "list:goto" ? loadIdList("GoTo", 20)
+                : key === "list:goto" ? loadIdList("GoTo", goToCap)          // (build 393: 40, as everywhere else)
                 : key === "list:pins" ? homePinGames() : [];
         var rows = idRows();
         for (i = 0; i < ids.length; i++) {

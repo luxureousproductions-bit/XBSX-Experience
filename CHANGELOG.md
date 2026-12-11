@@ -6,7 +6,11 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 392) · version 1.0
+## Unreleased — main (build 393) · version 1.0
+
+- **Go-to games, 40 in the Guide too**: the Guide's My games & apps pop-out read Go-to games with the old cap of 20; it now uses the same 40 as the Games page, Home and Add to a group (build 392).
+
+## build 392
 
 - **Home group rows: the console's size and spacing**: six tiles to a line at Home's square tile size (277 px at 1080p, 13 px apart, from the collection rows' left edge, 105 px), the same values the Square collection rows use (theme.qml homeSquare, homeTileGap, homeTileX; one shared set). Was eight to a line at 211 px. Lines, Edit / Go to group beside the first line, the slide onto them, the build 389 sliver icons and Up / Down between lines work with six.
 - **Set to Home rows**: the square is Home's square tile (277 px, was 275); the wide tiles still fill the row's old width (482 px, unchanged), and the Edit / Store tiles follow the square.
