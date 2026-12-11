@@ -4110,7 +4110,18 @@ id: root
         // rather than emptied because previousScreen() reads the top of the
         // stack without checking it's non-empty.
         onNavHome: {
-            if (root.state === "showcasescreen") return;
+            // (Build 399) Already on Home: close what's open over it (a
+            // More page and its panels, Add to <group>, the media carousel,
+            // the news reader, More options); they aren't screens, so this
+            // returned before and left them up.
+            if (root.state === "showcasescreen") {
+                var home = showcaseLoader.item;
+                if (home && typeof home.overlayOpen === "function" && home.overlayOpen()) {
+                    playAccept();
+                    home.closeForGuideHome();
+                }
+                return;
+            }
             playAccept();
             navigator.home("showcasescreen");
             searchReturnDepth = -1;     // history cleared: no search to return to

@@ -2874,6 +2874,27 @@ id: root
         if (newsReaderOpen) { newsReaderOpen = false; readerLoader.active = false; currentHelpbarModel = homeBaseHelp(); }
         if (homeSheet.open) { homeSheet.open = false; sheetPage = ""; sheetGame = null; sheetTile = null; }
     }
+    // The Guide's Home with something open over Home (build 399): it all
+    // closes, without its own back sound (the Guide's Home plays the
+    // accept), and focus goes back where B would put it: the More tile,
+    // Genre tile or plus tile the More / Add page came from, the carousel's
+    // tile, or the current row (news reader, More options). The More page's
+    // filter panel and Quick actions close with it (they are part of it).
+    function closeForGuideHome() {
+        if (carouselOpen) closeMediaCarousel(true);
+        if (moreOpen) {
+            var f = moreFocus;
+            moreLoader.active = false; moreFocus = null;
+            if (f) f.forceActiveFocus();
+        }
+        if (newsReaderOpen) {
+            newsReaderOpen = false; readerLoader.active = false; currentHelpbarModel = homeBaseHelp();
+            mainList.forceActiveFocus();
+            if (mainList.currentItem) mainList.currentItem.forceActiveFocus();
+        }
+        if (homeSheet.open) closeHomeSheet(true);
+        console.log("[home] guide Home: closed what was over Home");
+    }
     // Home from the top: Jump back in's first tile, nothing remembered.
     function resetToTop() {
         closeOverlays();

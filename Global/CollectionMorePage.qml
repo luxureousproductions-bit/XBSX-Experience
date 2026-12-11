@@ -1251,6 +1251,8 @@ id: page
         Keys.onRightPressed: { if (page.panelZone === 0) { page.panelZone = 1; playNav(); } }
         Keys.onPressed: {
             if (event.isAutoRepeat) { if (event.key === Qt.Key_Up || event.key === Qt.Key_Down) return; event.accepted = true; return; }
+            // Select (the Guide) goes on to the theme, as on the page (build 399).
+            if (appDrawerKeys.indexOf(event.key) >= 0) return;
             if (api.keys.isCancel(event)) { event.accepted = true; page.panelBack(); return; }
             if (api.keys.isDetails(event)) { event.accepted = true; page.closePanel(); return; }
             if (api.keys.isAccept(event)) { event.accepted = true; page.panelAccept(); return; }
@@ -1400,6 +1402,8 @@ id: page
         Keys.onDownPressed: { if (page.quickPick < page.quickRows.length - 1) { page.quickPick++; playNav(); } }
         Keys.onPressed: {
             if (event.isAutoRepeat) { if (event.key === Qt.Key_Up || event.key === Qt.Key_Down) return; event.accepted = true; return; }
+            // Select (the Guide) goes on to the theme, as on the page (build 399).
+            if (appDrawerKeys.indexOf(event.key) >= 0) return;
             if (api.keys.isCancel(event) || event.key === 1048587) {
                 event.accepted = true;
                 if (page.quickGroups) { playBack(); page.quickGroups = false; page.quickPick = 0; }   // (build 388: Add to a group is first)

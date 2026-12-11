@@ -6,7 +6,12 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 398) · version 1.0
+## Unreleased — main (build 399) · version 1.0
+
+- **The Guide's Home goes Home from anywhere**: with a collection's More page open (or a Genre More page, Add to <group>, the More page's filter panel or Quick actions), the Guide's Home closed the Guide and left the page up: the page isn't a screen of its own, so the theme thought it was already on Home and did nothing. It now closes everything open over Home (the More / Add page with its panels, a Set to Home row's media carousel, the news reader, More options) and puts focus back where B would: the More tile, Genre tile or plus tile the page came from, the carousel's tile, or the current row. Everywhere else the Guide's Home works as before. Pegasus X's Android Home button is unchanged.
+- **The Guide opens over the More page's filter panel and Quick actions**: their own keys took every button but the arrows, the Guide's Select included (the page itself already let it through, build 385), so the Guide couldn't open over them. Select now goes on to the theme from both, as from the page.
+
+## build 398
 
 - **Video previews without HQ: no corner layer (test build)**: the tile preview (Global/ItemHighlight.qml) rounded its corners through a layer effect (RoundedArt) whether HQ was on or not. It now does that only with HQ on; with HQ off the video plays as it is, with square corners and no layer. On the original Odin (Snapdragon 845) previews on Home rows, Set to Home rows and the More page showed a black box while their audio played; this tests whether that layer was the cause. It applies wherever the tile preview is used: Home rows, Set to Home rows, Home group rows, Full library and the More page. HQ on is unchanged. The media viewer, Discover and the preview timing are untouched. Unconfirmed until it's tested on the original Odin.
 
