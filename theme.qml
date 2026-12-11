@@ -29,6 +29,7 @@ import "GameDetails"
 import "ShowcaseView"
 import "Settings"
 import "utils.js" as Utils
+import "logobounds.js" as LogoBounds
 import "buildinfo.js" as BuildInfo
 
 FocusScope {
@@ -137,6 +138,29 @@ id: root
         var m = s.match(/logospng\/([^\/]+)\.png$/);
         if (!m || darkLogoNames.indexOf(m[1]) < 0) return s;
         return s.replace(/logospng\/[^\/]+\.png$/, "logospng/dark/" + m[1] + ".png");
+    }
+    // A system logo at an even size (build 394). logobounds.js (made by
+    // tools/logo_bounds.py) lists the logos whose picture has transparent
+    // padding, with the artwork's box as fractions of the picture; a dark
+    // version shares its light one's box. logoFit() gives every logo the same
+    // artwork area as the reference (area, in pixels squared), keeps its
+    // shape, and stops tall ones at maxH. It returns the artwork's width and
+    // height (w, h) and how to place the whole picture inside a clipped box
+    // of that size (pw, ph, px, py). Scale only: nothing is redrawn.
+    function logoTrim(src) {
+        var m = String(src || "").match(/logospng\/(?:dark\/)?([^\/]+)\.png$/);
+        var t = m ? LogoBounds.trim[m[1]] : null;
+        return t ? t : [0, 0, 1, 1];
+    }
+    function logoFit(src, iw, ih, area, maxH) {
+        var t = logoTrim(src);
+        if (!(iw > 0) || !(ih > 0)) return { w: 0, h: 0, pw: 0, ph: 0, px: 0, py: 0 };
+        var ar = (iw / ih) * t[2] / t[3];
+        var h = Math.min(maxH, Math.sqrt(area / ar));
+        var w = h * ar;
+        var pw = w / t[2], ph = h / t[3];
+        return { w: Math.round(w), h: Math.round(h), pw: pw, ph: ph,
+                 px: -t[0] * pw, py: -t[1] * ph };
     }
     function hasGenre(g, want) {
         var gl = g ? g.genreList : null;

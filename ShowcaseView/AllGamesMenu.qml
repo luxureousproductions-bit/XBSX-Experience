@@ -2270,16 +2270,35 @@ id: root
             color: theme.text
             font.family: bodyFont.name; font.pixelSize: fpx(30)
         }
-        Image {
-        id: titleLogo
-            visible: scoped && status === Image.Ready
-            anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
-            width: parent.width
-            source: scoped ? (whiteBackground ? logoOnLight(systemLogoSource(scopedColl)) : (systemLogoSource(scopedColl) || "")) : ""   // (build 388: its dark version on Light)
-            fillMode: Image.PreserveAspectFit
-            horizontalAlignment: Image.AlignLeft
-            sourceSize.height: Math.round(height * 2)
-            asynchronous: true; cache: true; smooth: true
+        // The system's logo (build 394): every bundled logo shows with the
+        // same artwork area as GameCube's does in this box (the reference),
+        // measured from its trimmed artwork (logobounds.js), scale only, at
+        // most vpx(60) tall. Left edge and bottom line stay where they were,
+        // so a taller logo grows upward. A collection's own logo (Pegasus X)
+        // isn't measured and fills the box as before.
+        Item {
+        id: titleLogoBox
+            readonly property bool even: /logospng\//.test(String(titleLogo.source))
+            readonly property var fit: logoFit(titleLogo.source, titleLogo.implicitWidth, titleLogo.implicitHeight,
+                                               vpx(44) * vpx(44 * 640 / 146), vpx(60))
+            visible: scoped && titleLogo.status === Image.Ready
+            anchors { left: parent.left; bottom: parent.bottom }
+            width: even ? fit.w : parent.width
+            height: even ? fit.h : parent.height
+            clip: even
+            Image {
+            id: titleLogo
+                visible: scoped && status === Image.Ready
+                x: titleLogoBox.even ? titleLogoBox.fit.px : 0
+                y: titleLogoBox.even ? titleLogoBox.fit.py : 0
+                width: titleLogoBox.even ? titleLogoBox.fit.pw : parent.width
+                height: titleLogoBox.even ? titleLogoBox.fit.ph : parent.height
+                source: scoped ? (whiteBackground ? logoOnLight(systemLogoSource(scopedColl)) : (systemLogoSource(scopedColl) || "")) : ""   // (build 388: its dark version on Light)
+                fillMode: titleLogoBox.even ? Image.Stretch : Image.PreserveAspectFit
+                horizontalAlignment: Image.AlignLeft
+                sourceSize.height: Math.ceil(vpx(120))
+                asynchronous: true; cache: true; smooth: true
+            }
         }
         Text {
             visible: scoped && (titleLogo.status === Image.Error || titleLogo.source == "")

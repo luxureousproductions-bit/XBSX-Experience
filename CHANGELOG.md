@@ -6,7 +6,13 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 393) · version 1.0
+## Unreleased — main (build 394) · version 1.0
+
+- **Even system logos in the Full library header**: a system's logo above the tabs now shows at the same visual size for every system, with GameCube's logo (as it showed before) as the reference: each logo gets GameCube's artwork area, measured from its trimmed artwork so transparent padding no longer makes it look small, scaled only with its shape kept, and at most vpx(60) (90 px at 1080p) tall. Left edge and bottom line stay where GameCube's are, so taller logos grow upward. Light mode keeps build 388's dark logos. A collection's own logo (Pegasus X) isn't measured and fills the box as before.
+- **Game card system logo in the top right**: the logo moved from under the developer / genre / stars line to the card's top right corner, its right edge on the card's right margin (1840 at 1080p) and its top level with the ESRB box's (177). Every logo gets the Xbox logo's artwork area as it showed there (163 x 26 at 1080p), trimmed and scaled the same way, at most c1080(44) tall; it keeps the header's shadow and shows only at the top of the card, as before. On Light it takes its dark version where one exists (build 388's list). The ESRB block, text, pills, art and media strip are unchanged.
+- **tools/logo_bounds.py → logobounds.js**: measures each bundled logo's artwork box (alpha above 16) and lists the 35 logos that have transparent padding. Run it again after adding or replacing a logo.
+
+## build 393
 
 - **Go-to games, 40 in the Guide too**: the Guide's My games & apps pop-out read Go-to games with the old cap of 20; it now uses the same 40 as the Games page, Home and Add to a group (build 392).
 

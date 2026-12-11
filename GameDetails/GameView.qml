@@ -1057,8 +1057,7 @@ id: root
     Item {
     id: cardHead
         width: esrbX
-        height: Math.max(gamesubtitle.y + gamesubtitle.height, cardStarRow.y + cardStarRow.height, gametitle.y + gametitle.height,
-                         cardSysLogo.visible ? cardSysLogo.y + cardSysLogo.height : 0) + vpx(12)
+        height: Math.max(gamesubtitle.y + gamesubtitle.height, cardStarRow.y + cardStarRow.height, gametitle.y + gametitle.height) + vpx(12)
         z: logoAtTop ? 10 : -10
         layer.enabled: logoAtTop
         layer.effect: headShadowFx
@@ -1108,25 +1107,6 @@ id: root
             font: gamesubtitle.font
             z: logoAtTop ? 10 : -10
         }
-        // Build 385: the game's system logo, small, under the developer line
-        // (the theme's own system logos, theme.qml systemLogoSource; an app
-        // gets the Android one, as its tiles do). No logo: nothing.
-        Image {
-        id: cardSysLogo
-            readonly property var sysColl: game ? gameSystemCollection(game, null) : null
-            x: gametitle.x
-            y: (gamesubtitle.visible ? gamesubtitle.y + gamesubtitle.height
-                : cardStarRow.visible ? cardStarRow.y + cardStarRow.height : gametitle.y + gametitle.height) + c1080(10)
-            height: c1080(26)
-            width: status === Image.Ready ? Math.min(c1080(170), Math.round(height * implicitWidth / Math.max(1, implicitHeight))) : 0
-            visible: status === Image.Ready
-            source: !game ? "" : (!onDesktop && isAppEntry(game)) ? "../assets/images/logospng/android.png" : (systemLogoSource(sysColl) || "")
-            sourceSize.height: Math.round(height * 2)
-            fillMode: Image.PreserveAspectFit
-            asynchronous: true; smooth: true
-            opacity: logoAtTop ? 1 : 0
-            z: logoAtTop ? 10 : -10
-        }
         TextMetrics { id: subtitleCaps; font: gamesubtitle.font; text: "H" }
         StarRating {
         id: cardStarRow
@@ -1141,6 +1121,51 @@ id: root
             color: theme.text
             opacity: logoAtTop ? 0.7 : 0
             z: logoAtTop ? 10 : -10
+        }
+    }
+
+    // The game's system logo (build 385; build 394 moved it): the card's
+    // top right corner, its right edge on the card's right margin and its
+    // top level with the ESRB box's. Every bundled logo shows with the same
+    // artwork area as the Xbox logo did here (163 x 26 at 1080p), measured
+    // from its trimmed artwork (logobounds.js), scale only, at most
+    // c1080(44) tall. On Light it takes its dark version where one exists
+    // (build 388's list). An app gets the Android logo, as its tiles do; a
+    // collection's own logo (Pegasus X) isn't measured and keeps the old
+    // 26-tall fit. No logo: nothing. It shares the header's shadow.
+    Item {
+    id: cardSysLogoShade                     // room round the logo for the shadow
+        readonly property real pad: vpx(6)
+        visible: logoAtTop && cardSysLogo.status === Image.Ready
+        z: 10
+        layer.enabled: visible
+        layer.effect: headShadowFx
+        x: root.width - cardMargin - cardSysLogoBox.width - pad
+        y: esrbY - pad
+        width: cardSysLogoBox.width + pad * 2
+        height: cardSysLogoBox.height + pad * 2
+        Item {
+        id: cardSysLogoBox
+            readonly property bool even: /logospng\//.test(String(cardSysLogo.source))
+            readonly property var fit: logoFit(cardSysLogo.source, cardSysLogo.implicitWidth, cardSysLogo.implicitHeight,
+                                               c1080(26) * c1080(26 * 313 / 50), c1080(44))
+            x: cardSysLogoShade.pad; y: cardSysLogoShade.pad
+            width: even ? fit.w : Math.min(c1080(170), Math.round(c1080(26) * cardSysLogo.implicitWidth / Math.max(1, cardSysLogo.implicitHeight)))
+            height: even ? fit.h : c1080(26)
+            clip: even
+            Image {
+            id: cardSysLogo
+                readonly property var sysColl: game ? gameSystemCollection(game, null) : null
+                x: cardSysLogoBox.even ? cardSysLogoBox.fit.px : 0
+                y: cardSysLogoBox.even ? cardSysLogoBox.fit.py : 0
+                width: cardSysLogoBox.even ? cardSysLogoBox.fit.pw : parent.width
+                height: cardSysLogoBox.even ? cardSysLogoBox.fit.ph : parent.height
+                source: !game ? "" : (!onDesktop && isAppEntry(game)) ? "../assets/images/logospng/android.png"
+                      : whiteBackground ? logoOnLight(systemLogoSource(sysColl)) : (systemLogoSource(sysColl) || "")
+                sourceSize.height: Math.ceil(c1080(88))
+                fillMode: cardSysLogoBox.even ? Image.Stretch : Image.PreserveAspectFit
+                asynchronous: true; smooth: true
+            }
         }
     }
 
