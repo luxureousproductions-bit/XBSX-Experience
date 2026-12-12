@@ -3290,6 +3290,12 @@ id: root
                         readonly property var it: sec.sl[index]
                         readonly property var g: it && it.t === "game" ? api.allGames.get(it.row) : null
                         readonly property bool hot: sec.here && !groupGrid.onHeader && index === groupGrid.col
+                        // (Build 400) An app: drawn as on every other grid (Play
+                        // history, the rows): its colour with its icon
+                        // (Global/AppArt.qml), or on Pegasus X the art you picked
+                        // for it (Global/ImportArt.qml), not its round icon
+                        // cropped to the square with its name on top.
+                        readonly property bool app: !!g && isPegasusImport(g)
                         x: groupGrid.pad + (index % groupGrid.cols) * groupGrid.step
                         y: groupGrid.pad + Math.floor(index / groupGrid.cols) * groupGrid.step
                         width: groupGrid.tileW
@@ -3304,7 +3310,7 @@ id: root
                             id: gart
                                 anchors.fill: parent
                                 visible: false
-                                source: g ? root.tileArtOf(g) : ""
+                                source: g && !app ? root.tileArtOf(g) : ""
                                 fillMode: Image.PreserveAspectCrop
                                 // Height only: the art keeps its own shape and the
                                 // square tile crops it (a fixed 16:9 size left a
@@ -3335,13 +3341,31 @@ id: root
                             Image {
                             id: glogo
                                 anchors { fill: parent; margins: parent.height * 0.16 }
-                                source: g ? Utils.logo(g) : ""
+                                source: g && !app ? Utils.logo(g) : ""
                                 fillMode: Image.PreserveAspectFit
                                 sourceSize: Qt.size(hrpx(280), hrpx(140))
                                 asynchronous: true; cache: true; smooth: true
                             }
+                            Loader {
+                                anchors.fill: parent
+                                active: app
+                                sourceComponent: importCustom(g, false) ? gImport : gAppArt
+                                Component {
+                                id: gAppArt
+                                    AppArt {
+                                        icon: g && g.assets ? (g.assets.boxFront || g.assets.logo || g.assets.poster || "") : ""
+                                        banner: g && g.assets ? (g.assets.banner || "") : ""
+                                        title: g ? g.title : ""
+                                        radius: groupGrid.cornerR
+                                    }
+                                }
+                                Component {
+                                id: gImport
+                                    ImportArt { game: g; armed: true; boxMode: false; radius: groupGrid.cornerR; selected: hot; reduceMotion: false }
+                                }
+                            }
                             Text {
-                                visible: !!g && (glogo.source == "" || glogo.status === Image.Error)
+                                visible: !!g && !app && (glogo.source == "" || glogo.status === Image.Error)
                                 anchors { fill: parent; margins: vpx(10) }
                                 text: g ? g.title : ""
                                 wrapMode: Text.WordWrap; elide: Text.ElideRight
@@ -3351,11 +3375,13 @@ id: root
                             }
                             // The plus tile (build 392, refs 10, 11): your accent
                             // colour, a white plus (the theme's add.svg); focused,
-                            // "Add more" on a bar along its foot.
+                            // "Add more" on a bar along its foot. (Build 400) Dark:
+                            // the accent only while focused, otherwise the card;
+                            // Light keeps the accent (the white plus would vanish).
                             Rectangle {
                                 visible: it && it.t === "add"
                                 anchors.fill: parent; radius: groupGrid.cornerR
-                                color: theme.accent
+                                color: (hot || whiteBackground) ? theme.accent : root.cardColor
                                 Image {
                                     anchors.centerIn: parent
                                     anchors.verticalCenterOffset: hot ? -vpx(10) : 0

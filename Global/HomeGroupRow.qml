@@ -272,7 +272,10 @@ id: row
             x: (row.count % row.cols) * row.step; y: Math.floor(row.count / row.cols) * row.step
             width: row.tileW; height: row.tileW
             radius: vpx(4)
-            color: theme.accent
+            // (Build 400) Dark: your accent only while focused, otherwise
+            // the action tiles' card; Light keeps the accent (the plus is
+            // white and would vanish on the light card).
+            color: (hot || showcaseWhiteBackground) ? theme.accent : "#2F2F2F"
             z: 1
             Image {
                 anchors.centerIn: parent

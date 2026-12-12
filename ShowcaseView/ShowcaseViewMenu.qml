@@ -1485,7 +1485,9 @@ id: root
                         Item {
                         id: nameBar
                             anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-                            anchors.leftMargin: tile.stripArt   // (build 395: with the art, beside a cover strip)
+                            // (Build 400) Full width, over a cover strip (z above
+                            // the badge's 20), the name from the tile's left edge.
+                            z: 22
                             // (Build 355: 10 px above and below the text at 1536x864, the
                             // console's 65 px band for two lines; vpx(12) in all before.)
                             height: Math.max(vpx(26), topRow.big * 0.17, nameText.contentHeight + vpx(20 / 1.2))
@@ -1505,11 +1507,11 @@ id: root
                             }
                             Text {
                             id: nameText
-                                anchors { left: parent.left; leftMargin: vpx(8 - 1 / 1.2) + (tile.stripW > 0 ? tile.stripW - tile.stripArt : 0); verticalCenter: parent.verticalCenter }   // (build 355: vpx(8) before; 395: clear of a cover strip)
+                                anchors { left: parent.left; leftMargin: vpx(8 - 1 / 1.2); verticalCenter: parent.verticalCenter }   // (build 355: vpx(8) before)
                                 // (Build 357: one width, the big tile's, so the
                                 // lines never break differently mid-animation;
                                 // vpx(6) on the right as before.)
-                                width: topRow.big - vpx(8 - 1 / 1.2) - vpx(6) - (tile.stripW > 0 ? SysBadges.stripThick(tile.stripSpec, topRow.big, vpx(12)) : 0)
+                                width: topRow.big - vpx(8 - 1 / 1.2) - vpx(6)
                                 text: tile.isSys ? (tile.coll ? tile.coll.name : "") : (tile.game ? tile.game.title : "")
                                 color: "white"; font.family: subtitleFont.name
                                 // textCurves.topRowName, capped so two lines fit the bar

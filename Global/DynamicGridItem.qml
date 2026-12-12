@@ -271,9 +271,10 @@ id: root
         // rounded container, so its bottom corners follow the tile radius (square top).
         Rectangle {
         id: titleBar
-            z: 20
             anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-            anchors.leftMargin: root.stripLeft > 0 ? root.stripArt : 0   // (build 395: with the art, beside a strip)
+            // (Build 400) Full width, over a cover strip down the side (the
+            // badge is z 21), the name from the tile's left edge as elsewhere.
+            z: root.stripLeft > 0 ? 22 : 20
             height: Math.max(vpx(44), container.height * 0.16, container.width * 0.16, nameBarText.contentHeight + vpx(16))   // scales with tile size; wide tiles use width factor
             color: root.fastArt ? "transparent" : "#99000000"   // ~60% black; text stays full-opacity
             // Game tile titles: Never hides it even on focus; Always keeps it up.
@@ -312,7 +313,7 @@ id: root
             }
             Text {
                 anchors {
-                    left: parent.left; leftMargin: vpx(8) + (root.stripLeft > 0 ? root.stripLeft - root.stripArt : 0)
+                    left: parent.left; leftMargin: vpx(8)
                     right: parent.right
                     rightMargin: (gameData && gameData.favorite) ? (favicon.width + vpx(14)) : vpx(6)
                     verticalCenter: parent.verticalCenter

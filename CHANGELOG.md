@@ -6,7 +6,14 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 399) · version 1.0
+## Unreleased — main (build 400) · version 1.0
+
+- **Apps on the Groups page as square app tiles**: the Groups page drew an app from its art, which for an app is its round icon, cropped to the square with its name on top. Apps there are now drawn as on every other grid (Play history, the Home rows): the app's colour with its icon (Global/AppArt.qml), or on Pegasus X the art you picked for it (Global/ImportArt.qml). Games are unchanged.
+- **Plus tiles coloured only when focused**: on the Groups page and on Home's group rows, the plus tile is the plain card when not focused and your accent when focused, with "Add more". In Light it keeps the accent (the plus is white and would vanish on the light card).
+- **Add to <group>: focus rings no longer cut**: the list opened flush with its clip, so the first row's ring lost its top edge until focus moved; it now opens at its margin. In the dropdown, the option below covered the focused option's ring; the focused option is now drawn over the others.
+- **Name bar over a cover strip**: on a tile with a cover strip down its side, the name bar again runs the tile's full width, now drawn over the strip, with the name from the tile's left edge as on other tiles (build 395 had started it beside the strip). Everywhere tiles show it: Full library, My games & apps, the Home rows and group rows, and Home's top row. The art still starts beside the strip.
+
+## build 399
 
 - **The Guide's Home goes Home from anywhere**: with a collection's More page open (or a Genre More page, Add to <group>, the More page's filter panel or Quick actions), the Guide's Home closed the Guide and left the page up: the page isn't a screen of its own, so the theme thought it was already on Home and did nothing. It now closes everything open over Home (the More / Add page with its panels, a Set to Home row's media carousel, the news reader, More options) and puts focus back where B would: the More tile, Genre tile or plus tile the page came from, the carousel's tile, or the current row. Everywhere else the Guide's Home works as before. Pegasus X's Android Home button is unchanged.
 - **The Guide opens over the More page's filter panel and Quick actions**: their own keys took every button but the arrows, the Guide's Select included (the page itself already let it through, build 385), so the Guide couldn't open over them. Select now goes on to the theme from both, as from the page.

@@ -203,6 +203,12 @@ id: page
         highlightMoveDuration: animMs(150)
         boundsBehavior: Flickable.StopAtBounds
         cacheBuffer: page.sx(223) * 2
+        // (Build 400) Open at the top margin: the view started flush with
+        // its clip, so the first row's focus ring lost its top edge until
+        // focus moved (the highlight range only applies on a move).
+        function toTop() { contentY = originY - topMargin; }
+        Component.onCompleted: Qt.callLater(toTop)
+        onModelChanged: Qt.callLater(toTop)
         delegate: Rectangle {
         id: prow
             readonly property int row: page.shown[index]
@@ -328,6 +334,9 @@ id: page
                 delegate: Rectangle {
                 id: opt
                     readonly property bool hot: page.dropOpen && page.dropIdx === index
+                    // (Build 400) The focused option over the ones after it, so
+                    // its focus ring isn't cut by the option below.
+                    z: hot ? 1 : 0
                     width: drop.width; height: drop.height
                     color: hot ? page.hotCol : page.rowCol
                     Text {
