@@ -331,14 +331,14 @@ id: page
     // game running) and while a preview video plays. Each piece fades in,
     // drifts down and left (or slides along its slant), turns, fades out and
     // starts again while unseen, each on its own 20-30 s, so no loop shows.
-    // The art: two empty slots until it's supplied (build 391), so nothing
-    // is built or animated until then:
-    //   assets/images/morebg/triangle.png  56 x 56, transparent, a thin
+    // The art (build 391 left two empty slots; build 401: supplied, in
+    // assets/images/). With either source "", nothing is built or animated:
+    //   assets/images/triangle.png  56 x 56, transparent, a thin
     //     triangle outline, 4 px stroke (2 px at 1080p), #C8D4E0, opaque
-    //   assets/images/morebg/streak.png    500 x 4, transparent, a white
+    //   assets/images/streak.png    500 x 4, transparent, a white
     //     line, soft ends (fading over the last 15-20 % each side)
-    readonly property string triSrc: ""
-    readonly property string streakSrc: ""
+    readonly property string triSrc: "../assets/images/triangle.png"
+    readonly property string streakSrc: "../assets/images/streak.png"
     readonly property bool mbgLive: page.visible && !cardOverHome && Qt.application.state === Qt.ApplicationActive && !rowPreviewPlaying
     function rnd(i, k) { var v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); }
     Loader {

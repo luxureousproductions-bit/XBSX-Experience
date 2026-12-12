@@ -6,7 +6,11 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 400) · version 1.0
+## Unreleased — main (build 401) · version 1.0
+
+- **More page background art: path**: the triangle and streak art is in `assets/images/` (`triangle.png`, 56 x 56; `streak.png`, 500 x 4), not `assets/images/morebg/` where build 391 expected it. The More page now points at `assets/images/triangle.png` and `assets/images/streak.png`. Build 391 had left both sources empty until the art arrived, so with them set the moving triangles and streaks now show over the default More page background, built and paused exactly as build 391 set up. No `morebg` folder existed (git keeps no empty folders), so there was nothing to remove. No other changes.
+
+## build 400
 
 - **Apps on the Groups page as square app tiles**: the Groups page drew an app from its art, which for an app is its round icon, cropped to the square with its name on top. Apps there are now drawn as on every other grid (Play history, the Home rows): the app's colour with its icon (Global/AppArt.qml), or on Pegasus X the art you picked for it (Global/ImportArt.qml). Games are unchanged.
 - **Plus tiles coloured only when focused**: on the Groups page and on Home's group rows, the plus tile is the plain card when not focused and your accent when focused, with "Add more". In Light it keeps the accent (the plus is white and would vanish on the light card).
