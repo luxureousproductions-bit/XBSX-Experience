@@ -2932,9 +2932,9 @@ id: root
         }
         if (g) {
             var id = shelfId(g), pinned = homePinned(id);
-            // Play game (build 388), a game only: no other app. Its icon, the
-            // console's controller-with-play, is an empty slot until its art comes.
-            if (!isAppEntry(g) || hasTag(g, "game")) a.push({ act: "play", text: "Play game", icon: "" });
+            // Play game (build 388), a game only: no other app. Its icon is the
+            // console's controller-with-play (build 402).
+            if (!isAppEntry(g) || hasTag(g, "game")) a.push({ act: "play", text: "Play game", icon: "../assets/images/icon_play_game.svg" });
             a.push({ act: "card",   text: "Game card",      icon: controllerIcon });
             a.push({ act: "groups", text: "Add to a group", icon: fluentDir + "add.svg", sub: true });
             a.push({ act: "pin",    text: pinned ? "Unpin from Home" : "Pin to Home", icon: fluentDir + (pinned ? "subtract_circle.svg" : "pin.svg") });

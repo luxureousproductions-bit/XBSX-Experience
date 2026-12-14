@@ -6,7 +6,11 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 401) · version 1.0
+## Unreleased — main (build 402) · version 1.0
+
+- **Play game and Manage icons**: two new icons, `assets/images/icon_play_game.svg` (controller with a play badge) and `assets/images/icon_manage.svg` (controller with a gear badge), flat white 48 x 48 SVGs drawn in the text colour like the other menu icons (dark on Light). Play game, which build 388 left as an empty icon slot, now shows the controller-with-play in More options on Home and in My games & apps. The Manage entry on the My games & apps rail now shows the controller-with-gear in place of the toolbox. The game details Manage button and `assets/images/fluent/manage.svg` are unchanged. No other changes.
+
+## build 401
 
 - **More page background art: path**: the triangle and streak art is in `assets/images/` (`triangle.png`, 56 x 56; `streak.png`, 500 x 4), not `assets/images/morebg/` where build 391 expected it. The More page now points at `assets/images/triangle.png` and `assets/images/streak.png`. Build 391 had left both sources empty until the art arrived, so with them set the moving triangles and streaks now show over the default More page background, built and paused exactly as build 391 set up. No `morebg` folder existed (git keeps no empty folders), so there was nothing to remove. No other changes.
 

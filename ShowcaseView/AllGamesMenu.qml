@@ -1079,10 +1079,9 @@ id: root
             return a;
         }
         // Play game (build 388), a game only (an Android game too; no other
-        // app). Its icon, the console's controller-with-play, is an empty
-        // slot until its art comes.
+        // app). Its icon is the console's controller-with-play (build 402).
         var pc = appCatOf(currentGame);
-        if (pc === undefined || pc === "game") a.push({ act: "play", text: "Play game", icon: "" });
+        if (pc === undefined || pc === "game") a.push({ act: "play", text: "Play game", icon: "../assets/images/icon_play_game.svg" });
         a.push({ act: "card",   text: "Game card",      icon: "../assets/images/icon_games.svg" });
         a.push({ act: "goto", text: inList("goto", currentGame) ? "Remove from Go-to games" : "Add to Go-to games",
                  icon: inList("goto", currentGame) ? fluentDir + "subtract_circle.svg" : "../assets/images/icon_games.svg" });
@@ -1350,7 +1349,7 @@ id: root
         { name: "Groups",       icon: "groups",  live: true },
         { name: "Play history", icon: "history", live: true },
         { name: "Full library", icon: "library", live: true },
-        { name: "Manage",       icon: "manage",  live: true },
+        { name: "Manage",       icon: "../assets/images/icon_manage.svg", live: true },   // the console's controller-with-gear (build 402)
         { name: "Settings",     icon: "settings", live: true }
     ]
     readonly property int railIndex: shelfPage ? 0 : appsPage ? 1 : groupsPage ? 2 : historyPage ? 3 : managePage ? 5 : 4
