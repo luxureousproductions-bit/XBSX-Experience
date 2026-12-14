@@ -1402,7 +1402,7 @@ id: root
             // Manage (the console's "..."): Add to Home, Add to a group and,
             // for a Steam-matched game, Steam trophies (build 280).
             width: height
-            icon: "../assets/images/fluent/manage.svg"
+            icon: "../assets/images/icon_manage.svg"   // controller-with-gear, as on the My games & apps rail (build 403)
             label: "Manage"
             iconPadding: iconPad
             height: parent.height

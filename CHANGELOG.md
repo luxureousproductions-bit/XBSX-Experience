@@ -6,9 +6,13 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 402) · version 1.0
+## Unreleased — main (build 403) · version 1.0
 
-- **Play game and Manage icons**: two new icons, `assets/images/icon_play_game.svg` (controller with a play badge) and `assets/images/icon_manage.svg` (controller with a gear badge), flat white 48 x 48 SVGs drawn in the text colour like the other menu icons (dark on Light). Play game, which build 388 left as an empty icon slot, now shows the controller-with-play in More options on Home and in My games & apps. The Manage entry on the My games & apps rail now shows the controller-with-gear in place of the toolbox. The game details Manage button and `assets/images/fluent/manage.svg` are unchanged. No other changes.
+- **Manage icon on the game details page**: the Manage button on the game card now shows the controller-with-gear (`assets/images/icon_manage.svg`, build 402) in place of the toolbox, matching the Manage entry on the My games & apps rail. `assets/images/fluent/manage.svg` is now unused and is kept for now. No other changes.
+
+## build 402
+
+- **Play game and Manage icons**: two new icons, `assets/images/icon_play_game.svg` (controller with a play badge) and `assets/images/icon_manage.svg` (controller with a gear badge), flat white 48 x 48 SVGs drawn in the text colour like the other menu icons (dark on Light). Play game, which build 388 left as an empty icon slot, now shows the controller-with-play in More options on Home and in My games & apps. The Manage entry on the My games & apps rail now shows the controller-with-gear in place of the toolbox. The game details Manage button and `assets/images/fluent/manage.svg` are unchanged (build 403 changes the button). No other changes.
 
 ## build 401
 
