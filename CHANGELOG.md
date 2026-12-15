@@ -6,7 +6,15 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 407) · version 1.0
+## Unreleased — main (build 408) · version 1.0
+
+- **Go-to games uses the groups' Add page.** In My games & apps, adding to Go-to games now opens the same "Add to" page that groups use (Global/GroupAddPage.qml), titled "Add to Go-to games": the same layout, box art, checkboxes, type dropdown, count ("<n> items selected", "You can add <m> more") and navigation, with Go-to games' own limit (`goToCap`, 40). It opens two ways:
+  - **The "+ Add games" cell on the Games page** (A, a click or a tap on it once it's focused). It was a pick mode over the library. Add or Cancel come back onto the "+" cell, or onto the last game when the list has just filled.
+  - **More options › Add to Go-to games** on any game not in the list yet. That game is already ticked, so Add puts it in and you can tick more. Add or Cancel come back onto that game's tile. "Remove from Go-to games" still removes at once, and a full list still just says it's full.
+  The Games page and its count follow the change as soon as the page closes (also after adding to Go-to games from the Groups page). The groups' Add page is unchanged.
+- **Files:** ShowcaseView/AllGamesMenu.qml, Global/GroupAddPage.qml.
+
+## build 407
 
 - **No plus tile on Home's group rows.** A group row on Home now ends at its last game. An empty group shows no tile, only its Edit and Go to group buttons, with Edit focused when you move onto it. The plus / "Add more" tile and "Add to <group>" stay where they belong, on the Groups page in My games & apps, unchanged. Focus and navigation on the row (the tiles, Edit and Go to group beside the first line, Up / Down to the rows around it), the More tile and the Set to Home rows are unchanged.
 - **Files:** Global/HomeGroupRow.qml. (ShowcaseView/ShowcaseViewMenu.qml wasn't needed. Its `openGroupAdd(row)`, which only the Home plus tile called, is left in place unused.)

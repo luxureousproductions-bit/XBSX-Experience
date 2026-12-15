@@ -90,7 +90,7 @@ id: root
     // game card later).
     function activateCurrent() {
         if (filterOpen) return;
-        if (onAddCell()) { startPick("list:goto", listInfo.goto.name); return; }
+        if (onAddCell()) { openGotoAdd(-1, "cell"); return; }      // (build 408: the Add page, as groups have; was pick mode)
         if (!currentGame) return;
         if (pickGroup !== "") { if (toggleGroup(pickGroup, currentGame)) playToggle(); else playBack(); return; }
         launchGame(currentGame);
@@ -858,8 +858,40 @@ id: root
         groupAddLoader.active = true;
         currentHelpbarModel = null;
     }
+    // (Build 408) Go-to games' Add page: the groups' page, for Go-to games
+    // (its own 40), from the Games page's "+" cell ("cell": back onto the
+    // cell, or the last game once the list is full) and from More options ›
+    // Add to Go-to games ("sheet": that game ticked; back onto its tile).
+    property string groupAddBack: ""
+    function openGotoAdd(preRow, from) {
+        playAccept();
+        groupAddBack = from; groupAddFrom = -1;
+        groupAddLoader.setSource("../Global/GroupAddPage.qml", { groupKey: "list:goto", groupName: listInfo.goto.name,
+                                                                 preRows: preRow >= 0 ? [preRow] : [] });
+        groupAddLoader.active = true;
+        currentHelpbarModel = null;
+    }
     function closeGroupAdd() {
         groupAddLoader.active = false;
+        // The page saves Go-to games through theme.qml: read the list again
+        // when it changed (the Games page and its "+" follow it).
+        var gl = loadList("GoTo");
+        if (JSON.stringify(gl) !== JSON.stringify(userLists.goto || [])) {
+            var m = {}; for (var x in userLists) m[x] = userLists[x];
+            m.goto = gl; userLists = m; listsEpoch++;
+        }
+        var back = groupAddBack; groupAddBack = "";
+        if (back !== "") {
+            Qt.callLater(function() {
+                if (back === "cell") {
+                    gamesView.currentIndex = Math.max(0, displayModel.count - (gamegrid.extraCells > 0 ? 0 : 1));
+                    gamegrid.positionAtCurrent();
+                }
+                syncCurrentGame();
+                focusGames();
+            });
+            return;
+        }
         buildGroups();
         var f = groupAddFrom; groupAddFrom = -1;
         Qt.callLater(function() {
@@ -1215,6 +1247,14 @@ id: root
             shelfOpen = false; sheetPage = ""; focusGames();
             var sr = setHomeGameFrom(sg);                    // the eleventh: the make-room dialog
             if (sr !== "full") { playToggle(); showToast(sr === "added" ? "Set to Home" : "Removed from Home"); }
+            return;
+        }
+        // (Build 408) Adding opens Go-to games' Add page with this game
+        // ticked; removing stays at once. A full list says so, as before.
+        if (it.act === "goto" && !inList("goto", currentGame) && listIds("goto").length < listCap) {
+            var gr = idRows()[shelfId(currentGame)];
+            shelfOpen = false; sheetPage = "";
+            openGotoAdd(gr !== undefined ? gr : -1, "sheet");
             return;
         }
         if (it.act === "goto") {

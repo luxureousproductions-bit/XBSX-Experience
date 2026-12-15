@@ -11,6 +11,9 @@
 //     under them "<n> items selected" and "You can add <m> more", m being
 //     the group's cap (40) less what's in it and what's ticked. At 0 the
 //     unticked boxes are dimmed and don't tick.
+// (Build 408) Also Go-to games' Add page (My games & apps: the Games
+// page's "+" and More options › Add to Go-to games, that game ticked), with
+// Go-to games' own cap (goToCap).
 // Add puts the ticked ones in, in that order (theme.qml toggleGroupKey,
 // the same save as More options › Add to a group), says how many through
 // `added`, and closes; Cancel and B close with nothing changed.
@@ -28,6 +31,9 @@ id: page
 
     property string groupKey: ""
     property string groupName: ""
+    // (Build 408) Rows ticked as it opens (More options › Add to Go-to games:
+    // that game), in api.allGames rows.
+    property var preRows: []
     signal closed
     signal added(int n, string title)
 
@@ -46,7 +52,7 @@ id: page
     readonly property real ringRoom: vpx(2) + vpx(3) + vpx(6) + 1         // FocusFrame's reach
 
     // ── What can be added ─────────────────────────────────────────────────
-    readonly property int cap: groupItemCap
+    readonly property int cap: groupKey === "list:goto" ? goToCap : groupItemCap   // (build 408: Go-to games' own)
     readonly property int inGroup: { var e = homeEpoch; return homeGroupIds(groupKey).length; }
     property var base: []                   // every candidate: { row, app, t }
     property var shown: []                  // the dropdown's part of it
@@ -70,6 +76,7 @@ id: page
         var have = {}, ids = homeGroupIds(groupKey);
         for (var k = 0; k < ids.length; k++) have[ids[k]] = true;
         scanHave = have; scanOut = []; scanAt = 0; loading = true;
+        if (preRows.length > 0) { picked = preRows.slice(); pickEpoch++; }
         scan.restart();
     }
     function scanStep() {
