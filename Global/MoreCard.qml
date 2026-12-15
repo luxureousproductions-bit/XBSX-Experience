@@ -1,0 +1,149 @@
+// Copyright (C) 2026 Esteban / XBSX-Experience
+//
+// MoreCard (build 411): a game card in the console's "More from" look (E's
+// reference, "More from Nintendo"). The More page's grid uses it
+// (Global/CollectionMorePage.qml); it is its own file so the Search page can
+// use the same card later.
+//
+//   ┌──────────────┐
+//   │  box front   │  the art area: the game's box front, cropped to fill,
+//   │ (badge)      │  rounded on top, with the system badge on it. A cover
+//   ├──────────────┤  strip is part of the box (as the game card's More
+//   │ System       │  from page, GameView.qml devCard): the art starts beside
+//   │ Title, up to │  it (below it when the area is taller than wide). No box
+//   │ two lines    │  front: the fanart with its logo (the More page's old
+//   │ 1998         │  tile), the title when there's no logo either.
+//   └──────────────┘  the title box: the system's name (small, top left), the
+//                     title under it, the year at the bottom left (none: no
+//                     line, nothing in its place).
+//
+// The caller sizes it (width, artH, capH: card height = artH + capH) and
+// draws the focus ring and handles the pointer; this is only the picture.
+// Sizes are reference pixels at 1920 x 1080 times `unit`, text times
+// `textMul` too (CollectionMorePage's sx and fx).
+
+import QtQuick 2.15
+import "sysbadges.js" as SysBadges
+
+Rectangle {
+id: card
+
+    property var game: null
+    property string boxSrc: game ? String(game.assets.boxFront || "") : ""
+    property string fanSrc: ""           // the fallback art (fanart, else a screenshot)
+    property string logoSrc: ""          // its logo
+    property string systemName: ""       // the caption's top line
+    property string system: game ? systemShortOf(game) : ""   // the badge
+    property string badgeSource: game ? systemBadgeSource(game) : ""   // (an app's category plate)
+    property string year: ""
+    property real artH: 258
+    property real capH: 142
+    property real unit: 1
+    property real textMul: 1
+    property color ink: "#FFFFFF"
+    function u(v) { return v * unit; }
+    function t(v) { return v * unit * textMul; }
+
+    height: artH + capH
+    radius: vpx(6)                       // the game tiles' corner
+
+    // The box front, unless it's missing or fails to load.
+    readonly property bool useBox: boxSrc !== "" && boxArt.status !== Image.Error
+
+    // ── The art area ─────────────────────────────────────────────────────
+    Item {
+    id: artBox
+        width: parent.width; height: card.artH
+        clip: true
+        // A cover strip (sysbadges.js): the art starts at the strip's reach,
+        // beside it (below it when the area is taller than wide).
+        readonly property var stripSpec: card.system !== "" ? SysBadges.badgeFor(card.system) : null
+        readonly property real stripW: SysBadges.stripThick(stripSpec, Math.max(1, Math.min(width, height)), vpx(12))
+        readonly property bool stripAcross: height > width
+        readonly property real stripArt: Math.round(stripW * SysBadges.stripReach(stripSpec))
+        Item {
+        id: artArea
+            anchors.fill: parent
+            anchors.leftMargin: artBox.stripAcross ? 0 : artBox.stripArt
+            anchors.topMargin: artBox.stripAcross ? artBox.stripArt : 0
+            Image {
+            id: boxArt
+                width: parent.width; height: parent.height + card.radius   // (the rounding below falls under the clip)
+                visible: card.useBox && boxFx.failed
+                source: card.boxSrc
+                sourceSize: Qt.size(Math.ceil(width * 1.2), Math.ceil(height * 1.2))
+                fillMode: Image.PreserveAspectCrop
+                asynchronous: true
+            }
+            RoundedArt { id: boxFx; anchors.fill: boxArt; source: boxArt; crop: true; radius: card.radius
+                         visible: card.useBox && !failed && boxArt.status === Image.Ready }
+            // No box front: the fanart cropped to fill, its logo in the middle.
+            Image {
+            id: fan
+                width: parent.width; height: parent.height + card.radius
+                visible: !card.useBox && fanFx.failed
+                source: card.useBox ? "" : card.fanSrc
+                sourceSize: Qt.size(Math.ceil(width * 1.2), Math.ceil(height * 1.2))
+                fillMode: Image.PreserveAspectCrop
+                asynchronous: true
+            }
+            RoundedArt { id: fanFx; anchors.fill: fan; source: fan; crop: true; radius: card.radius
+                         visible: !card.useBox && !failed && fan.status === Image.Ready }
+            Image {
+            id: logo
+                anchors { fill: parent; margins: parent.width / 10 }
+                source: card.useBox ? "" : card.logoSrc
+                sourceSize: Qt.size(240, 180)
+                fillMode: Image.PreserveAspectFit
+                asynchronous: true; smooth: true
+            }
+            // Neither box front nor logo: the title, as the game tiles do.
+            Text {
+                visible: !card.useBox && logo.status !== Image.Ready
+                anchors { fill: parent; margins: card.u(16) }
+                text: card.game ? card.game.title : ""
+                wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+                color: "#FFFFFF"; font.family: subtitleFont.name; font.pixelSize: card.t(27); font.bold: true
+                style: Text.Outline; styleColor: Qt.rgba(0, 0, 0, 0.35)
+            }
+        }
+        // The system badge (Global/SystemBadge.qml) on the art, as the game
+        // card's More from page: it stays on focus.
+        SystemBadge {
+            anchors.fill: parent
+            system: card.system
+            source: card.badgeSource
+            artRadius: card.radius
+        }
+    }
+
+    // ── The title box ────────────────────────────────────────────────────
+    Item {
+        anchors { top: artBox.bottom; left: parent.left; right: parent.right; bottom: parent.bottom
+                  leftMargin: card.u(16); rightMargin: card.u(16) }
+        Text {
+        id: sysLine
+            y: card.u(12)
+            width: parent.width; elide: Text.ElideRight
+            text: card.systemName
+            color: card.ink; opacity: 0.75
+            font.family: subtitleFont.name; font.pixelSize: card.t(17)
+        }
+        Text {
+            anchors.top: sysLine.bottom; anchors.topMargin: card.u(4)
+            width: parent.width
+            text: card.game ? card.game.title : ""
+            wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
+            lineHeightMode: Text.FixedHeight; lineHeight: card.u(27)
+            color: card.ink; font.family: subtitleFont.name; font.pixelSize: card.t(22)
+        }
+        Text {
+            visible: text !== ""
+            anchors.bottom: parent.bottom; anchors.bottomMargin: card.u(10)
+            width: parent.width; elide: Text.ElideRight
+            text: card.year
+            color: card.ink; opacity: 0.85
+            font.family: subtitleFont.name; font.pixelSize: card.t(17)
+        }
+    }
+}

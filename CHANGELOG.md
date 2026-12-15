@@ -6,7 +6,17 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 410) · version 1.0
+## Unreleased — main (build 411) · version 1.0
+
+- **More page cards look like the console's "More from" cards.** Each card on a Home row's More page (also the Genre tile's) is now the new Global/MoreCard.qml, built after E's "More from Nintendo" reference:
+  - **The art area:** the game's box front, cropped to fill, rounded on top, with the system badge on it (Global/SystemBadge.qml, the same as the tiles). A cover strip is part of the box, as on the game card's More from page: the art starts beside it. A game with no box front (or one that fails to load) keeps the old tile: its fanart with its logo, or the title when there's no logo.
+  - **The title box:** the system's name small at the top left, the title under it (up to two lines), and the release year at the bottom left. A game with no year shows nothing there, with no "0". The system logo image is gone from the caption.
+- **Size:** the art area is now square (257 x 257 at 1080p, was 257 x 258) so cover strips run down the side. The title box is 143 px (was a 96 px caption strip), so a card is 47 px taller. The cards are still six a line, 34 px apart, with the next line peeking in under the first. The No results page's six empty cards follow the new height.
+- **Unchanged:** the focus ring, the hero area, Filter and Sort, Quick actions, No results with Reset filters, the drifting triangles and streaks, the D-pad, the wheel (a line a notch), tap to focus and tap again to open, swipe scrolling, and hover.
+- **Reuse:** MoreCard takes the game, its fallback art, logo, system name and year, and the page's scale, so the Search page can use the same card later.
+- **Files:** Global/MoreCard.qml (new), Global/CollectionMorePage.qml.
+
+## build 410
 
 - **Smaller Game Pass and EA Play badges on the game card's More from page.** On the "More from <developer>" / "More <genre> Games" page opened from a game card (Show all), the system badge filled the whole 440 px art square, so the Game Pass look (`pass`, e.g. GAME BOY, MASTER SYSTEM) and the EA Play look (`ea`, e.g. the Game Boy Color "Color" roundel, PC Engine) came out too big. On this page only, those two looks are now drawn at 75% of their old size, in the same bottom-left corner with the same margin (5% of the art's short side). The page gives the badge a box 75% of the art's size, anchored bottom-left; SystemBadge.qml is unchanged. Cover strips (`spine`), Gold and X|S keep the whole art and look exactly as before. Home, library and More page tiles don't change.
 - **Files:** GameDetails/GameView.qml.

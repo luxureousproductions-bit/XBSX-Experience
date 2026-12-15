@@ -739,13 +739,16 @@ id: page
         }
 
         // ── Grid (R08, R12) ───────────────────────────────────────────────
-        // Six cards a line: 257 wide (a 257 x 258 art area over a 96 px
-        // caption strip), first at x 109, 291 apart, 34 between rows; the
-        // first line's art at y 580. The grid reaches `ring` past the cards
+        // Six cards a line: 257 wide (a 257 x 257 art area over a 143 px
+        // title box; build 411, was 257 x 258 over a 96 px caption strip:
+        // square, so a cover strip runs down the side, beside the art, as on
+        // the game card's More from page), first at x 109,
+        // 291 apart, 34 between rows; the first line's art at y 580, the next
+        // line peeking in under it. The grid reaches `ring` past the cards
         // so the focus ring and its glow aren't clipped.
         readonly property real cardW: page.sx(257)
-        readonly property real artH: page.sx(258)
-        readonly property real capH: page.sx(96)
+        readonly property real artH: page.sx(257)
+        readonly property real capH: page.sx(143)
         readonly property real ring: page.sx(16)
         GridView {
         id: grid
@@ -783,75 +786,23 @@ id: page
                 readonly property var g: page.shown[index] ? page.shown[index].g : null
                 readonly property bool hot: GridView.isCurrentItem && grid.activeFocus
                 width: grid.cellWidth; height: grid.cellHeight
-                Rectangle {
+                // Build 411: the card is Global/MoreCard.qml (E's "More from
+                // Nintendo" look: box front, system badge, then the system,
+                // title and year); this page's own fanart + logo is its
+                // fallback when a game has no box front.
+                MoreCard {
                 id: card
-                    width: content.cardW; height: content.artH + content.capH
-                    radius: vpx(6)                               // the game tiles' corner
+                    width: content.cardW
+                    artH: content.artH
+                    capH: content.capH
+                    unit: page.sx(1); textMul: page.textMul
+                    game: tile.g
+                    fanSrc: page.fanOf(tile.g)
+                    logoSrc: page.logoOf(tile.g)
+                    systemName: tile.g ? systemOf(tile.g) : ""
+                    year: page.yearOf(tile.g)
                     color: page.cardBg
-                    // The art: its fanart cropped to fill, rounded on top (the
-                    // rounding below falls under the clip), the logo centred.
-                    Item {
-                    id: artBox
-                        width: parent.width; height: content.artH
-                        clip: true
-                        Image {
-                        id: art
-                            width: parent.width; height: content.artH + card.radius
-                            visible: artFx.failed
-                            source: page.fanOf(tile.g)
-                            sourceSize: Qt.size(Math.ceil(width * 1.2), Math.ceil(height * 1.2))
-                            fillMode: Image.PreserveAspectCrop
-                            asynchronous: true
-                        }
-                        RoundedArt { id: artFx; anchors.fill: art; source: art; crop: true; radius: card.radius
-                                     visible: !failed && art.status === Image.Ready }
-                        Image {
-                        id: logo
-                            anchors { fill: parent; margins: parent.width / 10 }
-                            source: page.logoOf(tile.g)
-                            sourceSize: Qt.size(240, 180)
-                            fillMode: Image.PreserveAspectFit
-                            asynchronous: true; smooth: true
-                        }
-                        // No logo: the title, as the game tiles do.
-                        Text {
-                            visible: logo.status !== Image.Ready
-                            anchors { fill: parent; margins: page.sx(16) }
-                            text: tile.g ? tile.g.title : ""
-                            wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-                            color: "#FFFFFF"; font.family: subtitleFont.name; font.pixelSize: page.fx(27); font.bold: true
-                            style: Text.Outline; styleColor: Qt.rgba(0, 0, 0, 0.35)
-                        }
-                    }
-                    // The caption: where the console shows the price, the game's
-                    // system logo (build 385; the theme's own, theme.qml
-                    // systemLogoSource), 19 px in, centred. A system with no
-                    // logo keeps its name (white, bold).
-                    // Build 388: every logo the same visual size, about the Genesis
-                    // logo's (138 x 34 at 1080p): scaled to that area whatever
-                    // its shape (at most 52 tall, and the caption's width less
-                    // 19 a side), centred, so wide and tall logos look even.
-                    Image {
-                    id: capLogo
-                        readonly property real ar: implicitHeight > 0 ? implicitWidth / implicitHeight : 4
-                        readonly property real fitH: Math.min(page.sx(52), Math.sqrt(page.sx(138) * page.sx(34) / ar), (card.width - page.sx(38)) / ar)
-                        anchors { horizontalCenter: parent.horizontalCenter; verticalCenter: capText.verticalCenter }
-                        height: Math.round(fitH)
-                        width: status === Image.Ready ? Math.round(fitH * ar) : 0
-                        source: page.sysLogoOf(tile.g)
-                        sourceSize.height: Math.ceil(page.sx(52) * 2)
-                        fillMode: Image.PreserveAspectFit
-                        asynchronous: true; smooth: true
-                        visible: status === Image.Ready
-                    }
-                    Text {
-                    id: capText
-                        anchors { left: parent.left; leftMargin: page.sx(19); right: parent.right; rightMargin: page.sx(19); bottom: parent.bottom }
-                        height: content.capH; verticalAlignment: Text.AlignVCenter; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
-                        visible: capLogo.status === Image.Error || capLogo.source == ""
-                        text: tile.g ? systemOf(tile.g) : ""
-                        color: page.ink; font.family: subtitleFont.name; font.pixelSize: page.fx(28); font.bold: true
-                    }
+                    ink: page.ink
                 }
                 // The game tiles' focus ring, around the whole card (art and
                 // caption): anchors.fill, so it reaches past the card.
