@@ -475,10 +475,6 @@ id: root
     // behaves as before. All of them update by themselves (bindings).
     readonly property bool pgx:   typeof api.device.wifiLevel !== "undefined"
     readonly property bool pgxBt: typeof api.device.bluetoothEnabled !== "undefined"
-    // Pegasus X with the Home button forwarded (api.device.homePressed,
-    // fired when Android's Home is pressed while Pegasus X, the default
-    // launcher, is already on screen).
-    readonly property bool pgxHome: typeof api.device.homePressed === "function"
     // Pegasus X 2300+: Android's power menu (Power off / Restart) through its
     // "Pegasus X power menu" accessibility service; without the service on,
     // openPowerMenu() opens Accessibility settings instead (build 374).
@@ -2645,34 +2641,31 @@ id: root
         navigator.go("allgamesscreen");
     }
 
-    // Android's Home button (Pegasus X): on Home with nothing over it, the
-    // Guide (opened, or closed if it's open), as the console's Guide button;
-    // anywhere else, or with a sheet / the reader / search / the Guide over
-    // Home, close it all and land on Home from the top, nothing remembered.
-    function homeButtonPressed() {
-        // Edit groups on Home closes first, onto Home from the top.
-        if (homeEditOpen && !drawerOpen) { playBack(); closeHomeGroupsEdit(); return; }
-        var from = root.state, home = showcaseLoader.item;
-        var overHome = searchOpen || (home && typeof home.overlayOpen === "function" && home.overlayOpen());
-        if (from === "showcasescreen" && !overHome) {
-            console.log("[home] pressed -> guide from " + from + (drawerOpen ? " (closing it)" : ""));
-            toggleAppDrawer();
-            return;
-        }
-        console.log("[home] pressed -> home from " + from + (drawerOpen ? " (drawer open)" : "") + (overHome ? " (overlay open)" : ""));
+    // Pegasus X 2309+ (build 404): Home pressed with Pegasus X's own menu
+    // open (Settings, a screen or dialog in it). Pegasus X closes its menu,
+    // gives the theme its focus back and sends api.device.homeButtonClosedMenu()
+    // (instead of homeButtonPressed()). The theme then closes everything:
+    // the Guide, search, Edit groups on Home, the make-room dialog, and over
+    // Home the More page and its panels, Add to <group>, the carousel, the
+    // news reader and More options; and lands on Home from the top with
+    // focus, nothing remembered. (This is the "go Home" half of the old
+    // handler for api.device.homePressed, which no Pegasus X build sends; that
+    // listener is gone.) Only with the Pegasus X Home-button check below
+    // (pgxHomeButton): stock Pegasus has no target, so nothing listens.
+    function homeClosedMenu() {
+        var from = root.state;
+        console.log("[home] Pegasus X menu closed by Home -> home from " + from
+                    + (drawerOpen ? " (guide open)" : "") + (searchOpen ? " (search open)" : "")
+                    + (homeEditOpen ? " (edit open)" : "") + (gameRoomOpen ? " (dialog open)" : ""));
+        if (gameRoomOpen) closeGameRoom(true);
+        if (homeEditOpen) { homeEditLoader.active = false; homeEditKey = ""; }
         if (searchOpen) librarySearch.closeSearch();
         if (drawerOpen) closeAppDrawer();
         libPageState = null; storedAllGamesIndex = 0; libraryScope = -1;
         searchReturnDepth = -1;
         if (from !== "showcasescreen") { playBack(); navigator.home("showcasescreen"); }
+        var home = showcaseLoader.item;
         if (home && typeof home.resetToTop === "function") Qt.callLater(home.resetToTop);
-    }
-    Connections {
-        // Only on Pegasus X with the signal; stock Pegasus has no target, so
-        // nothing to warn about.
-        target: pgxHome ? api.device : null
-        ignoreUnknownSignals: true
-        onHomePressed: root.homeButtonPressed()
     }
 
     // Pegasus X 2306+ (build 379): the device's Home button is the Guide
@@ -2690,6 +2683,8 @@ id: root
         target: pgxHomeButton ? api.device : null
         ignoreUnknownSignals: true
         onHomeButtonPressed: root.guideHomeButton()
+        // Pegasus X 2309+ (build 404): Home closed Pegasus X's menu.
+        onHomeButtonClosedMenu: root.homeClosedMenu()
     }
 
     function showcaseScreen() {

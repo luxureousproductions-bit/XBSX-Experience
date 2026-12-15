@@ -6,7 +6,13 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 403) · version 1.0
+## Unreleased — main (build 404) · version 1.0
+
+- **Home from Pegasus X's Settings menu goes Home** (Pegasus X 2309+). Pressing the device's Home button with Pegasus X's own menu open (Settings, a screen or dialog in it) makes Pegasus X close its menu and send `api.device.homeButtonClosedMenu()`. The theme now listens for it and closes everything: the Guide, search, Edit groups on Home, the make-room dialog, and anything open over Home (a More page and its panels, Add to <group>, the media carousel, the news reader, More options). It then lands on Home from the top with focus. Before, focus came back but the theme stayed on whatever page it was on, with the Guide still open if it had been. It listens only behind the existing Pegasus X Home-button check (`pgxHomeButton`), with no handler target on stock Pegasus FE, so nothing changes there. Logged as `[home] Pegasus X menu closed by Home -> home from <screen>`.
+- **Dead code removed:** the old listener for `api.device.homePressed`, a signal no Pegasus X build sends, and its `pgxHome` flag. Its "close everything and go Home" part is what the new handler reuses. The working Home-button path from build 379 (`homeButtonPressed()` opens or closes the Guide) is unchanged.
+- **Files:** theme.qml.
+
+## build 403
 
 - **Manage icon on the game details page**: the Manage button on the game card now shows the controller-with-gear (`assets/images/icon_manage.svg`, build 402) in place of the toolbox, matching the Manage entry on the My games & apps rail. `assets/images/fluent/manage.svg` is now unused and is kept for now. No other changes.
 
