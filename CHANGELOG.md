@@ -6,7 +6,12 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 411) · version 1.0
+## Unreleased — main (build 412) · version 1.0
+
+- **Thin dark edge on the Game Pass badge, More page cards only.** On light cover art, the white Game Pass look (`pass`, e.g. GAME BOY, MASTER SYSTEM) got lost. Global/SystemBadge.qml has a new opt-in property, `outlined` (off by default). When it's on, a thin dark line (1 px at 1080p, black at 60%) runs along the edge of the Game Pass block. It's painted once on the badge's Canvas with the rest, never per frame. Only the More page's cards (Global/MoreCard.qml) turn it on. Every other badge (Home, library, the game card's More from page) is painted exactly as before. The other looks (EA Play, Gold, X|S, cover strips) are unchanged everywhere.
+- **Files:** Global/SystemBadge.qml, Global/MoreCard.qml.
+
+## build 411
 
 - **More page cards look like the console's "More from" cards.** Each card on a Home row's More page (also the Genre tile's) is now the new Global/MoreCard.qml, built after E's "More from Nintendo" reference:
   - **The art area:** the game's box front, cropped to fill, rounded on top, with the system badge on it (Global/SystemBadge.qml, the same as the tiles). A cover strip is part of the box, as on the game card's More from page: the art starts beside it. A game with no box front (or one that fails to load) keeps the old tile: its fanart with its logo, or the title when there's no logo.

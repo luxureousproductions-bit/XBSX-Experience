@@ -114,6 +114,7 @@ id: card
             system: card.system
             source: card.badgeSource
             artRadius: card.radius
+            outlined: true          // (build 412) a thin dark edge on the Game Pass look
         }
     }
 

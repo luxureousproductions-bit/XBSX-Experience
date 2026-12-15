@@ -40,6 +40,10 @@ id: badge
     property string source: ""       // an app category's plate (no system)
     property string fallback: ""     // (kept for callers; unused by drawn badges)
     property bool focused: false
+    // Build 412: a thin dark edge (about 1 px at 1080p, black at 60%) round
+    // the Game Pass block, so it holds on light art. Off unless asked for
+    // (the More page's cards, Global/MoreCard.qml); painted with the rest.
+    property bool outlined: false
     property bool reduceMotion: false
     // Where the tile's art sits inside the tile, and its corner radius
     // (build 335): the Xbox spines sit flush with the art, rounded like it.
@@ -101,6 +105,8 @@ id: badge
             onWidthChanged: requestPaint()
             onHeightChanged: requestPaint()
             onSpChanged: requestPaint()
+            readonly property bool outlined: badge.outlined
+            onOutlinedChanged: requestPaint()
 
             function fontOf(px, bold) {
                 return (bold ? "bold " : "") + Math.round(px) + "px \"" + (bold ? subtitleFont.name : bodyFont.name) + "\"";
@@ -165,6 +171,11 @@ id: badge
                 var tw = Math.max(w1, w2), bw = Math.round(tw + 2 * pad), top = H - bh;
                 ctx.fillStyle = "white";
                 ctx.fillRect(0, top, bw, bh);
+                if (outlined) {                                  // (build 412) on the block's own edge
+                    var lw = Math.max(1, Math.round(vpx(2) / 3));
+                    ctx.strokeStyle = "rgba(0,0,0,0.6)"; ctx.lineWidth = lw;
+                    ctx.strokeRect(lw / 2, top + lw / 2, bw - lw, bh - lw);
+                }
                 if (!two) {
                     cutText(ctx, sp.t, pad + fat / 2, top + Math.round((bh + cap) / 2), px, sx, fat);
                     return;
