@@ -56,22 +56,44 @@ id: page
     property int typeMode: 0                // 0 Games and apps, 1 Games, 2 Apps
     readonly property var typeNames: ["Games and apps", "Games", "Apps"]
     function isApp(g) { return isAppEntry(g) && !hasTag(g, "game"); }
+    // (Build 406) The library is read a few milliseconds at a time (scan,
+    // below) instead of all at once as the page opens: 4,000+ games read and
+    // sorted in one go held the page's first frame (most on a Snapdragon
+    // 845). The page shows at once; the list fills when the read is done,
+    // sorted exactly as before (A-Z on the sort title, then the dropdown).
+    property bool loading: true
+    property int scanAt: 0
+    property var scanOut: []
+    property var scanHave: ({})
     function build() {
         // (the group's ids once, not a memory read per game)
-        var n = api.allGames.count, hide = libraryHideRows, out = [], have = {}, ids = homeGroupIds(groupKey);
+        var have = {}, ids = homeGroupIds(groupKey);
         for (var k = 0; k < ids.length; k++) have[ids[k]] = true;
-        for (var i = 0; i < n; i++) {
+        scanHave = have; scanOut = []; scanAt = 0; loading = true;
+        scan.restart();
+    }
+    function scanStep() {
+        var n = api.allGames.count, hide = libraryHideRows, out = scanOut, have = scanHave;
+        var stopAt = Date.now() + 6, i = scanAt;            // about a third of a frame
+        for (; i < n; i++) {
+            if ((i & 15) === 0 && i > scanAt && Date.now() > stopAt) break;
             if (hide[i] === true) continue;
             var g = api.allGames.get(i);
             if (!g || have[shelfId(g)] === true) continue;
             out.push({ row: i, app: isApp(g), t: String(g.sortBy || g.title || "").toLowerCase() });
         }
+        scanOut = out; scanAt = i;
+        if (i < n) return;
+        scan.stop();
         out.sort(function(a, b) { return a.t < b.t ? -1 : a.t > b.t ? 1 : 0; });
-        base = out;
+        base = out; scanOut = []; scanHave = ({});
+        loading = false;
         applyType();
-        zone = shown.length > 0 ? "list" : "drop";
+        // (it opens on "list", as before; moved off it while reading, it stays)
+        if (zone === "list" && shown.length === 0) zone = "drop";
         console.log("[groupadd] " + groupName + ": " + out.length + " to pick from, " + inGroup + " in it");
     }
+    Timer { id: scan; interval: 1; repeat: true; onTriggered: page.scanStep() }
     function applyType() {
         var out = [];
         for (var i = 0; i < base.length; i++) if (typeMode === 0 || (typeMode === 1) === !base[i].app) out.push(base[i].row);
@@ -110,7 +132,7 @@ id: page
     property int btnIdx: 0                  // 0 Add, 1 Cancel
     property bool dropOpen: false
     property int dropIdx: 0
-    onShownChanged: if (shown.length === 0 && zone === "list") zone = "drop"
+    onShownChanged: if (shown.length === 0 && zone === "list" && !loading) zone = "drop"
 
     Keys.onPressed: {
         if (event.isAutoRepeat && !(event.key === Qt.Key_Up || event.key === Qt.Key_Down || event.key === Qt.Key_Left || event.key === Qt.Key_Right)) { event.accepted = true; return; }
@@ -257,7 +279,7 @@ id: page
         }
     }
     Text {
-        visible: page.shown.length === 0
+        visible: page.shown.length === 0 && !page.loading
         x: page.sx(99); y: page.sx(350)
         text: "There's nothing more to add here."
         color: page.ink; opacity: 0.8; font.family: bodyFont.name; font.pixelSize: page.fx(24)

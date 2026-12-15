@@ -6,7 +6,12 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 405) · version 1.0
+## Unreleased — main (build 406) · version 1.0
+
+- **Add to <group> opens without reading the whole library first.** The page used to read and sort every game (4,000+) as it opened, which held its first frame. It now opens at once and reads the library a few milliseconds at a time (about a third of a frame per step), then sorts the list once, exactly as before (A-Z on the sort title, then the dropdown's Games and apps / Games / Apps). The list fills when that's done. Until then, "There's nothing more to add here." doesn't show and the cursor stays where it opens. In the harness, with 4,401 games, the slowest frame as the page opened went from 222 ms to 69 ms. The order, "<n> items selected", "You can add <m> more", the 40 limit, ticking, Add / Cancel and the keys, mouse and touch are unchanged.
+- **Files:** Global/GroupAddPage.qml.
+
+## build 405
 
 - **Friends list builds only the rows on screen.** In the People › Friends pop-out, the list now uses a small, fixed set of row slots: the rows in view plus two above and two below (16 at 1080p). Before, it kept one slot per friend, and since build 372 it built the rows and loaded the pictures for a screen's worth above and below as well. The slots are handed on as the list moves: each keeps friend number k mod n, so a one-row move changes one slot and the others keep their row and picture. A picture loads only for a row in that set. The look, the order (Online, then Offline), the section labels, focus, scrolling, the mouse and touch (a tap focuses, a second tap opens the card) and keeping focus on the same person after a refresh (by id, build 372) are unchanged.
 - **Files:** Global/AppDrawer.qml.
