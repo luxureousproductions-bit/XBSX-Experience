@@ -2125,7 +2125,7 @@ id: root
     // A themselves; this covers the header buttons and the page's own keys.
     // B is left to mouseBack(), which mirrors it.
     function helpAction(button) {
-        if (button === "filters") { settingsScreen(); return true; }
+        if (button === "filters") { openLibrarySearch(); return true; }     // (build 415: Y = Search)
         if (button === "details") { refreshLists(); return true; }
         if (button === "menu")    { if (hasHomeSheet()) openHomeSheet(); return true; }
         if (button !== "accept") return false;
@@ -2158,10 +2158,11 @@ id: root
             reseatFocus();
             return;
         }
-        // Settings
+        // Search (build 415, ref S01: Y on Home is Search, as on the console;
+        // Settings stays on the nav bar and in the Guide)
         if (api.keys.isFilters(event) && !event.isAutoRepeat) {
             event.accepted = true;
-            settingsScreen();
+            openLibrarySearch();
         }
         // Refresh lists
         if (api.keys.isDetails(event) && !event.isAutoRepeat) {
@@ -2208,8 +2209,9 @@ id: root
 
     // ── Collection rows' prompts (build 383, M02, M03, M12) ─────────────
     // Home shows no prompts (build 355) except on Collections 1-6: a game
-    // tile has its More options (Start) and Y Settings, the More tile only
-    // Y Settings. They change as a cut 200 ms after focus moves (M12).
+    // tile has its More options (Start) and Y Search (build 415; was Y
+    // Settings), the More tile only Y Search. They change as a cut 200 ms
+    // after focus moves (M12).
     // (X refreshes Home, not a game action: not shown.)
     readonly property string collectionHintNow: {
         var it = mainList.currentItem;
@@ -2236,11 +2238,11 @@ id: root
         id: homeGameHelpModel
         property bool menuOff: !root.sheetHere
         ListElement { name: "More options"; button: "menu"; icon: ""; keep: false }
-        ListElement { name: "Settings"; button: "filters"; icon: ""; keep: true }
+        ListElement { name: "Search"; button: "filters"; icon: ""; keep: true }
     }
     ListModel {
         id: homeMoreHelpModel
-        ListElement { name: "Settings"; button: "filters"; icon: ""; keep: true }
+        ListElement { name: "Search"; button: "filters"; icon: ""; keep: true }
     }
 
     // Helpbar buttons

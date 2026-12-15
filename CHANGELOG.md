@@ -6,7 +6,23 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 414) · version 1.0
+## Unreleased — main (build 415) · version 1.0
+
+- **Search step 2: the console's search page, games only.** Search now opens Global/XboxSearchPage.qml, built after E's Xbox reference (S01-S06, S16, C2, C3).
+  - **The page:**
+    - **Background:** Global/MoreBackground.qml, plain (no triangles or streaks), in the search colours: a dark green glow top left (#00261F), a dark blue-teal one top right (#001A23), near black from the middle down.
+    - **The box:** "Search for games & apps", 1042 x 68 at the top, round ends. A blue outline with a soft glow while it's in use; #2F3337 with no outline while the results have focus. The hint on its right: "Press ≡ to show all results" with the keyboard up, "Press Y to open keyboard" on the results, "Press A to open keyboard" on the box.
+    - **Results:** the More page's cards (Global/MoreCard.qml: box art, system badge, system, title, year) on a #35383F title box, 282 wide, six a line from y 238.
+    - **No match:** "No results for "<text>"" where the cards go.
+  - **Typing:** it opens with the keyboard (Global/VirtualKeyboard.qml) at the bottom, over the lower part, with the first line of results above it. Results follow the text 150 ms after the last key: titles starting with it first, then a word starting with it, then the rest, 60 at most. The titles are normalised once, a few milliseconds at a time while the theme is idle (as LibrarySearch.qml does it, cheevosData.normalizeTitle). That starts after LibrarySearch's own index is done, so the two never run at once. Nothing reads the whole library as the page opens or per key; a search before the index is done looks through what's there and again when it's done.
+  - **Keys:**
+    - **Keyboard up:** Menu or its Enter closes it onto the first result, and B closes it too.
+    - **Keyboard closed:** Y opens it again with the text kept. A opens the focused game's card, and B on the card comes back to the same result (searchReturnDepth / reopenLibrarySearch, as before). Up from the first line goes to the box (A opens the keyboard). B closes Search, back where it was opened.
+    - **Mouse and touch:** a tap on the box opens the keyboard. A tap on a card focuses it (closing the keyboard), and a second tap opens it. The wheel moves a line, a swipe scrolls, and the mouse's back button acts as B.
+- **Where it opens:** the Guide's Search, Home's Search button and now Y on Home (was Settings; Settings stays on the nav bar and in the Guide). Home's prompts say "Search" on Y. The RA search (Achievements, `openLibrarySearch("ra")`) still uses LibrarySearch.qml, unchanged.
+- **Files:** Global/XboxSearchPage.qml (new), theme.qml, ShowcaseView/ShowcaseViewMenu.qml.
+
+## build 414
 
 - **Search step 1: the More page background is a shared piece (no visual change).** The More page's default background has moved, unchanged, from Global/CollectionMorePage.qml into the new Global/MoreBackground.qml, so the Search page can use it next: there, plain, without the triangles and streaks, as on the console's search. That's the three gradient Rectangles (and the wheel catcher under them) and the triangles-and-streaks Loader with its two Repeaters and `rnd`. Its properties:
   - `live`: false pauses the drift.

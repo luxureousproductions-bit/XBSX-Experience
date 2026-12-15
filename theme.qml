@@ -3087,7 +3087,12 @@ id: root
     // its index warm-up would begin anyway, or the moment it's first asked
     // for — not before the theme's first frame, as it used to be.
     property bool searchWanted: false
-    readonly property var librarySearch: librarySearchLoader.item
+    // Build 415: Search (no mode: the Guide's Search, Home's Search button
+    // and Y on Home) is the console's search page, Global/XboxSearchPage.qml;
+    // the RA search (mode "ra") stays LibrarySearch.qml. librarySearch is
+    // whichever was opened last, so everything that asks it (open, close,
+    // back from a game card) reaches the right one.
+    readonly property var librarySearch: librarySearchMode === "ra" ? librarySearchLoader.item : xboxSearchLoader.item
     readonly property bool searchOpen: librarySearch ? librarySearch.open : false
 
     property string librarySearchMode: "global"
@@ -3732,6 +3737,8 @@ id: root
     }
 
     function mouseBack() {
+        // (Build 415) The Xbox search page: B (keyboard -> closed, results -> Search closed).
+        if (searchOpen && librarySearchMode !== "ra") { librarySearch.backPress(); return; }
         // Global search mirrors B: results -> back to the keyboard, keyboard -> close.
         if (searchOpen) {
             playBack();
@@ -4211,6 +4218,38 @@ id: root
     }
         }   // Component
     }   // librarySearchLoader
+
+    // Build 415: the console's search page (Global/XboxSearchPage.qml), for
+    // Search with no mode. Built when LibrarySearch is (5 s after start, or
+    // when first asked for); its title index starts once LibrarySearch's is
+    // done, so the two idle builds never run at the same time.
+    Loader {
+    id: xboxSearchLoader
+        anchors.fill: parent
+        z: 600
+        active: searchWarmupGo || searchWanted
+        sourceComponent: Component {
+    XboxSearchPage {
+        warmup: searchWarmupGo && (!librarySearchLoader.item || librarySearchLoader.item.indexReady)
+        onClosed: {
+            if (searchPrevFocus) {
+                searchPrevFocus.forceActiveFocus();
+            } else {
+                var s = root.state;
+                root.state = "";
+                root.state = s;
+            }
+            searchPrevFocus = null;
+        }
+        onChosen: {
+            // (as LibrarySearch: B from the card comes back here)
+            if (root.state !== "gameviewscreen")
+                searchReturnDepth = navigator.depth;
+            openGame(game);
+        }
+    }
+        }   // Component
+    }   // xboxSearchLoader
 
     // Trigger. Screens accept the keys they use, so anything they ignore
     // bubbles up to here — which is why this works from any screen without
