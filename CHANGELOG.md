@@ -6,7 +6,13 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 418) · version 1.0
+## Unreleased — main (build 419) · version 1.0
+
+- **Club icon.** assets/icons/guide/club.svg is now the club banner with a controller inside (your reference), in place of the plain shield. The game card's club button uses it too, in place of the people icon stand-in (GameDetails/GameView.qml). It also shows on the Set to Home Official club tile, the Guide's Go to official club row and the Media viewer's Official club slide, which already read that file.
+- **Guide People tab icon.** The People tab uses Fluent's People (24, regular), assets/images/fluent/people_regular.svg (new), in place of the theme's own two-person drawing (Global/AppDrawer.qml). fluent/people.svg stays for the Looking for Group tile. Covered by the existing Fluent notice in THIRD_PARTY_NOTICES.md (same commit, MIT).
+- **Files:** assets/icons/guide/club.svg, assets/images/fluent/people_regular.svg (new), GameDetails/GameView.qml, Global/AppDrawer.qml.
+
+## build 418
 
 - **Search step 5: polish to match the console.** In Global/XboxSearchPage.qml (refs S02-S05, S14, C4, S16):
   - **Recently played:** with the box empty, a "Recently played" row of your last six played games (no apps, never-played left out) as More page cards, where the console has Trending. It comes from the theme's own list (Lists/ListLastPlayed.qml, Pegasus' lastPlayed), built once the title index is done (or when the page first opens), not as the page opens. Clearing the text brings the row back and hides the tabs.

@@ -1328,10 +1328,8 @@ id: root
             // with neither (what goes here then is still open).
             visible: raGameId > 0 || steamAppId > 0
             width: visible ? height : -menu.spacing
-            // The people icon until E's Xbox club icon is supplied; it is
-            // wired in when the file is in the repo (the asset check wants
-            // every named file to exist).
-            icon: "../assets/images/fluent/people_community.svg"
+            // The Xbox club icon (build 419).
+            icon: "../assets/icons/guide/club.svg"
             label: "Go to official club"
             iconPadding: iconPad
             height: parent.height

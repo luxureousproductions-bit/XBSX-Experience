@@ -126,7 +126,7 @@ id: root
     // each tab's place in that order, worked out from its key.
     readonly property var guideTabsBuiltin: [
         { key: "home",     label: "Home",             icon: "../assets/images/Xbox-logo2-tight.png",       scale: 1.0 },
-        { key: "people",   label: "People",           icon: "../assets/images/fluent/people.svg",          scale: 1.0 },    // (build 370: the console's two-person glyph, F02)
+        { key: "people",   label: "People",           icon: "../assets/images/fluent/people_regular.svg",  scale: 1.0 },    // (build 419: Fluent's People, 24 regular, F02)
         { key: "parties",  label: "Parties & chats",  icon: "../assets/images/fluent/chat_multiple.svg",   scale: 1.0 },    // (build 370: the console's chat bubbles, F02)
         { key: "activity", label: "Game activity",    icon: "../assets/images/icon_games.svg",             scale: 1.03 },  // (build 351: the App drawer's Games icon)
         { key: "capture",  label: "Capture & share",  icon: "../assets/images/fluent/share.svg",           scale: 1.0 },   // (build 369: the console's share glyph)
