@@ -6,7 +6,17 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 413) · version 1.0
+## Unreleased — main (build 414) · version 1.0
+
+- **Search step 1: the More page background is a shared piece (no visual change).** The More page's default background has moved, unchanged, from Global/CollectionMorePage.qml into the new Global/MoreBackground.qml, so the Search page can use it next: there, plain, without the triangles and streaks, as on the console's search. That's the three gradient Rectangles (and the wheel catcher under them) and the triangles-and-streaks Loader with its two Repeaters and `rnd`. Its properties:
+  - `live`: false pauses the drift.
+  - `shapes`: false turns the triangles and streaks off; none are built.
+  - `triSrc` / `streakSrc`: still assets/images/triangle.png and streak.png.
+  - The gradient colours: `colLeft`, `colMid`, `colRight`, `topTint`, `bottomTint`, `cornerShade`, defaulting to today's.
+  The More page uses it with `live` set to its old pause rules (`mbgLive`: the page hidden, a card over Home, the app not active, a preview video playing) and `shapes` set to the default background (none under fan art). The counts (14 triangles, 9 streaks), sizes, speeds, turns and fades are the same, with the same piece-by-piece numbers. The shapes are built only once the background has its size, as they were on the page.
+- **Files:** Global/MoreBackground.qml (new), Global/CollectionMorePage.qml.
+
+## build 413
 
 - **The thin dark edge on every Game Pass, Gold and EA Play badge, More page cards only.** Build 412's outline (1 px at 1080p, black at 60%, just inside the edge so no badge grows) is now on all three looks when a badge has `outlined` on:
   - **Game Pass:** every variant (GAME BOY, MASTER SYSTEM, NGP COLOR, VIRTUAL BOY, the Android plates), as in build 412.

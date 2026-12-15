@@ -292,147 +292,17 @@ id: page
     }
     // ── The default background (build 391, refs 01-06): the console's More
     // games background, when the focused game has no fan art and always on
-    // No results; never Home's custom or Dynamic background. Two native
-    // gradients (no Canvas, no shader): teal on the left to muted purple on
-    // the right along the middle (sampled #0B2E34, #19262C, #22202E), darker
-    // along the top, darkest top left, a little bluer along the bottom.
-    Rectangle {
-        anchors.fill: parent
-        gradient: Gradient {
-            orientation: Gradient.Horizontal
-            GradientStop { position: 0.0; color: "#0B2E34" }
-            GradientStop { position: 0.5; color: "#19262C" }
-            GradientStop { position: 1.0; color: "#22202E" }
-        }
-        MouseArea { anchors.fill: parent; hoverEnabled: true; onWheel: wheel.accepted = true }
-    }
-    Rectangle {
-        anchors.fill: parent
-        gradient: Gradient {
-            GradientStop { position: 0.0;  color: Qt.rgba(0, 0.06, 0.03, 0.32) }
-            GradientStop { position: 0.42; color: Qt.rgba(0, 0, 0, 0) }
-            GradientStop { position: 1.0;  color: Qt.rgba(0.02, 0.07, 0.2, 0.22) }
-        }
-    }
-    // Top left, darker still (#051512 against #0B2E34 below it).
-    Rectangle {
-        width: parent.width * 0.45; height: parent.height * 0.4
-        gradient: Gradient {
-            orientation: Gradient.Horizontal
-            GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, 0.32) }
-            GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0) }
-        }
-    }
-    // The moving triangles and streaks over it: plain Images, animated on
-    // x, y, rotation and opacity only (no layer, shader or blur, no timers or
-    // per-frame script). Built only while the default background shows (the
-    // Loader unloads under fan art and goes with the page), and paused when
-    // the page is hidden or under a game card, when the app isn't active (a
-    // game running) and while a preview video plays. Each piece fades in,
-    // drifts down and left (or slides along its slant), turns, fades out and
-    // starts again while unseen, each on its own 20-30 s, so no loop shows.
-    // The art (build 391 left two empty slots; build 401: supplied, in
-    // assets/images/). With either source "", nothing is built or animated:
-    //   assets/images/triangle.png  56 x 56, transparent, a thin
-    //     triangle outline, 4 px stroke (2 px at 1080p), #C8D4E0, opaque
-    //   assets/images/streak.png    500 x 4, transparent, a white
-    //     line, soft ends (fading over the last 15-20 % each side)
-    readonly property string triSrc: "../assets/images/triangle.png"
-    readonly property string streakSrc: "../assets/images/streak.png"
+    // No results; never Home's custom or Dynamic background. Build 414: it's
+    // Global/MoreBackground.qml (the gradient, and the triangles and streaks
+    // from assets/images/), shared with the Search page; unchanged here. The
+    // shapes only while the default background shows (fan art covers it),
+    // paused when the page is hidden or under a game card, when the app isn't
+    // active (a game running) and while a preview video plays.
     readonly property bool mbgLive: page.visible && !cardOverHome && Qt.application.state === Qt.ApplicationActive && !rowPreviewPlaying
-    function rnd(i, k) { var v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); }
-    Loader {
+    MoreBackground {
         anchors.fill: parent
-        active: page.defaultBg && (page.triSrc !== "" || page.streakSrc !== "")
-        sourceComponent: Item {
-            Repeater {
-                model: page.triSrc !== "" ? 14 : 0
-                delegate: Image {
-                id: tri
-                    // spread over the screen (a grid with a jitter), each its own pace
-                    readonly property real x0: page.width * ((index % 5) / 5 + page.rnd(index, 1) * 0.2) + page.sx(260)
-                    readonly property real y0: page.height * (Math.floor(index / 5) / 3 + page.rnd(index, 2) * 0.33) - page.sx(140)
-                    readonly property int dur: 20000 + Math.round(page.rnd(index, 3) * 10000)
-                    readonly property real dx: -page.sx(9) * dur / 1000      // about 9 px/s left
-                    readonly property real dy: page.sx(6) * dur / 1000       // about 6 px/s down
-                    readonly property real r0: page.rnd(index, 4) * 360
-                    readonly property real turn: (page.rnd(index, 5) > 0.5 ? 1 : -1) * (40 + page.rnd(index, 6) * 50)
-                    readonly property real a: 0.35 + page.rnd(index, 7) * 0.15
-                    readonly property real p: page.rnd(index, 8)               // where in its run it starts
-                    source: page.triSrc
-                    width: page.sx(22 + page.rnd(index, 9) * 8); height: width
-                    sourceSize: Qt.size(56, 56); smooth: true; asynchronous: true
-                    x: x0; y: y0; rotation: r0; opacity: 0
-                    SequentialAnimation {
-                        running: true; paused: !page.mbgLive
-                        // the first run starts part way through, so the screen isn't empty at first
-                        ParallelAnimation {
-                            NumberAnimation { target: tri; property: "x"; from: tri.x0 + tri.dx * tri.p; to: tri.x0 + tri.dx; duration: tri.dur * (1 - tri.p) }
-                            NumberAnimation { target: tri; property: "y"; from: tri.y0 + tri.dy * tri.p; to: tri.y0 + tri.dy; duration: tri.dur * (1 - tri.p) }
-                            NumberAnimation { target: tri; property: "rotation"; from: tri.r0 + tri.turn * tri.p; to: tri.r0 + tri.turn; duration: tri.dur * (1 - tri.p) }
-                            SequentialAnimation {
-                                PropertyAction { target: tri; property: "opacity"; value: tri.a }
-                                PauseAnimation { duration: Math.max(0, tri.dur * (0.85 - tri.p)) }
-                                NumberAnimation { target: tri; property: "opacity"; to: 0; duration: tri.dur * Math.min(0.15, 1 - tri.p) }
-                            }
-                        }
-                        ParallelAnimation {
-                            loops: Animation.Infinite
-                            NumberAnimation { target: tri; property: "x"; from: tri.x0; to: tri.x0 + tri.dx; duration: tri.dur }
-                            NumberAnimation { target: tri; property: "y"; from: tri.y0; to: tri.y0 + tri.dy; duration: tri.dur }
-                            NumberAnimation { target: tri; property: "rotation"; from: tri.r0; to: tri.r0 + tri.turn; duration: tri.dur }
-                            SequentialAnimation {
-                                NumberAnimation { target: tri; property: "opacity"; from: 0; to: tri.a; duration: tri.dur * 0.15 }
-                                PauseAnimation { duration: tri.dur * 0.7 }
-                                NumberAnimation { target: tri; property: "opacity"; to: 0; duration: tri.dur * 0.15 }
-                            }
-                        }
-                    }
-                }
-            }
-            Repeater {
-                model: page.streakSrc !== "" ? 9 : 0
-                delegate: Image {
-                id: stk
-                    readonly property real ang: -(25 + page.rnd(index, 11) * 5)          // rising left to right
-                    readonly property real len: page.sx(100 + page.rnd(index, 12) * 150)
-                    readonly property real x0: page.width * ((index % 3) / 3 + page.rnd(index, 13) * 0.3)
-                    readonly property real y0: page.height * (Math.floor(index / 3) / 3 + page.rnd(index, 14) * 0.3)
-                    readonly property int dur: 20000 + Math.round(page.rnd(index, 15) * 10000)
-                    readonly property real run: page.sx(220)                              // how far it slides along its slant
-                    readonly property real ux: Math.cos(ang * Math.PI / 180)
-                    readonly property real uy: Math.sin(ang * Math.PI / 180)
-                    readonly property real a: 0.2 + page.rnd(index, 16) * 0.15
-                    readonly property real p: page.rnd(index, 17)
-                    source: page.streakSrc
-                    width: len; height: Math.max(1, page.sx(1 + page.rnd(index, 18)))
-                    sourceSize: Qt.size(500, 4); smooth: true; asynchronous: true
-                    rotation: ang; x: x0; y: y0; opacity: 0
-                    SequentialAnimation {
-                        running: true; paused: !page.mbgLive
-                        ParallelAnimation {
-                            NumberAnimation { target: stk; property: "x"; from: stk.x0 - stk.ux * stk.run * stk.p; to: stk.x0 - stk.ux * stk.run; duration: stk.dur * (1 - stk.p) }
-                            NumberAnimation { target: stk; property: "y"; from: stk.y0 - stk.uy * stk.run * stk.p; to: stk.y0 - stk.uy * stk.run; duration: stk.dur * (1 - stk.p) }
-                            SequentialAnimation {
-                                NumberAnimation { target: stk; property: "opacity"; from: 0; to: stk.a; duration: stk.dur * Math.min(0.3, 1 - stk.p) }
-                                PauseAnimation { duration: Math.max(0, stk.dur * (0.6 - stk.p)) }
-                                NumberAnimation { target: stk; property: "opacity"; to: 0; duration: stk.dur * Math.min(0.3, 1 - stk.p) }
-                            }
-                        }
-                        ParallelAnimation {
-                            loops: Animation.Infinite
-                            NumberAnimation { target: stk; property: "x"; from: stk.x0; to: stk.x0 - stk.ux * stk.run; duration: stk.dur }
-                            NumberAnimation { target: stk; property: "y"; from: stk.y0; to: stk.y0 - stk.uy * stk.run; duration: stk.dur }
-                            SequentialAnimation {
-                                NumberAnimation { target: stk; property: "opacity"; from: 0; to: stk.a; duration: stk.dur * 0.3 }
-                                PauseAnimation { duration: stk.dur * 0.4 }
-                                NumberAnimation { target: stk; property: "opacity"; to: 0; duration: stk.dur * 0.3 }
-                            }
-                        }
-                    }
-                }
-            }
-        }
+        live: page.mbgLive
+        shapes: page.defaultBg
     }
     // ── Background (build 385, MR03-MR05): the focused game's fanart, heavily
     // blurred and darkened; a short crossfade when it changes; the flat
