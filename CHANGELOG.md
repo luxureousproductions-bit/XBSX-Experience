@@ -6,7 +6,16 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 412) · version 1.0
+## Unreleased — main (build 413) · version 1.0
+
+- **The thin dark edge on every Game Pass, Gold and EA Play badge, More page cards only.** Build 412's outline (1 px at 1080p, black at 60%, just inside the edge so no badge grows) is now on all three looks when a badge has `outlined` on:
+  - **Game Pass:** every variant (GAME BOY, MASTER SYSTEM, NGP COLOR, VIRTUAL BOY, the Android plates), as in build 412.
+  - **Gold:** every variant (NES, N64, 32X, LYNX, JAGUAR, ARCADE …).
+  - **EA Play:** every variant (PC Engine, Game Boy Color, the PlayStation roundels …), round the edge of the roundel, on top of its drop shadow, which stays. The name beside it keeps its own shadow and gets no outline.
+  It's painted once on the Canvas with the rest of the badge. Only the More page's cards (Global/MoreCard.qml, since build 412) turn it on. Home, library and the game card's More from page paint exactly as before. X|S and cover strips are unchanged.
+- **Files:** Global/SystemBadge.qml.
+
+## build 412
 
 - **Thin dark edge on the Game Pass badge, More page cards only.** On light cover art, the white Game Pass look (`pass`, e.g. GAME BOY, MASTER SYSTEM) got lost. Global/SystemBadge.qml has a new opt-in property, `outlined` (off by default). When it's on, a thin dark line (1 px at 1080p, black at 60%) runs along the edge of the Game Pass block. It's painted once on the badge's Canvas with the rest, never per frame. Only the More page's cards (Global/MoreCard.qml) turn it on. Every other badge (Home, library, the game card's More from page) is painted exactly as before. The other looks (EA Play, Gold, X|S, cover strips) are unchanged everywhere.
 - **Files:** Global/SystemBadge.qml, Global/MoreCard.qml.

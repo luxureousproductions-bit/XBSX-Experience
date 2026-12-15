@@ -41,8 +41,10 @@ id: badge
     property string fallback: ""     // (kept for callers; unused by drawn badges)
     property bool focused: false
     // Build 412: a thin dark edge (about 1 px at 1080p, black at 60%) round
-    // the Game Pass block, so it holds on light art. Off unless asked for
-    // (the More page's cards, Global/MoreCard.qml); painted with the rest.
+    // the Game Pass block, so it holds on light art; build 413: round the
+    // Gold block and the EA Play roundel too (over its shadow). Just inside
+    // the edge, so nothing grows. Off unless asked for (the More page's
+    // cards, Global/MoreCard.qml); painted with the rest, never per frame.
     property bool outlined: false
     property bool reduceMotion: false
     // Where the tile's art sits inside the tile, and its corner radius
@@ -150,6 +152,13 @@ id: badge
                 else paintXs(ctx, H);
             }
 
+            // (Builds 412, 413) The outline: its width, and a block's edge.
+            function edgeW() { return Math.max(1, Math.round(vpx(2) / 3)); }
+            function edgeRect(ctx, x, y, w, h) {
+                var lw = edgeW();
+                ctx.strokeStyle = "rgba(0,0,0,0.6)"; ctx.lineWidth = lw;
+                ctx.strokeRect(x + lw / 2, y + lw / 2, w - lw, h - lw);
+            }
             // Gold: one condensed heavy word cut from a white block.
             function paintGold(ctx, H) {
                 var bh = Math.round(s * 0.14), px = bh * 0.8, sx = 0.88, fat = Math.max(1, px * 0.05);
@@ -158,6 +167,7 @@ id: badge
                 var bw = Math.round(tw + 2 * pad), top = H - bh;
                 ctx.fillStyle = "white";
                 ctx.fillRect(0, top, bw, bh);
+                if (outlined) edgeRect(ctx, 0, top, bw, bh);     // (build 413)
                 cutText(ctx, sp.t, pad + fat / 2, top + Math.round((bh + cap) / 2), px, sx, fat);
             }
             // Game Pass: two stacked lines cut from a white block, the
@@ -171,11 +181,7 @@ id: badge
                 var tw = Math.max(w1, w2), bw = Math.round(tw + 2 * pad), top = H - bh;
                 ctx.fillStyle = "white";
                 ctx.fillRect(0, top, bw, bh);
-                if (outlined) {                                  // (build 412) on the block's own edge
-                    var lw = Math.max(1, Math.round(vpx(2) / 3));
-                    ctx.strokeStyle = "rgba(0,0,0,0.6)"; ctx.lineWidth = lw;
-                    ctx.strokeRect(lw / 2, top + lw / 2, bw - lw, bh - lw);
-                }
+                if (outlined) edgeRect(ctx, 0, top, bw, bh);     // (build 412)
                 if (!two) {
                     cutText(ctx, sp.t, pad + fat / 2, top + Math.round((bh + cap) / 2), px, sx, fat);
                     return;
@@ -193,6 +199,11 @@ id: badge
                 ctx.beginPath(); ctx.arc(cx + off, cy + off, r, 0, 2 * Math.PI); ctx.fill();
                 ctx.fillStyle = "white";
                 ctx.beginPath(); ctx.arc(cx, cy, r, 0, 2 * Math.PI); ctx.fill();
+                if (outlined) {                                  // (build 413) over the shadow
+                    var ew = edgeW();
+                    ctx.strokeStyle = "rgba(0,0,0,0.6)"; ctx.lineWidth = ew;
+                    ctx.beginPath(); ctx.arc(cx, cy, r - ew / 2, 0, 2 * Math.PI); ctx.stroke();
+                }
                 // the mark, cut out
                 if (sp.markStyle === "ps") {
                     // (a Canvas not yet ready ignores loadImage: ask again here)
