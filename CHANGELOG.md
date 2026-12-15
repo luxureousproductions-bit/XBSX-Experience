@@ -6,7 +6,12 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 406) · version 1.0
+## Unreleased — main (build 407) · version 1.0
+
+- **No plus tile on Home's group rows.** A group row on Home now ends at its last game. An empty group shows no tile, only its Edit and Go to group buttons, with Edit focused when you move onto it. The plus / "Add more" tile and "Add to <group>" stay where they belong, on the Groups page in My games & apps, unchanged. Focus and navigation on the row (the tiles, Edit and Go to group beside the first line, Up / Down to the rows around it), the More tile and the Set to Home rows are unchanged.
+- **Files:** Global/HomeGroupRow.qml. (ShowcaseView/ShowcaseViewMenu.qml wasn't needed. Its `openGroupAdd(row)`, which only the Home plus tile called, is left in place unused.)
+
+## build 406
 
 - **Add to <group> opens without reading the whole library first.** The page used to read and sort every game (4,000+) as it opened, which held its first frame. It now opens at once and reads the library a few milliseconds at a time (about a third of a frame per step), then sorts the list once, exactly as before (A-Z on the sort title, then the dropdown's Games and apps / Games / Apps). The list fills when that's done. Until then, "There's nothing more to add here." doesn't show and the cursor stays where it opens. In the harness, with 4,401 games, the slowest frame as the page opened went from 222 ms to 69 ms. The order, "<n> items selected", "You can add <m> more", the 40 limit, ticking, Add / Cancel and the keys, mouse and touch are unchanged.
 - **Files:** Global/GroupAddPage.qml.

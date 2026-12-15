@@ -3,10 +3,9 @@
 // a group added to Home (build 376): its name, then its games and apps as
 // square tiles in a grid six to a line (build 392: Home's square tile and
 // gap, 277 and 13 px at 1080p, from the collection rows' left edge; was
-// eight), in the group's own order (at most 40, groupItemCap), then the
-// plus tile (build 392): accent blue with a white plus, "Add more" on it
-// when focused; A opens "Add to <group>" (Global/GroupAddPage.qml). An
-// empty group shows only the plus tile; a full one (40) has none.
+// eight), in the group's own order (at most 40, groupItemCap). Build 407:
+// no plus tile (Home's row ends at its last game; an empty group shows
+// none). Adding stays on the Groups page in My games & apps.
 // Beside the first line, two small stacked buttons, on
 // the focused group only: Edit (Edit groups on Home, build 377) and
 // Go to group (the library's Groups page, at this group). Moving onto them
@@ -66,12 +65,8 @@ id: row
     }
     readonly property int count: rows.length
     function gameAt(i) { return i >= 0 && i < count ? api.allGames.get(rows[i]) : null; }
-    // The plus tile, after the games (build 392): a group of yours or
-    // Go-to games, under its cap (40; what's stored, hidden games too).
-    readonly property bool canAdd: { var e = homeEpoch; return hasKey && (key.indexOf("own:") === 0 || key === "list:goto")
-                                     && homeGroupIds(key).length < (key === "list:goto" ? goToCap : groupItemCap); }
-    readonly property int items: count + (canAdd ? 1 : 0)
-    readonly property bool onPlus: btn < 0 && canAdd && cur === count
+    // (Build 407: no plus tile on Home, so the tiles are the games alone.)
+    readonly property int items: count
 
     // ── Layout: six square tiles a line, Home's tile and gap ─────────────
     readonly property int cols: 6
@@ -179,7 +174,6 @@ id: row
     function activateCurrent() {
         if (btn === 0) { openHomeGroupsEdit(key); return; }   // Edit groups on Home (build 377), on this group
         if (btn === 1) { goToGroupScreen(key); return; }
-        if (onPlus) { storedHomeSecondaryIndex = cur; openGroupAdd(row); return; }   // (build 392)
         var g = gameAt(cur); if (!g) return;
         storedHomeSecondaryIndex = cur;
         openGame(g);
@@ -259,52 +253,6 @@ id: row
                         else { row.btn = -1; row.cur = index; if (!row.selected) mainList.currentIndex = row.myIndex; }
                     }
                 }
-            }
-        }
-
-        // ── The plus tile (build 392, refs 10, 11) ────────────────────────
-        // Your accent colour, a white plus (the theme's add.svg); focused,
-        // the focus ring and an "Add more" bar along its foot.
-        Rectangle {
-        id: plus
-            readonly property bool hot: row.focus && row.onPlus
-            visible: row.canAdd
-            x: (row.count % row.cols) * row.step; y: Math.floor(row.count / row.cols) * row.step
-            width: row.tileW; height: row.tileW
-            radius: vpx(4)
-            // (Build 400) Dark: your accent only while focused, otherwise
-            // the action tiles' card; Light keeps the accent (the plus is
-            // white and would vanish on the light card).
-            color: (hot || showcaseWhiteBackground) ? theme.accent : "#2F2F2F"
-            z: 1
-            Image {
-                anchors.centerIn: parent
-                anchors.verticalCenterOffset: plus.hot ? -vpx(10) : 0
-                width: vpx(30); height: width
-                source: "../assets/images/fluent/add.svg"
-                sourceSize: Qt.size(Math.ceil(width * 2), Math.ceil(width * 2))
-                smooth: true
-                layer.enabled: true
-                layer.effect: ColorOverlay { color: "#FFFFFF" }
-            }
-            Rectangle {
-                visible: plus.hot
-                anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-                height: vpx(38); radius: vpx(4)
-                color: Qt.rgba(0, 0, 0, 0.45)
-                Rectangle { anchors { left: parent.left; right: parent.right; top: parent.top } height: parent.radius; color: parent.color }
-                Text {
-                    anchors { left: parent.left; leftMargin: vpx(12); verticalCenter: parent.verticalCenter }
-                    text: "Add more"
-                    color: "#FFFFFF"; font.family: bodyFont.name; font.pixelSize: fpx(15)
-                }
-            }
-            FocusFrame { anchors.fill: parent; visible: plus.hot; artRadius: parent.radius }
-            MouseArea {
-                anchors.fill: parent
-                hoverEnabled: settings.MouseHover == "Yes"
-                onEntered: { if (row.focus && !plus.hot && pointerMoved()) { row.btn = -1; row.cur = row.count; playNav(); } }
-                onClicked: { if (plus.hot) row.activateCurrent(); else { if (!row.selected) mainList.currentIndex = row.myIndex; row.btn = -1; row.cur = row.count; playNav(); } }
             }
         }
 
