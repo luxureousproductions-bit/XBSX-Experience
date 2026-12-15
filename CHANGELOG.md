@@ -6,7 +6,12 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 404) · version 1.0
+## Unreleased — main (build 405) · version 1.0
+
+- **Friends list builds only the rows on screen.** In the People › Friends pop-out, the list now uses a small, fixed set of row slots: the rows in view plus two above and two below (16 at 1080p). Before, it kept one slot per friend, and since build 372 it built the rows and loaded the pictures for a screen's worth above and below as well. The slots are handed on as the list moves: each keeps friend number k mod n, so a one-row move changes one slot and the others keep their row and picture. A picture loads only for a row in that set. The look, the order (Online, then Offline), the section labels, focus, scrolling, the mouse and touch (a tap focuses, a second tap opens the card) and keeping focus on the same person after a refresh (by id, build 372) are unchanged.
+- **Files:** Global/AppDrawer.qml.
+
+## build 404
 
 - **Home from Pegasus X's Settings menu goes Home** (Pegasus X 2309+). Pressing the device's Home button with Pegasus X's own menu open (Settings, a screen or dialog in it) makes Pegasus X close its menu and send `api.device.homeButtonClosedMenu()`. The theme now listens for it and closes everything: the Guide, search, Edit groups on Home, the make-room dialog, and anything open over Home (a More page and its panels, Add to <group>, the media carousel, the news reader, More options). It then lands on Home from the top with focus. Before, focus came back but the theme stayed on whatever page it was on, with the Guide still open if it had been. It listens only behind the existing Pegasus X Home-button check (`pgxHomeButton`), with no handler target on stock Pegasus FE, so nothing changes there. Logged as `[home] Pegasus X menu closed by Home -> home from <screen>`.
 - **Dead code removed:** the old listener for `api.device.homePressed`, a signal no Pegasus X build sends, and its `pgxHome` flag. Its "close everything and go Home" part is what the new handler reuses. The working Home-button path from build 379 (`homeButtonPressed()` opens or closes the Guide) is unchanged.

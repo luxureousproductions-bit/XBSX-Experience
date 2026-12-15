@@ -3410,17 +3410,27 @@ ListView {
                             Text { text: n + (n === 1 ? " friend" : " friends"); color: menuPal.dim; font.family: subtitleFont.name; font.pixelSize: fpx(15) }
                         }
                     }
-                    // (Build 372) Every friend has a slot, but only the ones in
-                    // view, and a screen's worth above and below, build their
-                    // row and load their picture.
+                    // (Build 405) Only the rows in view and two above and
+                    // below exist, and only they load a picture: a small,
+                    // fixed set of slots (not one per friend, as build 372
+                    // had) that are handed on as the list moves. Each slot
+                    // keeps friend index k mod n, so a one-row move hands on
+                    // one slot and the others keep their row and picture.
                     Repeater {
-                        model: fl.list.length
+                    id: fpool
+                        readonly property int buf: 2
+                        // A friend's index at a y in the list (at most one
+                        // row late in the Offline part: the buffer covers it).
+                        function indexAt(y) { return Math.max(0, Math.floor((y - fl.secH) / fl.rowH)); }
+                        readonly property int n: flick.height > 0 ? Math.min(fl.list.length, Math.ceil(flick.height / fl.rowH) + 2 + buf * 2) : 0   // (none before the panel has its height)
+                        readonly property int first: n === 0 ? 0 : Math.max(0, Math.min(indexAt(flick.contentY) - buf, fl.list.length - n))
+                        model: n
                         delegate: Loader {
                         id: fslot
-                            readonly property int fi: index
-                            y: fl.rowY(index)
+                            readonly property int fi: fpool.n === 0 ? 0 : fpool.first + ((index - fpool.first) % fpool.n + fpool.n) % fpool.n
+                            y: fl.rowY(fi)
                             width: pplPanel.width; height: fl.rowH
-                            active: y + height > flick.contentY - flick.height && y < flick.contentY + flick.height * 2
+                            active: fi < fl.list.length
                             sourceComponent: Item {
                         id: frow
                             readonly property int index: fslot.fi
