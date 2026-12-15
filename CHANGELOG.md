@@ -6,7 +6,19 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 416) · version 1.0
+## Unreleased — main (build 417) · version 1.0
+
+- **Search step 4: a Settings tab.** Search (Global/XboxSearchPage.qml) has a Settings tab after Apps (refs S10, S12b).
+  - **What it finds:** the theme's own Settings pages by title (panels and hub pages, like "My background"), then rows whose label, key or place has the text, as Settings' own search (`searchFor()`) matches them.
+  - **The tile:** the settings icon on #134D89, the name, and under it where it lives ("General › Personalization").
+  - **A on a page** opens Settings there. **A on a row** opens Settings on its own search results for the text. B on that page goes straight back to Search.
+  - **Top results:** the matching settings (6 at most) come after the games and apps and before the My games & apps tile.
+  - **Setup-only rows:** rows Settings only adds on some setups (Headset, Bluetooth, Controllers and Heat warning on Pegasus X; the PC-only App drawer rows) follow the same rule here, so stock Pegasus FE doesn't show them. Pegasus X's own Settings menu isn't searched.
+- **Where the list comes from:** the Settings screen is built only when it's opened, so Search reads a plain list of its pages and rows, Settings/settingsindex.js. That's generated from SettingsScreen.qml by the new tools/settings_index.py. A new CI step (`settings_index.py --check`) fails when the list is out of date: run the script after changing Settings' pages or rows.
+- **Settings/SettingsScreen.qml:** as it opens, it reads two new kinds of start page from Search. "page:<name>" opens that page; "search:<text>" opens its search results for the text. Closing either goes straight back (`leaveOnClose`, cleared when you move to another page inside Settings). Its other start pages, its own Y search and everything else are unchanged.
+- **Files:** Global/XboxSearchPage.qml, Settings/SettingsScreen.qml, Settings/settingsindex.js (new, generated), tools/settings_index.py (new), .github/workflows/checks.yml.
+
+## build 416
 
 - **Search step 3: result tabs, Top results, Games and Apps.** In Global/XboxSearchPage.qml, once there's text, a tab row sits under the search box as on the console (refs C1, S07-S15): Top results, Games, Apps.
   - **Look:** the open tab has a #186FC9 underline, and a focused tab is a filled #2780D4 box. The box and tabs stay put while the results scroll under them.

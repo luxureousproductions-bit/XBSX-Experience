@@ -2,7 +2,13 @@
 //
 // XboxSearchPage (build 415, Search step 2): the console's search. Refs
 // S01-S16, C1-C3 (E's Xbox search reference). Build 416 (Search step 3): the
-// result tabs, Top results, Games and Apps (C1, S07-S15).
+// result tabs, Top results, Games and Apps (C1, S07-S15). Build 417 (Search
+// step 4): a Settings tab (S10, S12b): the theme's own Settings pages by
+// title and rows by label, from Settings/settingsindex.js (generated from
+// SettingsScreen.qml by tools/settings_index.py; the Settings screen itself
+// is built only when it's opened). A opens Settings on the page, or, for a
+// row, on Settings' own search results for the text; B there comes back
+// here. Pegasus X's own Settings menu isn't searched.
 //
 //   ┌─────────────────────────────────────────────────────────────┐
 //   │        ( Search for games & apps      Press ≡ to show … )   │  the box
@@ -47,6 +53,7 @@
 
 import QtQuick 2.15
 import "../utils.js" as Utils
+import "../Settings/settingsindex.js" as SettingsIndex
 
 FocusScope {
 id: page
@@ -64,6 +71,7 @@ id: page
 
     property string query: ""
     property var matches: []                   // every match, best first: { g, app }
+    property var setMatches: []                // (build 417) Settings: { set, t, w, go }
     property var results: []                   // the open tab's, then (Top results, Games) { lib: true }
     property bool kbOpen: true
     property bool boxFocus: false              // the box itself focused (keyboard closed)
@@ -75,8 +83,8 @@ id: page
     // ── Tabs (build 416) ─────────────────────────────────────────────────
     // Apps only when the library has one (known once the index has it).
     readonly property bool tabsShown: query.trim() !== ""
-    readonly property var tabs: hasApps ? [ { k: "top", t: "Top results" }, { k: "games", t: "Games" }, { k: "apps", t: "Apps" } ]
-                                        : [ { k: "top", t: "Top results" }, { k: "games", t: "Games" } ]
+    readonly property var tabs: hasApps ? [ { k: "top", t: "Top results" }, { k: "games", t: "Games" }, { k: "apps", t: "Apps" }, { k: "settings", t: "Settings" } ]
+                                        : [ { k: "top", t: "Top results" }, { k: "games", t: "Games" }, { k: "settings", t: "Settings" } ]
     property int openTab: 0
     onTabsChanged: if (openTab >= tabs.length) { openTab = 0; applyTab(); }
     function setTab(t, sound) {
@@ -176,6 +184,17 @@ id: page
             if (navigator.depth > d) searchReturnDepth = d;
             return;
         }
+        if (e.set) {
+            // A settings page, or Settings' own results for the text
+            // (SettingsScreen reads settingsStartPage as it opens); B there
+            // comes back here.
+            closeSearch();
+            settingsStartPage = e.go;
+            var sd = navigator.depth;
+            settingsScreen();
+            if (navigator.depth > sd) searchReturnDepth = sd;
+            return;
+        }
         closeSearch();
         if (e.app) launchAppFromDrawer(e.g);   // (as A in the App drawer; it plays the accept)
         else chosen(e.g);                      // (theme.qml openGame plays the accept)
@@ -216,7 +235,8 @@ id: page
     Timer { id: liveTimer; interval: 150; onTriggered: page.runSearch() }
     function runSearch() {
         var raw = query.toLowerCase().trim();
-        if (raw === "") { matches = []; results = []; searched = true; return; }
+        if (raw === "") { matches = []; setMatches = []; results = []; searched = true; return; }
+        setMatches = settingsFor(raw);
         var q = cheevosData.normalizeTitle(raw);
         if (q === "") q = raw;
         var starts = [], words = [], rest = [], idx = indexBuf, wq = " " + q;
@@ -237,15 +257,50 @@ id: page
     }
 
     // The open tab's results: Top results all, Games no apps, Apps only apps;
-    // 60 at most, then (Top results, Games) the My games & apps tile.
+    // 60 at most. Top results then the matching settings (6 at most, as the
+    // console puts its settings after the games), and Top results and Games
+    // the My games & apps tile. Settings: the settings only (60 at most).
     function applyTab() {
-        var k = tabs[openTab] ? tabs[openTab].k : "top", out = [];
-        for (var i = 0; i < matches.length && out.length < 60; i++) {
+        var k = tabs[openTab] ? tabs[openTab].k : "top", out = [], i;
+        if (k === "settings") { results = setMatches.slice(0, 60); return; }
+        for (i = 0; i < matches.length && out.length < 60; i++) {
             var m = matches[i];
             if (k === "top" || (k === "apps") === m.app) out.push(m);
         }
+        if (k === "top") out = out.concat(setMatches.slice(0, 6));
         if (out.length > 0 && k !== "apps") out.push({ lib: true });
         results = out;
+    }
+
+    // ── Settings (build 417) ─────────────────────────────────────────────
+    // Pages whose title has the text (starting with it first), then rows
+    // whose label, key or place has it (as Settings' own searchFor()). Rows
+    // Settings only adds on some setups follow the same rule here.
+    function settingShown(when) {
+        switch (when) {
+        case "pgxOn":    return platform.onPegasusX;
+        case "pgx":      return pgx;
+        case "pgxBt":    return pgxBt;
+        case "desktop":  return onDesktop;
+        case "!desktop": return !onDesktop;
+        }
+        return true;
+    }
+    function settingsFor(q) {
+        var first = [], later = [], rows = [], i, e;
+        for (i = 0; i < SettingsIndex.pages.length; i++) {
+            e = SettingsIndex.pages[i];
+            var at = e.t.toLowerCase().indexOf(q);
+            if (at < 0) continue;
+            (at === 0 ? first : later).push({ set: true, t: e.t, w: e.w, go: "page:" + e.p });
+        }
+        for (i = 0; i < SettingsIndex.rows.length; i++) {
+            e = SettingsIndex.rows[i];
+            if (!settingShown(e.when)) continue;
+            if ((e.t + " " + e.n + " " + e.w).toLowerCase().indexOf(q) < 0) continue;
+            rows.push({ set: true, t: e.t, w: e.w, go: "search:" + q });
+        }
+        return first.concat(later, rows);
     }
 
     // A card's art and lines (the More page's rules, CollectionMorePage.qml).
@@ -485,8 +540,8 @@ id: page
         delegate: Item {
         id: tile
             readonly property var e: page.results[index] || null
-            readonly property var g: e && !e.lib ? e.g : null
-            readonly property string kind: !e ? "" : e.lib ? "lib" : e.app ? "app" : "game"
+            readonly property var g: e && !e.lib && !e.set ? e.g : null
+            readonly property string kind: !e ? "" : e.lib ? "lib" : e.set ? "set" : e.app ? "app" : "game"
             readonly property bool hot: GridView.isCurrentItem && grid.activeFocus
             width: grid.cellWidth; height: grid.cellHeight
             // A game: the More page's card (box art, badge, system, title, year).
@@ -494,7 +549,8 @@ id: page
             id: card
                 width: page.cardW; height: page.artH + page.capH
                 readonly property real radius: vpx(6)
-                sourceComponent: tile.kind === "game" ? gameCard : tile.kind === "app" ? appCard : tile.kind === "lib" ? libCard : null
+                sourceComponent: tile.kind === "game" ? gameCard : tile.kind === "app" ? appCard
+                               : tile.kind === "lib" ? libCard : tile.kind === "set" ? setCard : null
             }
             Component {
             id: gameCard
@@ -558,6 +614,41 @@ id: page
                         width: page.cardW - page.sx(32); elide: Text.ElideRight
                         text: "My games & apps"
                         color: "#FFFFFF"; font.family: subtitleFont.name; font.pixelSize: page.fx(22)
+                    }
+                }
+            }
+            // A setting (S10): the settings icon on #134D89, the name, and
+            // where it lives in Settings under it.
+            Component {
+            id: setCard
+                Rectangle {
+                    color: "#35383F"; radius: card.radius
+                    Rectangle {
+                        width: page.cardW; height: page.artH + card.radius
+                        radius: card.radius; color: "#134D89"
+                    }
+                    Rectangle { y: page.artH; width: page.cardW; height: card.radius; color: "#35383F" }
+                    Image {
+                        x: (page.cardW - width) / 2; y: (page.artH - height) / 2
+                        width: page.sx(80); height: width
+                        source: "../assets/images/settingsicon.svg"
+                        sourceSize: Qt.size(Math.ceil(width * 2), Math.ceil(height * 2)); smooth: true
+                    }
+                    Text {
+                    id: setName
+                        x: page.sx(16); y: page.artH + page.sx(18)
+                        width: page.cardW - page.sx(32)
+                        text: tile.e ? tile.e.t : ""
+                        wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
+                        lineHeightMode: Text.FixedHeight; lineHeight: page.sx(27)
+                        color: "#FFFFFF"; font.family: subtitleFont.name; font.pixelSize: page.fx(22)
+                    }
+                    Text {
+                        x: page.sx(16); anchors.bottom: parent.bottom; anchors.bottomMargin: page.sx(10)
+                        width: page.cardW - page.sx(32); elide: Text.ElideRight
+                        text: tile.e ? tile.e.w : ""
+                        color: "#FFFFFF"; opacity: 0.75
+                        font.family: subtitleFont.name; font.pixelSize: page.fx(17)
                     }
                 }
             }

@@ -886,6 +886,7 @@ id: root
     }
     function openHubAt(hi) {
         var h = openPanel; if (!h || !h.page.hub || !h.page.hub[hi]) return;
+        leaveOnClose = false;                                   // (build 417)
         hubParent = h; hubCur = hi;
         openPanel = h.page.hub[hi];
         settingsList.settingsVersion++;
@@ -893,6 +894,7 @@ id: root
         focusContent();
     }
     function closePanel() {
+        if (leaveOnClose) { leaveOnClose = false; previousScreen(); return; }     // (build 417)
         if (hubParent) { openPanel = hubParent; hubParent = null; hubGrid.forceActiveFocus(); rebuildHelpbar(); return; }
         openPanel = null;
         panelGrid.forceActiveFocus();
@@ -3058,11 +3060,26 @@ id: root
     Component.onCompleted: {
         rebuildHelpbar();
         // Opened on a page (Customise Home, the Home page's RA box).
-        if (settingsStartPage !== "") {
-            openPageNamed(settingsStartPage);
+        // (Build 417) From Search (Global/XboxSearchPage.qml): "page:<name>"
+        // opens that page, "search:<text>" these results for the text; B on
+        // it then goes straight back to Search (leaveOnClose).
+        var sp = settingsStartPage;
+        if (sp.indexOf("search:") === 0) {
+            settingsStartPage = "";
+            showSearch(sp.slice(7));
+            leaveOnClose = true;
+        } else if (sp.indexOf("page:") === 0) {
+            settingsStartPage = "";
+            leaveOnClose = openPageNamed(sp.slice(5));
+        } else if (sp !== "") {
+            openPageNamed(sp);
             settingsStartPage = "";
         }
     }
+    // (Build 417) Opened from Search on a page: closing it leaves Settings
+    // (back to Search) instead of stepping out to the panels. Moving to
+    // another page inside Settings clears it.
+    property bool leaveOnClose: false
 
     onFocusChanged: { if (focus) currentHelpbarModel = settingsHelpModel; }
 

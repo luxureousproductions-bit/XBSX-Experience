@@ -4,6 +4,8 @@
 #   dupprops.py   no duplicate properties in one object
 #   scopecheck.py no bare identifiers that only resolve by luck (ReferenceError)
 #   assetcheck.py every asset path the code names exists
+#   settings_index.py --check  Search's list of Settings pages and rows
+#                 (Settings/settingsindex.js) matches SettingsScreen.qml
 #   build number  bumped whenever a .qml or .js file changed (pull requests and main)
 #   test_xboximg  the rules for Xbox picture addresses (node)
 name: checks
@@ -25,6 +27,8 @@ jobs:
           test "$(tail -1 scope.txt)" = "TOTAL 0"
       - name: Assets
         run: python3 tools/assetcheck.py
+      - name: Settings index
+        run: python3 tools/settings_index.py --check
       - name: Build number bumped
         # Pull requests (against their base branch) and pushes to main (against
         # the commit main was at before the push). Fails when a .qml or .js
