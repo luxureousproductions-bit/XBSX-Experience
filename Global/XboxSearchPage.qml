@@ -9,6 +9,12 @@
 // is built only when it's opened). A opens Settings on the page, or, for a
 // row, on Settings' own search results for the text; B there comes back
 // here. Pegasus X's own Settings menu isn't searched.
+// Build 418 (Search step 5, refs S02-S05, S14, C4, S16): with no text, a
+// "Recently played" row (Lists/ListLastPlayed.qml) where the console has
+// Trending; the keyboard slides up just after the page shows and down as it
+// closes; it starts on capitals; a strip of the first four matching titles
+// above its keys; cards wait for their art as empty card shapes; a game card
+// opened from here fades in over the page as it fades out.
 //
 //   ┌─────────────────────────────────────────────────────────────┐
 //   │        ( Search for games & apps      Press ≡ to show … )   │  the box
@@ -54,6 +60,7 @@
 import QtQuick 2.15
 import "../utils.js" as Utils
 import "../Settings/settingsindex.js" as SettingsIndex
+import "../Lists"
 
 FocusScope {
 id: page
@@ -65,7 +72,13 @@ id: page
 
     property bool open: false
     anchors.fill: parent
-    visible: open
+    // (Build 418) Opening a game card from here: the page fades out over the
+    // card fading in (transitionTime, as Home's crossfade under a card);
+    // every other close is at once.
+    property bool fading: false
+    opacity: open ? 1 : 0
+    Behavior on opacity { enabled: page.fading; NumberAnimation { duration: transitionTime; onRunningChanged: if (!running) page.fading = false } }
+    visible: open || (fading && opacity > 0)
     focus: open
     z: 200
 
@@ -130,10 +143,13 @@ id: page
     // ── Host interface ────────────────────────────────────────────────────
     function openSearch() {
         open = true;
-        query = ""; matches = []; results = []; searched = false;
+        query = ""; matches = []; setMatches = []; searched = false;
+        results = recentResults();
         openTab = 0; tabsFocus = false;
         grid.currentIndex = 0;
-        kb.page = 0; kb.row = 1; kb.col = 0; kb.caret = 0; kb.shifted = false;
+        kb.page = 0; kb.row = 1; kb.col = 0; kb.caret = 0;
+        kb.shifted = true; lastQuery = "";         // (build 418) capitals first, as the console
+        kbSlide = 0;                               // (the keyboard slides up once the page is there)
         openKeyboard();
     }
     // B from a game card opened here: the text, results and focused card kept.
@@ -146,6 +162,7 @@ id: page
     }
     function closeSearch() {
         open = false;
+        kbSlide = 0;
         closed();
     }
     // B and the mouse's back button.
@@ -157,6 +174,7 @@ id: page
 
     function openKeyboard() {
         kbOpen = true; boxFocus = false; tabsFocus = false;
+        Qt.callLater(function() { page.kbSlide = 1; });
         grid.positionViewAtBeginning();
         kb.forceActiveFocus();
     }
@@ -166,6 +184,7 @@ id: page
         liveTimer.stop();
         runSearch();
         kbOpen = false;
+        kbSlide = 0;
         grid.currentIndex = 0;
         grid.positionViewAtBeginning();
         if (!focusGrid()) {
@@ -195,6 +214,7 @@ id: page
             if (navigator.depth > sd) searchReturnDepth = sd;
             return;
         }
+        if (!e.app) fading = true;             // (build 418: the card fades in as the page fades out)
         closeSearch();
         if (e.app) launchAppFromDrawer(e.g);   // (as A in the App drawer; it plays the accept)
         else chosen(e.g);                      // (theme.qml openGame plays the accept)
@@ -231,11 +251,24 @@ id: page
     }
 
     // ── Searching ────────────────────────────────────────────────────────
-    onQueryChanged: { searched = false; liveTimer.restart(); }
+    // (Build 418) Capitals while the box is empty, lower case from the first
+    // letter on (typed on the keys or on a physical keyboard).
+    property string lastQuery: ""
+    onQueryChanged: {
+        searched = false; liveTimer.restart();
+        if (query === "" && kbOpen) kb.shifted = true;
+        else if (lastQuery === "" && query !== "") kb.shifted = false;
+        lastQuery = query;
+    }
     Timer { id: liveTimer; interval: 150; onTriggered: page.runSearch() }
     function runSearch() {
         var raw = query.toLowerCase().trim();
-        if (raw === "") { matches = []; setMatches = []; results = []; searched = true; return; }
+        if (raw === "") {
+            // (build 418) no text: the Recently played row again, no tabs
+            matches = []; setMatches = []; results = recentResults(); searched = true;
+            openTab = 0; if (tabsFocus) focusBox();
+            return;
+        }
         setMatches = settingsFor(raw);
         var q = cheevosData.normalizeTitle(raw);
         if (q === "") q = raw;
@@ -270,6 +303,51 @@ id: page
         if (k === "top") out = out.concat(setMatches.slice(0, 6));
         if (out.length > 0 && k !== "apps") out.push({ lib: true });
         results = out;
+    }
+
+    // ── Recently played (build 418) ──────────────────────────────────────
+    // Where the console has Trending: your last six played games (no apps),
+    // newest first, from the theme's own list (Lists/ListLastPlayed.qml,
+    // Pegasus' lastPlayed). Its sorted list is built once the title index is
+    // done (or the page opens first), never as the page opens.
+    Loader {
+    id: recentLoader
+        active: page.indexReady || page.open
+        sourceComponent: Component {
+            ListLastPlayed { max: 30; omitApplication: true; omitEmulator: true; hideRows: libraryHideRows }
+        }
+    }
+    function recentResults() {
+        var src = recentLoader.item, out = [];
+        if (!src) return out;
+        for (var i = 0; i < src.games.count && out.length < 6; i++) {
+            var g = src.currentGame(i);
+            if (!g || isAppEntry(g)) continue;
+            var d = g.lastPlayed, t = d ? d.getTime() : NaN;
+            if (isNaN(t) || t <= 0) continue;
+            out.push({ g: g, app: false });
+        }
+        return out;
+    }
+    readonly property bool showingRecent: query.trim() === ""
+    // The list arriving after the page opened: fill the row.
+    Connections {
+        target: recentLoader.item ? recentLoader.item.games : null
+        ignoreUnknownSignals: true
+        onCountChanged: if (page.open && page.showingRecent) page.results = page.recentResults()
+    }
+
+    // ── Suggestions (build 418, refs S05, S14, C4) ───────────────────────
+    // The first four matching titles, above the keys; picking one fills the box.
+    readonly property var suggestionList: {
+        if (!kbOpen || query.trim() === "") return [];
+        var out = [], seen = {};
+        for (var i = 0; i < matches.length && out.length < 4; i++) {
+            var t = String(matches[i].g.title || "");
+            if (t === "" || seen[t.toLowerCase()]) continue;
+            seen[t.toLowerCase()] = true; out.push(t);
+        }
+        return out;
     }
 
     // ── Settings (build 417) ─────────────────────────────────────────────
@@ -552,6 +630,22 @@ id: page
                 sourceComponent: tile.kind === "game" ? gameCard : tile.kind === "app" ? appCard
                                : tile.kind === "lib" ? libCard : tile.kind === "set" ? setCard : null
             }
+            // (Build 418) The empty card shape under it while its art loads
+            // (S02): a dark art area over the title box, the card itself
+            // drawn clear so the shape shows until the art covers it.
+            Rectangle {
+                visible: tile.kind === "game"
+                z: -1                                   // (under the card)
+                width: page.cardW; height: page.artH + card.radius; radius: card.radius
+                color: "#1E2328"
+            }
+            Rectangle {
+                visible: tile.kind === "game"
+                z: -1
+                y: page.artH; width: page.cardW; height: page.capH; radius: card.radius
+                color: "#35383F"
+                Rectangle { width: parent.width; height: card.radius; color: parent.color }
+            }
             Component {
             id: gameCard
                 MoreCard {
@@ -565,7 +659,7 @@ id: page
                     logoSrc: page.logoOf(tile.g)
                     systemName: tile.g ? page.systemOf(tile.g) : ""
                     year: page.yearOf(tile.g)
-                    color: "#35383F"
+                    color: "transparent"
                     ink: "#FFFFFF"
                 }
             }
@@ -672,6 +766,13 @@ id: page
         active: grid.activeFocus
         onStepped: function(quiet) { if (!quiet) playNav(); }
     }
+    // (Build 418) The empty box's row title, where the console has Trending.
+    Text {
+        visible: page.showingRecent && page.results.length > 0
+        x: page.sx(75); y: page.sx(168)
+        text: "Recently played"
+        color: "#FFFFFF"; font.family: subtitleFont.name; font.pixelSize: page.fx(30)
+    }
     // No match: where the cards go.
     Text {
         visible: page.noMatch
@@ -683,11 +784,19 @@ id: page
 
     // ── The keyboard (S03-S05): over the lower part, the first line of
     // results above it. Its own strip of suggestions is off (none given).
+    // (Build 418) 0 hidden below the screen, 1 in place: up just after the
+    // page shows (and Y), down as it closes; animMs(250).
+    property real kbSlide: 0
+    Behavior on kbSlide { NumberAnimation { duration: animMs(250); easing.type: Easing.OutCubic } }
     VirtualKeyboard {
     id: kb
-        anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: page.sx(68) }
-        visible: page.kbOpen
+        anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom
+                  bottomMargin: page.sx(68) - (1 - page.kbSlide) * (height + page.sx(68)) }
+        visible: page.kbOpen || page.kbSlide > 0
         focus: page.kbOpen
+        enabled: page.kbOpen
+        suggestions: page.suggestionList
+        onSuggestionPicked: page.query = word
         // (the console's key pitch: 75 across, 57 down; a slim panel round them)
         keyW: page.sx(70)
         keyH: page.sx(52)

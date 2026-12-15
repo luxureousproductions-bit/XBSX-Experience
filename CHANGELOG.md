@@ -6,7 +6,19 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 417) · version 1.0
+## Unreleased — main (build 418) · version 1.0
+
+- **Search step 5: polish to match the console.** In Global/XboxSearchPage.qml (refs S02-S05, S14, C4, S16):
+  - **Recently played:** with the box empty, a "Recently played" row of your last six played games (no apps, never-played left out) as More page cards, where the console has Trending. It comes from the theme's own list (Lists/ListLastPlayed.qml, Pegasus' lastPlayed), built once the title index is done (or when the page first opens), not as the page opens. Clearing the text brings the row back and hides the tabs.
+  - **The keyboard slides:** it slides up from the bottom just after the page shows, and down as it closes (`animMs(250)`, so 125 ms on PC). Y brings it back up the same way.
+  - **Capitals first:** the keyboard starts on capitals and drops to lower case after the first letter, typed on its keys or on a physical keyboard. It goes back to capitals when the box is emptied.
+  - **Suggestions:** a strip of the first four matching titles sits above the keys (VirtualKeyboard `suggestions`). Picking one (Up into the strip and A, or a tap) fills the box.
+  - **Empty card shapes:** a game card waiting for its art shows the empty card shape, a dark art area over the title box, not a gap.
+  - **The game card fades:** opening a game card fades the page out over it (`transitionTime`), as Home crossfades under a card opened from the More page. Apps, Settings and My games & apps still leave at once.
+- **Unchanged:** the 150 ms delay, the 60-result cap and the idle-built index.
+- **Files:** Global/XboxSearchPage.qml.
+
+## build 417
 
 - **Search step 4: a Settings tab.** Search (Global/XboxSearchPage.qml) has a Settings tab after Apps (refs S10, S12b).
   - **What it finds:** the theme's own Settings pages by title (panels and hub pages, like "My background"), then rows whose label, key or place has the text, as Settings' own search (`searchFor()`) matches them.
