@@ -226,6 +226,9 @@ function processPlatformName(platform) {
     case "nintendo switch":
       return "switch";
       break;
+    case "nintendo switch 2":      // (build 420)
+      return "switch2";
+      break;
     default:
       return platform;
   }
@@ -245,6 +248,7 @@ var systemData = {
   "wii":          { year: 2006, maker: "Nintendo" },
   "wiiu":         { year: 2012, maker: "Nintendo" },
   "switch":       { year: 2017, maker: "Nintendo" },
+  "switch2":      { year: 2025, maker: "Nintendo" },   // (build 420)
   "gb":           { year: 1989, maker: "Nintendo" },
   "gbc":          { year: 1998, maker: "Nintendo" },
   "gba":          { year: 2001, maker: "Nintendo" },
@@ -267,9 +271,12 @@ var systemData = {
   "ps3":          { year: 2006, maker: "Sony" },
   "psp":          { year: 2004, maker: "Sony" },
   "psvita":         { year: 2011, maker: "Sony" },
+  "ps4":          { year: 2013, maker: "Sony" },        // (build 420)
   // Microsoft
   "xbox":         { year: 2001, maker: "Microsoft" },
   "xbox360":      { year: 2005, maker: "Microsoft" },
+  "xboxone":      { year: 2013, maker: "Microsoft" },   // (build 420)
+  "xboxseries":   { year: 2020, maker: "Microsoft" },   // (build 420)
   "msx":          { year: 1983, maker: "Microsoft" },
   // Atari
   "atari2600":    { year: 1977, maker: "Atari" },
@@ -306,16 +313,52 @@ var systemData = {
   "wonderswancolor":{ year: 2000, maker: "Bandai" },
   "fba":          { year: 1985, maker: "Arcade" },
   "arcade":       { year: 1980, maker: "Arcade" },
-  "mame":         { year: 1980, maker: "Arcade" }
+  "mame":         { year: 1980, maker: "Arcade" },
+  // PC (build 420): PC and Windows as the IBM PC's year, Steam its own
+  "pc":           { year: 1981, maker: "PC" },
+  "steam":        { year: 2003, maker: "PC" }
 };
 
+// (Build 420) Other short names for the systems above, the ones the system
+// badges already answer to (Global/sysbadges.js), so a collection named with
+// any of them sorts with its system and maker, not at the end.
+var systemAliases = {
+  "nswitch2": "switch2", "ns2": "switch2",
+  "nswitch": "switch", "ns": "switch",
+  "famicom": "nes", "fc": "nes",
+  "sfc": "snes", "superfamicom": "snes", "snes_widescreen": "snes",
+  "nintendo64": "n64",
+  "gamecube": "gc", "ngc": "gc",
+  "gameboy": "gb", "gameboycolor": "gbc", "gameboyadvance": "gba",
+  "ds": "nds", "n3ds": "3ds", "vb": "virtualboy",
+  "sms": "mastersystem", "md": "megadrive", "megadrivejp": "megadrive",
+  "megacd": "segacd", "scd": "segacd", "32x": "sega32x",
+  "ss": "saturn", "segasaturn": "saturn", "dc": "dreamcast", "gg": "gamegear",
+  "ps1": "psx", "playstation": "psx", "ps": "psx",
+  "playstation2": "ps2", "playstation3": "ps3", "playstation4": "ps4",
+  "vita": "psvita", "psv": "psvita",
+  "x360": "xbox360", "xone": "xboxone",
+  "xboxseriesx": "xboxseries", "xboxseriess": "xboxseries", "xboxseriesxs": "xboxseries",
+  "xsx": "xboxseries", "xss": "xboxseries",
+  "2600": "atari2600", "lynx": "atarilynx", "jaguar": "atarijaguar",
+  "ng": "neogeo", "neogeopocket": "ngp", "neogeopocketcolor": "ngpc",
+  "pce": "pcengine", "tg16": "turbografx16", "turbografx": "turbografx16", "tg-cd": "pcenginecd",
+  "wswan": "wonderswan", "ws": "wonderswan", "wswanc": "wonderswancolor", "wsc": "wonderswancolor",
+  "fbneo": "arcade", "cps": "arcade", "cps1": "arcade", "cps2": "arcade", "cps3": "arcade", "naomi": "arcade",
+  "windows": "pc", "win": "pc"
+};
+function systemInfo(shortName) {
+  var k = processPlatformName(shortName);
+  return systemData[k] || systemData[systemAliases[k]] || null;
+}
+
 function systemYear(shortName) {
-  var d = systemData[processPlatformName(shortName)];
+  var d = systemInfo(shortName);
   return d ? d.year : 9999;
 }
 
 function systemMaker(shortName) {
-  var d = systemData[processPlatformName(shortName)];
+  var d = systemInfo(shortName);
   return d ? d.maker : "zzz";
 }
 

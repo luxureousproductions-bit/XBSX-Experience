@@ -6,13 +6,13 @@
 // use the same card later.
 //
 //   ┌──────────────┐
-//   │  box front   │  the art area: the game's box front, cropped to fill,
-//   │ (badge)      │  rounded on top, with the system badge on it. A cover
-//   ├──────────────┤  strip is part of the box (as the game card's More
-//   │ System       │  from page, GameView.qml devCard): the art starts beside
-//   │ Title, up to │  it (below it when the area is taller than wide). No box
-//   │ two lines    │  front: the fanart with its logo (the More page's old
-//   │ 1998         │  tile), the title when there's no logo either.
+//   │  fanart      │  the art area (build 420, was the box front first):
+//   │ (badge)      │  the game's fanart cropped to fill with its logo on it,
+//   ├──────────────┤  rounded on top, with the system badge on it, as the
+//   │ System       │  game card's More from page (GameView.qml devCard). A
+//   │ Title, up to │  cover strip: the art starts beside it (below it when
+//   │ two lines    │  the area is taller than wide). No fanart: the box
+//   │ 1998         │  front; neither: the title.
 //   └──────────────┘  the title box: the system's name (small, top left), the
 //                     title under it, the year at the bottom left (none: no
 //                     line, nothing in its place).
@@ -30,7 +30,7 @@ id: card
 
     property var game: null
     property string boxSrc: game ? String(game.assets.boxFront || "") : ""
-    property string fanSrc: ""           // the fallback art (fanart, else a screenshot)
+    property string fanSrc: ""           // the art (fanart, else a screenshot)
     property string logoSrc: ""          // its logo
     property string systemName: ""       // the caption's top line
     property string system: game ? systemShortOf(game) : ""   // the badge
@@ -47,8 +47,10 @@ id: card
     height: artH + capH
     radius: vpx(6)                       // the game tiles' corner
 
-    // The box front, unless it's missing or fails to load.
-    readonly property bool useBox: boxSrc !== "" && boxArt.status !== Image.Error
+    // (Build 420) The fanart with its logo; the box front only when there's
+    // no fanart (or it fails to load), and then only it is loaded.
+    readonly property bool fanGone: fanSrc === "" || fan.status === Image.Error
+    readonly property bool useBox: fanGone && boxSrc !== "" && boxArt.status !== Image.Error
 
     // ── The art area ─────────────────────────────────────────────────────
     Item {
@@ -70,7 +72,7 @@ id: card
             id: boxArt
                 width: parent.width; height: parent.height + card.radius   // (the rounding below falls under the clip)
                 visible: card.useBox && boxFx.failed
-                source: card.boxSrc
+                source: card.fanGone ? card.boxSrc : ""
                 sourceSize: Qt.size(Math.ceil(width * 1.2), Math.ceil(height * 1.2))
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
@@ -82,7 +84,7 @@ id: card
             id: fan
                 width: parent.width; height: parent.height + card.radius
                 visible: !card.useBox && fanFx.failed
-                source: card.useBox ? "" : card.fanSrc
+                source: card.fanSrc
                 sourceSize: Qt.size(Math.ceil(width * 1.2), Math.ceil(height * 1.2))
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true

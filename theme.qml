@@ -885,7 +885,10 @@ id: root
     //
     // To add a global rule (pause while the keyboard is up, a mute switch),
     // change THIS line. Nothing else needs to know.
-    readonly property string playbackOwner: appActive ? state : ""
+    // (Build 420) Nothing plays under Search (XboxSearchPage or the RA
+    // search): it's an overlay that doesn't change the screen, so a preview
+    // and its sound carried on under it. They come back when it closes.
+    readonly property string playbackOwner: (appActive && !searchOpen) ? state : ""
 
     // ── High Quality Mode ─────────────────────────────────────────────────
     // One toggle, off by default, bundling extras that only capable devices

@@ -6,7 +6,17 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 419) · version 1.0
+## Unreleased — main (build 420) · version 1.0
+
+- **Nothing plays under Search.** A video preview playing with sound (a Home row, the More page, the library, a game card's media) kept playing under Search, because Search is an overlay that doesn't change the screen. The theme's single playback rule (`playbackOwner`) now gives no screen playback while Search is open, so every preview stops and unloads, sound included. They start again as usual when Search closes. That covers the RA search too.
+- **Fan art with the logo on the More pages and in Search.** Home's More pages (Show more on a row, the Genre tile) and Search's results and Recently played (Global/MoreCard.qml) now show the game's fan art cropped to fill with its logo on it, as the game card's More from page already does. The box front shows only for a game with no fan art (or fan art that fails to load), and the title when there's neither. Only that one image is loaded. The system badge and cover strips are as before.
+- **Switch 2 and other systems in the system order.** The order table behind Settings › System order (utils.js) had no Switch 2, so under Manufacturer it sorted to the very end instead of with Nintendo:
+  - **Switch 2:** added (Nintendo, 2025, short names `switch2`, `nswitch2`, `ns2`, and "Nintendo Switch 2").
+  - **Other missing systems:** PS4 (Sony, 2013), Xbox One (Microsoft, 2013), Xbox Series (Microsoft, 2020), PC / Windows (PC, 1981) and Steam (PC, 2003).
+  - **Other short names:** the ones the system badges already answer to (`ps1`, `nswitch`, `gamecube`, `md`, `sfc`, `famicom`, `ds`, `n3ds`, `dc`, `sms`, `gg`, `32x`, `lynx`, `vita`, `pce`, `tg16`, `segasaturn`, `x360`, `gameboy`, `fbneo`, `cps`, `naomi` and more) now find their system. A collection named with any of them sorts with its system under Manufacturer and Release year, not at the end.
+- **Files:** theme.qml, Global/MoreCard.qml, utils.js.
+
+## build 419
 
 - **Club icon.** assets/icons/guide/club.svg is now the club banner with a controller inside (your reference), in place of the plain shield. The game card's club button uses it too, in place of the people icon stand-in (GameDetails/GameView.qml). It also shows on the Set to Home Official club tile, the Guide's Go to official club row and the Media viewer's Official club slide, which already read that file.
 - **Guide People tab icon.** The People tab uses Fluent's People (24, regular), assets/images/fluent/people_regular.svg (new), in place of the theme's own two-person drawing (Global/AppDrawer.qml). fluent/people.svg stays for the Looking for Group tile. Covered by the existing Fluent notice in THIRD_PARTY_NOTICES.md (same commit, MIT).
