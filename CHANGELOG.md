@@ -6,7 +6,15 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 408) · version 1.0
+## Unreleased — main (build 409) · version 1.0
+
+- **The Full library's collection tabs scroll by hand.** The strip of collection tabs (All games, Android Games, Atari 2600 …) couldn't be scrolled directly. The cause was in the strip itself: it's a ListView set to `interactive: false`, so a touch swipe or a mouse drag did nothing, and off-screen collections appeared only once the selection reached the last visible tab. Nothing else was catching the input. Now:
+  - **Touch and mouse:** a swipe or a click-drag scrolls the strip both ways, stopping at its ends. A drag never picks a tab, because past the drag threshold the strip takes the press and the tab doesn't count it as a tap. A tap or click still picks the tab under it.
+  - **Mouse wheel:** with the pointer over the strip, the wheel scrolls it sideways (either wheel direction, or a sideways wheel or touchpad). When every tab fits, the wheel goes on to what's under the strip as before. The game grid's wheel scrolling is unchanged.
+  - **Unchanged:** the auto-scroll that brings the picked tab into view (tap, LB / RB, the arrows on the tab row), keyboard and controller navigation, the layout.
+- **Files:** ShowcaseView/AllGamesMenu.qml.
+
+## build 408
 
 - **Go-to games uses the groups' Add page.** In My games & apps, adding to Go-to games now opens the same "Add to" page that groups use (Global/GroupAddPage.qml), titled "Add to Go-to games": the same layout, box art, checkboxes, type dropdown, count ("<n> items selected", "You can add <m> more") and navigation, with Go-to games' own limit (`goToCap`, 40). It opens two ways:
   - **The "+ Add games" cell on the Games page** (A, a click or a tap on it once it's focused). It was a pick mode over the library. Add or Cancel come back onto the "+" cell, or onto the last game when the list has just filled.

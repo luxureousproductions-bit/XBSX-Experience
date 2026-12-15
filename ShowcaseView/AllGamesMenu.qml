@@ -2358,7 +2358,15 @@ id: root
         z: 7
         orientation: ListView.Horizontal
         spacing: vpx(2)
-        interactive: false
+        // (Build 409) The strip scrolls by hand: a touch swipe or a mouse
+        // click-drag moves it (it was interactive: false, so neither did,
+        // and off-screen tabs showed only once the selection reached them).
+        // A drag doesn't pick a tab: past the drag threshold the strip takes
+        // the press and the tab's TapHandler lets it go. The wheel scrolls
+        // it too (wheelArea, below). Picking a tab still brings it into view.
+        interactive: contentWidth > width
+        flickableDirection: Flickable.HorizontalFlick
+        boundsBehavior: Flickable.StopAtBounds
         clip: true
         header: Item { width: tabRow.pad - vpx(7); height: 1 }
         function mixc(a, b, t) { return Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, 1); }
@@ -2400,6 +2408,26 @@ id: root
                 height: vpx(3); radius: vpx(1); color: tabRow.light(0.25)
             }
             TapHandler { onTapped: root.goTab(index, false) }
+        }
+        // (Build 409) The mouse wheel over the strip scrolls it sideways
+        // (either wheel direction; a sideways wheel or touchpad too). No
+        // buttons: clicks and drags go on to the tabs and the strip. When
+        // everything fits, the wheel goes on to what's under the strip.
+        MouseArea {
+        id: wheelArea
+            anchors.fill: parent
+            z: 10
+            acceptedButtons: Qt.NoButton
+            onWheel: {
+                var over = tabRow.contentWidth - tabRow.width;
+                if (over <= 0) { wheel.accepted = false; return; }
+                var d = wheel.pixelDelta.x !== 0 ? wheel.pixelDelta.x : wheel.pixelDelta.y !== 0 ? wheel.pixelDelta.y
+                      : (wheel.angleDelta.x !== 0 ? wheel.angleDelta.x : wheel.angleDelta.y) / 120 * vpx(90);
+                var lo = tabRow.originX, hi = tabRow.originX + over;
+                tabRow.cancelFlick();
+                tabRow.contentX = Math.max(lo, Math.min(hi, tabRow.contentX - d));
+                wheel.accepted = true;
+            }
         }
     }
 
