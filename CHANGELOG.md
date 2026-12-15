@@ -6,7 +6,12 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 409) · version 1.0
+## Unreleased — main (build 410) · version 1.0
+
+- **Smaller Game Pass and EA Play badges on the game card's More from page.** On the "More from <developer>" / "More <genre> Games" page opened from a game card (Show all), the system badge filled the whole 440 px art square, so the Game Pass look (`pass`, e.g. GAME BOY, MASTER SYSTEM) and the EA Play look (`ea`, e.g. the Game Boy Color "Color" roundel, PC Engine) came out too big. On this page only, those two looks are now drawn at 75% of their old size, in the same bottom-left corner with the same margin (5% of the art's short side). The page gives the badge a box 75% of the art's size, anchored bottom-left; SystemBadge.qml is unchanged. Cover strips (`spine`), Gold and X|S keep the whole art and look exactly as before. Home, library and More page tiles don't change.
+- **Files:** GameDetails/GameView.qml.
+
+## build 409
 
 - **The Full library's collection tabs scroll by hand.** The strip of collection tabs (All games, Android Games, Atari 2600 …) couldn't be scrolled directly. The cause was in the strip itself: it's a ListView set to `interactive: false`, so a touch swipe or a mouse drag did nothing, and off-screen collections appeared only once the selection reached the last visible tab. Nothing else was catching the input. Now:
   - **Touch and mouse:** a swipe or a click-drag scrolls the strip both ways, stopping at its ends. A drag never picks a tab, because past the drag threshold the strip takes the press and the tab doesn't count it as a tap. A tap or click still picks the tab under it.
