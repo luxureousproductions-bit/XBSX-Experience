@@ -6,7 +6,20 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 415) · version 1.0
+## Unreleased — main (build 416) · version 1.0
+
+- **Search step 3: result tabs, Top results, Games and Apps.** In Global/XboxSearchPage.qml, once there's text, a tab row sits under the search box as on the console (refs C1, S07-S15): Top results, Games, Apps.
+  - **Look:** the open tab has a #186FC9 underline, and a focused tab is a filled #2780D4 box. The box and tabs stay put while the results scroll under them.
+  - **What each tab shows:**
+    - **Top results:** games and apps together, best matches first (titles starting with the text, then a word starting with it, then the rest).
+    - **Games:** library entries that aren't apps.
+    - **Apps:** the theme's `isAppEntry` (Android apps, emulators, app collections), drawn with the App drawer's art (the icon on its plate, Global/AppArt.qml) and the name only. It's hidden when the library has no apps; the app flag is worked out once per title as the index is built.
+    - **The last tile:** Top results and Games end with one "My games & apps" tile (the theme's My games & apps icon on #035C2B). It opens the Full library, and B there comes back to Search on that tile.
+  - **Keys:** Up from the first line of results goes to the tabs. Left / Right open the next tab as focus moves, Up again goes to the box, Down (or A) back to the results. LB / RB switch tabs from the box, the tabs or the results; on the keyboard they still move its caret. Reopening the keyboard (Y) keeps the open tab. A on an app does what A does on it in the App drawer (`launchAppFromDrawer`).
+  - **Mouse and touch:** a tap on a tab opens it. Hover, when it's on, focuses one.
+- **Files:** Global/XboxSearchPage.qml.
+
+## build 415
 
 - **Search step 2: the console's search page, games only.** Search now opens Global/XboxSearchPage.qml, built after E's Xbox reference (S01-S06, S16, C2, C3).
   - **The page:**

@@ -1,7 +1,8 @@
 // Copyright (C) 2026 Esteban / XBSX-Experience
 //
-// XboxSearchPage (build 415, Search step 2): the console's search, games
-// only. Refs S01-S06, S16, C2, C3 (E's Xbox search reference).
+// XboxSearchPage (build 415, Search step 2): the console's search. Refs
+// S01-S16, C1-C3 (E's Xbox search reference). Build 416 (Search step 3): the
+// result tabs, Top results, Games and Apps (C1, S07-S15).
 //
 //   ┌─────────────────────────────────────────────────────────────┐
 //   │        ( Search for games & apps      Press ≡ to show … )   │  the box
@@ -24,10 +25,22 @@
 // normalised once, a few milliseconds at a time while the theme is idle
 // (as LibrarySearch.qml does it), never all at once on opening or per key.
 //
+// The tabs (build 416), once there's text, under the box: Top results (games
+// and apps together, best matches first), Games (no apps) and Apps (theme
+// isAppEntry: Android apps, emulators, app collections; hidden when the
+// library has none). The open tab is underlined, a focused one a filled blue
+// pill. Top results and Games end with a "My games & apps" tile (the full
+// library), as the console's end with Browse the Store. The box and tabs
+// stay put while the results scroll under them.
+//
 // Keys: keyboard up: Menu or its Enter closes it onto the first result, B
-// closes it. Keyboard closed: Y opens it again (the text kept), A opens the
-// focused game's card, B closes Search; Up from the first line goes to the
-// box (A there opens the keyboard). The host (theme.qml) owns where a chosen
+// closes it. Keyboard closed: Y opens it again (the text and tab kept), A
+// opens the focused game's card (an app: what A does on it in the App
+// drawer; the last tile: the full library), B closes Search. Up from the
+// first line goes to the tabs (Left / Right open the next tab, Down goes back
+// to the results), Up again to the box (A there opens the keyboard). LB / RB
+// switch tabs from the box, the tabs or the results (on the keyboard they
+// move its caret, as everywhere). The host (theme.qml) owns where a chosen
 // game goes and where focus returns, as with LibrarySearch:
 //   signals chosen(game), closed(); openSearch(), reopenResults(),
 //   closeSearch(), backPress(); open, showingResults.
@@ -50,12 +63,56 @@ id: page
     z: 200
 
     property string query: ""
-    property var results: []
+    property var matches: []                   // every match, best first: { g, app }
+    property var results: []                   // the open tab's, then (Top results, Games) { lib: true }
     property bool kbOpen: true
     property bool boxFocus: false              // the box itself focused (keyboard closed)
+    property bool tabsFocus: false             // the tab row focused (keyboard closed)
     readonly property bool showingResults: !kbOpen
     readonly property bool noMatch: query.trim() !== "" && results.length === 0 && searched
     property bool searched: false              // the current text has been looked up
+
+    // ── Tabs (build 416) ─────────────────────────────────────────────────
+    // Apps only when the library has one (known once the index has it).
+    readonly property bool tabsShown: query.trim() !== ""
+    readonly property var tabs: hasApps ? [ { k: "top", t: "Top results" }, { k: "games", t: "Games" }, { k: "apps", t: "Apps" } ]
+                                        : [ { k: "top", t: "Top results" }, { k: "games", t: "Games" } ]
+    property int openTab: 0
+    onTabsChanged: if (openTab >= tabs.length) { openTab = 0; applyTab(); }
+    function setTab(t, sound) {
+        t = Math.max(0, Math.min(tabs.length - 1, t));
+        if (t === openTab) return false;
+        openTab = t;
+        applyTab();
+        grid.currentIndex = 0;
+        grid.positionViewAtBeginning();
+        if (sound) playNav();
+        // the results had focus and the new tab has none: the tabs take it
+        if (grid.activeFocus && results.length === 0) focusTabs();
+        return true;
+    }
+    function focusTabs() {
+        if (!tabsShown) { focusBox(); return; }
+        kbOpen = false; boxFocus = false; tabsFocus = true;
+        tabKeys.forceActiveFocus();
+    }
+    function focusBox() {
+        kbOpen = false; tabsFocus = false; boxFocus = true;
+        boxKeys.forceActiveFocus();
+    }
+    function focusGrid() {
+        if (results.length === 0) return false;
+        kbOpen = false; boxFocus = false; tabsFocus = false;
+        grid.forceActiveFocus();
+        return true;
+    }
+    // LB / RB, off the keyboard.
+    function pageKey(event) {
+        if (!tabsShown) return false;
+        if (api.keys.isPrevPage(event)) { event.accepted = true; setTab(openTab - 1, true); return true; }
+        if (api.keys.isNextPage(event)) { event.accepted = true; setTab(openTab + 1, true); return true; }
+        return false;
+    }
 
     // Sizes: reference pixels at 1920 x 1080.
     function sx(px) { return px * page.width / 1920; }
@@ -65,7 +122,8 @@ id: page
     // ── Host interface ────────────────────────────────────────────────────
     function openSearch() {
         open = true;
-        query = ""; results = []; searched = false;
+        query = ""; matches = []; results = []; searched = false;
+        openTab = 0; tabsFocus = false;
         grid.currentIndex = 0;
         kb.page = 0; kb.row = 1; kb.col = 0; kb.caret = 0; kb.shifted = false;
         openKeyboard();
@@ -74,7 +132,7 @@ id: page
     function reopenResults() {
         if (results.length === 0) { openSearch(); return; }
         open = true;
-        kbOpen = false; boxFocus = false;
+        kbOpen = false; boxFocus = false; tabsFocus = false;
         grid.forceActiveFocus();
         grid.positionViewAtIndex(grid.currentIndex, GridView.Beginning);
     }
@@ -90,7 +148,7 @@ id: page
     }
 
     function openKeyboard() {
-        kbOpen = true; boxFocus = false;
+        kbOpen = true; boxFocus = false; tabsFocus = false;
         grid.positionViewAtBeginning();
         kb.forceActiveFocus();
     }
@@ -100,21 +158,27 @@ id: page
         liveTimer.stop();
         runSearch();
         kbOpen = false;
-        if (results.length > 0) {
-            boxFocus = false;
-            grid.currentIndex = 0;
-            grid.positionViewAtBeginning();
-            grid.forceActiveFocus();
-        } else {
-            boxFocus = true;
-            boxKeys.forceActiveFocus();
+        grid.currentIndex = 0;
+        grid.positionViewAtBeginning();
+        if (!focusGrid()) {
+            if (tabsShown) focusTabs(); else focusBox();
         }
     }
     function chooseResult() {
-        var g = results[grid.currentIndex];
-        if (!g) return;
+        var e = results[grid.currentIndex];
+        if (!e) return;
+        if (e.lib) {
+            // My games & apps: the full library; B there comes back here
+            // (theme.qml previousScreen reopens Search at this depth).
+            closeSearch();
+            var d = navigator.depth;
+            fullLibraryScreen("");
+            if (navigator.depth > d) searchReturnDepth = d;
+            return;
+        }
         closeSearch();
-        chosen(g);              // (theme.qml openGame plays the accept)
+        if (e.app) launchAppFromDrawer(e.g);   // (as A in the App drawer; it plays the accept)
+        else chosen(e.g);                      // (theme.qml openGame plays the accept)
     }
 
     // ── The title index (LibrarySearch.qml's way) ────────────────────────
@@ -125,14 +189,17 @@ id: page
     property var indexBuf: []
     property int indexPos: 0
     property bool indexReady: false
+    property bool hasApps: false               // the library has an app (as indexed so far)
     function indexSlice(budgetMs) {
-        var total = api.allGames.count, t0 = Date.now(), i = indexPos, buf = indexBuf;
+        var total = api.allGames.count, t0 = Date.now(), i = indexPos, buf = indexBuf, apps = hasApps;
         for (; i < total; i++) {
-            var g = api.allGames.get(i);
-            buf.push({ game: g, norm: cheevosData.normalizeTitle(g.title || "") });
+            var g = api.allGames.get(i), app = isAppEntry(g);
+            buf.push({ game: g, norm: cheevosData.normalizeTitle(g.title || ""), app: app });
+            if (app) apps = true;
             if ((i & 7) === 7 && Date.now() - t0 >= budgetMs) { i++; break; }
         }
         indexBuf = buf; indexPos = i;
+        if (apps !== hasApps) hasApps = apps;
         if (indexPos >= total) {
             indexReady = true;
             if (open && query.trim() !== "") runSearch();
@@ -149,22 +216,36 @@ id: page
     Timer { id: liveTimer; interval: 150; onTriggered: page.runSearch() }
     function runSearch() {
         var raw = query.toLowerCase().trim();
-        if (raw === "") { results = []; searched = true; return; }
+        if (raw === "") { matches = []; results = []; searched = true; return; }
         var q = cheevosData.normalizeTitle(raw);
         if (q === "") q = raw;
         var starts = [], words = [], rest = [], idx = indexBuf, wq = " " + q;
         for (var i = 0; i < idx.length; i++) {
             var n = idx[i].norm, at = n.indexOf(q);
             if (at < 0) continue;
-            if (at === 0) starts.push(idx[i].game);
-            else if ((" " + n).indexOf(wq) >= 0) words.push(idx[i].game);
-            else rest.push(idx[i].game);
+            var m = { g: idx[i].game, app: idx[i].app };
+            if (at === 0) starts.push(m);
+            else if ((" " + n).indexOf(wq) >= 0) words.push(m);
+            else rest.push(m);
         }
-        results = starts.concat(words, rest).slice(0, 60);
+        matches = starts.concat(words, rest);
+        applyTab();
         searched = true;
         if (grid.currentIndex >= results.length) grid.currentIndex = 0;
         console.log("[search] \"" + raw + "\": " + (starts.length + words.length + rest.length) + " found"
                     + (indexReady ? "" : " (index " + indexPos + "/" + api.allGames.count + ")"));
+    }
+
+    // The open tab's results: Top results all, Games no apps, Apps only apps;
+    // 60 at most, then (Top results, Games) the My games & apps tile.
+    function applyTab() {
+        var k = tabs[openTab] ? tabs[openTab].k : "top", out = [];
+        for (var i = 0; i < matches.length && out.length < 60; i++) {
+            var m = matches[i];
+            if (k === "top" || (k === "apps") === m.app) out.push(m);
+        }
+        if (out.length > 0 && k !== "apps") out.push({ lib: true });
+        results = out;
     }
 
     // A card's art and lines (the More page's rules, CollectionMorePage.qml).
@@ -183,6 +264,12 @@ id: page
             if (b.indexOf("header.jpg") !== -1) return b.split("header")[0] + "/logo.png";
         }
         return g.assets.logo || "";
+    }
+    // An app's icon, as the App drawer takes it (Global/AppLibrary.qml artFor).
+    function appIconOf(g) {
+        if (!g || !g.assets) return "";
+        var a = g.assets;
+        return a.boxFront || a.tile || a.logo || a.banner || a.poster || "";
     }
     function systemOf(g) { var c = gameSystemCollection(g, null); return c ? String(c.name || c.shortName || "") : ""; }
     function yearOf(g) { return g && g.releaseYear > 0 ? String(g.releaseYear) : ""; }
@@ -281,13 +368,77 @@ id: page
     id: boxKeys
         focus: page.boxFocus && !page.kbOpen
         Keys.onPressed: {
+            if (page.pageKey(event)) return;
             if (event.isAutoRepeat) return;
             if (api.keys.isAccept(event) || api.keys.isFilters(event)) { event.accepted = true; playAccept(); page.openKeyboard(); }
             else if (api.keys.isCancel(event)) { event.accepted = true; page.backPress(); }
         }
         Keys.onDownPressed: {
-            if (page.results.length === 0) return;
-            page.boxFocus = false; grid.forceActiveFocus(); playNav();
+            if (page.tabsShown) { page.focusTabs(); playNav(); }
+            else if (page.focusGrid()) playNav();
+        }
+    }
+
+    // ── The tab row (C1, S11a, S11b): centred under the box, the text at
+    // y 168. The open tab: a 6 px #186FC9 underline under it; the focused
+    // tab: a filled #2780D4 box (round corners) behind it. Moving along the
+    // row opens the tab focused.
+    Row {
+    id: tabRow
+        visible: page.tabsShown
+        anchors.horizontalCenter: box.horizontalCenter
+        y: page.sx(138)
+        spacing: page.sx(7)
+        Repeater {
+            model: page.tabs
+            delegate: Item {
+            id: tab
+                readonly property bool open: index === page.openTab
+                readonly property bool hot: open && page.tabsFocus && tabKeys.activeFocus
+                width: tabText.implicitWidth + page.sx(50); height: page.sx(58)
+                Rectangle {
+                    anchors.fill: parent
+                    radius: page.sx(4)
+                    color: "#2780D4"
+                    visible: tab.hot
+                }
+                Text {
+                id: tabText
+                    anchors.centerIn: parent
+                    text: modelData.t
+                    color: "#FFFFFF"; opacity: tab.open || tab.hot ? 1 : 0.85
+                    font.family: subtitleFont.name; font.pixelSize: page.fx(26)
+                }
+                Rectangle {
+                    visible: tab.open && !tab.hot
+                    anchors { horizontalCenter: parent.horizontalCenter; top: parent.bottom; topMargin: page.sx(3) }
+                    width: tabText.implicitWidth + page.sx(56); height: page.sx(6); radius: height / 2
+                    color: "#186FC9"
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    hoverEnabled: settings.MouseHover == "Yes"
+                    onEntered: if (pointerMoved() && !page.kbOpen) { page.setTab(index, true); page.focusTabs(); }
+                    onClicked: { page.setTab(index, false); page.focusTabs(); playNav(); }
+                }
+            }
+        }
+    }
+    // The tabs focused: Left / Right open the next tab, Up to the box, Down
+    // (or A) to the results, B closes Search.
+    Item {
+    id: tabKeys
+        focus: page.tabsFocus && !page.kbOpen
+        Keys.onLeftPressed:  page.setTab(page.openTab - 1, true)
+        Keys.onRightPressed: page.setTab(page.openTab + 1, true)
+        Keys.onUpPressed:    { page.focusBox(); playNav(); }
+        Keys.onDownPressed:  { if (page.focusGrid()) playNav(); }
+        Keys.onPressed: {
+            if (page.pageKey(event)) return;
+            if (event.isAutoRepeat) return;
+            if (api.keys.isAccept(event)) { event.accepted = true; if (page.focusGrid()) playNav(); }
+            else if (api.keys.isFilters(event)) { event.accepted = true; playAccept(); page.openKeyboard(); }
+            else if (api.keys.isCancel(event)) { event.accepted = true; page.backPress(); }
         }
     }
 
@@ -321,10 +472,11 @@ id: page
         Keys.onLeftPressed:  { if (currentIndex % 6 > 0) { currentIndex--; playNav(); } }
         Keys.onRightPressed: { if (currentIndex % 6 < 5 && currentIndex < count - 1) { currentIndex++; playNav(); } }
         Keys.onUpPressed:    { if (currentIndex >= 6) { currentIndex -= 6; playNav(); }
-                               else { page.boxFocus = true; boxKeys.forceActiveFocus(); playNav(); } }
+                               else { page.focusTabs(); playNav(); } }
         Keys.onDownPressed:  { if (currentIndex + 6 < count) { currentIndex += 6; playNav(); }
                                else if (Math.floor(currentIndex / 6) < Math.floor((count - 1) / 6)) { currentIndex = count - 1; playNav(); } }
         Keys.onPressed: {
+            if (page.pageKey(event)) return;
             if (event.isAutoRepeat) return;
             if (api.keys.isAccept(event)) { event.accepted = true; page.chooseResult(); }
             else if (api.keys.isFilters(event)) { event.accepted = true; playAccept(); page.openKeyboard(); }
@@ -332,31 +484,90 @@ id: page
         }
         delegate: Item {
         id: tile
-            readonly property var g: page.results[index] || null
+            readonly property var e: page.results[index] || null
+            readonly property var g: e && !e.lib ? e.g : null
+            readonly property string kind: !e ? "" : e.lib ? "lib" : e.app ? "app" : "game"
             readonly property bool hot: GridView.isCurrentItem && grid.activeFocus
             width: grid.cellWidth; height: grid.cellHeight
-            MoreCard {
+            // A game: the More page's card (box art, badge, system, title, year).
+            Loader {
             id: card
-                width: page.cardW
-                artH: page.artH
-                capH: page.capH
-                unit: page.sx(1)
-                textMul: page.textMul
-                game: tile.g
-                fanSrc: page.fanOf(tile.g)
-                logoSrc: page.logoOf(tile.g)
-                systemName: tile.g ? page.systemOf(tile.g) : ""
-                year: page.yearOf(tile.g)
-                color: "#35383F"
-                ink: "#FFFFFF"
+                width: page.cardW; height: page.artH + page.capH
+                readonly property real radius: vpx(6)
+                sourceComponent: tile.kind === "game" ? gameCard : tile.kind === "app" ? appCard : tile.kind === "lib" ? libCard : null
+            }
+            Component {
+            id: gameCard
+                MoreCard {
+                    width: page.cardW
+                    artH: page.artH
+                    capH: page.capH
+                    unit: page.sx(1)
+                    textMul: page.textMul
+                    game: tile.g
+                    fanSrc: page.fanOf(tile.g)
+                    logoSrc: page.logoOf(tile.g)
+                    systemName: tile.g ? page.systemOf(tile.g) : ""
+                    year: page.yearOf(tile.g)
+                    color: "#35383F"
+                    ink: "#FFFFFF"
+                }
+            }
+            // An app (S09, S15): the App drawer's art (its icon on its plate,
+            // Global/AppArt.qml), the name only under it.
+            Component {
+            id: appCard
+                Rectangle {
+                    color: "#35383F"; radius: card.radius
+                    AppArt {
+                        width: page.cardW; height: page.artH
+                        icon: page.appIconOf(tile.g)
+                        banner: ""
+                        title: tile.g ? tile.g.title : ""
+                        radius: card.radius
+                    }
+                    Text {
+                        x: page.sx(16); y: page.artH + page.sx(18)
+                        width: page.cardW - page.sx(32)
+                        text: tile.g ? tile.g.title : ""
+                        wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
+                        lineHeightMode: Text.FixedHeight; lineHeight: page.sx(27)
+                        color: "#FFFFFF"; font.family: subtitleFont.name; font.pixelSize: page.fx(22)
+                    }
+                }
+            }
+            // The last tile (S08): My games & apps, the full library: the
+            // theme's My games & apps icon on #035C2B.
+            Component {
+            id: libCard
+                Rectangle {
+                    color: "#35383F"; radius: card.radius
+                    Rectangle {
+                        width: page.cardW; height: page.artH + card.radius
+                        radius: card.radius; color: "#035C2B"
+                    }
+                    Rectangle { y: page.artH; width: page.cardW; height: card.radius; color: "#35383F" }
+                    Image {
+                        x: (page.cardW - width) / 2; y: (page.artH - height) / 2
+                        width: page.sx(64); height: width
+                        source: "../assets/images/icon_gamesandapps.svg"
+                        sourceSize: Qt.size(Math.ceil(width * 2), Math.ceil(height * 2)); smooth: true
+                    }
+                    Text {
+                        x: page.sx(16); y: page.artH + page.sx(18)
+                        width: page.cardW - page.sx(32); elide: Text.ElideRight
+                        text: "My games & apps"
+                        color: "#FFFFFF"; font.family: subtitleFont.name; font.pixelSize: page.fx(22)
+                    }
+                }
             }
             FocusFrame { anchors.fill: card; visible: tile.hot; artRadius: card.radius }
-            // A tap focuses (closing the keyboard), a second opens the card.
+            // A tap focuses (closing the keyboard), a second opens it.
             MouseArea {
                 anchors.fill: card
                 onClicked: {
                     if (tile.hot) { page.chooseResult(); return; }
-                    page.kbOpen = false; page.boxFocus = false;
+                    page.kbOpen = false; page.boxFocus = false; page.tabsFocus = false;
                     grid.currentIndex = index; grid.forceActiveFocus(); playNav();
                 }
             }
