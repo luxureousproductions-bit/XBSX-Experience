@@ -6,7 +6,19 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 422) · version 1.0
+## Unreleased — main (build 423) · version 1.0
+
+- **Settings › Personalization › My color & theme laid out like the console (refs P16, P17).** One column of tiles on the left, and the focused tile's description as plain text beside it (Settings/SettingsScreen.qml). The page's own rows are restyled. It's still a list page, not a grid, so search lands on these rows as before.
+  - **My color:** the label on top, the color's name under it in grey, and a small square of the current accent on the right (theme.accent, so Custom shows the custom color). Picking a color updates the name and the square at once. A still opens the color list for now.
+  - **System theme:** the label on top, Dark or Light under it, and a down chevron. A opens the Dark / Light list.
+  - **Order:** System theme now sits right under My color, and Custom color under them, as before.
+  - **Size:** the two tiles are the Personalization tiles' size, 294 × 66 (srow), with the same card colors and focus frame. Custom color is narrowed to the same column, and its own look and description are unchanged.
+  - **Descriptions:** My color: "Pick the accent colour used for focus, buttons and highlights." System theme: "Choose Dark or Light for the menus." They show without a heading, 48 to the right of the column.
+- **Unchanged:** every key, every value and the Custom color save path. No other Settings page changes.
+- **Settings search list:** Settings/settingsindex.js regenerated. Only the order of this page's rows moved (26 pages, 177 rows).
+- **Files:** Settings/SettingsScreen.qml, Settings/settingsindex.js.
+
+## build 422
 
 - **Settings › Personalization › Home laid out like the console (refs P03-P06).** The Home page is now a grid page like Volume & audio output: new grid "home" (`homeCells()` in Settings/SettingsScreen.qml), with the same column width (303) and gap (10). Each column is a description card over its controls. homeModel is still where the keys, labels and options come from, and every key and saved value is unchanged.
   - **Columns 1-4, as on the console:**

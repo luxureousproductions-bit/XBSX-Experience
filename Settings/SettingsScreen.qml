@@ -57,16 +57,18 @@ id: root
             label: "My color"
             setting: "Xbox Green,Ocean Blue,Azure,Cobalt,Purple,Orchid,Magenta,Crimson,Red,Orange,Brown,Steel,Lime,Teal,Sea Teal,Flame,Pink,Graphite,Khaki,Sage,Gray,Custom"
         }
+        // (Build 423) System theme under My color, as on the console (P16);
+        // Custom color stays under them until My color has its own Custom tile.
+        ListElement {
+            settingName: "Color Background"
+            label: "System theme"
+            setting: "Dark,Light"
+        }
         ListElement {
             settingName: "Custom accent"
             label: "Custom color"
             setting: ""
             inputType: "text"
-        }
-        ListElement {
-            settingName: "Color Background"
-            label: "System theme"
-            setting: "Dark,Light"
         }
     }
     // ── General › Personalization › Games & apps (tiles) ──
@@ -2139,6 +2141,15 @@ id: root
     // ── A sub page: controls left, description right ──────────────────────
     readonly property real subTop: panelsTop
     readonly property real listW: vpx(420)
+    // (Build 423) My color & theme, as the console's (P16): one column of
+    // hub-sized tiles, the focused tile's description as plain text beside it.
+    readonly property bool colorPage: !!currentPage && currentPage.pageName === "My color & theme"
+    readonly property real colorTileW: vpx(294)
+    function colorTileDesc(name) {
+        if (name === "Color Layout") return "Pick the accent colour used for focus, buttons and highlights.";
+        if (name === "Color Background") return "Choose Dark or Light for the menus.";
+        return "";
+    }
     // The focus frame reaches this far past a control (Global/FocusFrame
     // reach, plus one): every clipping view pads by it.
     readonly property real glowPad: vpx(13)
@@ -2320,7 +2331,9 @@ id: root
         onEntryChanged: scrollY = 0
         onMaxScrollChanged: if (scrollY > maxScroll) scrollY = maxScroll
         visible: subOpen && gridPage === "" && !hubOpen
-        anchors { top: content.top; topMargin: vpx(6); left: content.left; leftMargin: listW + vpx(60); right: content.right; bottom: content.bottom }
+        anchors { top: content.top; topMargin: vpx(6); left: content.left; leftMargin: colorPage ? colorTileW + vpx(48) : listW + vpx(60); right: content.right; bottom: content.bottom }
+        // (Build 423) My color / System theme: their description only, no heading.
+        readonly property string tileDesc: (colorPage && entry) ? root.colorTileDesc(entry.settingName) : ""
         readonly property var entry: {
             var v = settingsList.settingsVersion, i = settingsList.currentIndex, m = settingsList.model;
             return (m && i >= 0 && i < m.count) ? m.get(i) : null;
@@ -2354,6 +2367,7 @@ id: root
             Behavior on y { NumberAnimation { duration: 120 } }
             spacing: vpx(10)
             Text {
+                visible: describe.tileDesc === ""
                 width: parent.width
                 text: describe.heading
                 color: settingsTextColor
@@ -2363,8 +2377,8 @@ id: root
             }
             Text {
                 width: parent.width
-                text: describe.body
-                color: settingsDimColor
+                text: describe.tileDesc !== "" ? describe.tileDesc : describe.body
+                color: describe.tileDesc !== "" ? settingsTextColor : settingsDimColor
                 font.family: subtitleFont.name
                 font.pixelSize: spx(15)
                 wrapMode: Text.WordWrap
@@ -2420,7 +2434,7 @@ id: root
         delegate: settingsDelegate
         visible: subOpen && gridPage === "" && !hubOpen
         anchors { top: content.top; bottom: content.bottom; left: content.left; leftMargin: -glowPad }
-        width: listW + glowPad * 2
+        width: (colorPage ? colorTileW : listW) + glowPad * 2
         // Room for the focus frame and its glow, which reach vpx(12) past
         // the control (FocusFrame.reach); this view clips.
         topMargin: glowPad; bottomMargin: glowPad + vpx(40)      // the page runs to the bottom of the screen now
@@ -2573,7 +2587,10 @@ id: root
                 }
 
                 width: ListView.view.width - glowPad * 2
+                // (Build 423) My color and System theme: the hub's tile height.
+                readonly property bool colorTile: root.colorPage && (settingName === "Color Layout" || settingName === "Color Background")
                 readonly property real rowH: isHeader ? srow(36) : isPanel ? diagCol.height + vpx(26)
+                                           : colorTile ? srow(66)
                                            : (isDrop || isTextInput || isPages || isAction) ? srow(68) : srow(46)
                 height: rowH
 
@@ -2711,8 +2728,16 @@ id: root
                             sourceSize: Qt.size(hrpx(64), hrpx(64))
                             asynchronous: true; smooth: true; fillMode: Image.PreserveAspectCrop
                         }
+                        // (Build 423) My color: a square of the current accent (Custom's own colour too).
+                        Rectangle {
+                            visible: colorTile && settingName === "Color Layout"
+                            anchors.centerIn: chevron
+                            width: vpx(16); height: width
+                            color: theme.accent
+                        }
                         Image {
                         id: chevron
+                            visible: !(colorTile && settingName === "Color Layout")
                             anchors { right: parent.right; rightMargin: vpx(14); verticalCenter: parent.verticalCenter }
                             width: vpx(18); height: width
                             source: "../assets/images/fluent/" + (isTextInput ? "pencil" : (isPages || isAction) ? "chevron_right" : "chevron_down") + ".svg"
