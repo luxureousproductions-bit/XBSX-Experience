@@ -89,12 +89,12 @@ id: root
             }
         }
 
-        // High Quality Mode: sharpen over the enlarged video. Full-screen and
-        // PreserveAspectFit, so the same safe case as Discover. Fail-safe
-        // Loader: with HQ off none of this exists.
+        // Video sharpen (build 431, was High Quality Mode): sharpen over the
+        // enlarged video. Full-screen and PreserveAspectFit, so the same safe
+        // case as Discover. Fail-safe Loader: with it off none of this exists.
         Loader {
             anchors.fill: carouselVideo
-            active: hqMode
+            active: videoSharpen
             sourceComponent: VideoSharpen {
                 source: carouselVideo
                 amount: 0.5

@@ -144,13 +144,14 @@ id: root
         }
     }
 
-    // High Quality Mode: contrast-adaptive sharpen over the video. Behind a
-    // Loader so that with HQ off nothing here exists — no capture, no shader,
+    // Video sharpen (Settings › TV & display options; build 431, was High
+    // Quality Mode): contrast-adaptive sharpen over the video. Behind a
+    // Loader so that with it off nothing here exists — no capture, no shader,
     // no second draw. Placed directly after the video, beneath the overlays,
     // so the title and prompts are never sharpened.
     Loader {
         anchors.fill: videoPlayer
-        active: hqMode
+        active: videoSharpen
         sourceComponent: VideoSharpen {
             source: videoPlayer
             amount: 0.5

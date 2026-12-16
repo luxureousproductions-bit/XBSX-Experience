@@ -118,9 +118,17 @@ id: root
     // (Build 428: Text size lives only under Accessibility, as on the console.)
     ListModel {
     id: displayModel
+        // (Build 431) Resolution, in place of High quality mode (theme.qml
+        // qualityLevel), and Video sharpen, which High quality mode used to
+        // switch on with everything else.
         ListElement {
-            settingName: "High Quality Mode"
-            label: "High quality mode"
+            settingName: "Resolution"
+            label: "Resolution"
+            setting: "Ultra (4K),High (1080p),Base (720p)"
+        }
+        ListElement {
+            settingName: "Video sharpen"
+            label: "Video sharpen"
             setting: "No,Yes"
         }
         ListElement {
@@ -661,7 +669,7 @@ id: root
             ["Theme build", BuildInfo.build + " (" + BuildInfo.branch + ", " + BuildInfo.date + ")"],
             ["Frontend",    platform.frontendLine],
             ["Features",    platform.featureLine],
-            ["Display",     platform.os + ", " + screenLine + ", text size " + settings.UiScale + ", HQ " + (hqMode ? "on" : "off")],
+            ["Display",     platform.os + ", " + screenLine + ", text size " + settings.UiScale + ", resolution " + qualityLevel + (videoSharpen ? ", sharpen on" : "")],
             ["Library",     api.allGames.count + " games, " + api.collections.count + " collections"]
         ].concat(pgxLines());
     }
@@ -692,7 +700,7 @@ id: root
         case "Theme build":  return "Theme build " + BuildInfo.build + " (" + BuildInfo.branch + ", " + BuildInfo.date + ")";
         case "Frontend":     return "Frontend: " + platform.frontendLine;
         case "Features":     return "Features: " + platform.featureLine;
-        case "Display":      return "Display: " + platform.os + ", " + screenLine + ", text size " + settings.UiScale + ", HQ " + (hqMode ? "on" : "off");
+        case "Display":      return "Display: " + platform.os + ", " + screenLine + ", text size " + settings.UiScale + ", resolution " + qualityLevel + (videoSharpen ? ", sharpen on" : "");
         case "Library size": return "Library: " + api.allGames.count + " games, " + api.collections.count + " collections";
         }
         return name;
@@ -1194,25 +1202,24 @@ id: root
                  + "\n"
                  + "Small is the console's size. Try Medium on a 7-8 inch screen";
         }
-        if (name === "High Quality Mode") {
-            return "Extras for capable devices\n"
-                 + "Leave it off on older or budget hardware\n"
+        if (name === "Resolution") {
+            return "How sharp the art is drawn, and how much the theme does ahead of time\n"
                  + "\n"
-                 + "WHEN ON\n"
-                 + "\u2022 Sharper full-screen videos\n"
-                 + "\u2022 Video previews start sooner\n"
-                 + "\u2022 Crisper artwork and icons\n"
-                 + "\u2022 Smoother transitions\n"
-                 + "\u2022 A sharper App drawer blur, if that's on\n"
-                 + "\n"
-                 + "Off by default\n"
+                 + "Ultra (4K): for docked and PC use. Crisper art and icons, previews start sooner, smoother transitions\n"
+                 + "High (1080p): the default\n"
+                 + "Base (720p): the lightest, for the original Odin. Art is a little softer\n"
                  + "\n"
                  + "Theme reload recommended";
+        }
+        if (name === "Video sharpen") {
+            return "Sharpens Discover's video and the video in a game's media viewer\n"
+                 + "\n"
+                 + "Works at any resolution. Off by default";
         }
         if (name === "App drawer blur") {
             return "Blurs the screen behind the App Drawer while it's open\n"
                  + "\n"
-                 + "The Xbox guide doesn't blur, so it's off by default. With High Quality Mode on the blur is drawn sharper; without it, at half size (lighter on handhelds)";
+                 + "The Xbox guide doesn't blur, so it's off by default. At Resolution Ultra the blur is drawn sharper; otherwise at half size (lighter on handhelds)";
         }
         if (name === "Launch screen delay") {
             return "How long the launch screen stays up before launching your game,app, or emulator";
@@ -1664,7 +1671,7 @@ id: root
             || name === "Theme build" || name === "Frontend" || name === "Features"
             || name === "Display" || name === "Library size" || name === "Write diagnostics to log"
             || name === "UI Scale"
-            || name === "High Quality Mode"
+            || name === "Resolution" || name === "Video sharpen"
             || name === "App drawer blur"
             || name === "Launch screen delay"
             || name === "Hide button help"

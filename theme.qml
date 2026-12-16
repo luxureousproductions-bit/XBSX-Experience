@@ -97,7 +97,7 @@ id: root
             + "\nFeatures: " + platform.featureLine
             + "\nPDF manuals: " + (platform.hasPdf ? "yes" : "no") + "  |  Manual lookup: " + (platform.hasFindManual ? "native" : "theme")
             + "\nOS: " + platform.os + "  |  Screen: " + width + "x" + height + "  |  Text size: " + settings.UiScale
-            + "\nHQ mode: " + (hqMode ? "on" : "off")
+            + "\nResolution: " + qualityLevel + "  |  Video sharpen: " + (videoSharpen ? "on" : "off")
             + "\nLibrary: " + api.allGames.count + " games, " + api.collections.count + " collections";
     }
 
@@ -465,8 +465,10 @@ id: root
     // row and system-strip slides): with a mouse they read as lag. Android
     // keeps its timings exactly.
     function animMs(ms) { return onDesktop ? Math.round(ms / 2) : ms; }
+    // (Build 431) Ultra: the real screen, up to 4K (hiResScale 2); High: a
+    // 1080p screen, as base mode did; Base: High's, about 2/3 (720p).
     function decodePxFor(displayPx) {
-        return Math.max(1, Math.round(displayPx * (hqMode ? 1 : 1 / hiResScale)));
+        return Math.max(1, Math.round(displayPx * (hqMode ? Math.min(1, 2 / hiResScale) : baseScale / hiResScale)));
     }
 
     // ── Pegasus X system status (build 176; docs/PEGASUS_X.md) ──────────
@@ -613,7 +615,8 @@ id: root
         "App drawer source":                         "Auto",
         "Hide Android Games System Tile":            "No",
         "Hide logo when thumbnail video plays":      "Yes",
-        "High Quality Mode":                         "No",
+        "Resolution":                                "High (1080p)",   // (build 431; was High Quality Mode)
+        "Video sharpen":                             "No",
         "App drawer blur":                           "No",
         "Launch screen delay":                       "2.5",
         "Number of columns":                         "3",
@@ -741,7 +744,11 @@ id: root
             CarouselMiximage:              settingsStore.get("Miximage", "Yes"),
             CarouselBanner:                settingsStore.get("Banner", "Yes"),
             CarouselWheel:                 settingsStore.get("Logo", "Yes"),
-            HighQualityMode:               settingsStore.get("High Quality Mode", "No"),
+            // (Build 431) Resolution, in place of High Quality Mode. Until it's
+            // saved (migrateResolution, at load), read from the old key so an
+            // upgrade lands on the same level from the first frame.
+            Resolution:                    settingsStore.has("Resolution") ? String(settingsStore.get("Resolution", "High (1080p)"))
+                                         : (settingsStore.get("High Quality Mode", "No") === "Yes" ? "Ultra (4K)" : "High (1080p)"),
             DynamicBackground:             settingsStore.get("Dynamic Background", "No"),
             ScreenshotFallback:            settingsStore.get("Screenshot Fallback", "No"),
             HideAndroidSystemTile:         settingsStore.get("Hide Android System Tile", "Yes"),
@@ -871,14 +878,23 @@ id: root
     // and its sound carried on under it. They come back when it closes.
     readonly property string playbackOwner: (appActive && !searchOpen) ? state : ""
 
-    // ── High Quality Mode ─────────────────────────────────────────────────
-    // One toggle, off by default, bundling extras that only capable devices
-    // should pay for. Consumers read these knobs rather than the raw setting,
-    // so what the toggle means is defined here and nowhere else. Every knob is
-    // a value that already existed as a literal — this only lifts them out.
+    // ── Resolution (build 431; was High Quality Mode) ─────────────────────
+    // One setting bundling extras that only capable devices should pay for.
+    // Consumers read these knobs rather than the raw setting, so what each
+    // level means is defined here and nowhere else.
+    //   Ultra (4K)    = High Quality Mode on: hqMode true, every knob as it was.
+    //   High (1080p)  = High Quality Mode off (the default): every knob as it was.
+    //   Base (720p)   = High's knobs, with the art decode caps at about 2/3
+    //                   (baseScale): hqFanartScale, hqTileDecodeScale,
+    //                   hqTileArtPx, appIconPx, hqAppBlurSrcPx, decodePxFor.
     // Read from the settings snapshot on purpose: this needs a reload, and
     // switching decoder policy live is exactly what fails in odd ways.
-    readonly property bool hqMode: settings.HighQualityMode === "Yes"
+    readonly property string qualityLevel: { var r = String(settings.Resolution); return r.indexOf("Ultra") === 0 ? "Ultra" : r.indexOf("Base") === 0 ? "Base" : "High"; }
+    readonly property bool hqMode: qualityLevel === "Ultra"
+    readonly property real baseScale: qualityLevel === "Base" ? 2 / 3 : 1
+    // Video sharpen (build 431): the sharpen pass over Discover's and the
+    // media viewer's video, at any resolution. Off by default.
+    readonly property bool videoSharpen: { var e = settingsEpoch; return settingsStore.get("Video sharpen", "No") === "Yes"; }
 
     // Dynamic Background: the fanart drifts (slow zoom + pan). Available in
     // both modes. In base the fanart decodes a touch larger when it's on, so
@@ -903,7 +919,7 @@ id: root
             return game.assets.screenshots[0];
         return "";
     }
-    readonly property real hqFanartScale:   hqMode ? 1.0 : (dynamicBg ? 0.7 : 0.6)   // fanart decode vs display size
+    readonly property real hqFanartScale:   hqMode ? 1.0 : (dynamicBg ? 0.7 : 0.6) * baseScale   // fanart decode vs display size
     // Row/grid preview: how long a tile rests before its video plays, and how
     // far ahead of that the decoder warms. The lead is always 300ms short of
     // the delay in HQ: warming from the very first instant put the row's
@@ -934,19 +950,19 @@ id: root
     // a second size or fill mode is a whole second round trip per app, and
     // a second full-size texture. Tiles, the drawer and AppColors all use
     // this; a different key anywhere costs every app another trip.
-    readonly property int  appIconPx:       hqMode ? 384 : 256
+    readonly property int  appIconPx:       hqMode ? 384 : Math.round(256 * baseScale)
     // Tile art decodes at the TILE's size (times this), capped at hqTileArtPx.
     // It used to be a fixed 512/1024 regardless of tile size — far more than a
     // small grid tile can show (an 8-column tile is ~240px), and slightly
     // less than a big Showcase row tile wants. Nothing on screen changes;
     // only the wasted pixels go. Extra room covers the focus pop.
-    readonly property real hqTileDecodeScale: hqMode ? 1.5 : 1.25
-    readonly property int  hqTileArtPx:     hqMode ? 1024 : 512   // hard cap on that decode
+    readonly property real hqTileDecodeScale: hqMode ? 1.5 : 1.25 * baseScale
+    readonly property int  hqTileArtPx:     hqMode ? 1024 : Math.round(512 * baseScale)   // hard cap on that decode
     // Showcase app-tile backdrop. Kept LIGHT: at the old 48/64 the icon behind
     // the tile dissolved into a color wash. A gentler blur keeps its shape
     // readable while still reading as a backdrop rather than a second icon.
     readonly property int  hqAppBlurRadius: hqMode ? 30   : 22    // app-tile backdrop blur (cap 64)
-    readonly property int  hqAppBlurSrcPx:  hqMode ? 256  : 192   // app-tile backdrop decode edge
+    readonly property int  hqAppBlurSrcPx:  hqMode ? 256  : Math.round(192 * baseScale)   // app-tile backdrop decode edge
     readonly property real hqAppTileScrim:  0.30                  // dark wash over it (was 0.42)
 
     // Phase C
@@ -1686,6 +1702,14 @@ id: root
         settingsStore.set("UI Scale", step);
         settingsStore.set("UI ScaleIndex", steps.indexOf(step));
         settingsStore.set("Text size steps3", "1");
+    }
+    // (Build 431) High Quality Mode became Resolution: on = Ultra, off or
+    // never set = High, so nobody's device gets heavier or softer. Once.
+    function migrateResolution() {
+        if (settingsStore.has("Resolution")) return;
+        var v = settingsStore.get("High Quality Mode", "No") === "Yes" ? "Ultra (4K)" : "High (1080p)";
+        settingsStore.set("ResolutionIndex", ["Ultra (4K)", "High (1080p)", "Base (720p)"].indexOf(v));
+        settingsStore.set("Resolution", v);
     }
     function migrateTopRowIndex() {
         if (!settingsStore.has("Top row tiles") || settingsStore.get("Top row tiles migrated", "") === "1") return;
@@ -3195,8 +3219,9 @@ id: root
             + " | pdf: " + (platform.hasPdf ? "yes" : "no")
             + " | findManual: " + (platform.hasFindManual ? "yes" : "no")
             + " | " + platform.os + " " + width + "x" + height
-            + " | HQ: " + (hqMode ? "on" : "off"));
+            + " | resolution: " + qualityLevel + " | sharpen: " + (videoSharpen ? "on" : "off"));
         migrateTextSize();
+        migrateResolution();
         migrateHomeTiles();
         migrateBuiltinGroups();
         migrateTopRowIndex();

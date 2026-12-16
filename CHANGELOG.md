@@ -6,7 +6,21 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 430) · version 1.0
+## Unreleased — main (build 431) · version 1.0
+
+- **Resolution replaces High Quality Mode (Settings › General › TV & display options).** The new row has three levels: Ultra (4K), High (1080p) and Base (720p). Its description says Ultra is for docked and PC use, and Base is the lightest, for the original Odin.
+  - **How it works:** theme.qml has a `qualityLevel`. `hqMode` is now `qualityLevel === "Ultra"`, and one `baseScale` (2/3 at Base) scales the art decode caps. No other file that reads hqMode changed.
+  - **Ultra:** exactly High Quality Mode on, and `decodePxFor()` decodes for the real screen up to 4K.
+  - **High (the default):** exactly High Quality Mode off.
+  - **Base:** High, with the art decode caps at about 2/3: hqFanartScale, hqTileDecodeScale, hqTileArtPx, appIconPx, hqAppBlurSrcPx and decodePxFor().
+- **Migration:** a saved High Quality Mode "Yes" becomes Ultra, and "No" or never set becomes High. It's saved once at load, and the settings snapshot reads the old key until then, so an upgrade looks and feels as before from the first frame.
+- **Removed and updated:** the old row's description, hasInfo entry and default are gone. Console info's Display line, the diagnostics and the first lastrun.log line show the resolution and Video sharpen instead of HQ. The App drawer blur description now says "Ultra".
+- **Video sharpen (new, off by default)** sits under Resolution. The sharpen pass over Discover's video and the media viewer's video (ShowcaseView/DiscoverView.qml, GameDetails/MediaView.qml) now runs when this is on, at any resolution, instead of with High Quality Mode.
+  - **Stock Pegasus FE:** the row stays there too. The shader is plain Qt Quick, and if it doesn't compile on a GPU, the plain video shows.
+- **Settings search list:** Settings/settingsindex.js regenerated (24 pages, 142 rows: High quality mode is gone; Resolution and Video sharpen are added).
+- **Files:** Settings/SettingsScreen.qml, theme.qml, ShowcaseView/DiscoverView.qml, GameDetails/MediaView.qml, Settings/settingsindex.js.
+
+## build 430
 
 - **Shorter sign-in descriptions (Settings › Account).** The page leads for Steam, Xbox, Twitch, Discord and Your name, and the Xbox sign-in and Microsoft client ID descriptions, are now short plain sentences, one line per step. Every setup step stays:
   - where to get each key or ID (site and menu path), and PASTE it here;
