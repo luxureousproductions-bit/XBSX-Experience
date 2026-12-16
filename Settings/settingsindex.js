@@ -108,7 +108,6 @@ var rows = [
     {"t": "Microsoft: Sign in", "n": "Xbox: sign in", "w": "Account › Xbox", "when": ""},
     {"t": "Test connection", "n": "Xbox: test connection", "w": "Account › Xbox", "when": ""},
     {"t": "Test social features", "n": "Xbox: test social", "w": "Account › Xbox", "when": ""},
-    {"t": "Copy results", "n": "Xbox: copy probe", "w": "Account › Xbox", "when": ""},
     {"t": "Sign out / clear", "n": "Xbox: sign out", "w": "Account › Xbox", "when": ""},
     {"t": "Client ID", "n": "Twitch client ID", "w": "Account › Twitch", "when": ""},
     {"t": "Get a Client ID", "n": "Twitch: get client ID", "w": "Account › Twitch", "when": ""},

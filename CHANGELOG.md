@@ -6,7 +6,28 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 429) · version 1.0
+## Unreleased — main (build 430) · version 1.0
+
+- **Shorter sign-in descriptions (Settings › Account).** The page leads for Steam, Xbox, Twitch, Discord and Your name, and the Xbox sign-in and Microsoft client ID descriptions, are now short plain sentences, one line per step. Every setup step stays:
+  - where to get each key or ID (site and menu path), and PASTE it here;
+  - Steam's privacy settings;
+  - the Twitch app settings and twitch.tv/activate;
+  - the Discord webhook path and the Server Widget switch, and that the webhook URL is kept hidden;
+  - the Microsoft app setup;
+  - what Sign out forgets.
+  - **Cut:** repeats and extra detail. Xbox's request-rate paragraph is now one line, and Steam's test line is now "Test connection shows which step fails."
+  - **Unchanged:** RetroAchievements' lead was already one line.
+  - **Row hints:** three that ran past their row are shorter: Xbox's Microsoft key path, Xbox Test connection's "Check the key (3 requests)", and Xbox Sign out / clear's "Forget the sign-in and all saved Xbox data".
+  - **Untouched:** labels, keys, actions and the steamData / xboxData / twitchData / discordData result text.
+- **Copy results merged into Test social features (Account › Xbox).** The Copy results row is gone.
+  - **Before and during a test:** Test social features behaves as before.
+  - **Once it has results:** the row reads "A: copy results  X: test again" (then "Copied to the clipboard"). A copies them (copyProbe(), unchanged), X runs the test again, and a small Test again button on the row does the same by tap. The right side still shows each route's answer.
+  - **Copied:** clears whenever a test starts.
+  - **Help bar:** unchanged.
+- **Settings search list:** Settings/settingsindex.js regenerated (24 pages, 141 rows: Copy results is gone).
+- **Files:** Settings/SettingsScreen.qml, Settings/settingsindex.js.
+
+## build 429
 
 - **The classic App drawer option is gone.** Everyone gets the XBSX Guide, and a saved "App drawer" choice is ignored.
   - **Settings/SettingsScreen.qml:** the Guide Menu row, its description and its hasInfo entry are gone.
