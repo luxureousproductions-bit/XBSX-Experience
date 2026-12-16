@@ -28,6 +28,7 @@ var pages = [
     {"t": "Library", "p": "Library", "w": "Preferences"},
     {"t": "Game details", "p": "Game details", "w": "Preferences"},
     {"t": "Text size", "p": "Text size", "w": "Accessibility"},
+    {"t": "Magnifier", "p": "Magnifier", "w": "Accessibility"},
 ];
 
 var rows = [
@@ -188,4 +189,5 @@ var rows = [
     {"t": "Banner", "n": "Banner", "w": "Preferences › Game details", "when": ""},
     {"t": "Logo", "n": "Logo", "w": "Preferences › Game details", "when": ""},
     {"t": "Text size", "n": "UI Scale", "w": "Accessibility › Text size", "when": ""},
+    {"t": "Turn on the Magnifier", "n": "Magnifier: turn on", "w": "Accessibility › Magnifier", "when": ""},
 ];

@@ -6,7 +6,30 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 432) · version 1.0
+## Unreleased — main (build 433) · version 1.0
+
+- **Magnifier (zoom mode), like the console's.** A look-only zoom over any screen, the Guide and toasts included.
+  - **Turning it on:**
+    - A new Magnifier row in the Guide's Profile & system tab, after Customize the guide (Global/AppDrawer.qml). A closes the Guide and turns it on, centred on what had focus.
+    - The new Settings › Accessibility › Magnifier page, whose one row turns it on and whose description says how it works.
+  - **While on:**
+    - RT zooms in and LT zooms out through 1.5x, 2x, 3x and 4x; held, they repeat every 350 ms. It starts at 2x.
+    - The D-pad and left stick pan; it never shows past the edges.
+    - B turns it off, and focus goes back where it was.
+    - Every other key is swallowed, so nothing underneath moves.
+    - A "Magnifier on · 2x · B Exit" label in the help bar's pill style sits top right, not magnified. A tap on it turns the Magnifier off.
+    - Zoom and pan are smooth (short animations, half length on PC).
+    - Mouse and touch: the wheel zooms, a drag pans, and a pinch zooms a step.
+  - **Not included:** the View + Menu combo. View opens the Guide on press, so a held combo can't be caught without slowing View. The right stick doesn't reach themes either, so panning uses the D-pad and left stick.
+  - **How it's built (theme.qml):** one Loader, active only while zoom is on, so with it off nothing exists and nothing costs.
+    - A ShaderEffectSource renders the part of the theme in view at the screen's full size, so text is redrawn crisp rather than stretched.
+    - The theme itself isn't drawn to the screen meanwhile.
+    - It sits just outside the theme's root item (its sibling in Pegasus' loader), so it doesn't capture itself.
+  - **Unchanged:** outside zoom mode, LT, RT and everything else work as before.
+- **Settings search list:** Settings/settingsindex.js regenerated (25 pages, 158 rows: the Magnifier page and its row added).
+- **Files:** theme.qml, Global/AppDrawer.qml, Settings/SettingsScreen.qml, Settings/settingsindex.js.
+
+## build 432
 
 - **Volume: a master slider, plus on/off and volume for each menu sound (Settings › General › Volume & audio output).**
 - **Master:** Navigation volume (Menu Volume) is now a slider in its row card: a thin track, the filled part in the accent, the % at the end.

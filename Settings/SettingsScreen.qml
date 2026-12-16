@@ -545,6 +545,13 @@ id: root
         ListElement { settingName: "Logo"; label: "Logo"; setting: "Yes,No" }
     }
 
+    // ── Accessibility › Magnifier (build 433; theme.qml openMagnifier) ──
+    // No setting: one row that turns it on, and how it works.
+    ListModel {
+    id: magnifierModel
+        ListElement { settingName: "Magnifier: turn on"; label: "Turn on the Magnifier"; setting: ""; action: true }
+    }
+
     // ── Accessibility › Text size (UI Scale; its only place since build 428, as on the console) ──
     ListModel {
     id: textSizeModel
@@ -664,7 +671,8 @@ id: root
         ] },
         { name: "Accessibility", panels: [
             // (Build 428) Audio is only under General › Volume & audio output.
-            { title: "Text size",             icon: "text_size",       page: { pageName: "Text size",             listmodel: textSizeModel,        lead: "Bigger text for reading on a handheld." } }
+            { title: "Text size",             icon: "text_size",       page: { pageName: "Text size",             listmodel: textSizeModel,        lead: "Bigger text for reading on a handheld." } },
+            { title: "Magnifier",             icon: "search",          page: { pageName: "Magnifier",             listmodel: magnifierModel,       lead: "Zoom in on any screen to read it.\n\nTurn it on here, or from the Guide: Profile & system \u203A Magnifier.\nRT zooms in, LT zooms out. The D-pad and left stick move around.\nB turns it off. Nothing underneath moves while it's on." } }
         ] }
     ]
 
@@ -1541,6 +1549,7 @@ id: root
     }
     // Rows that do something (action: true) and the line under their name.
     function runAction(name) {
+        if (name === "Magnifier: turn on") { openMagnifier(); return; }          // (build 433)
         if (name === "Home background color") { openSolidColors(); return; }      // (build 425)
         if (name === "Steam: test connection") steamData.testConnection();
         else if (name === "Xbox: sign in") openXboxSignIn();
@@ -1562,6 +1571,7 @@ id: root
         return "";
     }
     function actionText(name) {
+        if (name === "Magnifier: turn on") return "Or: Guide \u203A Profile & system \u203A Magnifier";
         if (name === "Home background color") {                                     // (build 425)
             var ep = settingsEpoch, hb = String(settingsStore.get("Home background color", "Default"));
             return hb === "Custom" ? "Custom (" + (normalizeHex(settingsStore.get("Home background custom", "")) || "not set") + ")" : hb;

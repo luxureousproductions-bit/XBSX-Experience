@@ -1223,7 +1223,7 @@ id: root
     }
     readonly property bool profHasBadges: profBadges.length > 0
 
-    property int profRow: 0              // the tab: 0 account … 6 Power
+    property int profRow: 0              // the tab: 0 account … 5 Magnifier, 6 XBOX Support, 7 Power
     // "" | "card" (the account card) | "who" (Who are you?)
     property string profPop: ""
     property real profT: 0
@@ -1244,6 +1244,9 @@ id: root
         { label: "" }, { label: "Add or switch" }, { label: "Sign out", soon: true },
         { label: "Settings", icon: "../assets/images/fluent/settings.svg" },
         { label: "Customize the guide", icon: "../assets/images/fluent/guide_customize.svg" },
+        // (Build 433) The Magnifier (theme.qml openMagnifier): A closes the
+        // Guide and turns it on.
+        { label: "Magnifier", icon: "../assets/images/fluent/search.svg" },
         { label: "XBOX Support", icon: "../assets/images/fluent/support.svg", soon: true }
     ].concat(platform.onPegasusX
         // (Build 374) Pegasus X 2300+: Android's power menu; an older Pegasus
@@ -1262,7 +1265,7 @@ id: root
     // A tab row's top and height, in the panel.
     function profRowTop(r) {
         if (r === 0) return 0;
-        return profAccH + (r - 1) * profRowH + (r >= 3 ? profSepH : 0) + (r >= 5 ? profSepH : 0);
+        return profAccH + (r - 1) * profRowH + (r >= 3 ? profSepH : 0) + (r >= 6 ? profSepH : 0);
     }
     function profRowHeight(r) { return r === 0 ? profAccH : profRowH; }
     // The card: rows 73 px apart, the first centred 573 px down its panel.
@@ -1338,11 +1341,14 @@ id: root
         if (r === 1) { playAccept(); openProf("who"); return; }
         if (r === 3) { closeDrawer(false); navSettings(); return; }
         if (r === 4) { playAccept(); openCust(); return; }
+        // (Build 433) Magnifier: the Guide closes, then zoom comes on over
+        // whatever had focus (centred on it).
+        if (r === 5) { playAccept(); closeDrawer(false); Qt.callLater(openMagnifier); return; }
         // Power (build 374): Pegasus X 2300+ opens Android's power menu
         // (Power off / Restart), or, with its "Pegasus X power menu"
         // accessibility service off, Android's Accessibility settings. The
         // Guide stays as it is behind it.
-        if (r === 6 && pgxPower) { playAccept(); api.device.openPowerMenu(); return; }
+        if (r === 7 && pgxPower) { playAccept(); api.device.openPowerMenu(); return; }
         // Sign out, XBOX Support, Power (stock Pegasus): Coming soon.
     }
 
@@ -2728,7 +2734,7 @@ ListView {
                     readonly property bool cur: root.onProfile && root.profRow === index
                     // The dividers over Settings and XBOX Support.
                     Rectangle {
-                        visible: index === 3 || index === 5
+                        visible: index === 3 || index === 6
                         x: root.profInset; width: parent.width - root.profInset * 2
                         height: Math.max(1, Math.round(vpx(1.4)))
                         y: -root.profSepH / 2 - height / 2

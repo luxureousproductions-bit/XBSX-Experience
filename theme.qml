@@ -3967,6 +3967,167 @@ id: root
         sourceComponent: appDrawerComponent
     }
 
+    // ── Magnifier (build 433) ─────────────────────────────────────────────
+    // The console's zoom mode, look-only: Guide › Profile & system ›
+    // Magnifier (or Settings › Accessibility › Magnifier) turns it on. RT /
+    // LT zoom in / out through zoomLevels (held: repeats), the D-pad and
+    // left stick pan (themes don't get the right stick), B turns it off.
+    // Every other key is swallowed, so nothing underneath moves; focus goes
+    // back where it was. Mouse / touch: the wheel zooms, a drag pans, a
+    // pinch zooms, a tap on the label turns it off.
+    // HOW: while on (and only then: a Loader), a ShaderEffectSource renders
+    // the part of the theme in view (sourceRect) at the full screen's size,
+    // so text is redrawn crisp rather than stretched; the theme itself isn't
+    // drawn to the screen meanwhile (hideSource), so it isn't drawn twice.
+    // It sits just OUTSIDE the theme's root (its sibling, in Pegasus' own
+    // loader): inside, it would be capturing itself.
+    readonly property var zoomLevels: [1.5, 2, 3, 4]
+    property bool zoomOn: false
+    property int  zoomIdx: 1
+    property real zoomCX: 0                 // the point in view's centre, in the theme's coordinates
+    property real zoomCY: 0
+    property var  zoomPrevFocus: null
+    readonly property real zoomFactor: zoomLevels[zoomIdx]
+    function openMagnifier() {
+        if (zoomOn || !root.parent) return;
+        var f = root.Window.activeFocusItem;
+        zoomPrevFocus = f;
+        // Centred on what has focus, when it's a thing on screen; else the middle.
+        var c = null;
+        if (f && f !== root && f.width > 0 && f.width < width * 0.9) c = f.mapToItem(root, f.width / 2, f.height / 2);
+        zoomCX = c ? c.x : width / 2;
+        zoomCY = c ? c.y : height / 2;
+        zoomIdx = 1;
+        zoomOn = true;
+        console.log("[magnifier] on at " + zoomFactor + "x");
+    }
+    function closeMagnifier() {
+        if (!zoomOn) return;
+        zoomOn = false;
+        var f = zoomPrevFocus; zoomPrevFocus = null;
+        if (f) f.forceActiveFocus();
+        console.log("[magnifier] off");
+    }
+    function zoomStep(d) {
+        var i = Math.max(0, Math.min(zoomLevels.length - 1, zoomIdx + d));
+        if (i === zoomIdx) return;
+        zoomIdx = i; playToggle();
+    }
+    // Pan by a share of what's in view (so it feels the same at every level).
+    function zoomPan(dx, dy) {
+        zoomCX = zoomClamp(zoomCX + dx * width / zoomFactor * 0.15, width);
+        zoomCY = zoomClamp(zoomCY + dy * height / zoomFactor * 0.15, height);
+    }
+    function zoomClamp(v, size) { var h = size / zoomFactor / 2; return Math.max(h, Math.min(size - h, v)); }
+    Loader {
+    id: zoomLoader
+        // Pegasus' loader, beside the theme's root (see above).
+        parent: root.parent
+        x: root.x; y: root.y; width: root.width; height: root.height
+        z: root.z + 1
+        active: root.zoomOn
+        onLoaded: item.forceActiveFocus()
+        sourceComponent: FocusScope {
+        id: zoomLayer
+            // Smooth zoom and pan; the view's centre is kept inside the edges
+            // at the zoom being drawn, so it never shows past them.
+            property real zf: root.zoomFactor
+            Behavior on zf { NumberAnimation { duration: animMs(180); easing.type: Easing.OutQuad } }
+            property real cx: root.zoomCX
+            property real cy: root.zoomCY
+            Behavior on cx { NumberAnimation { duration: animMs(140); easing.type: Easing.OutQuad } }
+            Behavior on cy { NumberAnimation { duration: animMs(140); easing.type: Easing.OutQuad } }
+            readonly property real vw: root.width / zf
+            readonly property real vh: root.height / zf
+            readonly property real vx: Math.max(0, Math.min(root.width - vw, cx - vw / 2))
+            readonly property real vy: Math.max(0, Math.min(root.height - vh, cy - vh / 2))
+            ShaderEffectSource {
+                anchors.fill: parent
+                sourceItem: root
+                hideSource: true
+                live: true
+                smooth: true
+                sourceRect: Qt.rect(zoomLayer.vx, zoomLayer.vy, zoomLayer.vw, zoomLayer.vh)
+                textureSize: Qt.size(Math.round(root.width), Math.round(root.height))
+            }
+            // RT / LT held: one step at once, then one every 350 ms.
+            property int holdDir: 0
+            Timer { id: zoomHold; interval: 350; repeat: true; onTriggered: root.zoomStep(zoomLayer.holdDir) }
+            Keys.onPressed: {
+                event.accepted = true;                                  // look-only: nothing goes underneath
+                if (api.keys.isPageDown(event)) { if (!event.isAutoRepeat) { holdDir = 1; root.zoomStep(1); zoomHold.restart(); } return; }
+                if (api.keys.isPageUp(event))   { if (!event.isAutoRepeat) { holdDir = -1; root.zoomStep(-1); zoomHold.restart(); } return; }
+                if (api.keys.isCancel(event))   { if (!event.isAutoRepeat) { playBack(); root.closeMagnifier(); } return; }
+                if (event.key === Qt.Key_Left)  { root.zoomPan(-1, 0); return; }
+                if (event.key === Qt.Key_Right) { root.zoomPan(1, 0); return; }
+                if (event.key === Qt.Key_Up)    { root.zoomPan(0, -1); return; }
+                if (event.key === Qt.Key_Down)  { root.zoomPan(0, 1); return; }
+            }
+            Keys.onReleased: {
+                event.accepted = true;
+                if (!event.isAutoRepeat && (api.keys.isPageDown(event) || api.keys.isPageUp(event))) { zoomHold.stop(); holdDir = 0; }
+            }
+            // Mouse / touch: a drag pans, the wheel zooms, a pinch zooms.
+            PinchArea {
+                anchors.fill: parent
+                onPinchFinished: root.zoomStep(pinch.scale > 1.15 ? 1 : pinch.scale < 0.87 ? -1 : 0)
+                MouseArea {
+                    anchors.fill: parent
+                    property real lx: 0
+                    property real ly: 0
+                    onPressed: { lx = mouse.x; ly = mouse.y; }
+                    onPositionChanged: {
+                        root.zoomCX = root.zoomClamp(root.zoomCX - (mouse.x - lx) / root.zoomFactor, root.width);
+                        root.zoomCY = root.zoomClamp(root.zoomCY - (mouse.y - ly) / root.zoomFactor, root.height);
+                        lx = mouse.x; ly = mouse.y;
+                    }
+                    onWheel: {
+                        wheel.accepted = true;
+                        if (wheel.angleDelta.y > 0) root.zoomStep(1); else if (wheel.angleDelta.y < 0) root.zoomStep(-1);
+                    }
+                }
+            }
+            // The label: not magnified (it isn't in the capture), in the help
+            // bar's pill style. A tap on it turns the Magnifier off.
+            Rectangle {
+            id: zoomPill
+                anchors { right: parent.right; top: parent.top; rightMargin: vpx(24); topMargin: vpx(20) }
+                width: zoomRow.width + vpx(28); height: vpx(40)
+                radius: vpx(6)
+                color: Qt.rgba(0, 0, 0, 0.62)
+                Row {
+                id: zoomRow
+                    anchors.centerIn: parent
+                    spacing: vpx(10)
+                    Text {
+                        text: "Magnifier on  \u00B7  " + root.zoomFactor + "x"
+                        color: "#ffffff"
+                        font.family: subtitleFont.name; font.pixelSize: fpx(16)
+                        height: vpx(30); verticalAlignment: Text.AlignVCenter
+                    }
+                    Image {
+                        source: "assets/images/controller/" + Utils.processButtonArt("cancel") + ".png"
+                        width: vpx(30); height: vpx(30)
+                        sourceSize { width: Math.round(vpx(30) * 2); height: Math.round(vpx(30) * 2) }
+                        fillMode: Image.PreserveAspectFit
+                        smooth: true; asynchronous: true
+                    }
+                    Text {
+                        text: "Exit"
+                        color: "#ffffff"
+                        font.family: subtitleFont.name; font.pixelSize: fpx(16)
+                        height: vpx(30); verticalAlignment: Text.AlignVCenter
+                    }
+                }
+                MouseArea {
+                    anchors.fill: parent; anchors.margins: -vpx(6)
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: { playBack(); root.closeMagnifier(); }
+                }
+            }
+        }
+    }
+
     // ── Edit groups on Home (build 377) ───────────────────────────────────
     // A full-screen page over whichever screen opened it (a Home group
     // row's Edit, the library's make-room dialog), built only while open.
