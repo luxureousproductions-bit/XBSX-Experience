@@ -6,7 +6,34 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 421) · version 1.0
+## Unreleased — main (build 422) · version 1.0
+
+- **Settings › Personalization › Home laid out like the console (refs P03-P06).** The Home page is now a grid page like Volume & audio output: new grid "home" (`homeCells()` in Settings/SettingsScreen.qml), with the same column width (303) and gap (10). Each column is a description card over its controls. homeModel is still where the keys, labels and options come from, and every key and saved value is unchanged.
+  - **Columns 1-4, as on the console:**
+    1. **Hide system apps:** Show apps in Jump back in, read the other way round (ticked = No).
+    2. **Number of tiles:** Top row tiles, a dropdown of "4 tiles" to "9 tiles".
+    3. **Top row tile art and System badges on Home tiles.** The console's play history tile has no match here.
+    4. **Edit groups and Edit games:** they open the Home Edit pages, and B comes back to the card (theme.qml).
+  - **Columns 5-9, the rest of Home's settings with their current labels:**
+    5. The promo tile on/off checks.
+    6. Browse your games: background and the second, third and fourth tile choices.
+    7. Retro Game Pass, Play cloud games with and the Xbox Wire label.
+    8. The row settings.
+    9. The two Hide checks and Games per row.
+  - **Greying:** settingDisabled() greys the same settings as before.
+  - **Values:** a setting never changed shows its default, as its list row did.
+- **The page pans sideways.** Nine columns don't fit, so the page moves just enough to keep the focused column in view, as on the console (SettingsGrid `panX`, used by this page only).
+  - **D-pad:** Left and Right go to the next column, landing on the nearest control when that row is empty. Up and Down stay in the column. Left from the first column goes back.
+  - **Mouse and touch:** the wheel moves a column per notch, and a touch flick pans.
+  - **Unchanged:** Volume & audio output and Library.
+- **Y in Settings opens the Search page.** Settings' Y (and its Search prompt) opens the same Search page as everywhere else (Global/XboxSearchPage.qml), in place of Settings' own search keyboard.
+  - **Picking a Settings result:** it opens right there in Settings. B goes back to Search, and B again puts Settings back where you were.
+  - **Search's Settings rows:** they still open Settings' results list. A on a Home setting there opens the Home page on that control, and B returns to the list.
+- **Dropdowns on grid pages:** closing a dropdown's list gives focus back to the grid card it came from. Before, it went to the list.
+- **Settings search list:** tools/settings_index.py reads grid "home" (GRID_MODEL). The regenerated Settings/settingsindex.js is unchanged (26 pages, 177 rows): the Home rows are the same, now found through the grid.
+- **Files:** Settings/SettingsScreen.qml, Settings/SettingsGrid.qml, theme.qml, Global/XboxSearchPage.qml, tools/settings_index.py.
+
+## build 421
 
 - **Personalization laid out like the console.** Settings › General › Personalization (Settings/SettingsScreen.qml) now fills its tiles column by column, three to a column:
   - **Order:** Home, Guide, Games & apps down the first column. My profile, My color & theme, My background down the second. Home rows starts the third.

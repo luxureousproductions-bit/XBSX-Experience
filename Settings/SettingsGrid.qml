@@ -28,6 +28,12 @@
 //                          "pct"    a 0-100 % value, moved by 1 (hold to run)
 //   kind "desc"          a tall description card over a column's controls
 //                        (text; not focusable)
+//
+// panX (build 422, the Home page): more columns than fit. The page pans
+// sideways so the focused column stays in view, Left/Right go to the next
+// column (its nearest control when that row is empty), Up/Down stay in the
+// column, a touch flick pans and the wheel moves a column at a time. Off,
+// everything is as before (Volume & audio output, Library).
 import QtQuick 2.15
 import "../Global"
 import "../utils.js" as Utils
@@ -44,6 +50,9 @@ id: grid
     property real headerH: srow(34)
     property real colHeadH: srow(24)
     property color accent: theme.accent
+    property bool panX: false
+    // The columns' full width (panX: wider than the grid).
+    readonly property real contentW: { var w = width, t = 0; for (var i = 0; i < colWidths.length; i++) t += colWidths[i] * w; return t; }
     // Host hooks
     property var isDisabled: function(cell) { return false; }
     property var readValue: function(cell) { return String(settingsStore.get(cell.key)); }
@@ -85,7 +94,7 @@ id: grid
                 if (interactive(cells[j]) && cells[j].row === k.row && covers(cells[j], k.col)) keep = j;
         }
         layout();      // first: keepVisible (via current) reads the new row tops
-        if (keep < 0) { keep = firstInteractive(); wantCol = -1; }
+        if (keep < 0) { keep = firstInteractive(); wantCol = -1; panAnim.stop(); flick.contentX = 0; }   // a new page starts unpanned
         current = keep;
     }
     onCurrentChanged: {
@@ -199,8 +208,9 @@ id: grid
         if (!activeFocus) forceActiveFocus();
         editing = false;
         wheelAcc += dy;
-        while (wheelAcc >= 120)  { wheelAcc -= 120; move(0, -1); }
-        while (wheelAcc <= -120) { wheelAcc += 120; move(0, 1); }
+        // panX: a column per notch (down = right).
+        while (wheelAcc >= 120)  { wheelAcc -= 120; if (panX) move(-1, 0); else move(0, -1); }
+        while (wheelAcc <= -120) { wheelAcc += 120; if (panX) move(1, 0); else move(0, 1); }
     }
     function span(c) { return c.span || 1; }
     function covers(c, col) { return col >= c.col && col < c.col + span(c); }
@@ -209,7 +219,25 @@ id: grid
         var c = cells[current];
         if (!c) { current = firstInteractive(); return current >= 0; }
         var best = -1, i, o;
-        if (dx !== 0) {
+        if (panX && dx !== 0) {
+            // The nearest column that way with a control; in it, the same
+            // row, else the nearest row.
+            var tc = -1;
+            for (i = 0; i < cells.length; i++) {
+                o = cells[i];
+                if (!interactive(o) || (dx > 0 ? o.col <= c.col : o.col >= c.col)) continue;
+                if (tc < 0 || (dx > 0 ? o.col < tc : o.col > tc)) tc = o.col;
+            }
+            if (tc < 0) return false;
+            var bd = 1e9;
+            for (i = 0; i < cells.length; i++) {
+                o = cells[i];
+                if (o.col !== tc || !interactive(o)) continue;
+                var rd = Math.abs(o.row - c.row);
+                if (rd < bd) { bd = rd; best = i; }
+            }
+            wantCol = tc;
+        } else if (dx !== 0) {
             for (i = 0; i < cells.length; i++) {
                 o = cells[i];
                 if (i === current || !interactive(o) || o.row !== c.row) continue;
@@ -227,6 +255,7 @@ id: grid
                 for (i = 0; i < cells.length; i++) {
                     o = cells[i];
                     if (o.row !== r || !interactive(o)) continue;
+                    if (panX && o.col !== c.col) continue;          // panX: Up/Down stay in the column
                     var d = colDist(o, want);
                     if (d < bestD) { bestD = d; best = i; }
                 }
@@ -242,6 +271,7 @@ id: grid
         // cells[current], not currentCell: this runs from onCurrentChanged,
         // before that binding has caught up, so it would be one move behind.
         var c = cells[current]; if (!c) return;
+        if (panX) panTo(c);
         var y = cellY(c), h = cellH(c), top = flick.contentY, vis = flick.height - edge * 2;
         // Show the section header above a card too, when there is one.
         var pad = headerH + gap;
@@ -253,6 +283,16 @@ id: grid
         if (last && current >= 0) { flick.contentY = Math.max(0, Math.max(y + h, contentH) - vis); return; }
         if (y - pad < top) flick.contentY = Math.max(0, y - pad);
         else if (y + h > top + vis) flick.contentY = Math.min(Math.max(0, contentH - gap - vis), y + h - vis);
+    }
+
+    // panX: just enough sideways that the card (and its frame) is whole.
+    function panTo(c) {
+        var x = cellX(c), w = cellW(c), left = flick.contentX, to = left;
+        if (x < left) to = x;
+        else if (x + w > left + width) to = x + w - width;
+        to = Math.max(0, Math.min(Math.max(0, contentW - gap - width), to));
+        if (Math.abs(to - left) < 0.5) return;
+        panAnim.stop(); panAnim.to = to; panAnim.start();
     }
 
     // ── Editing a value ───────────────────────────────────────────────────
@@ -325,6 +365,7 @@ id: grid
     }
 
     onWidthChanged: layout()
+    onPanXChanged: { panAnim.stop(); flick.contentX = 0; }
 
     Flickable {
     id: flick
@@ -333,11 +374,18 @@ id: grid
         anchors.fill: parent
         anchors.margins: -grid.edge
         contentHeight: grid.contentH + grid.edge * 2
-        interactive: false
+        // panX: as wide as the columns, and a touch flick pans them.
+        contentWidth: grid.panX ? grid.contentW + grid.edge * 2 : width
+        interactive: grid.panX
+        flickableDirection: Flickable.HorizontalFlick
+        boundsBehavior: Flickable.StopAtBounds
+        onMovementStarted: panAnim.stop()
         clip: true
         // Wheel anywhere over the grid (gaps and headings included).
         MouseArea { anchors.fill: parent; acceptedButtons: Qt.NoButton; z: -1; onWheel: { wheel.accepted = true; grid.wheelStep(wheel.angleDelta.y); } }
         Behavior on contentY { NumberAnimation { duration: 120; easing.type: Easing.OutQuad } }
+        // (An animation, not a Behavior: a flick sets contentX every frame.)
+        NumberAnimation { id: panAnim; target: flick; property: "contentX"; duration: animMs(200); easing.type: Easing.OutQuad }
 
         Repeater {
         id: cardRep

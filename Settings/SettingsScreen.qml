@@ -647,12 +647,13 @@ id: root
     ListModel { id: searchModel }
 
     // ── The categories and their panels ───────────────────────────────────
-    // page: { pageName, listmodel } or { pageName, grid: "previews"|"library" }.
+    // page: { pageName, listmodel } or { pageName, grid: "previews"|"library"|"home" }.
     readonly property var categories: [
         { name: "General", panels: [
             // The console's Personalisation: a page of plain panels, each its own sub page.
             { title: "Personalization",       icon: "personalization", page: { pageName: "Personalization", hub: [
-                { title: "Home",              page: { pageName: "Home",              listmodel: homeModel,               lead: "The top row, the four promo tiles under it and the rows." } },
+                // (Build 422) The console's Home page: columns (homeCells), panned sideways.
+                { title: "Home",              page: { pageName: "Home",              grid: "home",                       lead: "The top row, the four promo tiles under it and the rows." } },
                 { title: "Games & apps",      page: { pageName: "Games & apps",      listmodel: tilesModel,              lead: "How tiles are drawn." } },
                 { title: "Home rows",         page: { pageName: "Home rows",         listmodel: collectionsSettingsModel, lead: "What each Home row shows and how its tiles look." } },
                 { title: "My profile",        page: { pageName: "My profile",        listmodel: profileModel,            lead: "What the top-left corner of Home shows." } },
@@ -854,6 +855,78 @@ id: root
         return out;
     }
 
+    // (Build 422) General › Personalization › Home, as the console's Home
+    // page (P03-P06): a column per subject, a description card over its
+    // controls, wider than the screen (the grid pans, panX). homeModel stays
+    // the source of the keys and options; Search finds its rows.
+    function homeCells() {
+        var m = homeModel, out = [];
+        var e = settingsEpoch;
+        var colN = -1;
+        function desc(text) { colN++; out.push({ kind: "desc", row: 0, col: colN, text: text, h: vpx(214) }); }
+        function check(row, key, label, extra) {
+            var c = { kind: "value", style: "check", row: row, col: colN, key: key, label: label, opts: optsOf(m, key), show: onOff, h: vpx(64) };
+            for (var k in extra) c[k] = extra[k];
+            out.push(c);
+        }
+        function drop(row, key, label, extra) {
+            var c = { kind: "value", style: "drop", row: row, col: colN, key: key, label: label, opts: optsOf(m, key), h: vpx(64) };
+            for (var k in extra) c[k] = extra[k];
+            out.push(c);
+        }
+        function edit(row, text, what) { out.push({ kind: "item", row: row, col: colN, text: text, edit: what, h: vpx(64) }); }
+
+        // 1-4: the console's own columns.
+        desc("This will hide apps from your recently played list in Home. Any apps you pin to that list will still appear.");
+        // The console's "Hide system apps": Show apps in Jump back in, read the other way round.
+        check(1, "Show apps in Jump back in", "Hide system apps", { onValue: "No" });
+        desc("Choose the number of tiles to show in your recently played list in Home. Your pins count toward it.");
+        drop(1, "Top row tiles", "Number of tiles", { show: { "4": "4 tiles", "5": "5 tiles", "6": "6 tiles", "7": "7 tiles", "8": "8 tiles", "9": "9 tiles" } });
+        desc("The picture on the tiles in your recently played list, and a system badge on Home's tiles.");
+        drop(1, "Hero box art", "Top row tile art");
+        check(2, "System badges on Home", "System badges on Home tiles");
+        desc("Edit and reorder groups and games you've added to Home.");
+        edit(1, "Edit groups", "groups");
+        edit(2, "Edit games", "games");
+
+        // 5-9: the rest of Home's settings.
+        desc("The four promo tiles under your recently played list. Turn off any you don't want.");
+        check(1, "Home box: Browse your games", "First tile (Browse your library)");
+        check(2, "Home box: RetroAchievements", "Second tile");
+        check(3, "Home box: Fanart slideshow",  "Third tile");
+        check(4, "Home box: Play something new", "Fourth tile");
+        desc("What the promo tiles show: the first tile's background, and the second, third and fourth tiles' choices.");
+        drop(1, "Browse your games: background", "Browse your games: background");
+        drop(2, "Home tile 2", "Second tile shows");
+        drop(3, "Home tile 3", "Third tile shows");
+        drop(4, "Home tile 4", "Fourth tile shows");
+        desc("Retro Game Pass is the third tile's slideshow of your own games. Cloud games are for its Game Pass choice, and the label for the fourth tile's Xbox news.");
+        drop(1, "Retro Game Pass: games from", "Retro Game Pass: games from");
+        drop(2, "Retro Game Pass: change every", "Retro Game Pass: change every");
+        drop(3, "Play cloud games with", "Play cloud games with");
+        check(4, "News tile: show Xbox Wire label", "News tile: show Xbox Wire label");
+        desc("How Home's rows look: the art on their tiles, the order of the system row, and when tiles show their titles.");
+        drop(1, "Showcase Collections Art", "Row tile art");
+        drop(2, "System sort", "System row order");
+        drop(3, "System tile titles", "System row titles");
+        drop(4, "Always show titles", "Collection row titles");
+        desc("Keep apps and emulators off Home's rows, and choose how many games each row shows.");
+        check(1, "Omit genre: Application from Showcase", "Hide apps from Home");
+        check(2, "Omit genre: Emulator from Showcase", "Hide emulators from Home");
+        drop(3, "Number of games showcased", "Games per row");
+        return out;
+    }
+
+    // A Home value as its list row read it: the saved index, else the
+    // default, so a setting never changed shows what Home uses.
+    function homeValue(c) {
+        if (c.key === "Play cloud games with") return cloudPlayWith;
+        var opts = c.opts.split(",");
+        var i = settingsStore.has(c.key + "Index") ? (parseInt(settingsStore.get(c.key + "Index")) || 0)
+                                                    : Math.max(0, opts.indexOf(String(settingDefaults[c.key])));
+        return opts[Math.min(i, opts.length - 1)];
+    }
+
     // ── Status bar: which pages show each item ──
     // The keys the theme reads (statusItemOn): "<item> on <page>" = Yes/No.
     readonly property var statusPages: ["Home", "Guide menu", "My games & apps", "Game details", "Settings", "RetroAchievements"]
@@ -879,6 +952,7 @@ id: root
         var p = categories[ci].panels[pi]; if (!p) return;
         catIndex = ci; panelCur = pi;
         hubParent = null;
+        gridReturn = null; searchBack = null;                   // (build 422)
         if (p.page.hub && hi !== undefined && hi >= 0) { hubParent = p; hubCur = hi; p = p.page.hub[hi]; }
         openPanel = p;
         if (p.page.hub) { hubCur = 0; hubGrid.forceActiveFocus(); rebuildHelpbar(); return; }
@@ -898,6 +972,17 @@ id: root
         focusContent();
     }
     function closePanel() {
+        // (Build 422) A Home setting opened from the results: back to them.
+        if (gridReturn) {
+            var g = gridReturn; gridReturn = null;
+            hubParent = null; openPanel = searchPanel;
+            settingsList.settingsVersion++;
+            settingsList.currentIndex = g.row;
+            focusContent();
+            return;
+        }
+        // (Build 422) A page Search opened over Settings: back to Search.
+        if (searchBack && openPanel === searchBack.target) { backToSearch(); return; }
         if (leaveOnClose) { leaveOnClose = false; previousScreen(); return; }     // (build 417)
         if (hubParent) { openPanel = hubParent; hubParent = null; hubGrid.forceActiveFocus(); rebuildHelpbar(); return; }
         openPanel = null;
@@ -920,6 +1005,19 @@ id: root
                     }
             }
         return false;
+    }
+
+    // (Build 422) A of a Home result (grid "home"): the Home page, on that
+    // setting; B comes back to the results (gridReturn).
+    property var gridReturn: null
+    function openGridHit(ci, pi, hi, key) {
+        var back = { row: settingsList.currentIndex }, sb = searchBack;
+        openPanelAt(ci, pi, -1, hi);
+        gridReturn = back; searchBack = sb;
+        for (var i = 0; i < settingsGrid.cells.length; i++) {
+            var c = settingsGrid.cells[i];
+            if (settingsGrid.interactive(c) && c.key === key) { settingsGrid.current = i; break; }
+        }
     }
 
     // ── Search (Y) ────────────────────────────────────────────────────────
@@ -953,15 +1051,27 @@ id: root
         for (var c = 0; c < categories.length; c++)
             for (var p = 0; p < categories[c].panels.length; p++) {
                 var pg = categories[c].panels[p].page;
-                if (pg.hub) { for (var h = 0; h < pg.hub.length; h++) if (pg.hub[h].page.listmodel) add(pg.hub[h].page.listmodel, c, p, "", h); continue; }
+                if (pg.hub) {
+                    for (var h = 0; h < pg.hub.length; h++) {
+                        if (pg.hub[h].page.listmodel) add(pg.hub[h].page.listmodel, c, p, "", h);
+                        else if (pg.hub[h].page.grid === "home") add(homeModel, c, p, "home", h);     // (build 422)
+                    }
+                    continue;
+                }
                 if (pg.listmodel) add(pg.listmodel, c, p, "");
                 else if (pg.grid === "previews") add(previewsSettingsModel, c, p, "previews");
                 else if (pg.grid === "library") add(librarySettingsModel, c, p, "library");
             }
     }
     readonly property var searchPanel: ({ title: "Search", icon: "search_round",
-        page: { pageName: "Search results", listmodel: searchModel, lead: "Press A on a result to change it here; its row shows where the setting lives." } })
+        page: { pageName: "Search results", listmodel: searchModel, lead: "Press A on a result to change it here (a Home setting opens the Home page on it); its row shows where the setting lives." } })
+    // (Build 422) Y: the console's Search page (Global/XboxSearchPage.qml), as
+    // everywhere else. Its Settings results open here (startReq below).
     function openSearch() {
+        openLibrarySearch("");
+    }
+    // Settings' own search keyboard (before build 422; not reached from Y now).
+    function openOwnSearch() {
         playAccept();
         editSettingName = "__search";
         editMasked = false;
@@ -1017,6 +1127,7 @@ id: root
     function shownOption(name, v) {
         if (name === "Xbox Logo" && v === "RetroAchievements") return "Achievements";
         // (build 383) Tall is shown as Poster; a saved 3D Box reads as Box Art.
+        if (name === "Top row tiles") return v + " tiles";              // (build 422) as the console's dropdown
         if (v === "Tall") return "Poster";
         if (v === "3D Box") return "Box Art";
         return v === "Yes" ? "On" : v === "No" ? "Off" : v;
@@ -2143,11 +2254,14 @@ id: root
     id: settingsGrid
         visible: subOpen && gridPage !== ""
         anchors { top: content.top; left: content.left; right: content.right; bottom: content.bottom }
-        cells: gridPage === "previews" ? previewsCells() : gridPage === "library" ? libraryCells() : []
+        cells: gridPage === "previews" ? previewsCells() : gridPage === "library" ? libraryCells() : gridPage === "home" ? homeCells() : []
         // The audio page: the console's columns (293 wide, 10 apart at 720p).
-        colWidths: gridPage === "previews" ? [cw, cw, cw, cw] : [0.5, 0.5]
+        // (Build 422) Home: nine of those columns, panned sideways.
+        colWidths: gridPage === "previews" ? [cw, cw, cw, cw] : gridPage === "home" ? [hw, hw, hw, hw, hw, hw, hw, hw, hw] : [0.5, 0.5]
         readonly property real cw: Math.min(0.25, vpx(303) / Math.max(1, width))
-        gap: gridPage === "previews" ? vpx(10) : vpx(8)
+        readonly property real hw: vpx(303) / Math.max(1, width)
+        gap: (gridPage === "previews" || gridPage === "home") ? vpx(10) : vpx(8)
+        panX: gridPage === "home"
         onPickRequested: {
             var opts = cell.opts.split(",");
             var cur = Math.max(0, opts.indexOf(String(settingsStore.get(cell.key))));
@@ -2157,6 +2271,7 @@ id: root
             }, x, y);
         }
         isDisabled: function(c) { return root.settingDisabled(c.key); }
+        readValue: function(c) { return gridPage === "home" ? root.homeValue(c) : String(settingsStore.get(c.key)); }
         onChanged: {
             // Box-front art already carries the name: its logo row turns off.
             if (cell.key === "AllGames Tile Art" && value === "Boxfront") { settingsStore.set("AllGames Tile Logo", "No"); settingsStore.set("AllGames Tile LogoIndex", 1); }
@@ -2167,6 +2282,9 @@ id: root
         onItemAction: {
             // A system with its own settings: back to following Systems.
             if (cell.sys) { playToggle(); settingsStore.set(cell.sys + " - Use theme settings", "Yes"); settingsEpoch++; libraryRev++; }
+            // (Build 422) Home's Edit groups / Edit games; B there comes back here (theme.qml).
+            if (cell.edit === "groups") openHomeGroupsEdit("");
+            else if (cell.edit === "games") openHomeGamesEdit("");
         }
         onLeave: closePanel()
         onCurrentChanged: root.rebuildHelpbar()
@@ -2426,6 +2544,8 @@ id: root
                 function pickAt(i) { savedIndex = i; saveSetting(); }
                 // A on the row.
                 function activate() {
+                    // (Build 422) A Home result: the Home page, on that setting.
+                    if (model.grid === "home") { playAccept(); root.openGridHit(model.ci, model.pi, model.hi, settingName); return; }
                     if (settingName === "Write diagnostics to log") {
                         playAccept();
                         var dtext = diagnosticsText();
@@ -2717,7 +2837,8 @@ id: root
             ax = x === undefined ? -1 : x; ay = y === undefined ? -1 : y;
             visible = true; forceActiveFocus(); rebuildHelpbar();
         }
-        function close() { visible = false; onPick = null; settingsList.forceActiveFocus(); rebuildHelpbar(); }
+        // (build 422: back to whatever page it was opened on; Home's grid drops open it too)
+        function close() { visible = false; onPick = null; root.focusContent(); }
         function shown(v) { return root.shownOption(key, v); }
         // An option that can't be picked here (build 329: the More fallback's
         // copy of what More section shows): dimmed, skipped by Up / Down.
@@ -3078,7 +3199,7 @@ id: root
         else if (gridPage !== "" && settingsGrid.activeFocus) {
             var gc = settingsGrid.cells[settingsGrid.current];   // currentCell lags inside onCurrentChanged
             if (settingsGrid.editing) want = 6;
-            else if (gc && gc.kind === "item") want = 3;
+            else if (gc && gc.kind === "item" && gc.sys) want = 3;        // (Home's Edit cards have no X action)
             else want = (gc && hasInfo(gc.key)) ? 1 : 0;
         } else want = 0;
         if (want === helpState) return;
@@ -3098,6 +3219,40 @@ id: root
 
     Component.onCompleted: {
         rebuildHelpbar();
+        applyStart();
+        started = true;
+    }
+    // (Build 422) Search opened over Settings (Y) and a Settings result
+    // chosen: XboxSearchPage sets settingsStartPage ("page:" / "search:")
+    // without opening Settings again; it opens here, and B on that page
+    // puts Settings back as it was and reopens Search (searchBack).
+    property bool started: false
+    readonly property string startReq: settingsStartPage
+    onStartReqChanged: {
+        if (!started || (startReq.indexOf("page:") !== 0 && startReq.indexOf("search:") !== 0)) return;
+        var sb = { panel: openPanel, hub: hubParent, ci: catIndex, pi: panelCur, hc: hubCur, rail: rail.activeFocus,
+                   row: settingsList.currentIndex, gcur: settingsGrid.current, text: searchText };
+        applyStart();
+        leaveOnClose = false;
+        sb.target = openPanel;
+        searchBack = sb;
+    }
+    property var searchBack: null
+    function backToSearch() {
+        var sb = searchBack; searchBack = null; gridReturn = null;
+        catIndex = sb.ci; panelCur = sb.pi; hubCur = sb.hc;
+        openPanel = sb.panel; hubParent = sb.hub;
+        if (sb.panel === searchPanel) { searchText = sb.text; searchFor(sb.text); }
+        settingsList.settingsVersion++;
+        if (!sb.panel) { (sb.rail ? rail : panelGrid).forceActiveFocus(); rebuildHelpbar(); }
+        else {
+            settingsList.currentIndex = sb.row;
+            focusContent();
+            if (gridPage !== "") settingsGrid.current = sb.gcur;
+        }
+        reopenLibrarySearch();
+    }
+    function applyStart() {
         // Opened on a page (Customise Home, the Home page's RA box).
         // (Build 417) From Search (Global/XboxSearchPage.qml): "page:<name>"
         // opens that page, "search:<text>" these results for the text; B on

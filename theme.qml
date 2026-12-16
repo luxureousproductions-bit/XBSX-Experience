@@ -3954,19 +3954,29 @@ id: root
     readonly property bool homeEditOpen: homeEditLoader.active
     property string homeEditKey: ""
     property string homeEditMode: "groups"                 // or "games" (Edit games on Home)
+    // (Build 422) Opened from Settings › Home: closing goes back to Settings,
+    // on the Edit card, not to Home.
+    property bool homeEditFromSettings: false
     function openHomeGroupsEdit(key) {
         playAccept();
+        homeEditFromSettings = (root.state === "settingsscreen");
         homeEditKey = key || ""; homeEditMode = "groups";
         homeEditLoader.active = true;
     }
     function openHomeGamesEdit(id) {
         playAccept();
+        homeEditFromSettings = (root.state === "settingsscreen");
         homeEditKey = id || ""; homeEditMode = "games";
         homeEditLoader.active = true;
     }
     function closeHomeGroupsEdit() {
         homeEditLoader.active = false;
         homeEditKey = "";
+        if (homeEditFromSettings) {
+            homeEditFromSettings = false;
+            if (settingsloader.item) settingsloader.item.focusContent();
+            return;
+        }
         if (root.state !== "showcasescreen") navigator.home("showcasescreen");
         var h = showcaseLoader.item;
         if (h && typeof h.resetToTop === "function") Qt.callLater(h.resetToTop);

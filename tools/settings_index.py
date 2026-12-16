@@ -124,7 +124,8 @@ def parse_categories(text):
         if "hub: [" in s: in_hub = True
     return cats
 
-GRID_MODEL = {"previews": "previewsSettingsModel", "library": "librarySettingsModel"}
+GRID_MODEL = {"previews": "previewsSettingsModel", "library": "librarySettingsModel",
+              "home": "homeModel"}                      # (build 422) Personalization › Home
 
 def build():
     text = SRC.read_text(encoding="utf-8")
@@ -147,6 +148,7 @@ def build():
                     w = c["name"] + SEP + p["title"]
                     pages.append({"t": h["title"], "p": h["page"], "w": w})
                     if h["model"]: add_rows(h["model"], w + SEP + h["title"])
+                    elif h["grid"]: add_rows(GRID_MODEL[h["grid"]], w + SEP + h["title"])
                 continue
             w = c["name"] + SEP + p["title"]
             if p["model"]: add_rows(p["model"], w)

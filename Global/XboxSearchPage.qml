@@ -208,6 +208,10 @@ id: page
             // (SettingsScreen reads settingsStartPage as it opens); B there
             // comes back here.
             closeSearch();
+            // (Build 422) Search opened from Settings (Y): Settings is already
+            // the screen, so it opens the page itself (SettingsScreen startReq),
+            // and B there brings Search back.
+            if (navigator.current === "settingsscreen") { playAccept(); settingsStartPage = e.go; return; }
             settingsStartPage = e.go;
             var sd = navigator.depth;
             settingsScreen();
