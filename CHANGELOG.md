@@ -6,7 +6,23 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 427) · version 1.0
+## Unreleased — main (build 428) · version 1.0
+
+- **Settings that did nothing, removed.**
+  - **Tile size (Collections 1-6):** nothing read it.
+    - Settings/SettingsScreen.qml: the six "Collection N - Size" rows are gone, and settingDisabled() now greys only Thumbnail for a collection set to None.
+    - theme.qml: their defaults and the `ShowcaseCollectionN_Size` snapshot entries are gone.
+    - ShowcaseView/ShowcaseViewMenu.qml: getCollection() no longer takes the size.
+    - Tile shape (Thumbnail) and Ratio stay.
+  - **Show game count (Game Counter):** nothing read it either. Its row, description and hasInfo entry, the theme.qml default and `GameCounter` in the snapshot are gone. Games & apps keeps Frame glow.
+- **Duplicates, now in one place each, as on the console:**
+  - **Text size (UI Scale)** lives only under Accessibility › Text size. It's gone from General › TV & display options, whose lead now reads "Picture quality and the frame rate counter."
+  - **Audio** lives only under General › Volume & audio output. The Accessibility › Audio panel is gone, so Accessibility has just Text size.
+- **Unchanged:** nothing opens these pages by name (settingsStartPage, Search's "page:" links come from the regenerated list), so nothing needed pointing elsewhere. Saved values are simply ignored.
+- **Settings search list:** Settings/settingsindex.js regenerated (25 pages, 157 rows). The six Tile size rows, Show game count, TV & display's Text size, and the Accessibility › Audio page with its 11 rows are gone. "Text size" now finds only Accessibility.
+- **Files:** Settings/SettingsScreen.qml, theme.qml, ShowcaseView/ShowcaseViewMenu.qml, Settings/settingsindex.js.
+
+## build 427
 
 - **Home collections fixed at 50 games; the "Games per row" setting is gone.** Every Home collection list now holds a fixed 50: All games, Favorites, Recently played, Most played, Recommended, the random system row, and the Top by publisher, developer and genre rows (twice for genre). It's one value, `showcaseMax` in ShowcaseView/ShowcaseViewMenu.qml, in place of the "Number of games showcased" setting (default 20). The More page reads the same lists, so a collection with more than 50 games shows 50 there, and a smaller one shows all of its games.
   - **Home rows unchanged:** they still draw only their first tiles and the More tile, so Home costs the same.

@@ -74,11 +74,6 @@ id: root
             label: "Frame glow"
             setting: "Yes,No"
         }
-        ListElement {
-            settingName: "Game Counter"
-            label: "Show game count"
-            setting: "Yes,No"
-        }
     }
     // ── General › Personalization › My background ──
     ListModel {
@@ -120,13 +115,9 @@ id: root
     }
 
     // ── General › TV & display options ──
+    // (Build 428: Text size lives only under Accessibility, as on the console.)
     ListModel {
     id: displayModel
-        ListElement {
-            settingName: "UI Scale"
-            label: "Text size"
-            setting: "Small,Medium,Large"
-        }
         ListElement {
             settingName: "High Quality Mode"
             label: "High quality mode"
@@ -265,27 +256,21 @@ id: root
         ListElement { settingName: "Collection 1"; setting: ""; header: true }
         ListElement { settingName: "Collection 1"; label: "Content"; setting: "Recently Played,Most Played,Recommended,Top by Publisher,Top by Developer,Top by Genre,Top by Genre 2,System,None,Favorites" }
         ListElement { settingName: "Collection 1 - Thumbnail"; label: "Tile shape"; setting: "Wide,Tall,Square,Box Art" }
-        ListElement { settingName: "Collection 1 - Size"; label: "Tile size"; setting: "Small,Medium,Large" }
         ListElement { settingName: "Collection 2"; setting: ""; header: true }
         ListElement { settingName: "Collection 2"; label: "Content"; setting: "Most Played,Recommended,Top by Publisher,Top by Developer,Top by Genre,Top by Genre 2,System,None,Favorites,Recently Played" }
         ListElement { settingName: "Collection 2 - Thumbnail"; label: "Tile shape"; setting: "Tall,Square,Wide,Box Art" }
-        ListElement { settingName: "Collection 2 - Size"; label: "Tile size"; setting: "Small,Medium,Large" }
         ListElement { settingName: "Collection 3"; setting: ""; header: true }
         ListElement { settingName: "Collection 3"; label: "Content"; setting: "Top by Publisher,Top by Developer,Top by Genre,Top by Genre 2,System,None,Favorites,Recently Played,Most Played,Recommended" }
         ListElement { settingName: "Collection 3 - Thumbnail"; label: "Tile shape"; setting: "Wide,Tall,Square,Box Art" }
-        ListElement { settingName: "Collection 3 - Size"; label: "Tile size"; setting: "Small,Medium,Large" }
         ListElement { settingName: "Collection 4"; setting: ""; header: true }
         ListElement { settingName: "Collection 4"; label: "Content"; setting: "Top by Genre,Top by Genre 2,System,Top by Developer,None,Favorites,Recently Played,Most Played,Recommended,Top by Publisher" }
         ListElement { settingName: "Collection 4 - Thumbnail"; label: "Tile shape"; setting: "Tall,Square,Wide,Box Art" }
-        ListElement { settingName: "Collection 4 - Size"; label: "Tile size"; setting: "Small,Medium,Large" }
         ListElement { settingName: "Collection 5"; setting: ""; header: true }
         ListElement { settingName: "Collection 5"; label: "Content"; setting: "None,Favorites,Recently Played,Most Played,Recommended,Top by Publisher,Top by Developer,Top by Genre,Top by Genre 2,System" }
         ListElement { settingName: "Collection 5 - Thumbnail"; label: "Tile shape"; setting: "Wide,Tall,Square,Box Art" }
-        ListElement { settingName: "Collection 5 - Size"; label: "Tile size"; setting: "Small,Medium,Large" }
         ListElement { settingName: "Collection 6"; setting: ""; header: true }
         ListElement { settingName: "Collection 6"; label: "Content"; setting: "None,Favorites,Recently Played,Most Played,Recommended,Top by Publisher,Top by Developer,Top by Genre,Top by Genre 2,System" }
         ListElement { settingName: "Collection 6 - Thumbnail"; label: "Tile shape"; setting: "Wide,Tall,Square,Box Art" }
-        ListElement { settingName: "Collection 6 - Size"; label: "Tile size"; setting: "Small,Medium,Large" }
         ListElement { settingName: "While a preview plays"; setting: ""; header: true }
         ListElement { settingName: "Hide logo when thumbnail video plays"; label: "Hide logo"; setting: "No,Yes" }
     }
@@ -586,7 +571,7 @@ id: root
         ListElement { settingName: "Your own system backgrounds"; setting: ""; header: false; tip: true }
     }
 
-    // ── Accessibility › Text size (the same setting as TV & display) ──
+    // ── Accessibility › Text size (UI Scale; its only place since build 428, as on the console) ──
     ListModel {
     id: textSizeModel
         ListElement {
@@ -658,7 +643,7 @@ id: root
                 // (Build 421) No page of its own: A opens the Guide on Customize the guide.
                 { title: "Guide",             page: { pageName: "Guide",             action: "guide",                    lead: "The order of the Guide's tabs." } }
             ], lead: "" } },
-            { title: "TV & display options",  icon: "tv_display",      page: { pageName: "TV & display options",  listmodel: displayModel,         lead: "Text size and picture quality." } },
+            { title: "TV & display options",  icon: "tv_display",      page: { pageName: "TV & display options",  listmodel: displayModel,         lead: "Picture quality and the frame rate counter." } },
             { title: "Volume & audio output", icon: "volume",          page: { pageName: "Volume & audio output", grid: "previews",                lead: "The menu's sounds, and where video previews play." } }
         ] },
         { name: "Account", panels: [
@@ -687,8 +672,8 @@ id: root
             { title: "Tips & tricks",         icon: "lightbulb",       page: { pageName: "Tips & tricks",         listmodel: tipsSettingsModel,    lead: "Things worth knowing that no button prompt tells you." } }
         ] },
         { name: "Accessibility", panels: [
-            { title: "Text size",             icon: "text_size",       page: { pageName: "Text size",             listmodel: textSizeModel,        lead: "Bigger text for reading on a handheld." } },
-            { title: "Audio",                 icon: "audio",           page: { pageName: "Audio",                 grid: "previews",                lead: "Where video previews play, and their sound." } }
+            // (Build 428) Audio is only under General › Volume & audio output.
+            { title: "Text size",             icon: "text_size",       page: { pageName: "Text size",             listmodel: textSizeModel,        lead: "Bigger text for reading on a handheld." } }
         ] }
     ]
 
@@ -760,7 +745,7 @@ id: root
     }
     readonly property var onOff: ({ "Yes": "On", "No": "Off" })
 
-    // Volume & audio output / Accessibility › Audio, laid out as the
+    // General › Volume & audio output, laid out as the
     // console's Audio page: columns of controls, each with a description
     // card over it. The percent card moves by 1 and runs while held.
     function previewsCells() {
@@ -1349,9 +1334,6 @@ id: root
         if (name === "Tile Halo") {
             return "The soft glow just outside the highlighted tile's frame, everywhere tiles appear";
         }
-        if (name === "Game Counter") {
-            return "Shows the live game count at the top of the Library";
-        }
         if (name === "Frame counter") {
             return "Shows frames per second and the slowest frame in the top-left corner"
                  + "\n"
@@ -1723,8 +1705,8 @@ id: root
             || settingName === "Systems List hide on video")
             return mem("Systems Video preview") === "No";
 
-        // A collection set to None has no thumbnail or size to configure.
-        var cm = settingName.match(/^(Collection \d) - (Thumbnail|Size)$/);
+        // A collection set to None has no thumbnail to configure.
+        var cm = settingName.match(/^(Collection \d) - Thumbnail$/);
         if (cm && mem(cm[1], "") === "None") return true;
         // Ratio is inert only for Square; Box Art scales with it on both grids.
         if (settingName === "Grid Ratio") {
@@ -1768,7 +1750,6 @@ id: root
             || name === "Always show titles"
             || name === "System tile titles"
             || name === "Tile Halo"
-            || name === "Game Counter"
             || name === "Frame counter"
             || name === "Allow video thumbnails"
             || name === "Hide logo when thumbnail video plays"

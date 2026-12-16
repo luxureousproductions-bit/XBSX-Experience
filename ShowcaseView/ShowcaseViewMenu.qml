@@ -86,21 +86,21 @@ id: root
     readonly property real homeCollectionX: homeTileX
     // Six posters and their gaps: 105 to 1832 px at 1080p.
     readonly property real homeCollectionSpan: homeSquare * 6 + homeCollectionGap * 5
-    property var collection1: getCollection(settings.ShowcaseCollection1, settings.ShowcaseCollection1_Thumbnail, settings.ShowcaseCollection1_Size, settings.ShowcaseCollection1_Ratio)
-    property var collection2: getCollection(settings.ShowcaseCollection2, settings.ShowcaseCollection2_Thumbnail, settings.ShowcaseCollection2_Size, settings.ShowcaseCollection2_Ratio)
-    property var collection3: getCollection(settings.ShowcaseCollection3, settings.ShowcaseCollection3_Thumbnail, settings.ShowcaseCollection3_Size, settings.ShowcaseCollection3_Ratio)
-    property var collection4: getCollection(settings.ShowcaseCollection4, settings.ShowcaseCollection4_Thumbnail, settings.ShowcaseCollection4_Size, settings.ShowcaseCollection4_Ratio)
-    property var collection5: getCollection(settings.ShowcaseCollection5, settings.ShowcaseCollection5_Thumbnail, settings.ShowcaseCollection5_Size, settings.ShowcaseCollection5_Ratio)
-    property var collection6: getCollection(settings.ShowcaseCollection6, settings.ShowcaseCollection6_Thumbnail, settings.ShowcaseCollection6_Size, settings.ShowcaseCollection6_Ratio)
+    property var collection1: getCollection(settings.ShowcaseCollection1, settings.ShowcaseCollection1_Thumbnail, settings.ShowcaseCollection1_Ratio)
+    property var collection2: getCollection(settings.ShowcaseCollection2, settings.ShowcaseCollection2_Thumbnail, settings.ShowcaseCollection2_Ratio)
+    property var collection3: getCollection(settings.ShowcaseCollection3, settings.ShowcaseCollection3_Thumbnail, settings.ShowcaseCollection3_Ratio)
+    property var collection4: getCollection(settings.ShowcaseCollection4, settings.ShowcaseCollection4_Thumbnail, settings.ShowcaseCollection4_Ratio)
+    property var collection5: getCollection(settings.ShowcaseCollection5, settings.ShowcaseCollection5_Thumbnail, settings.ShowcaseCollection5_Ratio)
+    property var collection6: getCollection(settings.ShowcaseCollection6, settings.ShowcaseCollection6_Thumbnail, settings.ShowcaseCollection6_Ratio)
 
-    function getCollection(collectionName, collectionThumbnail, collectionSize, collectionRatio) {
+    function getCollection(collectionName, collectionThumbnail, collectionRatio) {
         var collection = {
             enabled: true,
         };
 
         // Build 383: the console's sizes at 1080p (M02, M04, M06), the
-        // same at every text size; the Size and Ratio settings don't change
-        // Home's rows (Ratio is gone from Settings):
+        // same at every text size; the Ratio setting doesn't change Home's
+        // rows (Ratio is gone from Settings; build 428 removed Tile size):
         //   Poster (Tall) 277 x 416, Square 277 x 277, Box Art 277 wide at
         //   the box's 1.4, six to a row; Wide 566 x 318, three to a row.
         // A saved 3D Box shows as Box Art (3D Box is no longer a shape).
