@@ -854,7 +854,7 @@ id: root
         var m = homeModel, out = [];
         var e = settingsEpoch;
         var colN = -1;
-        function desc(text) { colN++; out.push({ kind: "desc", row: 0, col: colN, text: text, h: vpx(358) }); }
+        function desc(text) { colN++; out.push({ kind: "desc", row: 0, col: colN, text: text, h: vpx(214) }); }
         function check(row, key, label, extra) {
             var c = { kind: "value", style: "check", row: row, col: colN, key: key, label: label, opts: optsOf(m, key), show: onOff, h: vpx(67) };
             for (var k in extra) c[k] = extra[k];
@@ -2267,8 +2267,6 @@ id: root
     id: settingsGrid
         visible: subOpen && gridPage !== ""
         anchors { top: content.top; left: content.left; right: content.right; bottom: content.bottom }
-        // (Build 434) Home: C02's cards start 72 px (1080p) lower than the other grid pages'.
-        anchors.topMargin: gridPage === "home" ? vpx(48) : 0
         cells: gridPage === "previews" ? previewsCells() : gridPage === "library" ? libraryCells() : gridPage === "home" ? homeCells()
              : gridPage === "background" ? backgroundCells() : []
         // The audio page: the console's columns (293 wide, 10 apart at 720p).

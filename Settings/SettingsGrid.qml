@@ -308,6 +308,24 @@ id: grid
         // (The card's own bottom, or the content's if a note follows, lands
         // at the visible bottom; the edge below keeps the frame whole.)
         if (last && current >= 0) { flick.contentY = Math.max(0, Math.max(y + h, contentH) - vis); return; }
+        // (Build 435) panX pages: on a column's first control, show the
+        // column from its top (its description card) too. Before, Up only
+        // scrolled far enough to show the control, the card above it (not
+        // focusable) stayed hidden, and Up from there had nowhere to go, so
+        // the view stayed scrolled down with the cards cut off.
+        if (panX) {
+            var colTop = -1, firstHere = true;
+            for (var q = 0; q < cells.length; q++) {
+                var o = cells[q];
+                if (o.col !== c.col) continue;
+                if (colTop < 0 || cellY(o) < colTop) colTop = cellY(o);
+                if (interactive(o) && o.row < c.row) firstHere = false;
+            }
+            if (firstHere && colTop >= 0 && colTop < top) {
+                flick.contentY = Math.max(0, Math.max(colTop, y + h - vis));
+                return;
+            }
+        }
         if (y - pad < top) flick.contentY = Math.max(0, y - pad);
         else if (y + h > top + vis) flick.contentY = Math.min(Math.max(0, contentH - gap - vis), y + h - vis);
     }

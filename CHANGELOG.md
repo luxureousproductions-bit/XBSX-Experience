@@ -6,7 +6,14 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 434) · version 1.0
+## Unreleased — main (build 435) · version 1.0
+
+- **Home page flush again (Settings › Personalization › Home).** The description cards are back to build 433's 214 vpx and the Home grid starts at the same top as the other grid pages again (build 434's extra 48 vpx top margin is gone). Build 434's 305 column pitch, 11 gap and 67-tall controls stay, because everything still fits: every column, its card and all its controls are on screen with no vertical scroll. Panning still starts at column 4. Home-only values stay in Settings/SettingsScreen.qml.
+- **View follows focus on panning grid pages.** Cause: in build 434 the taller cards made the Home page taller than the screen, so it scrolled down to show lower controls. The grid only scrolled far enough to show the focused control, and the description card above a column's first control can't take focus, so it never came back into view. Up from a column's first control has nowhere to go on panning pages, so the view stayed scrolled down with the cards cut off and focus looked lost. Now, when focus lands on a column's first control, the grid scrolls back so that column shows from its top, card included. This is shared SettingsGrid code and only runs on panning pages; Volume & audio output and Library look the same as in build 434.
+- **Other grid pages checked:** Volume & audio output (its menu sounds column scrolls) had the same problem and is fixed by the same change. Library doesn't pan and is unaffected. Solid colors is unchanged.
+- **Files:** Settings/SettingsScreen.qml, Settings/SettingsGrid.qml.
+
+## build 434
 
 - **Home page matched to C02 (Settings › Personalization › Home).** The measured references for builds 422 and 425 arrived. Home-only values in Settings/SettingsScreen.qml; Volume & audio output and Library are unchanged.
   - **Columns:** 293 vpx wide on a 305 pitch, 11 apart (was 293 on 303, 10 apart). That's C02's 440 px on a 457 pitch.
