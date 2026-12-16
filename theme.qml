@@ -663,6 +663,22 @@ id: root
         "Logo Color Match":                          "No",
         "Menu Volume":                               "1.0",
         "Menu sounds":                               menuSoundsDefault,
+        // (Build 432) Each menu sound: on/off and its own volume (0-1),
+        // times the master (Menu Volume). See sfxLevel().
+        "Sound: navigate":                           "Yes",
+        "Sound: navigate volume":                    "1.00",
+        "Sound: select":                             "Yes",
+        "Sound: select volume":                      "1.00",
+        "Sound: back":                               "Yes",
+        "Sound: back volume":                        "1.00",
+        "Sound: toggle":                             "Yes",
+        "Sound: toggle volume":                      "1.00",
+        "Sound: tab left":                           "Yes",
+        "Sound: tab left volume":                    "1.00",
+        "Sound: tab right":                          "Yes",
+        "Sound: tab right volume":                   "1.00",
+        "Sound: startup chime":                      "Yes",
+        "Sound: startup chime volume":               "1.00",
         "Miximage":                                  "Yes",
         "Video previews":                            "Yes",
         "Media viewer video audio":                  "Yes",
@@ -1328,12 +1344,14 @@ id: root
     // Every move plays one of these, so they also stamp when you last did
     // something (lastNavMs): background work waits for a quiet moment.
     property double lastNavMs: 0
-    function playNav()    { lastNavMs = Date.now(); if (sfxVolume <= 0) return; sfxNav.stop();    sfxNav.play(); }
-    function playAccept() { lastNavMs = Date.now(); if (sfxVolume <= 0) return; sfxAccept.stop(); sfxAccept.play(); }
-    function playBack()   { lastNavMs = Date.now(); if (sfxVolume <= 0) return; sfxBack.stop();   sfxBack.play(); }
-    function playToggle() { lastNavMs = Date.now(); if (sfxVolume <= 0) return; sfxToggle.stop(); sfxToggle.play(); }
-    function playTabLeft()  { if (sfxVolume <= 0) return; sfxTabLeft.stop();  sfxTabLeft.play(); }
-    function playTabRight() { if (sfxVolume <= 0) return; sfxTabRight.stop(); sfxTabRight.play(); }
+    // (Build 432) Each skips when its own volume (master x its own, 0 when
+    // its switch is off) is 0.
+    function playNav()    { lastNavMs = Date.now(); if (sfxNavVol <= 0) return; sfxNav.stop();    sfxNav.play(); }
+    function playAccept() { lastNavMs = Date.now(); if (sfxSelectVol <= 0) return; sfxAccept.stop(); sfxAccept.play(); }
+    function playBack()   { lastNavMs = Date.now(); if (sfxBackVol <= 0) return; sfxBack.stop();   sfxBack.play(); }
+    function playToggle() { lastNavMs = Date.now(); if (sfxToggleVol <= 0) return; sfxToggle.stop(); sfxToggle.play(); }
+    function playTabLeft()  { if (sfxTabLeftVol <= 0) return; sfxTabLeft.stop();  sfxTabLeft.play(); }
+    function playTabRight() { if (sfxTabRightVol <= 0) return; sfxTabRight.stop(); sfxTabRight.play(); }
     // The nav click for a pointer coming onto a button (hover). A tap, or a
     // click with hover off, "enters" a MouseArea as it presses it, and that
     // press plays its own sound a moment later: no nav click for those.
@@ -4312,8 +4330,8 @@ id: root
     }
     // The theme's toast chime, with "Achievement/Welcome Toast" on.
     function popupSound() {
-        if (settings.StartupChime !== "No" && sfxVolume > 0) { sfxStartup.stop(); sfxStartup.play(); console.log("[popups] chime played"); }
-        else console.log("[popups] no chime (the toast setting or menu sounds are off)");
+        if (settings.StartupChime !== "No" && sfxStartupVol > 0) { sfxStartup.stop(); sfxStartup.play(); console.log("[popups] chime played"); }
+        else console.log("[popups] no chime (the toast setting, the Startup chime sound or menu sounds are off)");
     }
     RAFriendPopups {
     id: friendPopups
@@ -4361,12 +4379,28 @@ id: root
     ///////////////////
 
     // Master menu-sound volume: 0 when "Menu sounds" = No, else the Menu Volume
-    // level (0.1-1.0). SoundEffect.volume is capped at 1.0.
+    // level (0-1; build 432 lets it reach 0). SoundEffect.volume is capped at 1.0.
     property real sfxVolume: {
         if (settings.MenuSounds === "No") return 0.0;
         var v = parseFloat(settings.MenuVolume);
         return (isNaN(v) || v < 0) ? 1.0 : Math.min(v, 1.0);
     }
+    // (Build 432) Each sound's own level: 0 when its switch ("Sound: <name>")
+    // is off, else its volume ("Sound: <name> volume", 0-1). Its SoundEffect
+    // plays at sfxVolume times this. Read only when a setting changes.
+    function sfxLevel(name) {
+        var e = settingsEpoch;
+        if (String(settingsStore.get("Sound: " + name, "Yes")) === "No") return 0;
+        var v = parseFloat(settingsStore.get("Sound: " + name + " volume", "1.00"));
+        return isNaN(v) ? 1 : Math.max(0, Math.min(1, v));
+    }
+    readonly property real sfxNavVol:      sfxVolume * sfxLevel("navigate")
+    readonly property real sfxSelectVol:   sfxVolume * sfxLevel("select")
+    readonly property real sfxBackVol:     sfxVolume * sfxLevel("back")
+    readonly property real sfxToggleVol:   sfxVolume * sfxLevel("toggle")
+    readonly property real sfxTabLeftVol:  sfxVolume * sfxLevel("tab left")
+    readonly property real sfxTabRightVol: sfxVolume * sfxLevel("tab right")
+    readonly property real sfxStartupVol:  sfxVolume * sfxLevel("startup chime")
 
     // Startup chime — plays shortly after the theme loads (delay lets the audio
     // engine come up so the first play isn't dropped). Respects the menu volume.
@@ -4388,11 +4422,11 @@ id: root
     function playStartupChime() {
         if (startupChimeDone) return;
         startupChimeDone = true;
-        if (settings.StartupChime !== "No" && sfxVolume > 0) { sfxStartup.stop(); sfxStartup.play(); }
+        if (settings.StartupChime !== "No" && sfxStartupVol > 0) { sfxStartup.stop(); sfxStartup.play(); }
         // The welcome toast, with the chime: a cold start only (not on the
         // way back from a game), with "Welcome & achievement toasts" on
         // (shown, silent, when only the menu sounds are off).
-        if (settings.StartupChime !== "No" && !fromGame) { console.log("[popups] welcome toast" + (sfxVolume > 0 ? ", chime played" : ", no chime (menu sounds off)")); friendPopups.welcome(); }
+        if (settings.StartupChime !== "No" && !fromGame) { console.log("[popups] welcome toast" + (sfxStartupVol > 0 ? ", chime played" : ", no chime (menu sounds or the Startup chime sound off)")); friendPopups.welcome(); }
         else console.log("[popups] no welcome toast (" + (fromGame ? "back from a game" : "the toast setting is off") + ")");
     }
     // Who the welcome toast greets: your name (Settings › Account › Your
@@ -4438,42 +4472,42 @@ id: root
     SoundEffect {
         id: sfxStartup
         source: "assets/sfx/startup.wav"
-        volume: sfxVolume
+        volume: sfxStartupVol
     }
     SoundEffect {
         id: sfxNav
         source: "assets/sfx/navigation.wav"
-        volume: sfxVolume
+        volume: sfxNavVol
     }
 
     SoundEffect {
         id: sfxBack
         source: "assets/sfx/back.wav"
-        volume: sfxVolume
+        volume: sfxBackVol
     }
 
     SoundEffect {
         id: sfxAccept
         source: "assets/sfx/accept.wav"
-        volume: sfxVolume
+        volume: sfxSelectVol
     }
 
     SoundEffect {
         id: sfxToggle
         source: "assets/sfx/toggle.wav"
-        volume: sfxVolume
+        volume: sfxToggleVol
     }
 
     SoundEffect {
         id: sfxTabLeft
         source: "assets/sfx/tab_left.wav"
-        volume: sfxVolume
+        volume: sfxTabLeftVol
     }
 
     SoundEffect {
         id: sfxTabRight
         source: "assets/sfx/tab_right.wav"
-        volume: sfxVolume
+        volume: sfxTabRightVol
     }
     
 }

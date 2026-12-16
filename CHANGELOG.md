@@ -6,7 +6,26 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 431) · version 1.0
+## Unreleased — main (build 432) · version 1.0
+
+- **Volume: a master slider, plus on/off and volume for each menu sound (Settings › General › Volume & audio output).**
+- **Master:** Navigation volume (Menu Volume) is now a slider in its row card: a thin track, the filled part in the accent, the % at the end.
+  - **Range and steps:** 0 to 100%, in 5% steps. A edits, then Left/Right move it and holding runs. A tap or drag on the bar sets it.
+  - **Saved values:** one between steps (0.73) shows as it is and lands on a step (75 / 70) on the next change. Nothing is rewritten on load.
+- **Each menu sound:** Navigate, Select, Back, Toggle, Tab left, Tab right and Startup chime each have their own switch and volume. The keys are "Sound: <name>" (Yes/No, default Yes) and "Sound: <name> volume" (0-1, default 1.00).
+  - **How they play:** each SoundEffect in theme.qml plays at the master times its own volume, and at 0 when its switch is off. Each playX() skips when that is 0. Hover follows Navigate.
+  - **Startup chime:** its switch turns off only the chime, including on the toasts. "Welcome & achievement toasts" still turns the toasts themselves on or off.
+  - **Unchanged:** Mute navigation sounds still silences everything, and the startup intro keeps the master volume.
+- **The page:** a new Menu sounds column after the first, with its own description card. Each sound is a check row (its switch) over a slider row (its volume): a check and a slider didn't fit on one row with a key for each. The video columns move right, unchanged.
+  - **Panning:** with five columns the page now pans sideways like Home. Left/Right go to the next column's nearest control, and Up/Down stay in the column.
+  - **Greying:** with Mute on, the master and every sound are greyed. A sound's volume is also greyed while its switch is off.
+- **SettingsGrid:** a new "slider" style (5% steps, hold to run, tap or drag on the bar). "pct" is kept, unchanged.
+- **Search:** finds the master and every sound. A volume found by Search opens the page on its slider.
+- **Unchanged:** video sound (Preview sound and each screen's audio check).
+- **Settings search list:** Settings/settingsindex.js regenerated (24 pages, 157 rows: the master and the 14 sound rows added).
+- **Files:** theme.qml, Settings/SettingsScreen.qml, Settings/SettingsGrid.qml, Settings/settingsindex.js.
+
+## build 431
 
 - **Resolution replaces High Quality Mode (Settings › General › TV & display options).** The new row has three levels: Ultra (4K), High (1080p) and Base (720p). Its description says Ultra is for docked and PC use, and Base is the lightest, for the original Odin.
   - **How it works:** theme.qml has a `qualityLevel`. `hqMode` is now `qualityLevel === "Ultra"`, and one `baseScale` (2/3 at Base) scales the art decode caps. No other file that reads hqMode changed.

@@ -26,6 +26,12 @@
 //                          "drop"   label over the value in grey, chevron
 //                                   right (A opens the host's picker)
 //                          "pct"    a 0-100 % value, moved by 1 (hold to run)
+//                          "slider" (build 432) a 0-100 % value as a bar:
+//                                   a thin track, the filled part in the
+//                                   accent, the % at its end; the name over
+//                                   it when there is one. A edits, then
+//                                   Left/Right move 5% (hold to run); a tap
+//                                   or a drag on the bar sets it.
 //   kind "desc"          a tall description card over a column's controls
 //                        (text; not focusable)
 //
@@ -147,7 +153,7 @@ id: grid
     function display(c) {
         var e = rev;
         if (!c || !c.key) return "";
-        if (c.style === "pct") return pctOf(c) + "%";
+        if (c.style === "pct" || c.style === "slider") return pctOf(c) + "%";
         var v = readValue(c);
         return (c.show && c.show[v] !== undefined) ? c.show[v] : v;
     }
@@ -167,16 +173,35 @@ id: grid
         rev++;
         changed(c, v);
     }
+    // (Build 432) A slider moves in 5% steps. A value saved between them
+    // (0.73) is shown as it is and lands on the step that way (75 / 70) on
+    // the next change; nothing is rewritten on load.
+    function stepSlider(c, dir) {
+        if (!c || isDisabled(c)) return;
+        var p = pctOf(c);
+        setSlider(c, dir > 0 ? Math.floor(p / 5) * 5 + 5 : Math.ceil(p / 5) * 5 - 5);
+    }
+    function setSlider(c, n) {
+        if (!c || isDisabled(c)) return false;
+        n = Math.max(0, Math.min(100, Math.round(n)));
+        if (n === pctOf(c)) return false;
+        var v = (n / 100).toFixed(2);
+        settingsStore.set(c.key, v);
+        rev++;
+        changed(c, v);
+        return true;
+    }
+    function stepRange(c, dir) { if (c && c.style === "slider") stepSlider(c, dir); else stepPct(c, dir); }
     // Held Left/Right on a percent: one step at once, then after 600 ms a
     // step every 40 ms, so 0 to 100 isn't a hundred taps.
     property int holdDir: 0
     Timer {
     id: holdTimer
         repeat: true
-        onTriggered: { interval = 40; grid.stepPct(grid.cells[grid.current], grid.holdDir); }
+        onTriggered: { interval = grid.isSlider() ? 90 : 40; grid.stepRange(grid.cells[grid.current], grid.holdDir); }
     }
     function holdStart(dir) {
-        holdDir = dir; stepPct(cells[current], dir);
+        holdDir = dir; stepRange(cells[current], dir); if (isSlider()) playToggle();
         holdTimer.interval = 600; holdTimer.restart();
     }
     function holdStop() { holdTimer.stop(); holdDir = 0; }
@@ -184,6 +209,7 @@ id: grid
     function step(c, dir) {
         if (!c || c.kind !== "value" || isDisabled(c)) return;
         if (c.style === "pct") { stepPct(c, dir); playToggle(); return; }
+        if (c.style === "slider") { stepSlider(c, dir); playToggle(); return; }
         var opts = c.opts.split(",");
         var i = opts.indexOf(readValue(c)); if (i < 0) i = 0;
         var v = opts[(i + dir + opts.length) % opts.length];
@@ -333,7 +359,8 @@ id: grid
         if (editing) { if (isPct()) { if (!event.isAutoRepeat) holdStart(-1); } else step(cells[current], -1); return; }
         if (!move(-1, 0)) { playBack(); leave(); }
     }
-    function isPct() { var c = cells[current]; return !!c && c.style === "pct"; }
+    function isPct() { var c = cells[current]; return !!c && (c.style === "pct" || c.style === "slider"); }
+    function isSlider() { var c = cells[current]; return !!c && c.style === "slider"; }
     // Clickable prompts (theme.qml helpClick): A and X as the keys do; B is
     // left to the screen's mouseBack().
     function helpAction(button) {
@@ -476,7 +503,7 @@ id: grid
 
                 // Value card: optional name left, value right (or centred)
                 Text {
-                    visible: c.kind === "value" && !!c.label && card.style !== "drop"
+                    visible: c.kind === "value" && !!c.label && card.style !== "drop" && card.style !== "slider"
                     anchors { left: parent.left; leftMargin: vpx(16); right: parent.right; rightMargin: card.style === "check" ? vpx(48) : vpx(110); verticalCenter: parent.verticalCenter }
                     text: c.label || ""
                     color: menuPal.ink; opacity: card.dis ? 0.38 : 1
@@ -508,7 +535,7 @@ id: grid
                     sourceSize: Qt.size(vpx(36), vpx(36)); smooth: true; opacity: 0.75
                 }
                 Row {
-                    visible: c.kind === "value" && card.style !== "check" && card.style !== "drop"
+                    visible: c.kind === "value" && card.style !== "check" && card.style !== "drop" && card.style !== "slider"
                     anchors.verticalCenter: parent.verticalCenter
                     anchors.right: c.label ? parent.right : undefined
                     anchors.rightMargin: vpx(14)
@@ -524,6 +551,76 @@ id: grid
                         font { family: subtitleFont.name; pixelSize: spx(16); bold: true }
                     }
                     Text { id: rightArrow; text: "›"; color: card.editing ? grid.accent : "#8a8a8a"; font { family: subtitleFont.name; pixelSize: spx(17); bold: card.editing } anchors.verticalCenter: parent.verticalCenter }
+                }
+
+                // (Build 432) The slider: the name over a thin track, the
+                // filled part in the accent, the % at its end. Editing (A)
+                // lights the % in the accent, as the arrows do elsewhere.
+                Item {
+                id: sliderBox
+                    visible: card.style === "slider"
+                    anchors.fill: parent
+                    z: 3                                  // its bar's MouseArea over the card's
+                    opacity: card.dis ? 0.38 : 1
+                    readonly property real frac: { var e = grid.rev; var ee = settingsEpoch; return card.style === "slider" ? grid.pctOf(c) / 100 : 0; }
+                    Text {
+                        visible: !!c.label
+                        anchors { left: parent.left; leftMargin: vpx(16); right: parent.right; rightMargin: vpx(16); top: parent.top; topMargin: vpx(10) }
+                        text: c.label || ""
+                        color: menuPal.ink
+                        elide: Text.ElideRight
+                        font { family: subtitleFont.name; pixelSize: spx(16) }
+                    }
+                    Text {
+                    id: sliderPct
+                        anchors { right: parent.right; rightMargin: vpx(14); verticalCenter: sliderTrack.verticalCenter }
+                        width: vpx(46)
+                        horizontalAlignment: Text.AlignRight
+                        text: Math.round(sliderBox.frac * 100) + "%"
+                        color: card.editing ? grid.accent : menuPal.ink
+                        font { family: subtitleFont.name; pixelSize: spx(15); bold: true }
+                    }
+                    Rectangle {
+                    id: sliderTrack
+                        anchors { left: parent.left; leftMargin: vpx(16); right: sliderPct.left; rightMargin: vpx(12) }
+                        y: c.label ? parent.height - vpx(18) - height / 2 : (parent.height - height) / 2
+                        height: vpx(4)
+                        radius: height / 2
+                        color: menuPal.light ? "#c8c8c8" : "#4a4a4a"
+                        Rectangle {
+                            anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
+                            width: parent.width * sliderBox.frac
+                            radius: parent.radius
+                            color: grid.accent
+                        }
+                        Rectangle {                      // the thumb
+                            x: parent.width * sliderBox.frac - width / 2
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: vpx(12); height: width; radius: width / 2
+                            color: card.editing ? grid.accent : menuPal.ink
+                        }
+                    }
+                    // Tap or drag on the bar: the value jumps there (to the
+                    // nearest 5%) and is saved; a drag keeps going. Steals the
+                    // drag from the page's sideways flick.
+                    MouseArea {
+                        z: 3
+                        x: sliderTrack.x - vpx(8); width: sliderTrack.width + vpx(16)
+                        y: sliderTrack.y - vpx(14); height: vpx(32)
+                        enabled: card.style === "slider" && grid.interactive(c) && !card.dis
+                        preventStealing: true
+                        function setAt(mx) {
+                            var f = (mx - vpx(8)) / Math.max(1, sliderTrack.width);
+                            if (grid.setSlider(c, Math.round(Math.max(0, Math.min(1, f)) * 20) * 5)) playToggle();
+                        }
+                        onPressed: {
+                            grid.forceActiveFocus();
+                            if (index !== grid.current) { grid.wantCol = c.col; grid.current = index; }
+                            setAt(mouse.x);
+                        }
+                        onPositionChanged: if (pressed) setAt(mouse.x)
+                        onWheel: { wheel.accepted = true; grid.wheelStep(wheel.angleDelta.y); }
+                    }
                 }
 
                 MouseArea {
@@ -546,7 +643,8 @@ id: grid
                         grid.forceActiveFocus();
                         if (index !== grid.current) { grid.wantCol = c.col; grid.current = index; playNav(); return; }
                         // Mouse: the ‹ arrow steps back, anywhere else forward.
-                        if (c.kind === "value" && (card.style === "check" || card.style === "drop")) { grid.toggleEdit(); }
+                        if (c.kind === "value" && card.style === "slider") { }        // the bar takes taps (sliderBox)
+                        else if (c.kind === "value" && (card.style === "check" || card.style === "drop")) { grid.toggleEdit(); }
                         else if (c.kind === "value") {
                             var p = mapToItem(leftArrow, mouse.x, mouse.y);
                             grid.step(c, (p.x > -vpx(10) && p.x < leftArrow.width + vpx(10)) ? -1 : 1);
