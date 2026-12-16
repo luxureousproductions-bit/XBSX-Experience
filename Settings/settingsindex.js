@@ -11,6 +11,7 @@ var pages = [
     {"t": "My profile", "p": "My profile", "w": "General › Personalization"},
     {"t": "My color & theme", "p": "My color & theme", "w": "General › Personalization"},
     {"t": "My background", "p": "My background", "w": "General › Personalization"},
+    {"t": "Guide", "p": "Guide", "w": "General › Personalization"},
     {"t": "TV & display options", "p": "TV & display options", "w": "General"},
     {"t": "Volume & audio output", "p": "Volume & audio output", "w": "General"},
     {"t": "RetroAchievements", "p": "Sign-in & security", "w": "Account"},

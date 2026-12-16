@@ -657,7 +657,9 @@ id: root
                 { title: "Home rows",         page: { pageName: "Home rows",         listmodel: collectionsSettingsModel, lead: "What each Home row shows and how its tiles look." } },
                 { title: "My profile",        page: { pageName: "My profile",        listmodel: profileModel,            lead: "What the top-left corner of Home shows." } },
                 { title: "My color & theme",  page: { pageName: "My color & theme",  listmodel: colorThemeModel,         lead: "Your color and the theme." } },
-                { title: "My background",     page: { pageName: "My background",     listmodel: backgroundModel,         lead: "What shows behind the tiles, and Home's background art." } }
+                { title: "My background",     page: { pageName: "My background",     listmodel: backgroundModel,         lead: "What shows behind the tiles, and Home's background art." } },
+                // (Build 421) No page of its own: A opens the Guide on Customize the guide.
+                { title: "Guide",             page: { pageName: "Guide",             action: "guide",                    lead: "The order of the Guide's tabs." } }
             ], lead: "" } },
             { title: "TV & display options",  icon: "tv_display",      page: { pageName: "TV & display options",  listmodel: displayModel,         lead: "Text size and picture quality." } },
             { title: "Volume & audio output", icon: "volume",          page: { pageName: "Volume & audio output", grid: "previews",                lead: "The menu's sounds, and where video previews play." } }
@@ -886,6 +888,8 @@ id: root
     }
     function openHubAt(hi) {
         var h = openPanel; if (!h || !h.page.hub || !h.page.hub[hi]) return;
+        // (Build 421) Guide: the Guide on Customize the guide, over the hub.
+        if (h.page.hub[hi].page.action === "guide") { hubCur = hi; openGuideCustomize(); return; }
         leaveOnClose = false;                                   // (build 417)
         hubParent = h; hubCur = hi;
         openPanel = h.page.hub[hi];
@@ -909,7 +913,11 @@ id: root
                 var pg = categories[c].panels[p].page;
                 if (pg.pageName === name) { openPanelAt(c, p); return true; }
                 if (pg.hub) for (var h = 0; h < pg.hub.length; h++)
-                    if (pg.hub[h].page.pageName === name) { openPanelAt(c, p, undefined, h); return true; }
+                    if (pg.hub[h].page.pageName === name) {
+                        // (build 421) Guide has no page: its hub, on its tile
+                        if (pg.hub[h].page.action) { openPanelAt(c, p); hubCur = h; return true; }
+                        openPanelAt(c, p, undefined, h); return true;
+                    }
             }
         return false;
     }
@@ -945,7 +953,7 @@ id: root
         for (var c = 0; c < categories.length; c++)
             for (var p = 0; p < categories[c].panels.length; p++) {
                 var pg = categories[c].panels[p].page;
-                if (pg.hub) { for (var h = 0; h < pg.hub.length; h++) add(pg.hub[h].page.listmodel, c, p, "", h); continue; }
+                if (pg.hub) { for (var h = 0; h < pg.hub.length; h++) if (pg.hub[h].page.listmodel) add(pg.hub[h].page.listmodel, c, p, "", h); continue; }
                 if (pg.listmodel) add(pg.listmodel, c, p, "");
                 else if (pg.grid === "previews") add(previewsSettingsModel, c, p, "previews");
                 else if (pg.grid === "library") add(librarySettingsModel, c, p, "library");
@@ -2031,25 +2039,51 @@ id: root
         height: parent.height - y - helpMargin
     }
 
-    // ── A hub page (the console's Personalisation): plain panels, three
-    // across, each opening its own page ──────────────────────────────────
+    // ── A hub page (the console's Personalisation, P02 / C01): plain panels
+    // filled column by column, three to a column, each opening its own page.
+    // Build 421: placed from a slot list, not the hub's order (which search
+    // and the hub indexes keep): column 1 Home, Guide, Games & apps; column 2
+    // My profile, My color & theme, My background; column 3 Home rows (where
+    // the console has My home XBOX). 441 x 99 at 1080p, columns 513 apart,
+    // rows 115 apart. A hub without a slot list fills columns in order. ───
     FocusScope {
     id: hubGrid
         visible: subOpen && hubOpen
         anchors.fill: content
-        readonly property int cols: 3
+        readonly property int rows: 3
         readonly property var items: hubOpen ? currentPage.hub : []
         readonly property int n: items.length
-        readonly property real w: vpx(270)
-        readonly property real h: srow(60)
-        readonly property real gap: vpx(10)
+        readonly property real w: vpx(294)
+        readonly property real h: srow(66)
+        readonly property real colGap: vpx(48)
+        readonly property real rowGap: vpx(10)
+        // Each hub entry's [column, row], by its title.
+        readonly property var slotOf: ({ "Home": [0, 0], "Guide": [0, 1], "Games & apps": [0, 2],
+                                         "My profile": [1, 0], "My color & theme": [1, 1], "My background": [1, 2],
+                                         "Home rows": [2, 0] })
+        function slot(i) {
+            var it = items[i], s = it ? slotOf[it.title] : undefined;
+            return s !== undefined ? s : [Math.floor(i / rows), i % rows];
+        }
+        // The entry at [column, row], or -1.
+        function at(c, r) {
+            for (var i = 0; i < n; i++) { var s = slot(i); if (s[0] === c && s[1] === r) return i; }
+            return -1;
+        }
+        // A column's last tile (its lowest row), or -1 when it's empty.
+        function lastIn(c) {
+            var best = -1, br = -1;
+            for (var i = 0; i < n; i++) { var s = slot(i); if (s[0] === c && s[1] > br) { br = s[1]; best = i; } }
+            return best;
+        }
         Repeater {
             model: hubGrid.items
             delegate: Item {
                 readonly property bool cur: index === hubCur
                 readonly property bool lit: cur && hubGrid.activeFocus
-                x: (index % hubGrid.cols) * (hubGrid.w + hubGrid.gap)
-                y: Math.floor(index / hubGrid.cols) * (hubGrid.h + hubGrid.gap)
+                readonly property var sl: hubGrid.slot(index)
+                x: sl[0] * (hubGrid.w + hubGrid.colGap)
+                y: sl[1] * (hubGrid.h + hubGrid.rowGap)
                 width: hubGrid.w; height: hubGrid.h
                 Rectangle {
                     anchors.fill: parent
@@ -2080,15 +2114,20 @@ id: root
                 }
             }
         }
-        function move(d) {
-            var i = hubCur + d;
-            if (i < 0 || i >= n) return false;
-            hubCur = i; playNav(); return true;
+        // Up / Down within the column; Left / Right to the same row in the
+        // next column, or that column's last tile when the row is empty
+        // there. No wrap.
+        function go(i) { if (i < 0 || i === hubCur) return false; hubCur = i; playNav(); return true; }
+        function across(d) {
+            var s = slot(hubCur), c = s[0] + d;
+            if (c < 0 || lastIn(c) < 0) return false;
+            var i = at(c, s[1]);
+            return go(i >= 0 ? i : lastIn(c));
         }
-        Keys.onLeftPressed:  { if (hubCur % cols !== 0) move(-1); }
-        Keys.onRightPressed: { if (hubCur % cols !== cols - 1) move(1); }
-        Keys.onUpPressed:    { move(-cols); }
-        Keys.onDownPressed:  { move(cols); }
+        Keys.onLeftPressed:  { across(-1); }
+        Keys.onRightPressed: { across(1); }
+        Keys.onUpPressed:    { var s = slot(hubCur); go(at(s[0], s[1] - 1)); }
+        Keys.onDownPressed:  { var s = slot(hubCur); go(at(s[0], s[1] + 1)); }
         Keys.onPressed: {
             if (event.isAutoRepeat) return;
             if (api.keys.isAccept(event)) { event.accepted = true; playAccept(); openHubAt(hubCur); }

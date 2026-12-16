@@ -6,7 +6,17 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 420) · version 1.0
+## Unreleased — main (build 421) · version 1.0
+
+- **Personalization laid out like the console.** Settings › General › Personalization (Settings/SettingsScreen.qml) now fills its tiles column by column, three to a column:
+  - **Order:** Home, Guide, Games & apps down the first column. My profile, My color & theme, My background down the second. Home rows starts the third.
+  - **Size and spacing:** tiles are 294 × 66 (srow for the height). The gap between columns is 48 and the gap between tiles in a column is 10. The tile look is unchanged.
+  - **D-pad:** Up and Down move within a column. Left and Right go to the same row in the next column, or to that column's last tile when the row is empty (Right from My background lands on Home rows). Nothing wraps. Hover and tap are as before.
+- **A Guide tile.** The new Guide tile, after the six existing ones, opens the Guide on Profile & system with Customize the guide already open (new theme.qml `openGuideCustomize()`). B backs out of Customize the guide and then the Guide, and focus is back on the Guide tile.
+- **Search:** the Guide tile has no settings of its own, so Settings' own search (Y in Settings) leaves it out. It's in the generated list (Settings/settingsindex.js, regenerated: 26 pages, 177 rows), so typing "Guide" in Search's Settings tab finds it and opens Personalization on the Guide tile. tools/settings_index.py is unchanged.
+- **Files:** Settings/SettingsScreen.qml, theme.qml, Settings/settingsindex.js.
+
+## build 420
 
 - **Nothing plays under Search.** A video preview playing with sound (a Home row, the More page, the library, a game card's media) kept playing under Search, because Search is an overlay that doesn't change the screen. The theme's single playback rule (`playbackOwner`) now gives no screen playback while Search is open, so every preview stops and unloads, sound included. They start again as usual when Search closes. That covers the RA search too.
 - **Fan art with the logo on the More pages and in Search.** Home's More pages (Show more on a row, the Genre tile) and Search's results and Recently played (Global/MoreCard.qml) now show the game's fan art cropped to fill with its logo on it, as the game card's More from page already does. The box front shows only for a game with no fan art (or fan art that fails to load), and the title when there's neither. Only that one image is loaded. The system badge and cover strips are as before.

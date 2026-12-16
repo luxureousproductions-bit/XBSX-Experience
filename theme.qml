@@ -3923,6 +3923,18 @@ id: root
     function closeAppDrawer() {
         if (appDrawerLoader.item) appDrawerLoader.item.closeDrawer();
     }
+    // (Build 421) Settings › Personalization › Guide (P09): the Guide on
+    // Profile & system with Customize the guide open over it. B backs out
+    // as from the Guide's own row; closing the Guide gives focus back to
+    // what had it (the Guide tile).
+    function openGuideCustomize() {
+        openAppDrawer();
+        var d = appDrawerLoader.item;
+        if (!d) return;
+        d.switchGuide(d.guideProfile);
+        d.profRow = 4;                       // the Customize the guide row
+        d.openCust();
+    }
 
     Loader {
     id: appDrawerLoader
