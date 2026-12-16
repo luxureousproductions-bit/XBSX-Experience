@@ -125,7 +125,8 @@ def parse_categories(text):
     return cats
 
 GRID_MODEL = {"previews": "previewsSettingsModel", "library": "librarySettingsModel",
-              "home": "homeModel"}                      # (build 422) Personalization › Home
+              "home": "homeModel",                      # (build 422) Personalization › Home
+              "background": "backgroundModel"}          # (build 426) Personalization › My background
 
 def build():
     text = SRC.read_text(encoding="utf-8")

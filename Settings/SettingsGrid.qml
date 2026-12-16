@@ -51,6 +51,7 @@ id: grid
     property real colHeadH: srow(24)
     property color accent: theme.accent
     property bool panX: false
+    readonly property real panOffset: flick.contentX     // (build 426) how far it has panned, for the host's own text beside it
     // The columns' full width (panX: wider than the grid).
     readonly property real contentW: { var w = width, t = 0; for (var i = 0; i < colWidths.length; i++) t += colWidths[i] * w; return t; }
     // Host hooks

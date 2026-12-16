@@ -647,7 +647,7 @@ id: root
     ListModel { id: searchModel }
 
     // ── The categories and their panels ───────────────────────────────────
-    // page: { pageName, listmodel } or { pageName, grid: "previews"|"library"|"home" }.
+    // page: { pageName, listmodel } or { pageName, grid: "previews"|"library"|"home"|"background" }.
     readonly property var categories: [
         { name: "General", panels: [
             // The console's Personalisation: a page of plain panels, each its own sub page.
@@ -658,7 +658,8 @@ id: root
                 { title: "Home rows",         page: { pageName: "Home rows",         listmodel: collectionsSettingsModel, lead: "What each Home row shows and how its tiles look." } },
                 { title: "My profile",        page: { pageName: "My profile",        listmodel: profileModel,            lead: "What the top-left corner of Home shows." } },
                 { title: "My color & theme",  page: { pageName: "My color & theme",  listmodel: colorThemeModel,         lead: "Your color and the theme." } },
-                { title: "My background",     page: { pageName: "My background",     listmodel: backgroundModel,         lead: "What shows behind the tiles, and Home's background art." } },
+                // (Build 426) The console's My background: columns (backgroundCells).
+                { title: "My background",     page: { pageName: "My background",     grid: "background",                 lead: "What shows behind the tiles, and Home's background art." } },
                 // (Build 421) No page of its own: A opens the Guide on Customize the guide.
                 { title: "Guide",             page: { pageName: "Guide",             action: "guide",                    lead: "The order of the Guide's tabs." } }
             ], lead: "" } },
@@ -917,6 +918,41 @@ id: root
         return out;
     }
 
+    // (Build 426) General › Personalization › My background, as the
+    // console's (P26): Solid colors and Custom image, then Show selected game
+    // art and Restore default background, hub-sized tiles; the focused
+    // tile's description as plain text in the next column (bgDescText); the
+    // rest of backgroundModel after it, under a short card. The grid has one
+    // gap, so empty spacer columns make the hub's 48 between columns.
+    // backgroundModel stays the source of the keys and options (and Search's).
+    readonly property bool bgIsDefault: {
+        var e = settingsEpoch;
+        return String(settingsStore.get("Home background color", "Default")) === "Default"
+            && homeValue({ key: "Custom Background", opts: optsOf(backgroundModel, "Custom Background") }) === "No";
+    }
+    function backgroundCells() {
+        var m = backgroundModel, out = [], e = settingsEpoch, th = srow(66);
+        function check(row, col, key, label) { out.push({ kind: "value", style: "check", row: row, col: col, key: key, label: label, opts: optsOf(m, key), show: onOff, h: th }); }
+        out.push({ kind: "item", row: 0, col: 0, text: "Solid colors", key: "Home background color", bgAct: "solid", h: th });
+        check(1, 0, "Custom Background", "Custom image");
+        check(0, 2, "Showcase Background Art", "Show selected game art");
+        // Greyed (a dim card) while the background is already the default.
+        out.push({ kind: "item", row: 1, col: 2, text: "Restore default background", key: "Restore default background", bgAct: "restore", dim: bgIsDefault, h: th });
+        out.push({ kind: "desc", row: 0, col: 6, text: "Home's background art: fallbacks, system tiles, motion and strength.", h: th });
+        check(1, 6, "Screenshot Fallback", "Screenshot fallback");
+        check(2, 6, "Randomize System Tile Fanart", "Random system fanart");
+        check(3, 6, "Dynamic Background", "Dynamic background");
+        out.push({ kind: "value", style: "drop", row: 4, col: 6, key: "Showcase Background Opacity", label: "Background opacity", opts: optsOf(m, "Showcase Background Opacity"), h: th });
+        return out;
+    }
+    // The plain-text description beside the tiles: the focused control's.
+    function bgDescText(c) {
+        if (!c) return "";
+        if (c.key === "Home background color") return "A plain colour behind Home: one of the console's, or your own. Fan art and your custom image cover it.";
+        if (c.key === "Restore default background") return "Puts Home's background back to the theme's own: no solid colour and no custom image.";
+        return hasInfo(c.key) ? infoText(c.key) : "";
+    }
+
     // A Home value as its list row read it: the saved index, else the
     // default, so a setting never changed shows what Home uses.
     function homeValue(c) {
@@ -1056,6 +1092,7 @@ id: root
                     for (var h = 0; h < pg.hub.length; h++) {
                         if (pg.hub[h].page.listmodel) add(pg.hub[h].page.listmodel, c, p, "", h);
                         else if (pg.hub[h].page.grid === "home") add(homeModel, c, p, "home", h);     // (build 422)
+                        else if (pg.hub[h].page.grid === "background") add(backgroundModel, c, p, "background", h);   // (build 426)
                     }
                     continue;
                 }
@@ -2272,14 +2309,20 @@ id: root
     id: settingsGrid
         visible: subOpen && gridPage !== ""
         anchors { top: content.top; left: content.left; right: content.right; bottom: content.bottom }
-        cells: gridPage === "previews" ? previewsCells() : gridPage === "library" ? libraryCells() : gridPage === "home" ? homeCells() : []
+        cells: gridPage === "previews" ? previewsCells() : gridPage === "library" ? libraryCells() : gridPage === "home" ? homeCells()
+             : gridPage === "background" ? backgroundCells() : []
         // The audio page: the console's columns (293 wide, 10 apart at 720p).
         // (Build 422) Home: nine of those columns, panned sideways.
-        colWidths: gridPage === "previews" ? [cw, cw, cw, cw] : gridPage === "home" ? [hw, hw, hw, hw, hw, hw, hw, hw, hw] : [0.5, 0.5]
+        colWidths: gridPage === "previews" ? [cw, cw, cw, cw] : gridPage === "home" ? [hw, hw, hw, hw, hw, hw, hw, hw, hw]
+                 : gridPage === "background" ? [bt, bs, bt, bs, bd, bs, bt] : [0.5, 0.5]
+        // (Build 426) My background: 294 tiles, 48 apart (a 38 spacer + the 10 gap); the description 250.
+        readonly property real bt: vpx(304) / Math.max(1, width)
+        readonly property real bs: vpx(38) / Math.max(1, width)
+        readonly property real bd: vpx(260) / Math.max(1, width)
         readonly property real cw: Math.min(0.25, vpx(303) / Math.max(1, width))
         readonly property real hw: vpx(303) / Math.max(1, width)
         gap: (gridPage === "previews" || gridPage === "home") ? vpx(10) : vpx(8)
-        panX: gridPage === "home"
+        panX: gridPage === "home" || gridPage === "background"
         onPickRequested: {
             var opts = cell.opts.split(",");
             var cur = Math.max(0, opts.indexOf(String(settingsStore.get(cell.key))));
@@ -2289,7 +2332,7 @@ id: root
             }, x, y);
         }
         isDisabled: function(c) { return root.settingDisabled(c.key); }
-        readValue: function(c) { return gridPage === "home" ? root.homeValue(c) : String(settingsStore.get(c.key)); }
+        readValue: function(c) { return (gridPage === "home" || gridPage === "background") ? root.homeValue(c) : String(settingsStore.get(c.key)); }
         onChanged: {
             // Box-front art already carries the name: its logo row turns off.
             if (cell.key === "AllGames Tile Art" && value === "Boxfront") { settingsStore.set("AllGames Tile Logo", "No"); settingsStore.set("AllGames Tile LogoIndex", 1); }
@@ -2301,6 +2344,16 @@ id: root
             // A system with its own settings: back to following Systems.
             if (cell.sys) { playToggle(); settingsStore.set(cell.sys + " - Use theme settings", "Yes"); settingsEpoch++; libraryRev++; }
             // (Build 422) Home's Edit groups / Edit games; B there comes back here (theme.qml).
+            // (Build 426) My background's Solid colors and Restore default background.
+            if (cell.bgAct === "solid") { playAccept(); openSolidColors(); }
+            else if (cell.bgAct === "restore" && !bgIsDefault) {
+                playToggle();
+                settingsStore.set("Home background color", "Default");
+                var co = optsOf(backgroundModel, "Custom Background").split(",");
+                settingsStore.set("Custom BackgroundIndex", co.indexOf("No"));
+                settingsStore.set("Custom Background", "No");
+                settingsEpoch++; settingsGrid.rev++;
+            }
             if (cell.edit === "groups") openHomeGroupsEdit("");
             else if (cell.edit === "games") openHomeGamesEdit("");
         }
@@ -2312,6 +2365,21 @@ id: root
             if (event.isAutoRepeat) return;
             if (api.keys.isFilters(event) && !editing) { event.accepted = true; openSearch(); }
         }
+    }
+
+    // (Build 426) My background: the focused tile's description, plain text
+    // in the column after the tiles, panning with them.
+    Text {
+        visible: subOpen && gridPage === "background" && settingsGrid.activeFocus
+        x: content.x + settingsGrid.colX(4) - settingsGrid.panOffset
+        y: content.y
+        width: vpx(250)
+        text: { var e = settingsEpoch; return root.bgDescText(settingsGrid.cells[settingsGrid.current]); }
+        color: settingsTextColor
+        font.family: subtitleFont.name
+        font.pixelSize: spx(16)
+        lineHeight: 1.15
+        wrapMode: Text.WordWrap
     }
 
     // Copy results: the last social test's lines, on the system clipboard
@@ -2566,7 +2634,7 @@ id: root
                 // A on the row.
                 function activate() {
                     // (Build 422) A Home result: the Home page, on that setting.
-                    if (model.grid === "home") { playAccept(); root.openGridHit(model.ci, model.pi, model.hi, settingName); return; }
+                    if (model.grid === "home" || model.grid === "background") { playAccept(); root.openGridHit(model.ci, model.pi, model.hi, settingName); return; }
                     if (settingName === "Write diagnostics to log") {
                         playAccept();
                         var dtext = diagnosticsText();

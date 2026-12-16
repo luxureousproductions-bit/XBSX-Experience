@@ -6,7 +6,23 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 425) · version 1.0
+## Unreleased — main (build 426) · version 1.0
+
+- **Settings › Personalization › My background laid out like the console (ref P26).** It's a grid page now (grid "background", `backgroundCells()` in Settings/SettingsScreen.qml), with hub-sized tiles (294 × 66, 48 between columns). backgroundModel is still where the keys, labels and options come from, and every key and value is unchanged.
+  - **Column 1:**
+    - **Solid colors** opens build 425's colour grid.
+    - **Custom image** is a check for Custom Background (background.png in assets/images/backgrounds; its description says where the file goes).
+  - **Column 2:**
+    - **Show selected game art** is a check for Showcase Background Art.
+    - **Restore default background** sets Home background color back to Default and Custom Background to No. It is greyed (a dim card) when both already are.
+  - **Description column:** the focused tile's description as plain text, as on the console. Settings that already had one show it.
+  - **Column 3, after the description:** a short card over Screenshot fallback, Random system fanart, Dynamic background and Background opacity, with their current labels. The page pans to it, as Home's page does.
+  - **Moving and greying:** Left and Right go to the next column's nearest control, Up and Down stay in the column, and the wheel moves a column at a time. settingDisabled() greys the same settings as before.
+- **Search:** the page's settings are found as before (searchFor, and tools/settings_index.py's GRID_MODEL "background"). A on one in Settings' results list opens this page on that control, and B returns to the list. The regenerated Settings/settingsindex.js is unchanged.
+- **SettingsGrid:** one added line, `panOffset` (how far the grid has panned), so the description text pans with the tiles.
+- **Files:** Settings/SettingsScreen.qml, Settings/SettingsGrid.qml, tools/settings_index.py.
+
+## build 425
 
 - **Solid colors: a colour behind Home (refs P27-P30, C05).** A new setting, "Home background color", defaults to "Default" (theme.qml), and Default leaves Home exactly as it was.
   - **Where it shows:** the colour sits behind Home only (ShowcaseView/ShowcaseViewMenu.qml), under the custom image, the fan art and the dimming and opacity layers, so they cover it as they covered the theme colour.
