@@ -51,7 +51,7 @@ id: root
     property var randomIndices: {};
 
     // The `max` value used for the current picks. Lets the showcase re-pick ONLY
-    // when the "Number of games showcased" count actually changed.
+    // when its count actually changed (Home's lists: a fixed 50 since build 427).
     property int lastPickedMax: -1
 
     function refresh() {
@@ -93,7 +93,7 @@ id: root
         lastPickedMax = max;
     }
 
-    // Re-pick only if the showcased count changed since the last refresh.
+    // Re-pick only if `max` changed since the last refresh.
     function maybeRefresh() { if (active && max !== lastPickedMax) refresh(); }
 
     // Eager seed only when armed at construction (the Showcase sets active:true).

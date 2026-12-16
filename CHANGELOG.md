@@ -6,7 +6,19 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 426) · version 1.0
+## Unreleased — main (build 427) · version 1.0
+
+- **Home collections fixed at 50 games; the "Games per row" setting is gone.** Every Home collection list now holds a fixed 50: All games, Favorites, Recently played, Most played, Recommended, the random system row, and the Top by publisher, developer and genre rows (twice for genre). It's one value, `showcaseMax` in ShowcaseView/ShowcaseViewMenu.qml, in place of the "Number of games showcased" setting (default 20). The More page reads the same lists, so a collection with more than 50 games shows 50 there, and a smaller one shows all of its games.
+  - **Home rows unchanged:** they still draw only their first tiles and the More tile, so Home costs the same.
+  - **Removed:**
+    - theme.qml: the setting's default and the `ShowcaseColumns` snapshot entry.
+    - Settings/SettingsScreen.qml: the row, its description, its hasInfo entry, and the Home page's Games per row control. Column 9 keeps the two Hide checks, and its card now just reads "Keep apps and emulators off Home's rows."
+  - **Saved values:** a saved value is simply ignored.
+  - **Comments:** Lists/ListRecommended.qml's comments no longer mention the setting. There's no logic change.
+- **Settings search list:** Settings/settingsindex.js regenerated (26 pages, 176 rows: Games per row is gone).
+- **Files:** ShowcaseView/ShowcaseViewMenu.qml, theme.qml, Settings/SettingsScreen.qml, Lists/ListRecommended.qml, Settings/settingsindex.js.
+
+## build 426
 
 - **Settings › Personalization › My background laid out like the console (ref P26).** It's a grid page now (grid "background", `backgroundCells()` in Settings/SettingsScreen.qml), with hub-sized tiles (294 × 66, 48 between columns). backgroundModel is still where the keys, labels and options come from, and every key and value is unchanged.
   - **Column 1:**

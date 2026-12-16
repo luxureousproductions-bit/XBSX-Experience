@@ -35,9 +35,13 @@ id: root
 
     // Pull in our custom lists and define
     ListAllGames    { id: listNone;        max: 0 }
-    ListAllGames    { id: listAllGames;    max: settings.ShowcaseColumns; hideRows: libraryHideRows }
-    ListFavorites   { id: listFavorites;   max: settings.ShowcaseColumns; hideRows: homeHideRows }
-    ListLastPlayed  { id: listLastPlayed;  max: settings.ShowcaseColumns; omitApplication: false; omitEmulator: false; hideTitles: noHideTitles; hideRows: homeHideRows }
+    // (Build 427) Every Home collection list holds a fixed 50 (the More page
+    // reads the same list); was the "Number of games showcased" setting.
+    // Home's rows still draw only their first tiles and the More tile.
+    readonly property int showcaseMax: 50
+    ListAllGames    { id: listAllGames;    max: showcaseMax; hideRows: libraryHideRows }
+    ListFavorites   { id: listFavorites;   max: showcaseMax; hideRows: homeHideRows }
+    ListLastPlayed  { id: listLastPlayed;  max: showcaseMax; omitApplication: false; omitEmulator: false; hideTitles: noHideTitles; hideRows: homeHideRows }
     // The top row: the last played games (ListJumpBackIn), after the pins.
     readonly property var jumpExclude: {
         var e = homeEpoch, m = {}, i;
@@ -47,14 +51,14 @@ id: root
     }
     ListJumpBackIn  { id: listJump;    max: jumpTiles; hideRows: homeHideRows; excludeIds: root.jumpExclude; showApps: jumpShowApps }
     ListIds         { id: listPinned;  ids: homePinGames(); max: homePinCap; hideRows: libraryHideRows; title: "Pins" }
-    ListMostPlayed  { id: listMostPlayed;  max: settings.ShowcaseColumns; omitApplication: false; omitEmulator: false; hideTitles: noHideTitles; hideRows: homeHideRows }
-    ListRecommended { id: listRecommended; active: true; max: settings.ShowcaseColumns; omitApplication: false; omitEmulator: false; hideTitles: noHideTitles; hideRows: homeHideRows }
+    ListMostPlayed  { id: listMostPlayed;  max: showcaseMax; omitApplication: false; omitEmulator: false; hideTitles: noHideTitles; hideRows: homeHideRows }
+    ListRecommended { id: listRecommended; active: true; max: showcaseMax; omitApplication: false; omitEmulator: false; hideTitles: noHideTitles; hideRows: homeHideRows }
     // "Play Something New For <System>": one random system, a few of its games.
-    ListRandomSystem { id: listRandomSystem; active: true; max: settings.ShowcaseColumns }
-    ListPublisher   { id: listPublisher;   max: settings.ShowcaseColumns; publisher: randoPub;   omitApplication: false; omitEmulator: false; hideTitles: noHideTitles; hideRows: homeHideRows }
-    ListDeveloper   { id: listDeveloper;   max: settings.ShowcaseColumns; developer: randoDev;   omitApplication: false; omitEmulator: false; hideTitles: noHideTitles; hideRows: homeHideRows }
-    ListGenre       { id: listGenre;       max: settings.ShowcaseColumns; genre: randoGenre;     omitApplication: false; omitEmulator: false; hideTitles: noHideTitles; hideRows: homeHideRows }
-    ListGenre       { id: listGenre2;      max: settings.ShowcaseColumns; genre: randoGenre2;    omitApplication: false; omitEmulator: false; hideTitles: noHideTitles; hideRows: homeHideRows }
+    ListRandomSystem { id: listRandomSystem; active: true; max: showcaseMax }
+    ListPublisher   { id: listPublisher;   max: showcaseMax; publisher: randoPub;   omitApplication: false; omitEmulator: false; hideTitles: noHideTitles; hideRows: homeHideRows }
+    ListDeveloper   { id: listDeveloper;   max: showcaseMax; developer: randoDev;   omitApplication: false; omitEmulator: false; hideTitles: noHideTitles; hideRows: homeHideRows }
+    ListGenre       { id: listGenre;       max: showcaseMax; genre: randoGenre;     omitApplication: false; omitEmulator: false; hideTitles: noHideTitles; hideRows: homeHideRows }
+    ListGenre       { id: listGenre2;      max: showcaseMax; genre: randoGenre2;    omitApplication: false; omitEmulator: false; hideTitles: noHideTitles; hideRows: homeHideRows }
 
     property var highlightedGame: null
 

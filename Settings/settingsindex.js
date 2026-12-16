@@ -51,7 +51,6 @@ var rows = [
     {"t": "News tile: show Xbox Wire label", "n": "News tile: show Xbox Wire label", "w": "General › Personalization › Home", "when": ""},
     {"t": "Row tile art", "n": "Showcase Collections Art", "w": "General › Personalization › Home", "when": ""},
     {"t": "System row order", "n": "System sort", "w": "General › Personalization › Home", "when": ""},
-    {"t": "Games per row", "n": "Number of games showcased", "w": "General › Personalization › Home", "when": ""},
     {"t": "System row titles", "n": "System tile titles", "w": "General › Personalization › Home", "when": ""},
     {"t": "Collection row titles", "n": "Always show titles", "w": "General › Personalization › Home", "when": ""},
     {"t": "Hide apps from Home", "n": "Omit genre: Application from Showcase", "w": "General › Personalization › Home", "when": ""},

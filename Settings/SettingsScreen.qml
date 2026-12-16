@@ -238,11 +238,6 @@ id: root
             setting: "Alphabetical (A-Z),Alphabetical (Z-A),Release year (oldest),Release year (newest),Manufacturer,Game count (most),Game count (fewest),Default"
         }
         ListElement {
-            settingName: "Number of games showcased"
-            label: "Games per row"
-            setting: "15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,1,2,3,4,5,6,7,8,9,10,11,12,13,14"
-        }
-        ListElement {
             settingName: "System tile titles"
             label: "System row titles"
             setting: "On focus,Always,Never"
@@ -911,10 +906,9 @@ id: root
         drop(2, "System sort", "System row order");
         drop(3, "System tile titles", "System row titles");
         drop(4, "Always show titles", "Collection row titles");
-        desc("Keep apps and emulators off Home's rows, and choose how many games each row shows.");
+        desc("Keep apps and emulators off Home's rows.");
         check(1, "Omit genre: Application from Showcase", "Hide apps from Home");
         check(2, "Omit genre: Emulator from Showcase", "Hide emulators from Home");
-        drop(3, "Number of games showcased", "Games per row");
         return out;
     }
 
@@ -1300,9 +1294,6 @@ id: root
         }
         if (name === "System sort") {
             return "How the system row is arranged";
-        }
-        if (name === "Number of games showcased") {
-            return "The max number of games shown on the home page per collection";
         }
         if (name === "Showcase Background Art") {
             return "Shows the highlighted game's fanart as the Showcase background, crossfading as you move between games\n"
@@ -1768,7 +1759,6 @@ id: root
             || name === "Showcase Collections Art"
             || name === "Hero box art"
             || name === "System sort"
-            || name === "Number of games showcased"
             || name === "Showcase Background Art"
             || name === "Screenshot Fallback"
             || name === "Randomize System Tile Fanart"
