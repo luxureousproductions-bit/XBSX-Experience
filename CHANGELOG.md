@@ -6,7 +6,18 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 433) · version 1.0
+## Unreleased — main (build 434) · version 1.0
+
+- **Home page matched to C02 (Settings › Personalization › Home).** The measured references for builds 422 and 425 arrived. Home-only values in Settings/SettingsScreen.qml; Volume & audio output and Library are unchanged.
+  - **Columns:** 293 vpx wide on a 305 pitch, 11 apart (was 293 on 303, 10 apart). That's C02's 440 px on a 457 pitch.
+  - **Description cards:** 358 tall (was 214), from y 267 to 804 px at 1080p, as in C02. The Home grid starts 48 vpx lower than the other grid pages to put them there.
+  - **Controls:** 67 tall (was 64), C02's 100 px.
+  - **Lower controls:** as chosen, the cards are C02's height for every column, so the lower controls of columns 5-9 (and column 4's Edit games, one row under Edit groups) scroll into view when focused.
+  - **Panning:** the page pans when focus reaches column 4, as in C02 and P05.
+- **Solid colors checked against C05: no change.** The 24 tiles were already in C05's order (two rows, column by column, Custom first) with its colours, at 166 × 142 with gaps of 8.
+- **Files:** Settings/SettingsScreen.qml.
+
+## build 433
 
 - **Magnifier (zoom mode), like the console's.** A look-only zoom over any screen, the Guide and toasts included.
   - **Turning it on:**

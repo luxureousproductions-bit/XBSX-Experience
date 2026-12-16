@@ -854,18 +854,18 @@ id: root
         var m = homeModel, out = [];
         var e = settingsEpoch;
         var colN = -1;
-        function desc(text) { colN++; out.push({ kind: "desc", row: 0, col: colN, text: text, h: vpx(214) }); }
+        function desc(text) { colN++; out.push({ kind: "desc", row: 0, col: colN, text: text, h: vpx(358) }); }
         function check(row, key, label, extra) {
-            var c = { kind: "value", style: "check", row: row, col: colN, key: key, label: label, opts: optsOf(m, key), show: onOff, h: vpx(64) };
+            var c = { kind: "value", style: "check", row: row, col: colN, key: key, label: label, opts: optsOf(m, key), show: onOff, h: vpx(67) };
             for (var k in extra) c[k] = extra[k];
             out.push(c);
         }
         function drop(row, key, label, extra) {
-            var c = { kind: "value", style: "drop", row: row, col: colN, key: key, label: label, opts: optsOf(m, key), h: vpx(64) };
+            var c = { kind: "value", style: "drop", row: row, col: colN, key: key, label: label, opts: optsOf(m, key), h: vpx(67) };
             for (var k in extra) c[k] = extra[k];
             out.push(c);
         }
-        function edit(row, text, what) { out.push({ kind: "item", row: row, col: colN, text: text, edit: what, h: vpx(64) }); }
+        function edit(row, text, what) { out.push({ kind: "item", row: row, col: colN, text: text, edit: what, h: vpx(67) }); }
 
         // 1-4: the console's own columns.
         desc("This will hide apps from your recently played list in Home. Any apps you pin to that list will still appear.");
@@ -2267,6 +2267,8 @@ id: root
     id: settingsGrid
         visible: subOpen && gridPage !== ""
         anchors { top: content.top; left: content.left; right: content.right; bottom: content.bottom }
+        // (Build 434) Home: C02's cards start 72 px (1080p) lower than the other grid pages'.
+        anchors.topMargin: gridPage === "home" ? vpx(48) : 0
         cells: gridPage === "previews" ? previewsCells() : gridPage === "library" ? libraryCells() : gridPage === "home" ? homeCells()
              : gridPage === "background" ? backgroundCells() : []
         // The audio page: the console's columns (293 wide, 10 apart at 720p).
@@ -2279,8 +2281,9 @@ id: root
         readonly property real bs: vpx(38) / Math.max(1, width)
         readonly property real bd: vpx(260) / Math.max(1, width)
         readonly property real cw: Math.min(0.25, vpx(303) / Math.max(1, width))
-        readonly property real hw: vpx(303) / Math.max(1, width)
-        gap: (gridPage === "previews" || gridPage === "home") ? vpx(10) : vpx(8)
+        // (Build 434) Home: C02's columns, 440 x 1080p-px on a 457 pitch.
+        readonly property real hw: vpx(305) / Math.max(1, width)
+        gap: gridPage === "home" ? vpx(11) : gridPage === "previews" ? vpx(10) : vpx(8)
         panX: gridPage === "home" || gridPage === "background" || gridPage === "previews"
         onPickRequested: {
             var opts = cell.opts.split(",");
