@@ -57,18 +57,13 @@ id: root
             label: "My color"
             setting: "Xbox Green,Ocean Blue,Azure,Cobalt,Purple,Orchid,Magenta,Crimson,Red,Orange,Brown,Steel,Lime,Teal,Sea Teal,Flame,Pink,Graphite,Khaki,Sage,Gray,Custom"
         }
-        // (Build 423) System theme under My color, as on the console (P16);
-        // Custom color stays under them until My color has its own Custom tile.
+        // (Build 423) System theme under My color, as on the console (P16).
+        // (Build 424) The Custom color row is gone: My color's grid has a
+        // Custom tile (the Custom accent key and its picker are unchanged).
         ListElement {
             settingName: "Color Background"
             label: "System theme"
             setting: "Dark,Light"
-        }
-        ListElement {
-            settingName: "Custom accent"
-            label: "Custom color"
-            setting: ""
-            inputType: "text"
         }
     }
     // ── General › Personalization › Games & apps (tiles) ──
@@ -942,6 +937,7 @@ id: root
 
     // ── Moving about ──────────────────────────────────────────────────────
     function focusContent() {
+        if (colorGrid.visible) { colorGrid.forceActiveFocus(); rebuildHelpbar(); return; }   // (build 424)
         if (!subOpen) { panelGrid.forceActiveFocus(); rebuildHelpbar(); return; }
         if (hubOpen) hubGrid.forceActiveFocus();
         else if (gridPage !== "") settingsGrid.forceActiveFocus();
@@ -1094,6 +1090,7 @@ id: root
 
     // Clickable prompts (theme.qml helpClick). B is left to mouseBack().
     function helpAction(button) {
+        if (colorGrid.visible) return true;      // (build 424) its own keys
         if (kbOpen) return true;                  // the keyboard has its own keys
         if (xboxSignOpen) { if (button === "cancel") closeXboxSignIn(); return true; }
         if (infoOpen) { if (button === "cancel" || button === "details") { playBack(); closeInfo(); } return true; }
@@ -1112,6 +1109,7 @@ id: root
     }
 
     function mouseBack() {
+        if (colorGrid.visible && !colorPicker.visible && !kbOpen) { playBack(); closeMyColor(); return; }   // (build 424)
         if (infoOpen)  { infoOpen = false; focusContent(); return; }
         if (optionPicker.visible) { playBack(); optionPicker.close(); return; }
         if (settingsGrid.editing) { playBack(); settingsGrid.editing = false; return; }
@@ -2579,6 +2577,10 @@ id: root
                         pagesPicker.open(pagesItem);
                     } else if (isCheck) {
                         toggleCheck();
+                    } else if (settingName === "Color Layout" && !rowDisabled) {
+                        // (Build 424) My color: the console's grid of colour tiles.
+                        playAccept();
+                        root.openMyColor();
                     } else if (isDrop && !rowDisabled) {
                         playAccept();
                         var pt = valueBox.mapToItem(root, 0, valueBox.height);
@@ -3002,6 +3004,52 @@ id: root
         }
     }
 
+    // ── My color: the console's grid of colour tiles (build 424) ──────────
+    // The console's order (C03): two rows, column by column. Colours from
+    // theme.qml accentPresets; Custom shows the saved custom colour.
+    readonly property var myColorOrder: ["Custom", "Lime", "Xbox Green", "Teal", "Sea Teal", "Ocean Blue", "Azure", "Cobalt",
+                                         "Purple", "Orchid", "Pink", "Magenta", "Crimson", "Red", "Flame", "Orange",
+                                         "Brown", "Khaki", "Sage", "Steel", "Gray", "Graphite"]
+    function myColorTiles() {
+        var e = memRevision, out = [];
+        for (var i = 0; i < myColorOrder.length; i++) {
+            var n = myColorOrder[i];
+            out.push(n === "Custom" ? { name: n, color: customAccent(settingsStore.get("Custom accent", ""))[0], custom: true }
+                                    : { name: n, color: (accentPresets[n] || accentPresets["Xbox Green"])[0], custom: false });
+        }
+        return out;
+    }
+    function openMyColor() {
+        var i = myColorOrder.indexOf(String(settings.ColorLayout));
+        colorGrid.open(i >= 0 ? i : myColorOrder.indexOf("Xbox Green"));
+        rebuildHelpbar();
+    }
+    function closeMyColor() {
+        colorGrid.close();
+        focusContent();
+    }
+    ColorTileGrid {
+    id: colorGrid
+        anchors.fill: parent
+        z: 45                                     // over the page, under the status bar (50), lists (60) and the picker (90)
+        title: "My color"
+        colors: myColorTiles()
+        leftX: railTextX; titleY: topLine; bodyY: subTop
+        bg: settingsBg; ink: settingsTextColor
+        // Save: as the list row did (the index in its options, then the name).
+        onSaved: {
+            var name = colors[index].name;
+            var opts = optsOf(colorThemeModel, "Color Layout").split(",");
+            settingsStore.set("Color LayoutIndex", Math.max(0, opts.indexOf(name)));
+            settingsStore.set("Color Layout", name);
+            settingsEpoch++;
+            settingsList.settingsVersion++;
+            closeMyColor();
+        }
+        onCancelled: closeMyColor()
+        onCustomRequested: openEditor("Custom accent", false)
+    }
+
     // ── Custom color picker ───────────────────────────────────────────────
     ColorPicker {
     id: colorPicker
@@ -3015,6 +3063,8 @@ id: root
             settingsStore.set("Color Layout", "Custom");
             settingsStore.set("Color LayoutIndex", accentOrder.split(",").indexOf("Custom"));
             memRevision++;
+            settingsList.settingsVersion++;
+            if (colorGrid.visible) colorGrid.selected = myColorOrder.indexOf("Custom");   // (build 424) the check moves to Custom
             focusContent();
         }
         onClosed: focusContent()
@@ -3220,7 +3270,7 @@ id: root
             if (want !== 8) settingsHelpModel.append({ name: lab, button: "accept", keep: false });
             return;
         }
-        if (kbOpen || optionPicker.visible || pagesPicker.visible || infoOpen || xboxSignOpen) want = 10;
+        if (kbOpen || optionPicker.visible || pagesPicker.visible || infoOpen || xboxSignOpen || colorGrid.visible) want = 10;
         else if (gridPage !== "" && settingsGrid.activeFocus) {
             var gc = settingsGrid.cells[settingsGrid.current];   // currentCell lags inside onCurrentChanged
             if (settingsGrid.editing) want = 6;

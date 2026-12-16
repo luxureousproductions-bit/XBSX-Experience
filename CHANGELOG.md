@@ -6,7 +6,21 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 423) · version 1.0
+## Unreleased — main (build 424) · version 1.0
+
+- **My color as the console's grid of colour tiles (refs P18-P22).** A on My color (on its page or in Settings' search results) opens a new reusable page, Settings/ColorTileGrid.qml, in place of the list. It takes its colours, title and save action from the host, so the next build can reuse it for background colours.
+  - **Layout:** tiles in two rows, filled column by column, in the console's order: Custom / Lime, Xbox Green / Teal, Sea Teal / Ocean Blue, Azure / Cobalt, Purple / Orchid, Pink / Magenta, Crimson / Red, Flame / Orange, Brown / Khaki, Sage / Steel, Gray / Graphite. The colours come from theme.qml accentPresets, and the tiles have no names.
+  - **Size:** tiles are 166 × 142 with square corners and gaps of 8. About seven columns show, and the grid slides sideways just enough to keep the focused column whole, with a strip of the next one showing.
+  - **Focus and selection:** focus is the usual FocusFrame. The selected tile has a white corner triangle with the dark check (fluent/checkmark_dark.svg).
+  - **Custom tile:** filled with the saved custom colour (Xbox Green until one is saved), with the pencil (fluent/pencil.svg). A opens the existing colour picker, and Apply there saves and selects Custom, as before.
+  - **Title and Save:** the title reads "My color - <selected tile>", with a SAVE button under the grid at the left.
+  - **Controller:** A on a tile moves the check and the name in the title. Save writes Color Layout and Color LayoutIndex, as the list did, and goes back. B goes back without changing anything. Down from the second row goes to Save, and Up comes back.
+  - **Mouse and touch:** hover (if on) focuses, a tap selects, a tap on SAVE saves, and the wheel or a flick slides the grid.
+- **The Custom color row is gone** from My color & theme: the Custom tile replaces it. The Custom accent key, the colour picker, its hex keyboard and its save path are unchanged.
+- **Settings search list:** Settings/settingsindex.js regenerated (26 pages, 176 rows: the Custom color row is gone).
+- **Files:** Settings/ColorTileGrid.qml (new), Settings/SettingsScreen.qml, Settings/settingsindex.js.
+
+## build 423
 
 - **Settings › Personalization › My color & theme laid out like the console (refs P16, P17).** One column of tiles on the left, and the focused tile's description as plain text beside it (Settings/SettingsScreen.qml). The page's own rows are restyled. It's still a list page, not a grid, so search lands on these rows as before.
   - **My color:** the label on top, the color's name under it in grey, and a small square of the current accent on the right (theme.accent, so Custom shows the custom color). Picking a color updates the name and the square at once. A still opens the color list for now.

@@ -82,7 +82,6 @@ var rows = [
     {"t": "Tint logo to my color", "n": "Logo Color Match", "w": "General › Personalization › My profile", "when": ""},
     {"t": "My color", "n": "Color Layout", "w": "General › Personalization › My color & theme", "when": ""},
     {"t": "System theme", "n": "Color Background", "w": "General › Personalization › My color & theme", "when": ""},
-    {"t": "Custom color", "n": "Custom accent", "w": "General › Personalization › My color & theme", "when": ""},
     {"t": "Fanart background", "n": "Showcase Background Art", "w": "General › Personalization › My background", "when": ""},
     {"t": "Screenshot fallback", "n": "Screenshot Fallback", "w": "General › Personalization › My background", "when": ""},
     {"t": "Random system fanart", "n": "Randomize System Tile Fanart", "w": "General › Personalization › My background", "when": ""},
