@@ -5,10 +5,13 @@
 // selected tile ("My color - Azure").
 //
 // Reusable: the host gives the colours, the title and what Save does.
-//   colors      [{ name, color, custom }]; a custom tile shows the pencil
-//               and asks the host to open its own picker (customRequested)
-//   title       "My color"; the selected tile's name follows it
-//   open(sel)   shows it with tile `sel` selected and focused
+//   colors      [{ name, color, custom, hue }]; a custom tile shows the
+//               pencil (or, with hue, a colour spectrum: build 425's Solid
+//               colors) and asks the host to open its own picker
+//               (customRequested)
+//   title       "My color"; the selected tile's name follows it (showName)
+//   open(sel)   shows it with tile `sel` selected and focused; -1 = none
+//               selected yet (the first tile focused, no check)
 //   saved(i)    Save: the host writes tile i and calls close()
 //   cancelled() B: nothing changes; the host calls close()
 //
@@ -26,6 +29,7 @@ id: cgrid
     visible: false
 
     property string title: ""
+    property bool showName: true
     property var colors: []
     property int selected: 0
     property int current: 0
@@ -53,8 +57,8 @@ id: cgrid
 
     function nameOf(i) { var c = colors[i]; return c ? c.name : ""; }
     function open(sel) {
-        selected = Math.max(0, Math.min(colors.length - 1, sel));
-        current = selected;
+        selected = Math.max(-1, Math.min(colors.length - 1, sel));
+        current = Math.max(0, selected);
         onSave = false;
         visible = true;
         forceActiveFocus();
@@ -144,7 +148,7 @@ id: cgrid
         x: cgrid.leftX
         y: cgrid.titleY - height / 2
         width: parent.width - x - vpx(240)
-        text: cgrid.title + " - " + cgrid.nameOf(cgrid.selected)
+        text: (cgrid.showName && cgrid.selected >= 0) ? cgrid.title + " - " + cgrid.nameOf(cgrid.selected) : cgrid.title
         color: cgrid.ink
         font.family: titleFont.name
         font.pixelSize: spx(31)
@@ -177,10 +181,34 @@ id: cgrid
                 y: cgrid.edge + (index % cgrid.rows) * (cgrid.tileH + cgrid.gap)
                 width: cgrid.tileW; height: cgrid.tileH
 
-                Rectangle { anchors.fill: parent; color: tile.c.color || "#737373" }
+                Rectangle { visible: tile.c.hue !== true; anchors.fill: parent; color: tile.c.color || "#737373" }
+                // (Build 425) A spectrum in place of the colour: the hues
+                // across, lighter at the top and deeper at the bottom.
+                Rectangle {
+                    visible: tile.c.hue === true
+                    anchors.fill: parent
+                    gradient: Gradient {
+                        orientation: Gradient.Horizontal
+                        GradientStop { position: 0.0;   color: "#ff0000" }
+                        GradientStop { position: 0.167; color: "#ffff00" }
+                        GradientStop { position: 0.333; color: "#00ff00" }
+                        GradientStop { position: 0.5;   color: "#00ffff" }
+                        GradientStop { position: 0.667; color: "#0000ff" }
+                        GradientStop { position: 0.833; color: "#ff00ff" }
+                        GradientStop { position: 1.0;   color: "#ff0000" }
+                    }
+                    Rectangle {
+                        anchors.fill: parent
+                        gradient: Gradient {
+                            GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.55) }
+                            GradientStop { position: 0.5; color: Qt.rgba(1, 1, 1, 0) }
+                            GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.3) }
+                        }
+                    }
+                }
                 // The custom tile: the pencil in the middle.
                 Image {
-                    visible: tile.c.custom === true
+                    visible: tile.c.custom === true && tile.c.hue !== true
                     anchors.centerIn: parent
                     width: vpx(24); height: width
                     source: "../assets/images/fluent/pencil.svg"

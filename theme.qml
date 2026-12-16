@@ -559,6 +559,7 @@ id: root
         "Top row tiles":                             "9",
         "Show apps in Jump back in":                 "Yes",
         "Home tile 4":                               "Xbox news",
+        "Home background color":                     "Default",   // (build 425) Solid colors: "Default", "#RRGGBB" or "Custom"
         "Home tile 3":                               "Retro Game Pass",
         "Home tile 2":                               "RetroAchievements",
         "Browse your games: background":             "Game art",

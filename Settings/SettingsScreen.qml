@@ -84,6 +84,9 @@ id: root
     ListModel {
     id: backgroundModel
         ListElement { settingName: "Home background"; setting: ""; header: true }
+        // (Build 425) A colour behind Home (Settings/ColorTileGrid.qml);
+        // "Default" leaves Home's background as it was.
+        ListElement { settingName: "Home background color"; label: "Solid colors"; setting: ""; action: true }
         ListElement {
             settingName: "Showcase Background Art"
             label: "Fanart background"
@@ -1555,6 +1558,7 @@ id: root
     }
     // Rows that do something (action: true) and the line under their name.
     function runAction(name) {
+        if (name === "Home background color") { openSolidColors(); return; }      // (build 425)
         if (name === "Steam: test connection") steamData.testConnection();
         else if (name === "Xbox: sign in") openXboxSignIn();
         else if (name === "Twitch: sign in") { if (twitchData.signState === "code" || twitchData.signState === "starting") twitchData.cancelSignIn(); else twitchData.startSignIn(); }
@@ -1575,6 +1579,10 @@ id: root
         return "";
     }
     function actionText(name) {
+        if (name === "Home background color") {                                     // (build 425)
+            var ep = settingsEpoch, hb = String(settingsStore.get("Home background color", "Default"));
+            return hb === "Custom" ? "Custom (" + (normalizeHex(settingsStore.get("Home background custom", "")) || "not set") + ")" : hb;
+        }
         if (name === "RA: get key") return "retroachievements.org \u203A Settings \u203A Keys";
         if (name === "Steam: get key") return "steamcommunity.com/dev/apikey";
         if (name === "Xbox: get key") return settingsStore.get("Xbox sign-in", "OpenXBL") === "Microsoft"
@@ -1795,6 +1803,7 @@ id: root
         // Custom color opens the picker; its "Enter a hex code" comes back
         // here with keyboard set.
         if (name === "Custom accent" && !keyboard) {
+            pickerFor = "accent";                                                   // (build 425)
             colorPicker.open(settingsStore.get("Custom accent", ""));
             rebuildHelpbar();
             return;
@@ -3020,8 +3029,34 @@ id: root
         return out;
     }
     function openMyColor() {
+        tileMode = "accent";
         var i = myColorOrder.indexOf(String(settings.ColorLayout));
         colorGrid.open(i >= 0 ? i : myColorOrder.indexOf("Xbox Green"));
+        rebuildHelpbar();
+    }
+
+    // ── Solid colors: a colour behind Home (build 425) ───────────────────
+    // The same grid with the console's 24 background colours (C05, from the
+    // video), two rows, column by column. The Custom tile (a spectrum) opens
+    // the colour picker, saving to "Home background custom" (the accent's
+    // custom colour isn't touched). Save writes "Home background color": a
+    // "#RRGGBB" code or "Custom"; "Default" (no tile) is Home as before.
+    // ShowcaseView/ShowcaseViewMenu.qml draws it, on Home only.
+    property string tileMode: "accent"                 // which grid colorGrid is showing: "accent" or "homebg"
+    readonly property var solidColorOrder: ["Custom", "#101010", "#3A3A3A", "#379618", "#106E10", "#107567", "#106E70", "#1071B5",
+                                            "#115DA8", "#163576", "#5F3599", "#862B92", "#B6335F", "#93115B", "#750C1A", "#BF2831",
+                                            "#C73E10", "#D57F10", "#68492C", "#79684A", "#345951", "#5A667A", "#656565", "#262626"]
+    function solidColorTiles() {
+        var out = [];
+        for (var i = 0; i < solidColorOrder.length; i++) {
+            var n = solidColorOrder[i];
+            out.push(n === "Custom" ? { name: n, color: "#737373", custom: true, hue: true } : { name: n, color: n, custom: false });
+        }
+        return out;
+    }
+    function openSolidColors() {
+        tileMode = "homebg";
+        colorGrid.open(solidColorOrder.indexOf(String(settingsStore.get("Home background color", "Default"))));   // Default: -1, no check
         rebuildHelpbar();
     }
     function closeMyColor() {
@@ -3032,12 +3067,18 @@ id: root
     id: colorGrid
         anchors.fill: parent
         z: 45                                     // over the page, under the status bar (50), lists (60) and the picker (90)
-        title: "My color"
-        colors: myColorTiles()
+        title: tileMode === "homebg" ? "Solid colors" : "My color"
+        showName: tileMode !== "homebg"                  // the console's Solid colors title has no name (P27)
+        colors: tileMode === "homebg" ? solidColorTiles() : myColorTiles()
         leftX: railTextX; titleY: topLine; bodyY: subTop
         bg: settingsBg; ink: settingsTextColor
         // Save: as the list row did (the index in its options, then the name).
         onSaved: {
+            if (tileMode === "homebg") {
+                if (index >= 0) { settingsStore.set("Home background color", colors[index].name); settingsEpoch++; }
+                closeMyColor();
+                return;
+            }
             var name = colors[index].name;
             var opts = optsOf(colorThemeModel, "Color Layout").split(",");
             settingsStore.set("Color LayoutIndex", Math.max(0, opts.indexOf(name)));
@@ -3047,10 +3088,16 @@ id: root
             closeMyColor();
         }
         onCancelled: closeMyColor()
-        onCustomRequested: openEditor("Custom accent", false)
+        onCustomRequested: {
+            if (tileMode === "homebg") { pickerFor = "homebg"; colorPicker.open(settingsStore.get("Home background custom", "")); rebuildHelpbar(); }
+            else openEditor("Custom accent", false);
+        }
     }
 
     // ── Custom color picker ───────────────────────────────────────────────
+    // Whose colour it is picking: the accent's ("Custom accent") or Solid
+    // colors' ("Home background custom", build 425).
+    property string pickerFor: "accent"
     ColorPicker {
     id: colorPicker
         onHexRequested: {
@@ -3058,6 +3105,15 @@ id: root
             editText = hex;
         }
         onApplied: {
+            // (Build 425) Solid colors' Custom: its own key; the grid's check
+            // moves to Custom, and Save there makes it Home's colour.
+            if (pickerFor === "homebg") {
+                settingsStore.set("Home background custom", hex);
+                settingsEpoch++;
+                if (colorGrid.visible) colorGrid.selected = solidColorOrder.indexOf("Custom");
+                focusContent();
+                return;
+            }
             // As typing one always did: save the code, pick Custom.
             api.memory.set("Custom accent", hex);
             settingsStore.set("Color Layout", "Custom");

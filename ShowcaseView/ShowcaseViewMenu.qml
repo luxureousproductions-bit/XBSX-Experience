@@ -259,6 +259,24 @@ id: root
         }
     }
 
+    // (Build 425) Settings › My background › Solid colors: a colour behind
+    // Home only, under the custom image, the fan art and the dimming layers
+    // (they cover it as they cover the theme colour). "Default", or Custom
+    // with no colour saved, draws nothing: Home as before. The More page and
+    // every other screen keep the theme background.
+    readonly property string homeBgPick: { var e = settingsEpoch; return String(settingsStore.get("Home background color", "Default")); }
+    readonly property string homeBgHex: {
+        var e = settingsEpoch;
+        if (homeBgPick === "Default") return "";
+        return normalizeHex(homeBgPick === "Custom" ? settingsStore.get("Home background custom", "") : homeBgPick);
+    }
+    Rectangle {
+        anchors.fill: parent
+        z: -2
+        visible: homeBgHex !== ""
+        color: homeBgHex !== "" ? homeBgHex : "transparent"
+    }
+
     // User's custom background (background.png) — shows when fanart is OFF
     Image {
     id: customBg

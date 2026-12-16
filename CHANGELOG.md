@@ -6,7 +6,23 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 424) · version 1.0
+## Unreleased — main (build 425) · version 1.0
+
+- **Solid colors: a colour behind Home (refs P27-P30, C05).** A new setting, "Home background color", defaults to "Default" (theme.qml), and Default leaves Home exactly as it was.
+  - **Where it shows:** the colour sits behind Home only (ShowcaseView/ShowcaseViewMenu.qml), under the custom image, the fan art and the dimming and opacity layers, so they cover it as they covered the theme colour.
+  - **Where it doesn't:** the More page, Settings, the Guide, the library, the game card and every other page keep the theme background. In light mode it is still Home only, and Home's text colours are unchanged.
+- **The Solid colors row:** Settings › Personalization › My background has a "Solid colors" row at the top, under its Home background caption. It shows the colour in use ("Default", a code, or "Custom (code)").
+- **The grid:** A on the row opens build 424's grid (Settings/ColorTileGrid.qml) with the console's 24 colours, approximated from the video: two rows, filled column by column, Custom / #101010, #3A3A3A / #379618, #106E10 / #107567, #106E70 / #1071B5, #115DA8 / #163576, #5F3599 / #862B92, #B6335F / #93115B, #750C1A / #BF2831, #C73E10 / #D57F10, #68492C / #79684A, #345951 / #5A667A, #656565 / #262626.
+  - **Same as My color:** the tile size, sliding, focus, corner check and SAVE.
+  - **Title:** just "Solid colors".
+  - **Default isn't a tile:** with it in use, the grid opens with no check. The way back comes in the next build.
+  - **Save** writes the tile's code (or "Custom"). B leaves without changing anything.
+- **The Custom tile** shows a colour spectrum (a gradient) and opens the existing colour picker. Apply there saves to its own key, "Home background custom", and moves the check to Custom. The accent's custom colour isn't touched.
+- **ColorTileGrid additions:** a `hue` flag for a spectrum tile, `showName` (off for this title), and opening with nothing selected. My color is unchanged.
+- **Settings search list:** Settings/settingsindex.js regenerated (26 pages, 177 rows: Solid colors added).
+- **Files:** Settings/SettingsScreen.qml, Settings/ColorTileGrid.qml, ShowcaseView/ShowcaseViewMenu.qml, theme.qml, Settings/settingsindex.js.
+
+## build 424
 
 - **My color as the console's grid of colour tiles (refs P18-P22).** A on My color (on its page or in Settings' search results) opens a new reusable page, Settings/ColorTileGrid.qml, in place of the list. It takes its colours, title and save action from the host, so the next build can reuse it for background colours.
   - **Layout:** tiles in two rows, filled column by column, in the console's order: Custom / Lime, Xbox Green / Teal, Sea Teal / Ocean Blue, Azure / Cobalt, Purple / Orchid, Pink / Magenta, Crimson / Red, Flame / Orange, Brown / Khaki, Sage / Steel, Gray / Graphite. The colours come from theme.qml accentPresets, and the tiles have no names.
