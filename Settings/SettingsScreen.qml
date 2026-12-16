@@ -475,11 +475,6 @@ id: root
             label: "App drawer blur"
             setting: "No,Yes"
         }
-        ListElement {
-            settingName: "Guide Menu"
-            label: "Guide Menu"
-            setting: "XBSX(default),App drawer"
-        }
 
         // Windows / Linux only: the row isn't in the Android list at all, so
         // nothing about it (navigation, the explanation) exists there.
@@ -526,7 +521,6 @@ id: root
         ListElement { settingName: "Box Art"; label: "Box art style"; setting: "2D,3D,Miximage" }
         ListElement { settingName: "Game Background"; label: "Background art"; setting: "Screenshot,Fanart,Banner" }
         ListElement { settingName: "Blur Background"; label: "Blur background"; setting: "No,Yes" }
-        ListElement { settingName: "Show scanlines"; label: "Show scanlines"; setting: "Yes,No" }
         ListElement { settingName: "Unrated games"; label: "Unrated games"; setting: "Not rated block,Hide" }
         ListElement { settingName: "More section"; label: "More section shows"; setting: "Developer,Publisher,Full Genre,Main Genre,Sub Genre" }
         ListElement { settingName: "More fallback"; label: "Fallback to more section"; setting: "Developer,Publisher,Full Genre,Main Genre,Sub Genre" }
@@ -542,33 +536,6 @@ id: root
         ListElement { settingName: "Miximage"; label: "Miximage"; setting: "Yes,No" }
         ListElement { settingName: "Banner"; label: "Banner"; setting: "Yes,No" }
         ListElement { settingName: "Logo"; label: "Logo"; setting: "Yes,No" }
-    }
-
-    // ── Preferences › Tips & tricks ──
-    // Read-only page: the lesser-known behaviours that have no button prompt
-    // anywhere on screen. A `tip: true` row has no value; its text (tipTexts)
-    // shows on the right, like a setting's description.
-    ListModel {
-    id: tipsSettingsModel
-        ListElement { settingName: "Navigation"; setting: ""; header: true; tip: false }
-        ListElement { settingName: "Discover follows the system"; setting: ""; header: false; tip: true }
-        ListElement { settingName: "Jump by letter"; setting: ""; header: false; tip: true }
-        ListElement { settingName: "Shortcut to the nav bar"; setting: ""; header: false; tip: true }
-        ListElement { settingName: "Skipping in Discover"; setting: ""; header: false; tip: true }
-        ListElement { settingName: "Mouse support"; setting: ""; header: false; tip: true }
-        ListElement { settingName: "Home page"; setting: ""; header: true; tip: false }
-        ListElement { settingName: "The hero tile"; setting: ""; header: false; tip: true }
-        ListElement { settingName: "Random rows stay put"; setting: ""; header: false; tip: true }
-        ListElement { settingName: "Library"; setting: ""; header: true; tip: false }
-        ListElement { settingName: "Per-system tiles"; setting: ""; header: false; tip: true }
-        ListElement { settingName: "Search"; setting: ""; header: true; tip: false }
-        ListElement { settingName: "Forgiving search"; setting: ""; header: false; tip: true }
-        ListElement { settingName: "App drawer"; setting: ""; header: true; tip: false }
-        ListElement { settingName: "The Hidden tab"; setting: ""; header: false; tip: true }
-        ListElement { settingName: "Moving apps between tabs"; setting: ""; header: false; tip: true }
-        ListElement { settingName: "Duplicate apps"; setting: ""; header: false; tip: true }
-        ListElement { settingName: "Customizing"; setting: ""; header: true; tip: false }
-        ListElement { settingName: "Your own system backgrounds"; setting: ""; header: false; tip: true }
     }
 
     // ── Accessibility › Text size (UI Scale; its only place since build 428, as on the console) ──
@@ -668,8 +635,7 @@ id: root
         ] },
         { name: "Preferences", panels: [
             { title: "Library",               icon: "library",         page: { pageName: "Library",               grid: "library",                 lead: "All Games and the systems are set separately. A system follows Systems unless you give it its own settings with Y while you're on it." } },
-            { title: "Game details",          icon: "games",           page: { pageName: "Game details",          listmodel: gameSettingsModel,    lead: "The Game details page and the items in its media carousel." } },
-            { title: "Tips & tricks",         icon: "lightbulb",       page: { pageName: "Tips & tricks",         listmodel: tipsSettingsModel,    lead: "Things worth knowing that no button prompt tells you." } }
+            { title: "Game details",          icon: "games",           page: { pageName: "Game details",          listmodel: gameSettingsModel,    lead: "The Game details page and the items in its media carousel." } }
         ] },
         { name: "Accessibility", panels: [
             // (Build 428) Audio is only under General › Volume & audio output.
@@ -1240,13 +1206,6 @@ id: root
                  + "\n"
                  + "Theme reload recommended";
         }
-        if (name === "Guide Menu") {
-            return "What the Guide button opens\n"
-                 + "\n"
-                 + "XBSX(default): the Guide frame, with its tabs along the top\n"
-                 + "\n"
-                 + "App drawer: the drawer as it was before the Guide frame, with its category strip along the top";
-        }
         if (name === "App drawer blur") {
             return "Blurs the screen behind the App Drawer while it's open\n"
                  + "\n"
@@ -1413,9 +1372,6 @@ id: root
         if (name === "Blur Background") {
             return "Softens the background picture on the Game Details page";
         }
-        if (name === "Show scanlines") {
-            return "In Games details, draws faint scanlines over the preview for a retro look";
-        }
         if (name === "Video thumbnail audio") {
             return "Audio played from preview videos on the Home page";
         }
@@ -1523,37 +1479,12 @@ id: root
         return tipTexts.hasOwnProperty(name) ? tipTexts[name] : "";
     }
 
-    // Text for each row on the Tips & Tricks page, keyed by its settingName.
-    // infoText() falls back to this, and hasInfo() checks it, so tips use the
-    // same More info panel as settings.
-    readonly property var tipTexts: ({
-        "Discover follows the system":
-            "Open Discover while viewing one system in the Library and it only plays that system's games\nOpen it from anywhere else and it covers your whole library",
-        "Jump by letter":
-            "In the Library and in search results, LT and RT jump to the previous or next letter",
-        "Shortcut to the nav bar":
-            "On the Home page and Game details, LB or RB jumps straight up to the nav bar along the top\nOn the Home page, coming back down returns you to the row you were on",
-        "Skipping in Discover":
-            "LB, RB, Left and Right all skip to another game\nWhen a video ends, Discover moves on to the next one by itself",
-        "Mouse support":
-            "The mouse wheel moves the selection through lists and grids, and the mouse back button works like B",
-        "The hero tile":
-            "The large tile at the start of the Home page's system row is always the game you played most recently. Press A to jump straight back in",
-        "Random rows stay put":
-            "Rows like Recommended and Top by Genre keep their picks until you press Refresh (X) on the Home page\nTwo rows set to System always pick different systems",
-        "Per-system tiles":
-            "Every system follows Settings \u203a Library \u203a Systems until you give it its own settings: press Y while viewing it\nX in that panel sends it back to following Systems",
-        "Forgiving search":
-            "Search ignores capitals, punctuation and region tags like (USA)\nIt also finds \u201cLegend of Zelda, The\u201d when you type \u201cThe Legend of Zelda\u201d",
-        "The Hidden tab":
-            "The App Drawer's Hidden tab only appears once something is hidden\nThe first tile along the bottom of the drawer shows or hides it",
-        "Moving apps between tabs":
-            "Moving an app to another tab (Start \u2192 Move to) is remembered, and overrides both the automatic sorting and the app's genre tag\nUse Reset to automatic to undo it",
-        "Duplicate apps":
-            "An app that's in both the Pegasus import and your own collection is only shown once, with your entry taking priority\nThe two names must match exactly",
-        "Your own system backgrounds":
-            "Put an image in the theme's assets/images/systembackground folder, named after the system's shortname (for example snes.png)\nIt shows behind the Home page when that system's tile is highlighted. PNG, JPG, JPEG and WEBP all work"
-    })
+    // Text for a `tip: true` row with no text of its own in infoText(),
+    // keyed by its settingName. infoText() falls back to this, and hasInfo()
+    // checks it, so tips use the same More info panel as settings. (Build 429:
+    // the Tips & tricks page is gone, and with it every entry here; Console
+    // info's "Write diagnostics to log" has its own text in infoText().)
+    readonly property var tipTexts: ({})
 
     // Cheap yes/no test. infoText() concatenates a lot of literals to build its
     // result, which is wasteful when all that's needed is whether one exists.
@@ -1733,7 +1664,6 @@ id: root
             || name === "UI Scale"
             || name === "High Quality Mode"
             || name === "App drawer blur"
-            || name === "Guide Menu"
             || name === "Launch screen delay"
             || name === "Hide button help"
             || name === "Xbox Logo"
@@ -1773,7 +1703,6 @@ id: root
             || name === "More section"
             || name === "More fallback"
             || name === "Blur Background"
-            || name === "Show scanlines"
             || name === "Video thumbnail audio"
             || name === "Discover video audio"
             || name === "All games menu video audio"

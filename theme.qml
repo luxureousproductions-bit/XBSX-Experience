@@ -615,14 +615,12 @@ id: root
         "Hide logo when thumbnail video plays":      "Yes",
         "High Quality Mode":                         "No",
         "App drawer blur":                           "No",
-        "Guide Menu":                                "XBSX(default)",
         "Launch screen delay":                       "2.5",
         "Number of columns":                         "3",
         "Omit genre: Application from Showcase":     "No",
         "Omit genre: Emulator from Showcase":        "No",
         "Randomize System Tile Fanart":              "No",
         "Screenshot Fallback":                       "No",
-        "Show scanlines":                            "No",
         "Showcase Background Art":                   "Yes",
         "Showcase Background Opacity":               "1.00",
         "System sort":                               "Release year (oldest)",
@@ -636,7 +634,6 @@ id: root
         "All Games View":                            "List",
         "AllGames Blur Background":                  "No",
         "AllGames Items per row":                    "5",
-        "AllGames Show scanlines":                   "No",
         "AllGames Tile Art":                         "Fanart",
         "AllGames Tile Logo":                        "Yes",
         "AllGames Tile Ratio":                       "0.66",
@@ -701,7 +698,6 @@ id: root
             ColorLayout:                   (api.memory.has("Color Layout") && api.memory.get("Color Layout") !== "Gradient") ? api.memory.get("Color Layout") : "Xbox Green",
             MouseHover:                    settingsStore.get("Enable mouse hover"),
             AlwaysShowTitles:              settingsStore.get("Always show titles"),
-            ShowScanlines:                 settingsStore.get("Show scanlines", "No"),
             LaunchScreenDelay:             settingsStore.get("Launch screen delay", "2.5"),
             UiScale:                       settingsStore.get("UI Scale", "Small"),
             ShowcaseBackgroundArt:          settingsStore.get("Showcase Background Art", "Yes"),
@@ -957,9 +953,6 @@ id: root
     // Blurred screen behind the app drawer: its own setting now (Settings ›
     // General › App drawer blur), off by default — the Xbox guide doesn't
     // blur. Base mode blurs a half-size snapshot, High Quality a full one.
-    // Settings > Guide Menu: the Guide frame (XBSX, the default) or the App
-    // drawer as it was before it (build 259), for comparing the two.
-    readonly property bool guideClassic: { var e = settingsEpoch; return settingsStore.get("Guide Menu", "XBSX(default)") === "App drawer"; }
     readonly property bool hqDrawerBlur: { var e = settingsEpoch; return settingsStore.get("App drawer blur", "No") === "Yes"; }
     readonly property real drawerBlurRes: hqMode ? 1 : 0.5
     readonly property int  hqDrawerSlideMs: hqMode ? 320  : 220   // drawer slide duration
@@ -3926,9 +3919,9 @@ id: root
         anchors.fill: parent
         z: 500
         active: false
-        // Settings > Guide Menu. Changing it rebuilds the panel (it is closed
-        // then: the setting lives in Settings, under it).
-        sourceComponent: guideClassic ? appDrawerClassicComponent : appDrawerComponent
+        // The XBSX Guide (Global/AppDrawer.qml). Build 429 removed the classic
+        // App drawer (AppDrawerClassic.qml, Settings > Guide Menu).
+        sourceComponent: appDrawerComponent
     }
 
     // ── Edit groups on Home (build 377) ───────────────────────────────────
@@ -4090,13 +4083,9 @@ id: root
     id: appDrawerComponent
     AppDrawer        { lib: appLib; title: "My games & apps" }
     }
-    Component {
-    id: appDrawerClassicComponent
-    AppDrawerClassic { lib: appLib; title: "My games & apps" }
-    }
 
-    // What either panel asks for. (These were handlers on the one AppDrawer;
-    // a Connections serves whichever of the two is loaded.)
+    // What the panel asks for. (These were handlers on the one AppDrawer;
+    // a Connections serves the loaded one.)
     Connections {
         target: appDrawerLoader.item
         ignoreUnknownSignals: true

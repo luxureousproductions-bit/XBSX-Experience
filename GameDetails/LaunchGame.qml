@@ -229,17 +229,6 @@ id: root
         }
     }
 
-    // Scanlines
-    Image {
-    id: scanlines
-
-        anchors.fill: parent
-        source: "../assets/images/scanlines_v3.png"
-        asynchronous: true
-        opacity: 0.2
-        visible: (settings.ShowScanlines == "Yes")
-    }
-
     // Clear logo
     Image {
     id: logo

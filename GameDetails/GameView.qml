@@ -1007,17 +1007,6 @@ id: root
         anchors.fill: parent
         color: artDimColor
     }
-
-    // Scanlines
-    Image {
-    id: scanlines
-
-        anchors.fill: parent
-        source: settings.ShowScanlines === "Yes" ? "../assets/images/scanlines_v3.png" : ""
-        asynchronous: true
-        opacity: 0.2
-        visible: !iamsteam && (settings.ShowScanlines == "Yes")
-    }
     }
 
     // Top state used by the title block: off while the manual reader or

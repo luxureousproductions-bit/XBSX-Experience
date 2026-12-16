@@ -27,8 +27,8 @@
 // its top (Profile & system, Home, People, Parties & chats, Game activity),
 // LB / RB move between them, and what the drawer held (Home / My games &
 // apps, the app list, the tiles along the foot) is the Home tab. Build 261
-// took the category strip out of it; the drawer as it was, strip and all,
-// is AppDrawerClassic.qml (Settings > Guide Menu > App drawer). The other four are empty for now: a heading, nothing else.
+// took the category strip out of it (the drawer as it was, strip and all,
+// stayed as an option until build 429 removed it). The other four are empty for now: a heading, nothing else.
 //
 // Build 346: Home's list is your last four played (games and apps together,
 // newest first, Pegasus' lastPlayed), and A on My games & apps opens the
@@ -1929,8 +1929,7 @@ id: root
 
         // (Build 261: the category strip that sat here, All / Favorites /
         // Games ..., is gone from the Guide. Home lists every app. The
-        // strip, with LB / RB on it, is the App drawer's: AppDrawerClassic.qml,
-        // Settings > Guide Menu.)
+        // classic App drawer that kept it was removed in build 429.)
 
         // ── Home / My games & apps ────────────────────────────────────────
         Column {

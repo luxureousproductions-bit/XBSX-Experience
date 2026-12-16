@@ -6,7 +6,23 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 428) · version 1.0
+## Unreleased — main (build 429) · version 1.0
+
+- **The classic App drawer option is gone.** Everyone gets the XBSX Guide, and a saved "App drawer" choice is ignored.
+  - **Settings/SettingsScreen.qml:** the Guide Menu row, its description and its hasInfo entry are gone.
+  - **theme.qml:** the setting's default, `guideClassic` and `appDrawerClassicComponent` are gone, and the Guide's Loader always uses `appDrawerComponent`.
+  - **Global/AppDrawerClassic.qml** is deleted (nothing references it), and Global/AppDrawer.qml's comments no longer name it.
+- **Show scanlines is gone.**
+  - **Settings:** the Game details row, its description and its hasInfo entry are gone.
+  - **theme.qml:** the "Show scanlines" and "AllGames Show scanlines" defaults and `ShowScanlines` in the snapshot are gone.
+  - **Game details and the launch screen:** their scanline overlays are gone (GameDetails/GameView.qml, GameDetails/LaunchGame.qml).
+- **Tips & tricks is gone.** Its Preferences panel and tipsSettingsModel are removed, so Preferences shows Library and Game details.
+  - **Kept:** tipTexts and the `tip: true` handling stay. No remaining row used any of tipTexts' entries, so it's now empty; Console info's "Write diagnostics to log" has its own text.
+- **Files no longer used, kept for now:** assets/images/scanlines_v3.png, the classic drawer's icons (assets/images/icon_apps, icon_emulator, icon_heart, icon_hidden, icon_launchers, icon_other, icon_reset, icon_system, icon_tools .svg) and assets/images/fluent/lightbulb.svg (the Tips & tricks panel's icon).
+- **Settings search list:** Settings/settingsindex.js regenerated (24 pages, 142 rows). Guide Menu, Show scanlines, and Tips & tricks with its 12 tips are gone.
+- **Files:** Settings/SettingsScreen.qml, theme.qml, Global/AppDrawerClassic.qml (deleted), Global/AppDrawer.qml, GameDetails/LaunchGame.qml, GameDetails/GameView.qml, Settings/settingsindex.js.
+
+## build 428
 
 - **Settings that did nothing, removed.**
   - **Tile size (Collections 1-6):** nothing read it.
