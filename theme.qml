@@ -686,6 +686,14 @@ id: root
         "Showcase Collections Art":                  "Fanart",
         "Start up chime":                            chimeDefault,
         "Friend pop-ups":                            "Yes",
+        // (Build 440) Settings › Account › Linked accounts › Show on profile:
+        // No hides that service on Guide › Profile & system and on My full
+        // profile (Achievements › Welcome). On for everyone until changed.
+        "RetroAchievements: show on profile":        "Yes",
+        "Steam: show on profile":                    "Yes",
+        "Xbox: show on profile":                     "Yes",
+        "Twitch: show on profile":                   "Yes",
+        "Discord: show on profile":                  "Yes",
         "Startup intro":                             "Yes",
         "System tile titles":                        "On focus",
         "Tile Halo":                                 "Yes",

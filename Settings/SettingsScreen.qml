@@ -842,6 +842,42 @@ id: root
         }
         return out.length ? out : [1];
     }
+    // (Build 440) Unlink asks once, on the button: the first A arms it
+    // (unlinkArmed, its text says "Press A again to unlink"), the second
+    // unlinks. B, or moving off it, disarms. Unlinking does what the
+    // service's own page does to sign out, or for those without a sign-out
+    // clears the keys its page sets (asked for in build 440): Steam its key
+    // and profile, Discord its webhook, RetroAchievements its username, key
+    // and saved avatar. Their other settings and caches stay.
+    property string unlinkArmed: ""
+    function unlinkService(name) {
+        if (name === "Xbox") runAction("Xbox: sign out");
+        else if (name === "Twitch") runAction("Twitch: sign out");
+        else if (name === "Steam") {
+            api.memory.unset("Steam Web API key"); api.memory.unset("Steam profile");
+            steamData.reload(); steamData.testState = "";
+        } else if (name === "Discord") {
+            api.memory.unset("Discord webhook");
+            discordData.reload(); discordData.testState = "";
+        } else if (name === "RetroAchievements") {
+            api.memory.unset("RA Username"); api.memory.unset("RA API Key"); api.memory.unset("raAvatarPath");
+            cheevosData.avatarUrl = "";
+            cheevosData.reload(); cheevosData.verify();
+        }
+        memRevision++; settingsEpoch++;
+        console.log("[settings] unlinked " + name);
+    }
+    function unlinkAt(cell) {
+        if (unlinkArmed !== cell.unlink) { unlinkArmed = cell.unlink; playToggle(); return; }
+        playAccept();
+        var name = cell.unlink;
+        unlinkArmed = "";
+        unlinkService(name);
+        // The card is under Not linked now: on its Link button.
+        var cs = settingsGrid.cells;
+        for (var i = 0; i < cs.length; i++)
+            if (cs[i].key === "Linked account: " + name) { settingsGrid.current = i; break; }
+    }
     function linkedCells() {
         var out = [], col = 0;
         for (var g = 0; g < linkedGroups.length; g++) {
@@ -854,6 +890,13 @@ id: root
                            lines: gr.linked ? (sv.who !== "" ? [sv.who] : []) : sv.adds, bullets: !gr.linked });
                 out.push({ kind: "item", row: 2, col: col, text: gr.linked ? "Manage" : "Link", key: "Linked account: " + sv.name,
                            hubIndex: sv.hub, h: vpx(66) });
+                // (Build 440) Linked: Show on profile and Unlink under Manage (P60, C09).
+                if (gr.linked) {
+                    out.push({ kind: "value", style: "check", row: 3, col: col, key: sv.name + ": show on profile", label: "Show on profile",
+                               opts: "Yes,No", show: onOff, h: vpx(66) });
+                    out.push({ kind: "item", row: 4, col: col, text: unlinkArmed === sv.name ? "Press A again to unlink" : "Unlink",
+                               key: "Unlink: " + sv.name, unlink: sv.name, h: vpx(66) });
+                }
             }
         }
         return out;
@@ -2471,12 +2514,19 @@ id: root
             if (cell.edit === "groups") openHomeGroupsEdit("");
             else if (cell.edit === "games") openHomeGamesEdit("");
             // (Build 438) Linked accounts: Manage / Link opens the service's page.
-            if (cell.hubIndex !== undefined) { playAccept(); openHubAt(cell.hubIndex); }
+            if (cell.hubIndex !== undefined) { unlinkArmed = ""; playAccept(); openHubAt(cell.hubIndex); }
+            // (Build 440) Unlink: the first A asks, the second unlinks.
+            if (cell.unlink) unlinkAt(cell);
             // (Build 439) A service page's button row: its action, as on the list.
             if (cell.run === true) { playAccept(); runAction(cell.key); }
         }
-        onLeave: closePanel()
-        onCurrentChanged: root.rebuildHelpbar()
+        // (Build 440) B (or Left out of the first column) with Unlink asking: it only stops asking.
+        onLeave: { if (unlinkArmed !== "") { unlinkArmed = ""; return; } closePanel(); }
+        onCurrentChanged: {
+            root.rebuildHelpbar();
+            // (Build 440) Moving off an Unlink that is asking: it stops asking.
+            if (unlinkArmed !== "" && (!currentCell || currentCell.unlink !== unlinkArmed)) unlinkArmed = "";
+        }
         onActiveFocusChanged: root.rebuildHelpbar()
         onEditingChanged: root.rebuildHelpbar()
         Keys.onPressed: {

@@ -6,7 +6,22 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 439) · version 1.0
+## Unreleased — main (build 440) · version 1.0
+
+- **Linked accounts: Show on profile and Unlink (P60, C09).** Each Linked card now has three 66 vpx buttons under it: Manage, Show on profile (a check) and Unlink. Not linked cards keep only Link.
+- **Unlink asks once, on the button.** The first A changes the button to "Press A again to unlink", and a second A unlinks. B, or moving off the button, cancels. Unlinking does what each service does today:
+  - **Xbox and Twitch:** their own sign-out actions.
+  - **Steam:** clears its Web API key and profile.
+  - **Discord:** clears its webhook.
+  - **RetroAchievements:** clears its username, key and saved avatar.
+
+  Their other settings and caches stay. The card moves to Not linked, and focus goes to its Link button.
+- **Show on profile:** a new setting per service ("RetroAchievements: show on profile", "Steam: …", "Xbox: …", "Twitch: …", "Discord: …"), on by default, so nothing changes until it's turned off. Off hides that service on Guide › Profile & system and on My full profile (Achievements › Welcome). The service keeps working everywhere else.
+  - **Guide › Profile & system (Global/AppDrawer.qml):** the account card's name, picture, score and badges move to the next shown service, and the service's logo leaves the card's corner.
+  - **Achievements › Welcome (RetroAchievements/RAWelcomeTab.qml):** its name, points and picture (and RetroAchievements' playing line and motto) go, its share of Friends / Following / Followers goes, and so does its chip in the linked-services row.
+- **Files:** Settings/SettingsScreen.qml, theme.qml (defaults), Global/AppDrawer.qml, RetroAchievements/RAWelcomeTab.qml, Settings/settingsindex.js (regenerated, unchanged).
+
+## build 439
 
 - **RetroAchievements page in Xbox's Sign-in, security & PIN layout (P56 / P57, C11).** The page is now a grid page, in three columns on a 343 vpx pitch, with no scrolling:
   - **Column 1:** an info card with the RetroAchievements logo, the sign-in state as its title (Signed in as …, Invalid username or API key, Not signed in …), the page's lead and the RA network/matching notes. Under it, the Get your Web API key button (the same action as before).

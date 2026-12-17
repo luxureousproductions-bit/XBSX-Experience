@@ -1160,16 +1160,23 @@ id: root
     }
 
     readonly property string profChoice: { var e = settingsEpoch; return String(settingsStore.get("Profile shown on Home", "RetroAchievements")); }
-    readonly property bool profRaOk: cheevosData.raUserName !== ""
-    readonly property bool profXboxOk: xboxData.signedIn && xboxData.gamertag !== ""
-    readonly property bool profSteamOk: steamData.configured && steamData.persona !== ""
+    // (Build 440) Settings › Account › Linked accounts › Show on profile: a
+    // service turned off there isn't shown here (its name, picture, score,
+    // badges, corner logo); the next one shown is, as for one not set up.
+    // It keeps working everywhere else.
+    readonly property bool profRaShown:    { var e = settingsEpoch; return settingsStore.get("RetroAchievements: show on profile", "Yes") !== "No"; }
+    readonly property bool profSteamShown: { var e = settingsEpoch; return settingsStore.get("Steam: show on profile", "Yes") !== "No"; }
+    readonly property bool profXboxShown:  { var e = settingsEpoch; return settingsStore.get("Xbox: show on profile", "Yes") !== "No"; }
+    readonly property bool profRaOk: cheevosData.raUserName !== "" && profRaShown
+    readonly property bool profXboxOk: xboxData.signedIn && xboxData.gamertag !== "" && profXboxShown
+    readonly property bool profSteamOk: steamData.configured && steamData.persona !== "" && profSteamShown
     readonly property string profSvc: profChoice === "All" ? (profXboxOk ? "xbox" : profRaOk ? "ra" : profSteamOk ? "steam" : "ra")
         : profChoice === "Xbox" && profXboxOk ? "xbox"
         : profChoice === "Steam" && profSteamOk ? "steam" : "ra"
-    readonly property string profAvatar: profSvc === "xbox" ? xboxData.gamerpic : profSvc === "steam" ? steamData.avatar : cheevosData.avatarUrl
-    readonly property string profTag: profSvc === "xbox" ? xboxData.gamertag : profSvc === "steam" ? steamData.persona : cheevosData.raUserName
+    readonly property string profAvatar: profSvc === "xbox" ? xboxData.gamerpic : profSvc === "steam" ? steamData.avatar : profRaShown ? cheevosData.avatarUrl : ""
+    readonly property string profTag: profSvc === "xbox" ? xboxData.gamertag : profSvc === "steam" ? steamData.persona : profRaShown ? cheevosData.raUserName : ""
     readonly property bool profScoreOn: profSvc === "xbox" ? xboxData.gamerscore >= 0
-        : profSvc === "steam" ? steamData.games.length > 0 : cheevosData.raUserName !== ""
+        : profSvc === "steam" ? steamData.games.length > 0 : profRaOk
     // (RA: Hardcore points alone. Steam has no points: achievements
     // unlocked, behind a trophy, as Home.)
     readonly property string profScore: cheevosData.raFmt(profSvc === "xbox" ? Math.max(0, xboxData.gamerscore)
@@ -1188,9 +1195,9 @@ id: root
     // official logos, assets/images/sources).
     readonly property var profServices: {
         var l = [];
-        if (steamData.configured) l.push("steam");
-        if (cheevosData.raUserName !== "") l.push("ra");
-        if (xboxData.signedIn) l.push("xbox");
+        if (steamData.configured && profSteamShown) l.push("steam");
+        if (cheevosData.raUserName !== "" && profRaShown) l.push("ra");
+        if (xboxData.signedIn && profXboxShown) l.push("xbox");
         return l;
     }
     // The badges: the emblems the Achievements page's header shows for this
@@ -1203,6 +1210,7 @@ id: root
         var l = [], e = xboxEmblems.rev;
         // (Steam's profile: none. It has no points or mastery of its own here.)
         if (profSvc === "steam") return l;
+        if (profSvc === "ra" && !profRaOk) return l;              // (build 440) RA not shown
         var v = profXbox ? Math.max(0, xboxData.gamerscore) : Math.max(0, cheevosData.hardcorePoints);
         if (profScoreOn && v >= xboxEmblems.tiers[0]) {
             var t = xboxEmblems.tierFor(v);

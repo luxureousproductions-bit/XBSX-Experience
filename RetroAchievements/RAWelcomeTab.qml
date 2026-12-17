@@ -58,9 +58,23 @@ id: tab
     // (friends = people you follow who follow you back), Steam's friends
     // list, and Xbox's people (peoplehub: you follow them / they follow you /
     // both). Steam's and Xbox's lists are read when this page is shown.
-    readonly property int allFriends: friendsCount + (steamData.friendsState === 2 ? steamData.friends.length : 0) + xboxData.friendsMutual
-    readonly property int allFollowing: Math.max(0, cheevosData.followingTotal) + xboxData.friendsFollowing
-    readonly property int allFollowers: Math.max(0, cheevosData.followersTotal) + xboxData.friendsFollowers
+    // (Build 440) Settings › Account › Linked accounts › Show on profile: a
+    // service turned off there isn't counted or shown on this profile (its
+    // name, points, picture, people, chip). It keeps working everywhere else.
+    function shownOnProfile(svc) { var e = settingsEpoch; return settingsStore.get(svc + ": show on profile", "Yes") !== "No"; }
+    readonly property bool raShown:     shownOnProfile("RetroAchievements")
+    readonly property bool steamShown:  shownOnProfile("Steam")
+    readonly property bool xboxShown:   shownOnProfile("Xbox")
+    readonly property bool twitchShown: shownOnProfile("Twitch")
+    readonly property bool discordShown: shownOnProfile("Discord")
+    // Whose name, points and picture: Xbox when it's the one chosen for
+    // Home (profileXbox), else RetroAchievements, else Xbox if that's
+    // shown; "" when neither is.
+    readonly property string who: profileXbox && xboxShown ? "xbox" : raShown ? "ra"
+        : (xboxShown && xboxData.signedIn && xboxData.gamertag !== "") ? "xbox" : ""
+    readonly property int allFriends: (raShown ? friendsCount : 0) + (steamShown && steamData.friendsState === 2 ? steamData.friends.length : 0) + (xboxShown ? xboxData.friendsMutual : 0)
+    readonly property int allFollowing: (raShown ? Math.max(0, cheevosData.followingTotal) : 0) + (xboxShown ? xboxData.friendsFollowing : 0)
+    readonly property int allFollowers: (raShown ? Math.max(0, cheevosData.followersTotal) : 0) + (xboxShown ? xboxData.friendsFollowers : 0)
     function loadPeople() { if (!visible) return; if (steamData.configured) steamData.loadFriends(false); if (xboxData.socialOn) xboxData.loadFriends(false); }
     onVisibleChanged: loadPeople()
     Component.onCompleted: loadPeople()
@@ -161,24 +175,25 @@ id: tab
             // Clear of the avatar, which starts just past this column. A
             // long username steps down to fit (as far as 60 %), then elides.
             width: Math.min(parent.width, avatar.x - you.x - vpx(24)); elide: Text.ElideRight
-            text: profileXbox ? xboxData.gamertag : cheevosData.raUserName      // (Settings › Profile shown on Home)
+            text: tab.who === "xbox" ? xboxData.gamertag : tab.who === "ra" ? cheevosData.raUserName : ""      // (Settings › Profile shown on Home)
             fontSizeMode: Text.HorizontalFit; minimumPixelSize: Math.round(fpx(70) * 0.6)
             color: "white"; font.family: titleFont.name; font.pixelSize: fpx(70)
         }
         Row {
             spacing: vpx(6)
-            PointsGlyph { size: vpx(22); fill: "white"; textColor: tab.cMid; letter: profileXbox ? "G" : "P"; anchors.verticalCenter: parent.verticalCenter }
-            Text { text: profileXbox ? cheevosData.raFmt(Math.max(0, xboxData.gamerscore)) : cheevosData.raFmt(cheevosData.hardcorePoints); color: "white"; font.family: bodyFont.name; font.pixelSize: fpx(21) }
+            visible: tab.who !== ""
+            PointsGlyph { size: vpx(22); fill: "white"; textColor: tab.cMid; letter: tab.who === "xbox" ? "G" : "P"; anchors.verticalCenter: parent.verticalCenter }
+            Text { text: tab.who === "xbox" ? cheevosData.raFmt(Math.max(0, xboxData.gamerscore)) : cheevosData.raFmt(cheevosData.hardcorePoints); color: "white"; font.family: bodyFont.name; font.pixelSize: fpx(21) }
         }
         Text {
             width: parent.width; elide: Text.ElideRight
-            text: cheevosData.richPresence
+            text: tab.raShown ? cheevosData.richPresence : ""            // (RetroAchievements' own)
             visible: text !== ""
             color: "#ededed"; font.family: bodyFont.name; font.pixelSize: fpx(17)
         }
         Text {
             width: parent.width; elide: Text.ElideRight
-            text: cheevosData.motto !== "" ? "“" + cheevosData.motto + "”" : ""
+            text: tab.raShown && cheevosData.motto !== "" ? "“" + cheevosData.motto + "”" : ""
             visible: text !== ""
             color: "#dcdcdc"; font.family: bodyFont.name; font.pixelSize: fpx(15); font.italic: true
         }
@@ -187,9 +202,9 @@ id: tab
             spacing: vpx(40)
             Repeater {
                 model: [
-                    [cheevosData.followingTotal >= 0 ? cheevosData.raFmt(tab.allFriends) : "—", "Friends"],
-                    [cheevosData.followingTotal >= 0 ? cheevosData.raFmt(tab.allFollowing) : "—", "Following"],
-                    [cheevosData.followersTotal >= 0 ? cheevosData.raFmt(tab.allFollowers) : "—", "Followers"]
+                    [!tab.raShown || cheevosData.followingTotal >= 0 ? cheevosData.raFmt(tab.allFriends) : "—", "Friends"],
+                    [!tab.raShown || cheevosData.followingTotal >= 0 ? cheevosData.raFmt(tab.allFollowing) : "—", "Following"],
+                    [!tab.raShown || cheevosData.followersTotal >= 0 ? cheevosData.raFmt(tab.allFollowers) : "—", "Followers"]
                 ]
                 delegate: Column {
                     Text { text: modelData[0]; color: "white"; font.family: bodyFont.name; font.pixelSize: fpx(28) }
@@ -208,11 +223,11 @@ id: tab
             spacing: vpx(24)                    // (build 251 and before: vpx(14), the logos sat close)
             Repeater {
                 model: [
-                    { key: "ra",      name: "RetroAchievements", on: cheevosData.raUserName !== "" },
-                    { key: "steam",   name: "Steam",   on: steamData.configured },
-                    { key: "xbox",    name: "Xbox",    on: xboxData.configured || xboxData.signedIn },
-                    { key: "twitch",  name: "Twitch",  on: twitchData.signedIn },
-                    { key: "discord", name: "Discord", on: discordData.configured }
+                    { key: "ra",      name: "RetroAchievements", on: cheevosData.raUserName !== "" && tab.raShown },
+                    { key: "steam",   name: "Steam",   on: steamData.configured && tab.steamShown },
+                    { key: "xbox",    name: "Xbox",    on: (xboxData.configured || xboxData.signedIn) && tab.xboxShown },
+                    { key: "twitch",  name: "Twitch",  on: twitchData.signedIn && tab.twitchShown },
+                    { key: "discord", name: "Discord", on: discordData.configured && tab.discordShown }
                 ]
                 // A service with a logo file: the logo alone, all at one
                 // height. One without: its name in a chip.
@@ -317,7 +332,7 @@ id: tab
         Image {
         id: avatarImg
             anchors.fill: parent
-            source: profileXbox && xboxData.gamerpic !== "" ? xboxData.gamerpic : cheevosData.avatarUrl
+            source: tab.who === "xbox" && xboxData.gamerpic !== "" ? xboxData.gamerpic : tab.who === "ra" || (tab.who === "xbox" && tab.raShown) ? cheevosData.avatarUrl : ""
             sourceSize: Qt.size(hrpx(256), hrpx(256))
             fillMode: Image.PreserveAspectCrop
             asynchronous: true; smooth: true
