@@ -639,14 +639,21 @@ id: root
             { title: "Volume & audio output", icon: "volume",          page: { pageName: "Volume & audio output", grid: "previews",                lead: "The menu's sounds, and where video previews play." } }
         ] },
         { name: "Account", panels: [
-            // (Build 361) RetroAchievements by name and logo, not the console's
-            // "Sign-in & security" (on purpose). pageName stays the page's key
-            // (settingsStartPage, the notes under its rows); heading is what shows.
-            { title: "RetroAchievements",     icon: "retroachievements", page: { pageName: "Sign-in & security", heading: "RetroAchievements", listmodel: signInModel, lead: "Your RetroAchievements account." } },
-            { title: "Steam",                 icon: "steam",           page: { pageName: "Steam",                 listmodel: steamModel,           lead: "Your Steam achievements, beside RetroAchievements.\n\nWeb API key: get one at steamcommunity.com/dev/apikey (only for accounts that have spent $5). PASTE it here.\nProfile: your SteamID64, profile link or custom URL name.\nPrivacy settings: set Game details to Public and untick \u201CAlways keep my total playtime private\u201D.\nTest connection shows which step fails." } },
-            { title: "Xbox",                  icon: "xbox",            page: { pageName: "Xbox",                  listmodel: xboxModel,            lead: "Your Xbox profile and achievements, through OpenXBL (xbl.io).\n\nSign up at xbl.io with your Xbox Microsoft account and verify your phone number.\nCopy the API key from your dashboard and PASTE it into OpenXBL API key.\nFree plan: 150 requests an hour; the theme stays well under it.\nSign out / clear forgets the key and everything saved from Xbox." } },
-            { title: "Twitch",                icon: "play_circle",     page: { pageName: "Twitch",                listmodel: twitchModel,          lead: "Live channels you follow (Achievements \u203A Social) and who's streaming a game (its Watch tab).\n\nMake an app at dev.twitch.tv \u203A Your Console \u203A Applications \u203A Register Your Application (your account needs two-factor sign-in).\nAny name, OAuth Redirect URL http://localhost, any Category, Client Type Public.\nCopy its Client ID and PASTE it here.\nSign in shows a code: enter it at twitch.tv/activate. The theme only reads who you follow.\nSign out forgets the sign-in." } },
-            { title: "Discord",               icon: "people_community", page: { pageName: "Discord",              listmodel: discordModel,         lead: "Posts to your Discord channel through a webhook, and shows servers' public widgets on Social. No sign-in.\n\nWebhook URL: in your server, Edit channel \u203A Integrations \u203A Webhooks \u203A New webhook \u203A Copy webhook URL. PASTE it here. Anyone with it can post, so it's kept hidden and never logged.\nPost achievements: posted when the theme next sees them, not as you unlock them. Only new unlocks, never twice.\nPost what you play: a line when you launch a game from here.\nServer widgets: up to 5 server IDs, comma separated (Discord: Settings \u203A Advanced \u203A Developer Mode, then hold a server \u203A Copy Server ID). The server's admin must turn on Server Widget (Server Settings \u203A Widget).\nYour playing status on Discord (Rich Presence) isn't possible from Pegasus." } },
+            // (Build 438) The console's Linked social accounts: one panel, a
+            // grid page of service cards (linkedCells), Linked then Not
+            // linked. Its hub holds the five service pages, so Search,
+            // openPageNamed and settingsStartPage still reach them; B on one
+            // comes back to its button here (closePanel).
+            { title: "Linked accounts",       icon: "link",            page: { pageName: "Linked accounts", grid: "linked", hub: [
+                // (Build 361) RetroAchievements by name and logo, not the console's
+                // "Sign-in & security" (on purpose). pageName stays the page's key
+                // (settingsStartPage, the notes under its rows); heading is what shows.
+                { title: "RetroAchievements",     icon: "retroachievements", page: { pageName: "Sign-in & security", heading: "RetroAchievements", listmodel: signInModel, lead: "Your RetroAchievements account." } },
+                { title: "Steam",                 icon: "steam",           page: { pageName: "Steam",                 listmodel: steamModel,           lead: "Your Steam achievements, beside RetroAchievements.\n\nWeb API key: get one at steamcommunity.com/dev/apikey (only for accounts that have spent $5). PASTE it here.\nProfile: your SteamID64, profile link or custom URL name.\nPrivacy settings: set Game details to Public and untick \u201CAlways keep my total playtime private\u201D.\nTest connection shows which step fails." } },
+                { title: "Xbox",                  icon: "xbox",            page: { pageName: "Xbox",                  listmodel: xboxModel,            lead: "Your Xbox profile and achievements, through OpenXBL (xbl.io).\n\nSign up at xbl.io with your Xbox Microsoft account and verify your phone number.\nCopy the API key from your dashboard and PASTE it into OpenXBL API key.\nFree plan: 150 requests an hour; the theme stays well under it.\nSign out / clear forgets the key and everything saved from Xbox." } },
+                { title: "Twitch",                icon: "play_circle",     page: { pageName: "Twitch",                listmodel: twitchModel,          lead: "Live channels you follow (Achievements \u203A Social) and who's streaming a game (its Watch tab).\n\nMake an app at dev.twitch.tv \u203A Your Console \u203A Applications \u203A Register Your Application (your account needs two-factor sign-in).\nAny name, OAuth Redirect URL http://localhost, any Category, Client Type Public.\nCopy its Client ID and PASTE it here.\nSign in shows a code: enter it at twitch.tv/activate. The theme only reads who you follow.\nSign out forgets the sign-in." } },
+                { title: "Discord",               icon: "people_community", page: { pageName: "Discord",              listmodel: discordModel,         lead: "Posts to your Discord channel through a webhook, and shows servers' public widgets on Social. No sign-in.\n\nWebhook URL: in your server, Edit channel \u203A Integrations \u203A Webhooks \u203A New webhook \u203A Copy webhook URL. PASTE it here. Anyone with it can post, so it's kept hidden and never logged.\nPost achievements: posted when the theme next sees them, not as you unlock them. Only new unlocks, never twice.\nPost what you play: a line when you launch a game from here.\nServer widgets: up to 5 server IDs, comma separated (Discord: Settings \u203A Advanced \u203A Developer Mode, then hold a server \u203A Copy Server ID). The server's admin must turn on Server Widget (Server Settings \u203A Widget).\nYour playing status on Discord (Rich Presence) isn't possible from Pegasus." } }
+            ], lead: "Your RetroAchievements, Steam, Xbox, Twitch and Discord accounts." } },
             { title: "Your name",             icon: "person",          page: { pageName: "Your name",             listmodel: yourNameModel,        lead: "Your real name, shown on your profile. Type it, or use PASTE." } }
         ] },
         { name: "System", panels: [
@@ -678,7 +685,8 @@ id: root
     readonly property string gridPage: (currentPage && currentPage.grid) ? currentPage.grid : ""
     readonly property bool subOpen: openPanel !== null
     // A hub page (Personalization): plain panels, each opening its own page.
-    readonly property bool hubOpen: !!currentPage && !!currentPage.hub
+    // (Build 438) Linked accounts has a hub too, but shows it as a grid page.
+    readonly property bool hubOpen: !!currentPage && !!currentPage.hub && !currentPage.grid
     property var hubParent: null                       // the hub a page was opened from (B goes back to it)
     property int hubCur: 0
 
@@ -790,6 +798,62 @@ id: root
         for (var j = 0; j < screens.length; j++, r++) check(r, 5, screens[j].a, screens[j].t);
         check(r++, 5, "Media viewer video audio", "Media viewer");
         check(r++, 5, "Discover video audio", "Discover");
+        return out;
+    }
+
+    // (Build 438) Account › Linked accounts, laid out as the console's Linked
+    // social accounts (P59-P62, C09): a heading over each group, a card per
+    // service with its button under it, panning sideways. Linked: the
+    // services that are set up; Not linked: the rest; each in this order.
+    // The cards aren't focusable; A on Manage or Link opens the service's
+    // page (the panel's hub), B there comes back to the same button. Read
+    // live, so a card moves group as soon as its service is set up or
+    // signed out.
+    readonly property var linkedServices: {
+        var e = settingsEpoch;
+        return [
+            { hub: 0, logo: "ra",      name: "RetroAchievements", on: cheevosData.raUserName !== "", who: cheevosData.raUserName,
+              adds: ["\u2022 Your RetroAchievements achievements, progress and profile"] },
+            { hub: 1, logo: "steam",   name: "Steam",   on: steamData.configured, who: steamData.persona,
+              adds: ["\u2022 Your Steam achievements, beside RetroAchievements"] },
+            { hub: 2, logo: "xbox",    name: "Xbox",    on: xboxData.signedIn, who: xboxData.gamertag,
+              adds: ["\u2022 Your Xbox profile and achievements, through OpenXBL"] },
+            { hub: 3, logo: "twitch",  name: "Twitch",  on: twitchData.signedIn, who: String((twitchData.auth || {}).name || ""),
+              adds: ["\u2022 Live channels you follow", "\u2022 Who's streaming a game"] },
+            { hub: 4, logo: "discord", name: "Discord", on: discordData.configured, who: "",
+              adds: ["\u2022 Post your achievements and what you play to your channel", "\u2022 Servers' public widgets on Social"] }
+        ];
+    }
+    readonly property var linkedGroups: {
+        var on = [], off = [];
+        for (var i = 0; i < linkedServices.length; i++) (linkedServices[i].on ? on : off).push(linkedServices[i]);
+        return [{ title: "Linked", list: on, linked: true }, { title: "Not linked", list: off, linked: false }]
+               .filter(function(g) { return g.list.length > 0; });
+    }
+    // C09 at 720p: 293-wide cards 12 apart (a 305 pitch) in a group, and
+    // 66 between groups (a 54 spacer column plus the gap).
+    readonly property var linkedCols: {
+        var w = Math.max(1, settingsGrid.width), out = [];
+        for (var g = 0; g < linkedGroups.length; g++) {
+            if (g > 0) out.push(vpx(54) / w);
+            for (var i = 0; i < linkedGroups[g].list.length; i++) out.push(vpx(305) / w);
+        }
+        return out.length ? out : [1];
+    }
+    function linkedCells() {
+        var out = [], col = 0;
+        for (var g = 0; g < linkedGroups.length; g++) {
+            var gr = linkedGroups[g];
+            if (g > 0) col++;                                        // the spacer
+            out.push({ kind: "colhead", row: 0, col: col, text: gr.title });
+            for (var i = 0; i < gr.list.length; i++, col++) {
+                var sv = gr.list[i];
+                out.push({ kind: "card", row: 1, col: col, logo: sv.logo, text: sv.name, h: vpx(299),
+                           lines: gr.linked ? (sv.who !== "" ? [sv.who] : []) : sv.adds, bullets: !gr.linked });
+                out.push({ kind: "item", row: 2, col: col, text: gr.linked ? "Manage" : "Link", key: "Linked account: " + sv.name,
+                           hubIndex: sv.hub, h: vpx(66) });
+            }
+        }
         return out;
     }
 
@@ -973,7 +1037,7 @@ id: root
         gridReturn = null; searchBack = null;                   // (build 422)
         if (p.page.hub && hi !== undefined && hi >= 0) { hubParent = p; hubCur = hi; p = p.page.hub[hi]; }
         openPanel = p;
-        if (p.page.hub) { hubCur = 0; hubGrid.forceActiveFocus(); rebuildHelpbar(); return; }
+        if (p.page.hub && !p.page.grid) { hubCur = 0; hubGrid.forceActiveFocus(); rebuildHelpbar(); return; }
         settingsList.settingsVersion++;
         settingsList.currentIndex = (row !== undefined && row >= 0) ? row : settingsList.firstSelectable();
         focusContent();
@@ -1002,7 +1066,17 @@ id: root
         // (Build 422) A page Search opened over Settings: back to Search.
         if (searchBack && openPanel === searchBack.target) { backToSearch(); return; }
         if (leaveOnClose) { leaveOnClose = false; previousScreen(); return; }     // (build 417)
-        if (hubParent) { openPanel = hubParent; hubParent = null; hubGrid.forceActiveFocus(); rebuildHelpbar(); return; }
+        if (hubParent) {
+            openPanel = hubParent; hubParent = null;
+            // (Build 438) Back to Linked accounts: on that service's button.
+            if (gridPage === "linked") {
+                focusContent();
+                var cs = settingsGrid.cells;
+                for (var li = 0; li < cs.length; li++) if (cs[li].kind === "item" && cs[li].hubIndex === hubCur) { settingsGrid.current = li; break; }
+                return;
+            }
+            hubGrid.forceActiveFocus(); rebuildHelpbar(); return;
+        }
         openPanel = null;
         panelGrid.forceActiveFocus();
         rebuildHelpbar();
@@ -2253,13 +2327,13 @@ id: root
         visible: subOpen && gridPage !== ""
         anchors { top: content.top; left: content.left; right: content.right; bottom: content.bottom }
         cells: gridPage === "previews" ? previewsCells() : gridPage === "library" ? libraryCells() : gridPage === "home" ? homeCells()
-             : gridPage === "background" ? backgroundCells() : []
+             : gridPage === "background" ? backgroundCells() : gridPage === "linked" ? linkedCells() : []
         // (Build 422) Home: nine columns, panned sideways.
         // (Build 436) Volume & audio output: six columns of C08's 295 x 66
         // rows on a 343 pitch (vw, then a vs spacer: 48 between columns,
         // 11 between rows), panned like Home.
         colWidths: gridPage === "previews" ? [vw, vs, vw, vs, vw, vs, vw, vs, vw, vs, vw] : gridPage === "home" ? [hw, hw, hw, hw, hw, hw, hw, hw, hw]
-                 : gridPage === "background" ? [bt, bs, bt, bs, bd, bs, bt] : [0.5, 0.5]
+                 : gridPage === "background" ? [bt, bs, bt, bs, bd, bs, bt] : gridPage === "linked" ? linkedCols : [0.5, 0.5]
         // (Build 426) My background: 294 tiles, 48 apart (a 38 spacer + the 10 gap); the description 250.
         readonly property real bt: vpx(304) / Math.max(1, width)
         readonly property real bs: vpx(38) / Math.max(1, width)
@@ -2268,16 +2342,16 @@ id: root
         readonly property real vs: vpx(37) / Math.max(1, width)
         // (Build 434) Home: C02's columns, 440 x 1080p-px on a 457 pitch.
         readonly property real hw: vpx(305) / Math.max(1, width)
-        gap: gridPage === "home" || gridPage === "previews" ? vpx(11) : vpx(8)
+        gap: gridPage === "home" || gridPage === "previews" ? vpx(11) : gridPage === "linked" ? vpx(12) : vpx(8)
         // (Build 436) Volume: the column headings' row, so the first rows
         // sit at C08's y 175 vpx.
-        colHeadH: gridPage === "previews" ? vpx(34) : srow(24)
+        colHeadH: gridPage === "previews" ? vpx(34) : gridPage === "linked" ? vpx(28) : srow(24)
         // The grid lays its rows out when its cells change, and those can
         // change before gap and colHeadH do on opening the page, which left
         // the old 8 between rows. Lay this page out again once they have.
-        onGapChanged: if (gridPage === "previews") layout()
-        onColHeadHChanged: if (gridPage === "previews") layout()
-        panX: gridPage === "home" || gridPage === "background" || gridPage === "previews"
+        onGapChanged: if (gridPage === "previews" || gridPage === "linked") layout()
+        onColHeadHChanged: if (gridPage === "previews" || gridPage === "linked") layout()
+        panX: gridPage === "home" || gridPage === "background" || gridPage === "previews" || gridPage === "linked"
         onPickRequested: {
             var opts = cell.opts.split(",");
             var cur = Math.max(0, opts.indexOf(String(settingsStore.get(cell.key))));
@@ -2311,6 +2385,8 @@ id: root
             }
             if (cell.edit === "groups") openHomeGroupsEdit("");
             else if (cell.edit === "games") openHomeGamesEdit("");
+            // (Build 438) Linked accounts: Manage / Link opens the service's page.
+            if (cell.hubIndex !== undefined) { playAccept(); openHubAt(cell.hubIndex); }
         }
         onLeave: closePanel()
         onCurrentChanged: root.rebuildHelpbar()

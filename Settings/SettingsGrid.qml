@@ -34,6 +34,10 @@
 //                                   or a drag on the bar sets it.
 //   kind "desc"          a tall description card over a column's controls
 //                        (text; not focusable)
+//   kind "card"          (build 438, Linked accounts) a service card, not
+//                        focusable: its logo top left (logo: a SourceLogo
+//                        key), its name (text) in bold, then lines (an array
+//                        of strings: the account, or bullets)
 //
 // panX (build 422, the Home page): more columns than fit. The page pans
 // sideways so the focused column stays in view, Left/Right go to the next
@@ -41,7 +45,9 @@
 // column, a touch flick pans and the wheel moves a column at a time. Off,
 // everything is as before (Volume & audio output, Library).
 import QtQuick 2.15
+import QtGraphicalEffects 1.15   // (build 438) the card logo's dark tint on the light menu
 import "../Global"
+import "../RetroAchievements"   // (build 438) SourceLogo
 import "../utils.js" as Utils
 
 FocusScope {
@@ -468,7 +474,7 @@ id: grid
                 // Card
                 Rectangle {
                 id: plate
-                    visible: c.kind === "label" || c.kind === "value" || c.kind === "item" || c.kind === "desc"
+                    visible: c.kind === "label" || c.kind === "value" || c.kind === "item" || c.kind === "desc" || c.kind === "card"
                     anchors.fill: parent
                     radius: vpx(4)
                     color: c.dim ? (menuPal.light ? "#e9e9e9" : "#1a1a1a") : card.editing ? menuPal.surfaceSel : card.focused ? menuPal.cardSel : menuPal.card
@@ -483,6 +489,41 @@ id: grid
                     wrapMode: Text.WordWrap
                     lineHeight: 1.18
                     font { family: subtitleFont.name; pixelSize: spx(15) }
+                }
+                // (Build 438) Service card (Linked accounts): the logo, the name
+                // in bold, then its lines. Only built for card cells.
+                Loader {
+                    active: c.kind === "card"
+                    anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: vpx(14); rightMargin: vpx(14); topMargin: vpx(14) }
+                    sourceComponent: Column {
+                        spacing: vpx(4)
+                        Item {
+                            width: vpx(43); height: vpx(43)
+                            visible: !!card.c.logo
+                            SourceLogo { anchors.verticalCenter: parent.verticalCenter; key: card.c.logo || ""; size: vpx(43)
+                                         layer.enabled: menuPal.light; layer.effect: ColorOverlay { color: "#1A1A1A" } }
+                        }
+                        Item { width: 1; height: vpx(14) }
+                        Text {
+                            width: parent.width
+                            text: card.c.text || ""
+                            color: menuPal.ink
+                            elide: Text.ElideRight
+                            font { family: subtitleFont.name; pixelSize: spx(17); bold: true }
+                        }
+                        Item { width: 1; height: vpx(6) }
+                        Repeater {
+                            model: card.c.lines || []
+                            Text {
+                                width: parent.width
+                                text: modelData
+                                color: card.c.bullets ? menuPal.ink : menuPal.dim
+                                wrapMode: Text.WordWrap
+                                lineHeight: 1.12
+                                font { family: subtitleFont.name; pixelSize: spx(card.c.bullets ? 16 : 15) }
+                            }
+                        }
+                    }
                 }
                 // Focus: the same Xbox frame the tiles use.
                 Loader {

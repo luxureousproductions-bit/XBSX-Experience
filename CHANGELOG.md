@@ -6,7 +6,19 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 437) · version 1.0
+## Unreleased — main (build 438) · version 1.0
+
+- **Account › Linked accounts, in Xbox's Linked social accounts layout (P59-P62, C09).** The Account tab now has two panels: Linked accounts (the theme's link icon) and Your name. Linked accounts opens a new grid page with a heading over each group, a card per service and a button under each card, and it pans sideways.
+  - **Linked:** the services that are set up (RetroAchievements has a username, Steam is configured, Xbox and Twitch are signed in, Discord has a webhook). Each card shows the service's logo, its name in bold, and the account: RA username, Steam persona, Xbox gamertag or Twitch name.
+  - **Not linked:** the rest, each with one or two short bullets of what it adds.
+  - **Order:** RetroAchievements, Steam, Xbox, Twitch, Discord in both groups.
+  - **Sizes (C09):** cards 293 x 299 vpx with their top at 170 vpx, 12 apart in a group and 66 between groups; 66-tall buttons under them.
+- **Buttons:** "Manage" on Linked cards, "Link" on Not linked. A (or a tap) opens that service's page, unchanged, and B there comes back to the same button. The cards aren't focusable; Left/Right moves between buttons and the view follows. A card's group is read live, so signing in or out moves it by the time you come back.
+- **Service pages keep their names.** The five pages are now the Linked accounts panel's hub, so settingsStartPage, the notes under their rows and Search still reach them; Search shows them under "Account › Linked accounts".
+- **Grid:** a new non-focusable "card" cell kind (logo, title, lines) in Settings/SettingsGrid.qml.
+- **Files:** Settings/SettingsScreen.qml, Settings/SettingsGrid.qml, Settings/settingsindex.js.
+
+## build 437
 
 - **One control per menu sound.** The "Mute navigation sounds" row is gone. The Navigation volume slider is the one master (0% is silent), and each sound's own switch is its only on/off. The sound master (theme.qml sfxVolume) reads Menu Volume only; it no longer reads Menu sounds.
 - **Carry-over, once at load (migrateMenuSounds).** If Menu sounds was "No" (saved, or the Windows default), Menu Volume is set to 0% and Menu sounds is saved as "Yes" so this never runs again. Anyone who had sound on hears no change. The key stays in the defaults only for this.
