@@ -32,12 +32,20 @@
 //                                   it when there is one. A edits, then
 //                                   Left/Right move 5% (hold to run); a tap
 //                                   or a drag on the bar sets it.
+//                          "entry"  (build 439) typed text: the name over
+//                                   the value in grey (the host's
+//                                   readValue: "Not set", masked …); A or a
+//                                   tap asks the host for its keyboard
+//                                   (entryRequested)
 //   kind "desc"          a tall description card over a column's controls
 //                        (text; not focusable)
 //   kind "card"          (build 438, Linked accounts) a service card, not
 //                        focusable: its logo top left (logo: a SourceLogo
 //                        key), its name (text) in bold, then lines (an array
 //                        of strings: the account, or bullets)
+//   rows                 (build 439) a card over several rows (the info
+//                        card of a service page): it doesn't set those rows'
+//                        heights, it fills them and the gaps between
 //
 // panX (build 422, the Home page): more columns than fit. The page pans
 // sideways so the focused column stays in view, Left/Right go to the next
@@ -75,6 +83,8 @@ id: grid
     signal leave()
     // A "drop" cell: the host opens its dropdown list under the card.
     signal pickRequested(var cell, real x, real y)
+    // (Build 439) An "entry" cell: the host opens its keyboard for it.
+    signal entryRequested(var cell)
 
     // Index into `cells` of the focused card; -1 = none yet.
     property int current: -1
@@ -123,7 +133,7 @@ id: grid
     function rowHeightOf(r) {
         var h = 0;
         for (var i = 0; i < cells.length; i++) {
-            var c = cells[i]; if (c.row !== r) continue;
+            var c = cells[i]; if (c.row !== r || (c.rows || 1) > 1) continue;
             var ch = c.kind === "header" ? headerH : c.kind === "colhead" ? colHeadH : (c.h || rowH);
             if (ch > h) h = ch;
         }
@@ -151,7 +161,12 @@ id: grid
         for (var i = c.col; i < c.col + span && i < colWidths.length; i++) w += colWidths[i] * width;
         return w - gap;
     }
-    function cellH(c) { return c.kind === "header" ? headerH : c.kind === "colhead" ? colHeadH : (c.h || rowH); }
+    function cellH(c) {
+        // (Build 439) Over several rows: from its row's top to the last one's bottom.
+        var n = c.rows || 1;
+        if (n > 1 && rowTops.length >= c.row + n) { var last = c.row + n - 1; return rowTops[last] + rowHeightOf(last) - rowTops[c.row]; }
+        return c.kind === "header" ? headerH : c.kind === "colhead" ? colHeadH : (c.h || rowH);
+    }
     function cellX(c) { return colX(c.col); }
     function cellY(c) { return rowTops.length > c.row ? rowTops[c.row] : 0; }
 
@@ -216,6 +231,7 @@ id: grid
         if (!c || c.kind !== "value" || isDisabled(c)) return;
         if (c.style === "pct") { stepPct(c, dir); playToggle(); return; }
         if (c.style === "slider") { stepSlider(c, dir); playToggle(); return; }
+        if (c.style === "entry") return;                                   // (build 439) typed, not stepped
         var opts = c.opts.split(",");
         var i = opts.indexOf(readValue(c)); if (i < 0) i = 0;
         var v = opts[(i + dir + opts.length) % opts.length];
@@ -358,6 +374,7 @@ id: grid
         var c = cells[current];
         if (!editableHere()) return;
         if (c.style === "check") { step(c, 1); return; }                 // a tick: A toggles it
+        if (c.style === "entry") { playAccept(); entryRequested(c); return; }   // (build 439) the host's keyboard
         if (c.style === "drop") {                                        // a dropdown: the host's list
             playAccept();
             var card = cardAt(current); if (!card) return;
@@ -494,7 +511,8 @@ id: grid
                 // in bold, then its lines. Only built for card cells.
                 Loader {
                     active: c.kind === "card"
-                    anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: vpx(14); rightMargin: vpx(14); topMargin: vpx(14) }
+                    anchors { left: parent.left; right: parent.right; top: parent.top; bottom: parent.bottom; leftMargin: vpx(14); rightMargin: vpx(14); topMargin: vpx(14); bottomMargin: vpx(10) }
+                    clip: true                             // (build 439) long notes stop at the card's edge
                     sourceComponent: Column {
                         spacing: vpx(4)
                         Item {
@@ -562,7 +580,7 @@ id: grid
 
                 // Value card: optional name left, value right (or centred)
                 Text {
-                    visible: c.kind === "value" && !!c.label && card.style !== "drop" && card.style !== "slider"
+                    visible: c.kind === "value" && !!c.label && card.style !== "drop" && card.style !== "slider" && card.style !== "entry"
                     anchors { left: parent.left; leftMargin: vpx(16); right: parent.right; rightMargin: card.style === "check" ? vpx(48) : vpx(110); verticalCenter: parent.verticalCenter }
                     text: c.label || ""
                     color: menuPal.ink; opacity: card.dis ? 0.38 : 1
@@ -578,13 +596,14 @@ id: grid
                     opacity: card.dis ? 0.38 : 1
                 }
                 // The console's dropdown row: the name over the value in grey, a chevron right.
+                // (Build 439) A typed-text row ("entry") the same, without the chevron.
                 Column {
-                    visible: card.style === "drop"
+                    visible: card.style === "drop" || card.style === "entry"
                     anchors { left: parent.left; leftMargin: vpx(16); right: parent.right; rightMargin: vpx(44); verticalCenter: parent.verticalCenter }
                     spacing: vpx(2)
                     opacity: card.dis ? 0.38 : 1
                     Text { width: parent.width; text: c.label || ""; color: menuPal.ink; elide: Text.ElideRight; font { family: subtitleFont.name; pixelSize: spx(16) } }
-                    Text { width: parent.width; text: { var e = grid.rev; var ee = settingsEpoch; return card.style === "drop" ? grid.display(c) : ""; } color: menuPal.dim; elide: Text.ElideRight; font { family: subtitleFont.name; pixelSize: spx(15) } }
+                    Text { width: parent.width; text: { var e = grid.rev; var ee = settingsEpoch; return (card.style === "drop" || card.style === "entry") ? grid.display(c) : ""; } color: menuPal.dim; elide: Text.ElideRight; font { family: subtitleFont.name; pixelSize: spx(15) } }
                 }
                 Image {
                     visible: card.style === "drop"
@@ -594,7 +613,7 @@ id: grid
                     sourceSize: Qt.size(vpx(36), vpx(36)); smooth: true; opacity: 0.75
                 }
                 Row {
-                    visible: c.kind === "value" && card.style !== "check" && card.style !== "drop" && card.style !== "slider"
+                    visible: c.kind === "value" && card.style !== "check" && card.style !== "drop" && card.style !== "slider" && card.style !== "entry"
                     anchors.verticalCenter: parent.verticalCenter
                     anchors.right: c.label ? parent.right : undefined
                     anchors.rightMargin: vpx(14)
@@ -703,7 +722,7 @@ id: grid
                         if (index !== grid.current) { grid.wantCol = c.col; grid.current = index; playNav(); return; }
                         // Mouse: the ‹ arrow steps back, anywhere else forward.
                         if (c.kind === "value" && card.style === "slider") { }        // the bar takes taps (sliderBox)
-                        else if (c.kind === "value" && (card.style === "check" || card.style === "drop")) { grid.toggleEdit(); }
+                        else if (c.kind === "value" && (card.style === "check" || card.style === "drop" || card.style === "entry")) { grid.toggleEdit(); }
                         else if (c.kind === "value") {
                             var p = mapToItem(leftArrow, mouse.x, mouse.y);
                             grid.step(c, (p.x > -vpx(10) && p.x < leftArrow.width + vpx(10)) ? -1 : 1);

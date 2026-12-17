@@ -648,7 +648,9 @@ id: root
                 // (Build 361) RetroAchievements by name and logo, not the console's
                 // "Sign-in & security" (on purpose). pageName stays the page's key
                 // (settingsStartPage, the notes under its rows); heading is what shows.
-                { title: "RetroAchievements",     icon: "retroachievements", page: { pageName: "Sign-in & security", heading: "RetroAchievements", listmodel: signInModel, lead: "Your RetroAchievements account." } },
+                // (Build 439) Shown as a grid page (serviceCells); its listmodel
+                // stays for Search and the settings index.
+                { title: "RetroAchievements",     icon: "retroachievements", page: { pageName: "Sign-in & security", heading: "RetroAchievements", listmodel: signInModel, grid: "ra", lead: "Your RetroAchievements account." } },
                 { title: "Steam",                 icon: "steam",           page: { pageName: "Steam",                 listmodel: steamModel,           lead: "Your Steam achievements, beside RetroAchievements.\n\nWeb API key: get one at steamcommunity.com/dev/apikey (only for accounts that have spent $5). PASTE it here.\nProfile: your SteamID64, profile link or custom URL name.\nPrivacy settings: set Game details to Public and untick \u201CAlways keep my total playtime private\u201D.\nTest connection shows which step fails." } },
                 { title: "Xbox",                  icon: "xbox",            page: { pageName: "Xbox",                  listmodel: xboxModel,            lead: "Your Xbox profile and achievements, through OpenXBL (xbl.io).\n\nSign up at xbl.io with your Xbox Microsoft account and verify your phone number.\nCopy the API key from your dashboard and PASTE it into OpenXBL API key.\nFree plan: 150 requests an hour; the theme stays well under it.\nSign out / clear forgets the key and everything saved from Xbox." } },
                 { title: "Twitch",                icon: "play_circle",     page: { pageName: "Twitch",                listmodel: twitchModel,          lead: "Live channels you follow (Achievements \u203A Social) and who's streaming a game (its Watch tab).\n\nMake an app at dev.twitch.tv \u203A Your Console \u203A Applications \u203A Register Your Application (your account needs two-factor sign-in).\nAny name, OAuth Redirect URL http://localhost, any Category, Client Type Public.\nCopy its Client ID and PASTE it here.\nSign in shows a code: enter it at twitch.tv/activate. The theme only reads who you follow.\nSign out forgets the sign-in." } },
@@ -855,6 +857,79 @@ id: root
             }
         }
         return out;
+    }
+
+    // (Build 439) A service's page in the console's Sign-in, security & PIN
+    // layout (P56 / P57, C11), for RetroAchievements now and Steam, Xbox,
+    // Twitch and Discord later. Three columns on the Volume page's pitch
+    // (vw, vs spacers): an info card (the logo, a title, the lead and any
+    // notes) over five rows with button rows under it; then the typed
+    // and option rows in the middle column; then more rows on the right.
+    // The rows are the page's own list rows (its listmodel, which Search
+    // and the settings index keep reading), by settingName:
+    //   inputType "text" -> a typed-text row ("entry"; masked as the list),
+    //   action           -> a button row (A runs it, as on the list),
+    //   setting "A,B"    -> a dropdown row.
+    // A spec: { model, logo, title, lines: [the page's lead, notes…], buttons: [names],
+    //           mid: [names], right: [names] }. Row 0 is an empty heading
+    // row, so the first rows sit at C11's y 175 vpx.
+    function isServiceGrid(g) { return g === "ra"; }
+    function serviceSpec(g) {
+        var e = settingsEpoch;
+        if (g === "ra") {
+            var vs = cheevosData.verifyState;
+            var title = vs === "checking" ? "Checking credentials\u2026"
+                      : vs === "ok"       ? "Signed in as " + cheevosData.verifyName
+                      : vs === "bad"      ? "Invalid username or API key"
+                      : vs === "neterr"   ? "No network connection \u2014 try again"
+                      : vs === "empty"    ? "Enter your username and API key"
+                      : cheevosData.raUserName !== "" ? cheevosData.raUserName : "Not signed in";
+            var lines = [String((currentPage && currentPage.lead) || "")];
+            if (cheevosData.netNote !== "") lines.push(cheevosData.netNote);
+            if (cheevosData.matchNote !== "") lines.push(cheevosData.matchNote);
+            return { model: signInModel, logo: "ra", title: title, lines: lines,
+                     buttons: ["RA: get key"], mid: ["RA Username", "RA API Key"], right: ["RA game art", "Progress header"] };
+        }
+        return null;
+    }
+    function serviceCells(sp) {
+        if (!sp) return [];
+        var out = [], rh = vpx(66);
+        function row(name, r, col) {
+            for (var i = 0; i < sp.model.count; i++) {
+                var el = sp.model.get(i);
+                if (el.settingName !== name || el.header === true) continue;
+                var lab = el.label || name;
+                if (el.action === true) out.push({ kind: "item", row: r, col: col, text: lab, key: name, run: true, h: rh });
+                else if (el.inputType === "text") out.push({ kind: "value", style: "entry", row: r, col: col, key: name, label: lab, masked: el.masked === true, h: rh });
+                else out.push({ kind: "value", style: "drop", row: r, col: col, key: name, label: lab, opts: el.setting, h: rh });
+                return;
+            }
+        }
+        out.push({ kind: "colhead", row: 0, col: 0, text: "" });
+        // The info card over five rows, as P56 / P57 (261 to 832 px); empty
+        // "gap" cells (drawn as nothing) keep those rows 66 tall when the
+        // other columns are shorter.
+        out.push({ kind: "card", row: 1, rows: 5, col: 0, logo: sp.logo, text: sp.title, lines: sp.lines });
+        for (var g = 1; g <= 5; g++) out.push({ kind: "gap", row: g, col: 1, h: rh });
+        for (var b = 0; b < sp.buttons.length; b++) row(sp.buttons[b], 6 + b, 0);
+        for (var m = 0; m < sp.mid.length; m++) row(sp.mid[m], 1 + m, 2);
+        for (var r = 0; r < sp.right.length; r++) row(sp.right[r], 1 + r, 4);
+        return out;
+    }
+    // (Build 439) A typed-text row's second line, as the list shows it.
+    function entryText(name, masked) {
+        var _r = memRevision, e = settingsEpoch;
+        var v = String(settingsStore.get(name, ""));
+        if (v === "") return "Not set";
+        if (!masked) return v;
+        if ((name === "Steam Web API key" || name === "OpenXBL API key") && v.length > 4) return Array(v.length - 3).join("\u25CF") + v.slice(-4);
+        return Array(v.length + 1).join("\u25CF");
+    }
+    // A dropdown row's value: the saved option, else the first.
+    function dropValue(c) {
+        var opts = String(c.opts || "").split(","), v = String(settingsStore.get(c.key, ""));
+        return opts.indexOf(v) >= 0 ? v : opts[0];
     }
 
     // Library: All Games and Systems side by side, then the list-view and
@@ -1149,7 +1224,7 @@ id: root
                 var pg = categories[c].panels[p].page;
                 if (pg.hub) {
                     for (var h = 0; h < pg.hub.length; h++) {
-                        if (pg.hub[h].page.listmodel) add(pg.hub[h].page.listmodel, c, p, "", h);
+                        if (pg.hub[h].page.listmodel) add(pg.hub[h].page.listmodel, c, p, pg.hub[h].page.grid || "", h);   // (build 439) a service grid page
                         else if (pg.hub[h].page.grid === "home") add(homeModel, c, p, "home", h);     // (build 422)
                         else if (pg.hub[h].page.grid === "background") add(backgroundModel, c, p, "background", h);   // (build 426)
                     }
@@ -2327,13 +2402,15 @@ id: root
         visible: subOpen && gridPage !== ""
         anchors { top: content.top; left: content.left; right: content.right; bottom: content.bottom }
         cells: gridPage === "previews" ? previewsCells() : gridPage === "library" ? libraryCells() : gridPage === "home" ? homeCells()
-             : gridPage === "background" ? backgroundCells() : gridPage === "linked" ? linkedCells() : []
+             : gridPage === "background" ? backgroundCells() : gridPage === "linked" ? linkedCells()
+             : isServiceGrid(gridPage) ? serviceCells(serviceSpec(gridPage)) : []
         // (Build 422) Home: nine columns, panned sideways.
         // (Build 436) Volume & audio output: six columns of C08's 295 x 66
         // rows on a 343 pitch (vw, then a vs spacer: 48 between columns,
         // 11 between rows), panned like Home.
         colWidths: gridPage === "previews" ? [vw, vs, vw, vs, vw, vs, vw, vs, vw, vs, vw] : gridPage === "home" ? [hw, hw, hw, hw, hw, hw, hw, hw, hw]
-                 : gridPage === "background" ? [bt, bs, bt, bs, bd, bs, bt] : gridPage === "linked" ? linkedCols : [0.5, 0.5]
+                 : gridPage === "background" ? [bt, bs, bt, bs, bd, bs, bt] : gridPage === "linked" ? linkedCols
+                 : isServiceGrid(gridPage) ? [vw, vs, vw, vs, vw] : [0.5, 0.5]
         // (Build 426) My background: 294 tiles, 48 apart (a 38 spacer + the 10 gap); the description 250.
         readonly property real bt: vpx(304) / Math.max(1, width)
         readonly property real bs: vpx(38) / Math.max(1, width)
@@ -2342,16 +2419,19 @@ id: root
         readonly property real vs: vpx(37) / Math.max(1, width)
         // (Build 434) Home: C02's columns, 440 x 1080p-px on a 457 pitch.
         readonly property real hw: vpx(305) / Math.max(1, width)
-        gap: gridPage === "home" || gridPage === "previews" ? vpx(11) : gridPage === "linked" ? vpx(12) : vpx(8)
+        gap: gridPage === "home" || gridPage === "previews" || isServiceGrid(gridPage) ? vpx(11) : gridPage === "linked" ? vpx(12) : vpx(8)
         // (Build 436) Volume: the column headings' row, so the first rows
         // sit at C08's y 175 vpx.
-        colHeadH: gridPage === "previews" ? vpx(34) : gridPage === "linked" ? vpx(28) : srow(24)
+        colHeadH: gridPage === "previews" || isServiceGrid(gridPage) ? vpx(34) : gridPage === "linked" ? vpx(28) : srow(24)
         // The grid lays its rows out when its cells change, and those can
         // change before gap and colHeadH do on opening the page, which left
         // the old 8 between rows. Lay this page out again once they have.
-        onGapChanged: if (gridPage === "previews" || gridPage === "linked") layout()
-        onColHeadHChanged: if (gridPage === "previews" || gridPage === "linked") layout()
-        panX: gridPage === "home" || gridPage === "background" || gridPage === "previews" || gridPage === "linked"
+        onGapChanged: if (gridPage === "previews" || gridPage === "linked" || isServiceGrid(gridPage)) layout()
+        onColHeadHChanged: if (gridPage === "previews" || gridPage === "linked" || isServiceGrid(gridPage)) layout()
+        // (Build 439) A service page pans too: it fits, so it never moves, but
+        // Left/Right then go to the next column's nearest row and Up/Down
+        // stay in the column.
+        panX: gridPage === "home" || gridPage === "background" || gridPage === "previews" || gridPage === "linked" || isServiceGrid(gridPage)
         onPickRequested: {
             var opts = cell.opts.split(",");
             var cur = Math.max(0, opts.indexOf(String(settingsStore.get(cell.key))));
@@ -2361,7 +2441,12 @@ id: root
             }, x, y);
         }
         isDisabled: function(c) { return root.settingDisabled(c.key); }
-        readValue: function(c) { return (gridPage === "home" || gridPage === "background") ? root.homeValue(c) : String(settingsStore.get(c.key)); }
+        readValue: function(c) { return (gridPage === "home" || gridPage === "background") ? root.homeValue(c)
+                                      : c.style === "entry" ? root.entryText(c.key, c.masked)               // (build 439)
+                                      : c.style === "drop" && isServiceGrid(gridPage) ? root.dropValue(c)
+                                      : String(settingsStore.get(c.key)); }
+        // (Build 439) A typed-text row: the same keyboard (and PASTE) as the list's.
+        onEntryRequested: root.openEditor(cell.key, !!cell.masked)
         onChanged: {
             // Box-front art already carries the name: its logo row turns off.
             if (cell.key === "AllGames Tile Art" && value === "Boxfront") { settingsStore.set("AllGames Tile Logo", "No"); settingsStore.set("AllGames Tile LogoIndex", 1); }
@@ -2387,6 +2472,8 @@ id: root
             else if (cell.edit === "games") openHomeGamesEdit("");
             // (Build 438) Linked accounts: Manage / Link opens the service's page.
             if (cell.hubIndex !== undefined) { playAccept(); openHubAt(cell.hubIndex); }
+            // (Build 439) A service page's button row: its action, as on the list.
+            if (cell.run === true) { playAccept(); runAction(cell.key); }
         }
         onLeave: closePanel()
         onCurrentChanged: root.rebuildHelpbar()
@@ -2671,7 +2758,7 @@ id: root
                 // A on the row.
                 function activate() {
                     // (Build 422) A Home result: the Home page, on that setting.
-                    if (model.grid === "home" || model.grid === "background" || (model.grid === "previews" && root.isSliderKey(settingName))) { playAccept(); root.openGridHit(model.ci, model.pi, model.hi, settingName); return; }
+                    if (model.grid === "home" || model.grid === "background" || root.isServiceGrid(model.grid) || (model.grid === "previews" && root.isSliderKey(settingName))) { playAccept(); root.openGridHit(model.ci, model.pi, model.hi, settingName); return; }
                     if (settingName === "Write diagnostics to log") {
                         playAccept();
                         var dtext = diagnosticsText();

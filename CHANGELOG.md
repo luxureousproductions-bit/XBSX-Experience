@@ -6,7 +6,20 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 438) · version 1.0
+## Unreleased — main (build 439) · version 1.0
+
+- **RetroAchievements page in Xbox's Sign-in, security & PIN layout (P56 / P57, C11).** The page is now a grid page, in three columns on a 343 vpx pitch, with no scrolling:
+  - **Column 1:** an info card with the RetroAchievements logo, the sign-in state as its title (Signed in as …, Invalid username or API key, Not signed in …), the page's lead and the RA network/matching notes. Under it, the Get your Web API key button (the same action as before).
+  - **Column 2:** Username and Web API key. A or a tap opens the same keyboard with PASTE; the saved value shows on the row's second line, and the key stays masked.
+  - **Column 3:** Game art on the Gaming page and A game's page header. These are dropdowns as before, with the value on the second line.
+- **Sizes:** rows are 66 vpx on a 77 pitch, the first at 175 vpx. The info card runs five rows, as on P56 / P57, with its button under it.
+- **Navigation:** Left/Right go to the next column's nearest row, and Up/Down stay in a column. B goes back to Linked accounts on the RetroAchievements button.
+- **Names and search unchanged:** the settingNames, pageName "Sign-in & security", heading, settingsStartPage and listmodel all stay. A Settings search result for one of its rows (Username, Web API key …) now opens this page on that row; B goes back to the results.
+- **Reusable layout:** serviceCells / serviceSpec in SettingsScreen take a model, logo, title, lines, button rows, middle rows and right rows, so Steam, Xbox, Twitch and Discord can use it later. Those pages are unchanged.
+- **Grid additions:** a text-entry row style ("entry", which asks the host for its keyboard) and cards over several rows ("rows") in Settings/SettingsGrid.qml. A card's text now stops at its edge.
+- **Files:** Settings/SettingsScreen.qml, Settings/SettingsGrid.qml, Settings/settingsindex.js (regenerated, unchanged).
+
+## build 438
 
 - **Account › Linked accounts, in Xbox's Linked social accounts layout (P59-P62, C09).** The Account tab now has two panels: Linked accounts (the theme's link icon) and Your name. Linked accounts opens a new grid page with a heading over each group, a card per service and a button under each card, and it pans sideways.
   - **Linked:** the services that are set up (RetroAchievements has a username, Steam is configured, Xbox and Twitch are signed in, Discord has a webhook). Each card shows the service's logo, its name in bold, and the account: RA username, Steam persona, Xbox gamertag or Twitch name.
