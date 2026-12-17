@@ -662,6 +662,8 @@ id: root
         "Logo":                                      "Yes",
         "Logo Color Match":                          "No",
         "Menu Volume":                               "1.0",
+        // (Build 437) No longer a setting: kept only so migrateMenuSounds()
+        // can carry a saved or Windows-default "No" over to Menu Volume 0.
         "Menu sounds":                               menuSoundsDefault,
         // (Build 432) Each menu sound: on/off, at the master (Menu Volume).
         // See sfxLevel(). (Build 436) Their own volumes are gone.
@@ -766,7 +768,6 @@ id: root
             // A video opened full screen from Game details' media row: like Discover,
             // it always plays; only its sound is a choice (and the sound master).
             MediaViewerAudio:                previewSoundMaster ? settingsStore.get("Media viewer video audio", "Yes") : "No",
-            MenuSounds:                      settingsStore.get("Menu sounds"),
             MenuVolume:                      settingsStore.get("Menu Volume", "1.0"),
             StartupChime:                    settingsStore.get("Start up chime"),
             AllGamesVideoPreview:            gatePreview(settingsStore.get("AllGames Video preview")),
@@ -1721,6 +1722,17 @@ id: root
         var v = settingsStore.get("High Quality Mode", "No") === "Yes" ? "Ultra (4K)" : "High (1080p)";
         settingsStore.set("ResolutionIndex", ["Ultra (4K)", "High (1080p)", "Base (720p)"].indexOf(v));
         settingsStore.set("Resolution", v);
+    }
+    // (Build 437) "Mute navigation sounds" (key "Menu sounds") is gone; the
+    // navigation volume is the one master. Once: a "No" (saved, or the
+    // Windows default) becomes Menu Volume 0, and "Menu sounds" is saved as
+    // "Yes" so this never runs again. Sound that was on doesn't change.
+    function migrateMenuSounds() {
+        if (String(settingsStore.get("Menu sounds", menuSoundsDefault)) !== "No") return;
+        settingsStore.set("Menu Volume", "0.00");
+        settingsStore.set("Menu sounds", "Yes");
+        settingsStore.set("Menu soundsIndex", 0);
+        console.log("[sound] Mute navigation sounds was on: navigation volume set to 0%");
     }
     function migrateTopRowIndex() {
         if (!settingsStore.has("Top row tiles") || settingsStore.get("Top row tiles migrated", "") === "1") return;
@@ -3236,6 +3248,7 @@ id: root
         migrateHomeTiles();
         migrateBuiltinGroups();
         migrateTopRowIndex();
+        migrateMenuSounds();
         // After the migrations: a fresh "Medium" must not be read as build
         // 156's Medium (1.1) by migrateTextSize.
         applyDeviceDefaults();
@@ -4482,10 +4495,11 @@ id: root
             navigator.go("achievementsscreen");
         } else friendPopupAsk = c;
     }
-    // The theme's toast chime, with "Achievement/Welcome Toast" on.
+    // The theme's toast chime. (Build 437) Only the Startup chime switch (and
+    // the master at 0%) silences it; the toast setting only shows or hides toasts.
     function popupSound() {
-        if (settings.StartupChime !== "No" && sfxStartupVol > 0) { sfxStartup.stop(); sfxStartup.play(); console.log("[popups] chime played"); }
-        else console.log("[popups] no chime (the toast setting, the Startup chime sound or menu sounds are off)");
+        if (sfxStartupVol > 0) { sfxStartup.stop(); sfxStartup.play(); console.log("[popups] chime played"); }
+        else console.log("[popups] no chime (the Startup chime sound is off or the navigation volume is 0%)");
     }
     RAFriendPopups {
     id: friendPopups
@@ -4532,10 +4546,11 @@ id: root
     // SOUND EFFECTS //
     ///////////////////
 
-    // Master menu-sound volume: 0 when "Menu sounds" = No, else the Menu Volume
-    // level (0-1; build 432 lets it reach 0). SoundEffect.volume is capped at 1.0.
+    // Master menu-sound volume: the Menu Volume level (0-1; build 432 lets
+    // it reach 0, which is silent). SoundEffect.volume is capped at 1.0.
+    // (Build 437) "Menu sounds" (Mute) is gone: migrateMenuSounds() turned a
+    // saved "No" into Menu Volume 0.
     property real sfxVolume: {
-        if (settings.MenuSounds === "No") return 0.0;
         var v = parseFloat(settings.MenuVolume);
         return (isNaN(v) || v < 0) ? 1.0 : Math.min(v, 1.0);
     }
@@ -4575,11 +4590,14 @@ id: root
     function playStartupChime() {
         if (startupChimeDone) return;
         startupChimeDone = true;
-        if (settings.StartupChime !== "No" && sfxStartupVol > 0) { sfxStartup.stop(); sfxStartup.play(); }
-        // The welcome toast, with the chime: a cold start only (not on the
-        // way back from a game), with "Welcome & achievement toasts" on
-        // (shown, silent, when only the menu sounds are off).
-        if (settings.StartupChime !== "No" && !fromGame) { console.log("[popups] welcome toast" + (sfxStartupVol > 0 ? ", chime played" : ", no chime (menu sounds or the Startup chime sound off)")); friendPopups.welcome(); }
+        // (Build 437) The chime follows only its own switch (and the master
+        // volume), whatever the toast setting says.
+        if (sfxStartupVol > 0) { sfxStartup.stop(); sfxStartup.play(); console.log("[popups] startup chime played"); }
+        else console.log("[popups] no startup chime (the Startup chime sound is off or the navigation volume is 0%)");
+        // The welcome toast: a cold start only (not on the way back from a
+        // game), with "Welcome & achievement toasts" on; silent when the
+        // chime is off.
+        if (settings.StartupChime !== "No" && !fromGame) { console.log("[popups] welcome toast"); friendPopups.welcome(); }
         else console.log("[popups] no welcome toast (" + (fromGame ? "back from a game" : "the toast setting is off") + ")");
     }
     // Who the welcome toast greets: your name (Settings › Account › Your

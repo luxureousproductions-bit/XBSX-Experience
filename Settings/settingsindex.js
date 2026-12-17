@@ -91,7 +91,6 @@ var rows = [
     {"t": "Sound", "n": "All games menu video audio", "w": "General › Volume & audio output", "when": ""},
     {"t": "Sound", "n": "Media viewer video audio", "w": "General › Volume & audio output", "when": ""},
     {"t": "Sound", "n": "Discover video audio", "w": "General › Volume & audio output", "when": ""},
-    {"t": "Menu sounds", "n": "Menu sounds", "w": "General › Volume & audio output", "when": ""},
     {"t": "Achievement/Welcome Toast", "n": "Start up chime", "w": "General › Volume & audio output", "when": ""},
     {"t": "Friend sign-in pop-ups", "n": "Friend pop-ups", "w": "General › Volume & audio output", "when": ""},
     {"t": "Navigation volume", "n": "Menu Volume", "w": "General › Volume & audio output", "when": ""},

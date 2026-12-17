@@ -578,8 +578,8 @@ id: root
         ListElement { settingName: "Discover"; setting: ""; header: true }
         ListElement { settingName: "Media viewer video audio"; label: "Sound"; setting: "Yes,No" }
         ListElement { settingName: "Discover video audio"; label: "Sound"; setting: "No,Yes" }
-        ListElement { settingName: "Menu sounds"; setting: ""; header: true }
-        ListElement { settingName: "Menu sounds"; label: "Menu sounds"; setting: "Yes,No" }
+        // (Build 437) "Menu sounds" (Mute) is gone: the navigation volume is
+        // the one master (theme.qml migrateMenuSounds).
         ListElement { settingName: "Start up chime"; label: "Achievement/Welcome Toast"; setting: "Yes,No" }
         ListElement { settingName: "Friend pop-ups"; label: "Friend sign-in pop-ups"; setting: "Yes,No" }
         // (Build 432) The master slider and each menu sound's switch
@@ -757,8 +757,7 @@ id: root
         head(0, "Volume");
         // (Build 432) The master: a slider, 5% steps.
         out.push({ kind: "value", style: "slider", row: 1, col: 0, key: "Menu Volume", label: "Navigation volume", h: rh });
-        // "Mute navigation sounds" is the console's name for Menu sounds, read the other way round.
-        check(2, 0, "Menu sounds", "Mute navigation sounds", { onValue: "No" });
+        // (Build 437) No Mute row: 0% is silent, and each sound has its own switch.
 
         // (Build 432) Each menu sound's switch (theme.qml sfxLevel).
         head(1, "Menu sounds");
@@ -1645,12 +1644,8 @@ id: root
         if (settingName === "Showcase Background Opacity")
             return mem("Showcase Background Art", "Yes") === "No" && mem("Custom Background", "No") === "No";
 
-        // Sound master: with Menu sounds off, the volume and the chime are silent anyway.
-        if (settingName === "Menu Volume" || settingName === "Start up chime")
-            return mem("Menu sounds") === "No";
-        // (Build 432) Each menu sound: greyed with Mute on.
-        if (settingName.indexOf("Sound: ") === 0)
-            return mem("Menu sounds") === "No";
+        // (Build 437) Nothing on the Volume page greys for the sound master:
+        // Mute is gone, and the navigation volume at 0% greys nothing.
 
         // Logo tint only applies to the Xbox logos — not to None,
         // and not to the RetroAchievements logo, which keeps its own colors.
@@ -2580,7 +2575,7 @@ id: root
                         setOther("More fallback", settingList[savedIndex] === "Developer" ? "Publisher" : "Developer", settingList);
                     // Any row another row depends on refreshes the locks when saved.
                     var parents = ["Showcase Background Art", "Custom Background", "Home tile 3", "Home tile 4",
-                                   "Menu sounds", "Xbox Logo", "Video previews", "Preview sound",
+                                   "Xbox Logo", "Video previews", "Preview sound",
                                    "Allow video thumbnails", "AllGames Video preview",
                                    "Systems Video preview",
                                    "Grid Thumbnail", "AllGames Tile Style", "More section"];

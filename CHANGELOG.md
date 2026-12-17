@@ -6,7 +6,16 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 436) · version 1.0
+## Unreleased — main (build 437) · version 1.0
+
+- **One control per menu sound.** The "Mute navigation sounds" row is gone. The Navigation volume slider is the one master (0% is silent), and each sound's own switch is its only on/off. The sound master (theme.qml sfxVolume) reads Menu Volume only; it no longer reads Menu sounds.
+- **Carry-over, once at load (migrateMenuSounds).** If Menu sounds was "No" (saved, or the Windows default), Menu Volume is set to 0% and Menu sounds is saved as "Yes" so this never runs again. Anyone who had sound on hears no change. The key stays in the defaults only for this.
+- **Startup chime vs toasts.** The Startup chime switch alone (with the master) silences the startup chime and the toast chime. "Welcome & achievement toasts" only shows or hides toasts: with toasts off, the startup chime still plays if its switch is on; with toasts on and the chime off, toasts show silently.
+- **Nothing on the Volume page greys for the sound master any more.** The Menu sounds rules are gone from settingDisabled, and the hidden "Menu sounds" model rows are removed. Search no longer lists Menu sounds.
+- **StartupIntro still plays at the master volume.**
+- **Files:** theme.qml, Settings/SettingsScreen.qml, Settings/settingsindex.js.
+
+## build 436
 
 - **Volume & audio output in Xbox's Additional options layout (P51 / C08).** No description cards now: a heading over each column, then plain rows. Rows are 295 x 66 vpx on a 77 pitch, columns on a 343 pitch, and the first row sits at y 175 vpx, as in C08. Six columns: Volume (Navigation volume slider, Mute navigation sounds), Menu sounds (Navigate, Select, Back, Toggle, Tab left, Tab right), Startup & pop-ups (Startup chime, Welcome & achievement toasts, Friend sign-in pop-ups), Video previews (Video previews, Preview sound), Previews play on (Home rows, Library) and Preview sound on (Home rows, Library, Media viewer, Discover). Every column fits with no vertical scroll; the page pans sideways from column 4, like Home. These values only apply to this page (Settings/SettingsScreen.qml); the shared grid defaults stay.
 - **No per-sound volume sliders.** Each menu sound keeps its on/off switch, and the master Navigation volume slider stays. A sound now plays at the master volume when its switch is on and is silent when it's off. A saved "Sound: <name> volume" from builds 432-435 is ignored (not deleted or converted), and those keys are gone from the defaults and from Search. Every row keeps its key, value and greying, except that the per-sound volume greying is gone with the sliders.
