@@ -663,22 +663,15 @@ id: root
         "Logo Color Match":                          "No",
         "Menu Volume":                               "1.0",
         "Menu sounds":                               menuSoundsDefault,
-        // (Build 432) Each menu sound: on/off and its own volume (0-1),
-        // times the master (Menu Volume). See sfxLevel().
+        // (Build 432) Each menu sound: on/off, at the master (Menu Volume).
+        // See sfxLevel(). (Build 436) Their own volumes are gone.
         "Sound: navigate":                           "Yes",
-        "Sound: navigate volume":                    "1.00",
         "Sound: select":                             "Yes",
-        "Sound: select volume":                      "1.00",
         "Sound: back":                               "Yes",
-        "Sound: back volume":                        "1.00",
         "Sound: toggle":                             "Yes",
-        "Sound: toggle volume":                      "1.00",
         "Sound: tab left":                           "Yes",
-        "Sound: tab left volume":                    "1.00",
         "Sound: tab right":                          "Yes",
-        "Sound: tab right volume":                   "1.00",
         "Sound: startup chime":                      "Yes",
-        "Sound: startup chime volume":               "1.00",
         "Miximage":                                  "Yes",
         "Video previews":                            "Yes",
         "Media viewer video audio":                  "Yes",
@@ -4547,13 +4540,12 @@ id: root
         return (isNaN(v) || v < 0) ? 1.0 : Math.min(v, 1.0);
     }
     // (Build 432) Each sound's own level: 0 when its switch ("Sound: <name>")
-    // is off, else its volume ("Sound: <name> volume", 0-1). Its SoundEffect
-    // plays at sfxVolume times this. Read only when a setting changes.
+    // is off, else 1. Its SoundEffect plays at sfxVolume times this. Read
+    // only when a setting changes. (Build 436) A saved "Sound: <name> volume"
+    // from builds 432-435 is ignored, not deleted.
     function sfxLevel(name) {
         var e = settingsEpoch;
-        if (String(settingsStore.get("Sound: " + name, "Yes")) === "No") return 0;
-        var v = parseFloat(settingsStore.get("Sound: " + name + " volume", "1.00"));
-        return isNaN(v) ? 1 : Math.max(0, Math.min(1, v));
+        return String(settingsStore.get("Sound: " + name, "Yes")) === "No" ? 0 : 1;
     }
     readonly property real sfxNavVol:      sfxVolume * sfxLevel("navigate")
     readonly property real sfxSelectVol:   sfxVolume * sfxLevel("select")

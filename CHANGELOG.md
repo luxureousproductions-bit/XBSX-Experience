@@ -6,7 +6,14 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 435) · version 1.0
+## Unreleased — main (build 436) · version 1.0
+
+- **Volume & audio output in Xbox's Additional options layout (P51 / C08).** No description cards now: a heading over each column, then plain rows. Rows are 295 x 66 vpx on a 77 pitch, columns on a 343 pitch, and the first row sits at y 175 vpx, as in C08. Six columns: Volume (Navigation volume slider, Mute navigation sounds), Menu sounds (Navigate, Select, Back, Toggle, Tab left, Tab right), Startup & pop-ups (Startup chime, Welcome & achievement toasts, Friend sign-in pop-ups), Video previews (Video previews, Preview sound), Previews play on (Home rows, Library) and Preview sound on (Home rows, Library, Media viewer, Discover). Every column fits with no vertical scroll; the page pans sideways from column 4, like Home. These values only apply to this page (Settings/SettingsScreen.qml); the shared grid defaults stay.
+- **No per-sound volume sliders.** Each menu sound keeps its on/off switch, and the master Navigation volume slider stays. A sound now plays at the master volume when its switch is on and is silent when it's off. A saved "Sound: <name> volume" from builds 432-435 is ignored (not deleted or converted), and those keys are gone from the defaults and from Search. Every row keeps its key, value and greying, except that the per-sound volume greying is gone with the sliders.
+- **Row spacing fix for this page.** The grid lays out its rows when its cells change, which can happen before its gap and heading height switch to this page's values. That left 8 vpx between rows instead of 11. The page now lays itself out again once they've changed.
+- **Files:** theme.qml, Settings/SettingsScreen.qml, Settings/settingsindex.js.
+
+## build 435
 
 - **Home page flush again (Settings › Personalization › Home).** The description cards are back to build 433's 214 vpx and the Home grid starts at the same top as the other grid pages again (build 434's extra 48 vpx top margin is gone). Build 434's 305 column pitch, 11 gap and 67-tall controls stay, because everything still fits: every column, its card and all its controls are on screen with no vertical scroll. Panning still starts at column 4. Home-only values stay in Settings/SettingsScreen.qml.
 - **View follows focus on panning grid pages.** Cause: in build 434 the taller cards made the Home page taller than the screen, so it scrolled down to show lower controls. The grid only scrolled far enough to show the focused control, and the description card above a column's first control can't take focus, so it never came back into view. Up from a column's first control has nowhere to go on panning pages, so the view stayed scrolled down with the cards cut off and focus looked lost. Now, when focus lands on a column's first control, the grid scrolls back so that column shows from its top, card included. This is shared SettingsGrid code and only runs on panning pages; Volume & audio output and Library look the same as in build 434.

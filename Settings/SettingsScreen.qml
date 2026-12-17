@@ -582,24 +582,17 @@ id: root
         ListElement { settingName: "Menu sounds"; label: "Menu sounds"; setting: "Yes,No" }
         ListElement { settingName: "Start up chime"; label: "Achievement/Welcome Toast"; setting: "Yes,No" }
         ListElement { settingName: "Friend pop-ups"; label: "Friend sign-in pop-ups"; setting: "Yes,No" }
-        // (Build 432) The master slider and each menu sound's switch and
-        // volume (theme.qml sfxLevel). A volume row found by Search opens the
-        // page on its slider (root.isSliderKey).
+        // (Build 432) The master slider and each menu sound's switch
+        // (theme.qml sfxLevel). The slider row found by Search opens the page
+        // on it (root.isSliderKey). (Build 436) The per-sound volumes are gone.
         ListElement { settingName: "Menu Volume"; label: "Navigation volume"; setting: "" }
         ListElement { settingName: "Sound: navigate"; label: "Navigate sound"; setting: "Yes,No" }
-        ListElement { settingName: "Sound: navigate volume"; label: "Navigate volume"; setting: "" }
         ListElement { settingName: "Sound: select"; label: "Select sound"; setting: "Yes,No" }
-        ListElement { settingName: "Sound: select volume"; label: "Select volume"; setting: "" }
         ListElement { settingName: "Sound: back"; label: "Back sound"; setting: "Yes,No" }
-        ListElement { settingName: "Sound: back volume"; label: "Back volume"; setting: "" }
         ListElement { settingName: "Sound: toggle"; label: "Toggle sound"; setting: "Yes,No" }
-        ListElement { settingName: "Sound: toggle volume"; label: "Toggle volume"; setting: "" }
         ListElement { settingName: "Sound: tab left"; label: "Tab left sound"; setting: "Yes,No" }
-        ListElement { settingName: "Sound: tab left volume"; label: "Tab left volume"; setting: "" }
         ListElement { settingName: "Sound: tab right"; label: "Tab right sound"; setting: "Yes,No" }
-        ListElement { settingName: "Sound: tab right volume"; label: "Tab right volume"; setting: "" }
         ListElement { settingName: "Sound: startup chime"; label: "Startup chime sound"; setting: "Yes,No" }
-        ListElement { settingName: "Sound: startup chime volume"; label: "Startup chime volume"; setting: "" }
     }
     ListModel {
     id: librarySettingsModel
@@ -744,60 +737,60 @@ id: root
     }
     readonly property var onOff: ({ "Yes": "On", "No": "Off" })
 
-    // General › Volume & audio output, laid out as the
-    // console's Audio page: columns of controls, each with a description
-    // card over it. The percent card moves by 1 and runs while held.
+    // General › Volume & audio output, laid out as the console's
+    // Additional options page (build 436, P51 / C08): a heading over each
+    // column, then plain rows, no description cards; every column fits
+    // without scrolling and the page pans sideways (panX). Columns sit on
+    // the even indexes: the odd ones are empty spacers (colWidths), as on
+    // My background, so the columns are 48 apart while the rows are 11.
     function previewsCells() {
         var m = previewsSettingsModel, out = [];
         var e = settingsEpoch;
-        function desc(col, text) { out.push({ kind: "desc", row: 0, col: col, text: text, h: vpx(214) }); }
+        var rh = vpx(66);
+        function head(col, text) { out.push({ kind: "colhead", row: 0, col: col * 2, text: text }); }
         function check(row, col, key, label, extra) {
-            var c = { kind: "value", style: "check", row: row, col: col, key: key, label: label, opts: optsOf(m, key), show: onOff, h: vpx(64) };
+            var c = { kind: "value", style: "check", row: row, col: col * 2, key: key, label: label, opts: optsOf(m, key), show: onOff, h: rh };
             for (var k in extra) c[k] = extra[k];
             out.push(c);
         }
-        var previewsOn = settingsStore.get("Video previews", "Yes") !== "No";
-        var soundOn    = settingsStore.get("Preview sound", "Yes") !== "No";
 
-        desc(0, "These turn off the menu's sound effects. Navigation sounds go with actions such as moving between tiles, pressing buttons and opening menus.\n\nThe volume is the menu's own; your device's volume still applies.");
-        // "Mute navigation sounds" is the console's name for Menu sounds, read the other way round.
-        check(1, 0, "Menu sounds", "Mute navigation sounds", { onValue: "No" });
+        head(0, "Volume");
         // (Build 432) The master: a slider, 5% steps.
-        out.push({ kind: "value", style: "slider", row: 2, col: 0, key: "Menu Volume", label: "Navigation volume", h: vpx(64) });
-        check(3, 0, "Start up chime", "Welcome & achievement toasts");
+        out.push({ kind: "value", style: "slider", row: 1, col: 0, key: "Menu Volume", label: "Navigation volume", h: rh });
+        // "Mute navigation sounds" is the console's name for Menu sounds, read the other way round.
+        check(2, 0, "Menu sounds", "Mute navigation sounds", { onValue: "No" });
+
+        // (Build 432) Each menu sound's switch (theme.qml sfxLevel).
+        head(1, "Menu sounds");
+        var sounds = [["navigate", "Navigate"], ["select", "Select"], ["back", "Back"], ["toggle", "Toggle"],
+                      ["tab left", "Tab left"], ["tab right", "Tab right"]];
+        for (var si = 0; si < sounds.length; si++)
+            check(1 + si, 1, "Sound: " + sounds[si][0], sounds[si][1], { opts: "Yes,No" });
+
+        head(2, "Startup & pop-ups");
+        check(1, 2, "Sound: startup chime", "Startup chime", { opts: "Yes,No" });
+        check(2, 2, "Start up chime", "Welcome & achievement toasts");
         // A pop-up when an Xbox or Steam friend signs in (RAFriendPopups.qml):
         // off stops its checks and its pop-ups. (The key is build 244's.)
-        check(4, 0, "Friend pop-ups", "Friend sign-in pop-ups");
+        check(3, 2, "Friend pop-ups", "Friend sign-in pop-ups");
 
-        // (Build 432) Menu sounds: each sound's switch, with its own volume
-        // on a slider row under it (theme.qml sfxLevel; master x its own).
-        desc(1, "Turn each menu sound on or off and set its own volume. The navigation volume on the left still sets them all.\n\nStartup chime turns only the chime off; the welcome toast still shows.");
-        var sounds = [["navigate", "Navigate"], ["select", "Select"], ["back", "Back"], ["toggle", "Toggle"],
-                      ["tab left", "Tab left"], ["tab right", "Tab right"], ["startup chime", "Startup chime"]];
-        for (var si = 0; si < sounds.length; si++) {
-            check(1 + si * 2, 1, "Sound: " + sounds[si][0], sounds[si][1], { opts: "Yes,No" });
-            out.push({ kind: "value", style: "slider", row: 2 + si * 2, col: 1, key: "Sound: " + sounds[si][0] + " volume", label: "", h: vpx(64) });
-        }
+        head(3, "Video previews");
+        check(1, 3, "Video previews", "Video previews");
+        check(2, 3, "Preview sound",  "Preview sound");
 
-        desc(2, "Video previews play on the highlighted tile and behind some pages. These turn them, and their sound, on or off everywhere; the columns to the right choose by screen.");
-        check(1, 2, "Video previews", "Video previews");
-        check(2, 2, "Preview sound",  "Preview sound");
-
-        desc(3, previewsOn ? "Where a video preview plays. A screen with its preview off has no sound to set."
-                           : "Video previews are off everywhere. Turn them on to choose where they play; your choices are kept.");
         var screens = [
             { t: "Home rows",      p: "Allow video thumbnails",      a: "Video thumbnail audio" },
             { t: "Library",        p: "AllGames Video preview",      a: "All games menu video audio" }
         ];
+        head(4, "Previews play on");
         var r = 1;
-        for (var i = 0; i < screens.length; i++, r++) check(r, 3, screens[i].p, screens[i].t);
+        for (var i = 0; i < screens.length; i++, r++) check(r, 4, screens[i].p, screens[i].t);
 
-        desc(4, soundOn ? "Which previews play with sound. Discover and the media viewer always play their video; only their sound is a choice."
-                        : "Preview sound is off everywhere. Turn it on to choose which screens play sound.");
+        head(5, "Preview sound on");
         r = 1;
-        for (var j = 0; j < screens.length; j++, r++) check(r, 4, screens[j].a, screens[j].t);
-        check(r++, 4, "Media viewer video audio", "Media viewer");
-        check(r++, 4, "Discover video audio", "Discover");
+        for (var j = 0; j < screens.length; j++, r++) check(r, 5, screens[j].a, screens[j].t);
+        check(r++, 5, "Media viewer video audio", "Media viewer");
+        check(r++, 5, "Discover video audio", "Discover");
         return out;
     }
 
@@ -1033,9 +1026,10 @@ id: root
         return false;
     }
 
-    // (Build 432) The Volume page's sliders: their search results open the
-    // page on the slider (there's no list form of one).
-    function isSliderKey(k) { return k === "Menu Volume" || /^Sound: .+ volume$/.test(k); }
+    // (Build 432) The Volume page's slider: its search result opens the
+    // page on the slider (there's no list form of one). (Build 436) Only
+    // Menu Volume: the per-sound volumes are gone.
+    function isSliderKey(k) { return k === "Menu Volume"; }
     // (Build 422) A of a Home result (grid "home"): the Home page, on that
     // setting; B comes back to the results (gridReturn).
     property var gridReturn: null
@@ -1654,13 +1648,9 @@ id: root
         // Sound master: with Menu sounds off, the volume and the chime are silent anyway.
         if (settingName === "Menu Volume" || settingName === "Start up chime")
             return mem("Menu sounds") === "No";
-        // (Build 432) Each menu sound: greyed with Mute on; its volume also
-        // while its own switch is off.
-        if (settingName.indexOf("Sound: ") === 0) {
-            if (mem("Menu sounds") === "No") return true;
-            var vm = settingName.match(/^(Sound: .+) volume$/);
-            return !!vm && mem(vm[1], "Yes") === "No";
-        }
+        // (Build 432) Each menu sound: greyed with Mute on.
+        if (settingName.indexOf("Sound: ") === 0)
+            return mem("Menu sounds") === "No";
 
         // Logo tint only applies to the Xbox logos — not to None,
         // and not to the RetroAchievements logo, which keeps its own colors.
@@ -2269,19 +2259,29 @@ id: root
         anchors { top: content.top; left: content.left; right: content.right; bottom: content.bottom }
         cells: gridPage === "previews" ? previewsCells() : gridPage === "library" ? libraryCells() : gridPage === "home" ? homeCells()
              : gridPage === "background" ? backgroundCells() : []
-        // The audio page: the console's columns (293 wide, 10 apart at 720p).
-        // (Build 422) Home: nine of those columns, panned sideways.
-        // (Build 432) Volume: five columns now (Menu sounds added), panned like Home.
-        colWidths: gridPage === "previews" ? [cw, cw, cw, cw, cw] : gridPage === "home" ? [hw, hw, hw, hw, hw, hw, hw, hw, hw]
+        // (Build 422) Home: nine columns, panned sideways.
+        // (Build 436) Volume & audio output: six columns of C08's 295 x 66
+        // rows on a 343 pitch (vw, then a vs spacer: 48 between columns,
+        // 11 between rows), panned like Home.
+        colWidths: gridPage === "previews" ? [vw, vs, vw, vs, vw, vs, vw, vs, vw, vs, vw] : gridPage === "home" ? [hw, hw, hw, hw, hw, hw, hw, hw, hw]
                  : gridPage === "background" ? [bt, bs, bt, bs, bd, bs, bt] : [0.5, 0.5]
         // (Build 426) My background: 294 tiles, 48 apart (a 38 spacer + the 10 gap); the description 250.
         readonly property real bt: vpx(304) / Math.max(1, width)
         readonly property real bs: vpx(38) / Math.max(1, width)
         readonly property real bd: vpx(260) / Math.max(1, width)
-        readonly property real cw: Math.min(0.25, vpx(303) / Math.max(1, width))
+        readonly property real vw: vpx(306) / Math.max(1, width)
+        readonly property real vs: vpx(37) / Math.max(1, width)
         // (Build 434) Home: C02's columns, 440 x 1080p-px on a 457 pitch.
         readonly property real hw: vpx(305) / Math.max(1, width)
-        gap: gridPage === "home" ? vpx(11) : gridPage === "previews" ? vpx(10) : vpx(8)
+        gap: gridPage === "home" || gridPage === "previews" ? vpx(11) : vpx(8)
+        // (Build 436) Volume: the column headings' row, so the first rows
+        // sit at C08's y 175 vpx.
+        colHeadH: gridPage === "previews" ? vpx(34) : srow(24)
+        // The grid lays its rows out when its cells change, and those can
+        // change before gap and colHeadH do on opening the page, which left
+        // the old 8 between rows. Lay this page out again once they have.
+        onGapChanged: if (gridPage === "previews") layout()
+        onColHeadHChanged: if (gridPage === "previews") layout()
         panX: gridPage === "home" || gridPage === "background" || gridPage === "previews"
         onPickRequested: {
             var opts = cell.opts.split(",");
