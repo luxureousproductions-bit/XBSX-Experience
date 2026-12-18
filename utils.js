@@ -605,56 +605,6 @@ function shuffle(model){
   return model;
 }
 
-// The Home rows' random candidates — publishers, developers and genres — in
-// ONE pass over the library, reading each game in place. The rows used to
-// call uniqueValuesArray twice and uniqueGenreValues twice, and each copied
-// the whole library to a JS array first (toVarArray): four copies of ~4,400
-// games before the theme could appear. Same rules as those two functions.
-// (Build 453) genresOnly: Home's Publisher and Developer rows use
-// homeGroups instead, so their part of the pass is skipped.
-function homePools(omitApplication, omitEmulator, genresOnly) {
-  const pubs = new Set(), devs = new Set(), genres = new Set();
-  const okGenre = (v) => {
-    if (!v) return false;
-    const l = v.toLowerCase();
-    return l !== "application" && !(omitEmulator && l === "emulator");
-  };
-  const all = api.allGames;
-  const n = all.count;
-  for (let i = 0; i < n; i++) {
-    const game = all.get(i);
-    const gl = game.genreList || [];
-    // Genre pool: every game but apps (and emulators when hidden).
-    for (let j = 0; j < gl.length; j++) {
-      const g = gl[j];
-      if (!okGenre(g)) continue;
-      genres.add(g);
-      const m = g.match(/\s*[/,]\s*/);
-      if (m) {
-        const p = g.substring(0, m.index).trim();
-        const q = g.substring(m.index + m[0].length).trim();
-        if (okGenre(p)) genres.add(p);
-        if (okGenre(q)) genres.add(q);
-      }
-    }
-    if (genresOnly) continue;
-    // Publisher / developer pools skip games the rows filter out.
-    if (omitApplication || omitEmulator) {
-      let skip = false;
-      for (let j = 0; j < gl.length; j++) {
-        const l = (gl[j] || "").toLowerCase();
-        if ((omitApplication && l === "application") || (omitEmulator && l === "emulator")) { skip = true; break; }
-      }
-      if (skip) continue;
-    }
-    const pub = game.publisher ? String(game.publisher).trim() : "";
-    const dev = game.developer ? String(game.developer).trim() : "";
-    if (pub) pubs.add(pub);
-    if (dev) devs.add(dev);
-  }
-  return { publishers: [...pubs].sort(), developers: [...devs].sort(), genres: [...genres].sort() };
-}
-
 // ── Home's Publisher and Developer rows: name groups (build 453) ──────
 // "Nintendo", "Nintendo EAD" and "Nintendo Co., Ltd." are one group. A
 // name's key is worked out once per distinct name (cached), never per game.
@@ -690,6 +640,42 @@ function homeBucketOf(key) {
   return (w.length > 1 && HG_GENERIC.has(w[0])) ? w[0] + " " + w[1] : w[0];
 }
 
+// ── Home's Genre row: a main genre with its sub-genres (build 454) ─────
+// "Action / Platformer" counts as Action; "Platformer" and "Platform" are
+// one genre. Worked out once per distinct genre string (cached).
+const HG_GENRE_SYN = {
+  "platformer": "platform", "platformers": "platform",
+  "rpg": "role-playing", "role playing": "role-playing", "role playing game": "role-playing",
+  "role-playing game": "role-playing", "role-playing games": "role-playing",
+  "shmup": "shoot 'em up", "shoot em up": "shoot 'em up", "shoot-em-up": "shoot 'em up", "shoot-'em-up": "shoot 'em up", "shootem up": "shoot 'em up",
+  "beat em up": "beat 'em up", "beat-em-up": "beat 'em up", "beat-'em-up": "beat 'em up",
+  "sport": "sports", "driving": "racing", "shooting": "shooter", "simulator": "simulation", "fighter": "fighting"
+};
+// One main genre's key: lower case, trimmed, curly quotes as ', spaces
+// collapsed, synonyms spelled one way. Application and Emulator: "".
+function homeGenreKey(main) {
+  let k = String(main).toLowerCase().replace(/[\u2018\u2019`]/g, "'").replace(/\s+/g, " ").trim();
+  const sq = k.replace(/['-]/g, " ").replace(/\s+/g, " ").trim();      // "shoot'em-up" -> "shoot em up"
+  if (HG_GENRE_SYN[k] !== undefined) k = HG_GENRE_SYN[k];
+  else if (HG_GENRE_SYN[sq] !== undefined) k = HG_GENRE_SYN[sq];
+  if (k === "application" || k === "emulator") return "";
+  return k;
+}
+// A genre string ("Action / Platformer, Puzzle") as its main genres, each
+// once: [{ key, main }] (main: the original spelling of the main part).
+function homeGenreMains(str) {
+  const out = [], seen = {};
+  String(str).split(/[,;]/).forEach(part => {
+    const main = part.split(/\/| - |:/)[0].trim();
+    if (main === "") return;
+    const key = homeGenreKey(main);
+    if (key === "" || seen[key]) return;
+    seen[key] = true;
+    out.push({ key: key, main: main });
+  });
+  return out;
+}
+
 // ONE pass over api.allGames for the given fields ("publisher",
 // "developer"): each field's groups, as
 //   { groups: [{ key, title, rows }], root: { memberKey: groupKey }, byKey: { groupKey: group } }
@@ -702,25 +688,54 @@ function homeBucketOf(key) {
 function homeGroups(fields) {
   const t0 = Date.now();
   const all = api.allGames, n = all.count;
-  const cache = new Map();               // distinct name -> key
-  const per = {};
-  fields.forEach(f => { per[f] = { rows: {}, spell: {}, used: false }; });
+  // Per game only a Map lookup and a push: each distinct raw value
+  // (publisher, developer or genre string) keeps its own row list, and the
+  // keys, spellings and counts are worked out once per value afterwards.
+  const fieldOn = { publisher: fields.indexOf("publisher") >= 0, developer: fields.indexOf("developer") >= 0, genre: fields.indexOf("genre") >= 0 };
+  const pubVals = new Map(), devVals = new Map(), genVals = new Map();
+  function addTo(m, raw, i) { let r = m.get(raw); if (r === undefined) { r = []; m.set(raw, r); } r.push(i); }
   for (let i = 0; i < n; i++) {
     const g = all.get(i);
     if (!g) continue;
-    for (let fi = 0; fi < fields.length; fi++) {
-      const f = fields[fi], name = homeFirstName(g[f]);
-      if (name === "") continue;
-      let key = cache.get(name);
-      if (key === undefined) { key = homeGroupKey(name); cache.set(name, key); }
-      if (key === "") continue;
-      const P = per[f];
-      P.used = true;
-      (P.rows[key] || (P.rows[key] = [])).push(i);
-      const sp = P.spell[key] || (P.spell[key] = {});
-      sp[name] = (sp[name] || 0) + 1;
-    }
+    if (fieldOn.publisher) { const v = g.publisher; if (v) addTo(pubVals, v, i); }
+    if (fieldOn.developer) { const v = g.developer; if (v) addTo(devVals, v, i); }
+    if (fieldOn.genre)     { const v = g.genre;     if (v) addTo(genVals, v, i); }
   }
+  const per = {};
+  fields.forEach(f => { per[f] = { rows: {}, lent: {}, spell: {}, used: false }; });
+  const nameKeys = new Map();            // a first name -> its key (publisher and developer share the rules)
+  function fold(f, vals) {
+    const P = per[f];
+    vals.forEach((rows, raw) => {
+      const mains = [];
+      if (f === "genre") homeGenreMains(raw).forEach(m => mains.push(m));
+      else {
+        const nm = homeFirstName(raw);
+        if (nm === "") return;
+        let k = nameKeys.get(nm);
+        if (k === undefined) { k = homeGroupKey(nm); nameKeys.set(nm, k); }
+        if (k !== "") mains.push({ key: k, main: nm });
+      }
+      for (let mi = 0; mi < mains.length; mi++) {
+        const k = mains[mi].key, nm = mains[mi].main;
+        P.used = true;
+        // The first value for a key lends its own list (no copy); a second
+        // one starts the key's own list.
+        const cur = P.rows[k];
+        if (cur === undefined) { P.rows[k] = rows; P.lent[k] = true; }
+        else {
+          const dst = P.lent[k] ? (P.rows[k] = cur.slice()) : cur;
+          P.lent[k] = false;
+          for (let j = 0; j < rows.length; j++) dst.push(rows[j]);
+        }
+        const sp = P.spell[k] || (P.spell[k] = {});
+        sp[nm] = (sp[nm] || 0) + rows.length;
+      }
+    });
+  }
+  if (fieldOn.publisher) fold("publisher", pubVals);
+  if (fieldOn.developer) fold("developer", devVals);
+  if (fieldOn.genre)     fold("genre", genVals);
   const out = { ms: 0, games: n, groups: 0 };
   fields.forEach(f => {
     const P = per[f];
@@ -732,7 +747,13 @@ function homeGroups(fields) {
     // was quadratic in big buckets like "indie 1", "indie 2"…).
     const keys = Object.keys(P.rows).sort((x, y) => x.length - y.length);
     const parent = {};
-    for (let i = 0; i < keys.length; i++) {
+    // Genre: a hyphen key whose first part is a genre too joins it
+    // ("action-adventure" joins "action"). One loop over the keys.
+    if (f === "genre") for (let i = 0; i < keys.length; i++) {
+      const k = keys[i], h = k.indexOf("-"), first = h > 0 ? homeGenreKey(k.substring(0, h)) : "";   // "rpg-adventure" joins "role-playing"
+      parent[k] = (first !== "" && first !== k && P.rows[first]) ? first : k;
+    }
+    else for (let i = 0; i < keys.length; i++) {
       const k = keys[i], w = k.split(" "), b = homeBucketOf(k);
       let best = null;
       for (let m = w.length - 1; m >= 1 && !best; m--) {
@@ -747,16 +768,32 @@ function homeGroups(fields) {
     for (let i = 0; i < keys.length; i++) {
       const k = keys[i], r = parent[k];
       res.root[k] = r;
-      const G = groups[r] || (groups[r] = { key: r, rows: [], spell: {} });
       const rk = P.rows[k];
-      for (let j = 0; j < rk.length; j++) G.rows.push(rk[j]);
+      let G = groups[r];
+      // A key on its own (most of them): its list as it is, no copy.
+      if (!G && r === k) { G = groups[r] = { key: r, rows: rk, spell: {}, has: null, own: false }; }
+      else {
+        if (!G) G = groups[r] = { key: r, rows: [], spell: {}, has: null, own: true };
+        if (!G.own) { G.rows = G.rows.slice(); G.own = true; }
+      }
+      if (G.rows === rk) { /* the key's own list */ }
+      else if (r !== k || G.has) {
+        // A joined key: a game in both counts once.
+        if (!G.has) { G.has = {}; for (let j = 0; j < G.rows.length; j++) G.has[G.rows[j]] = true; }
+        for (let j = 0; j < rk.length; j++) if (!G.has[rk[j]]) { G.has[rk[j]] = true; G.rows.push(rk[j]); }
+      } else for (let j = 0; j < rk.length; j++) G.rows.push(rk[j]);
       const sp = P.spell[k];
       for (const nm in sp) G.spell[nm] = (G.spell[nm] || 0) + sp[nm];
     }
     Object.keys(groups).forEach(r => {
       const G = groups[r];
       let title = "", best = -1;
-      for (const nm in G.spell) if (G.spell[nm] > best || (G.spell[nm] === best && nm.length < title.length)) { best = G.spell[nm]; title = nm; }
+      // Ties: the spelling that reads as the key, else the shorter.
+      for (const nm in G.spell) {
+        const c = G.spell[nm];
+        if (c > best || (c === best && (nm.toLowerCase() === r) > (title.toLowerCase() === r))
+            || (c === best && (nm.toLowerCase() === r) === (title.toLowerCase() === r) && nm.length < title.length)) { best = c; title = nm; }
+      }
       const grp = { key: r, title: title, rows: G.rows };
       res.groups.push(grp);
       res.byKey[r] = grp;
@@ -767,10 +804,11 @@ function homeGroups(fields) {
   return out;
 }
 // A saved key or an old saved name: the group it belongs to now, or "".
-function homeGroupOf(res, saved) {
+// (genre: true reads it with the genre rules.)
+function homeGroupOf(res, saved, genre) {
   if (!res || !saved) return "";
   if (res.byKey[saved]) return saved;
-  const k = homeGroupKey(saved);
+  const k = genre ? homeGenreKey(String(saved).split(/[\/:]| - /)[0]) : homeGroupKey(saved);
   return res.root[k] || "";
 }
 

@@ -6,7 +6,23 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 453) · version 1.0
+## Unreleased — main (build 454) · version 1.0
+
+- **Top by Genre: a main genre with its sub-genres, 10+ visible games.**
+  - **Genre joins the Publisher and Developer pass** (Utils.homeGroups), in the same single pass. Each distinct genre string is worked out once.
+    - The string is split at "," and ";", and each genre's main part is the text before "/", " - " or ":". So "Action / Platformer" counts as Action, and a game counts once per main genre.
+    - Lower case and trimmed, curly quotes as '. Synonyms are spelled one way: Platformer = Platform; RPG and Role Playing (Game) = Role-Playing; Shmup and Shoot em up = Shoot 'em up; Beat em up = Beat 'em up; Sport = Sports; Driving = Racing; Shooting = Shooter; Simulator = Simulation; Fighter = Fighting.
+    - A hyphen key whose first part is also a genre joins it ("Action-Adventure" joins Action). This is one loop over the genres, not the games.
+    - Application and Emulator never become genres. The row's title is the most common spelling of the main part.
+  - **Picks:** only genres with 10+ visible games. If none has 10, the biggest is used and logged.
+  - **ListGenre is a plain array** like the Publisher and Developer rows: visible games by rating, at most 50. Its full-library ExpressionFilter is gone.
+  - **"Showcase randoms"** saves the genre key, restored after a game. An older build's saved genre is read through its key, and picked again if under 10. A hide change re-picks only a row now under 10.
+  - **Speed:** the pass now keeps each distinct value's own row list, and works out keys and spellings once per value afterwards. The old candidate pools (homePools) and its separate genre pass are gone.
+  - The [homeGroups] log line now also gives the genre count.
+- The Random genre promo tile, row titles, the More tile, the More page and X refresh are unchanged.
+- **Files:** utils.js, Lists/ListGenre.qml, ShowcaseView/ShowcaseViewMenu.qml.
+
+## build 453
 
 - **Publisher and Developer rows: close names count as one, 10+ visible games.**
   - **One pass (Utils.homeGroups):** a single pass over the library reads each game's publisher and developer (the first name before ; / |) into name groups. Each distinct name's key is worked out once and cached. The key rules:

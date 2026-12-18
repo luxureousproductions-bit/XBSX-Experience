@@ -15,96 +15,58 @@
 // along with this program. If not, see <http://www.gnu.org/licenses/>.
 
 import QtQuick 2.15
-import "../utils.js" as Utils
-import SortFilterProxyModel 0.2
 
 Item {
 id: root
-    
-    readonly property alias games: gamesFiltered
-    function currentGame(index) { return api.allGames.get(genreGames.mapToSource(index)) }
-    property int max: genreGames.count
-    property string genre: ""
-    // Canonical form for comparing genre strings: lower-case, and the
-    // separators normalised so "Sports/Bowling", "Sports / Bowling" and
-    // "Sports , Bowling" all compare equal.
-    function normGenre(g) {
-        if (!g) return "";
-        return g.toLowerCase().split(/\s*[\/,]\s*/).map(function(p) { return p.trim(); }).join(" / ");
-    }
-    // The wanted genre, normalised ONCE: the filter below used to rebuild it
-    // (a regex split, map and join) for every one of ~4,400 rows.
-    readonly property string wantNorm: normGenre(genre)
+
+    // (Build 454) A plain array, like the Publisher and Developer rows: the
+    // visible games of one main genre (Utils.homeGroups: "Action /
+    // Platformer" counts as Action), best rated first, at most `max`. It
+    // used to be an ExpressionFilter over every game in the library. Built
+    // only when the genre or the hides change, never on focus, scroll or draw.
+    property var games: []
+    function currentGame(index) { return (index >= 0 && index < games.length) ? games[index] : null; }
+    property int max: 50
+
+    property string genre: ""                  // the row's title: the genre's most common spelling
+    property var rows: []                      // the genre's api.allGames rows
     property bool omitApplication: true
     property bool omitEmulator: true
-    // Titles Home should hide, already combined by the theme for the
-    // current Hide apps / Hide emulators options (theme.qml homeHideTitles).
-    // One property, so a change re-filters the row once; it only changes
-    // when its contents do. Genre tags are still checked below.
+    // Titles Home should hide (theme.qml homeHideTitles) and api.allGames
+    // rows to skip (homeHideRows: library hides, Hide system apps).
     property var hideTitles: ({})
-    // api.allGames rows to skip outright (theme.qml libraryHideRows):
-    // duplicate Pegasus imports, plus anything hidden from the library.
     property var hideRows: ({})
 
-    SortFilterProxyModel {
-    id: genreGames
-
-        sourceModel: homeDataReady ? api.allGames : null   // theme.qml homeDataReady
-        filters: [
-            ExpressionFilter {
-                expression: {
-                    // root.wantNorm, explicitly: inside an ExpressionFilter the
-                    // model's roles are exposed as bare names, so a bare `genre`
-                    // here is each GAME's own genre — every game then matched
-                    // itself and the row filled with the library's top-rated titles.
-                    var want = root.wantNorm;
-                    if (want === "") return false;      // no genre picked: an empty row
-                    if (root.hideRows[index] === true) return false;
-                    if (root.hideTitles[model.title] === true) return false;
-                    var genres = model.genreList;
-                    var hit = false;
-                    for (var i = 0; i < genres.length; i++) {
-                        var raw = genres[i];
-                        var g = raw.toLowerCase();
-                        if (root.omitApplication && g === "application") return false;
-                        if (root.omitEmulator && g === "emulator") return false;
-                        if (!hit) {
-                            // Match with the SAME rule the picker uses to build its pool
-                            // (utils.homePools): the whole entry, or either half of a
-                            // "Parent / Sub" entry. It used to be a regex on the "genre"
-                            // role — a different field split a different way — so the
-                            // picker could name "Bowling" (the sub half of
-                            // "Sports / Bowling") while this filter found nothing.
-                            if (root.normGenre(raw) === want) hit = true;
-                            else {
-                                var parts = raw.split(/\s*[\/,]\s*/);
-                                for (var k = 0; k < parts.length; k++)
-                                    if (parts[k].trim().toLowerCase() === want) { hit = true; break; }
-                            }
-                        }
-                    }
-                    return hit;
+    function rebuild() {
+        var out = [], rs = rows || [], all = api.allGames;
+        for (var i = 0; i < rs.length; i++) {
+            if (hideRows[rs[i]] === true) continue;
+            var g = all.get(rs[i]);
+            if (!g || hideTitles[g.title] === true) continue;
+            if (omitApplication || omitEmulator) {
+                var gl = g.genreList, skip = false;
+                for (var j = 0; j < gl.length; j++) {
+                    var l = gl[j].toLowerCase();
+                    if ((omitApplication && l === "application") || (omitEmulator && l === "emulator")) { skip = true; break; }
                 }
+                if (skip) continue;
             }
-        ]
-        sorters: RoleSorter { roleName: "rating"; sortOrder: Qt.DescendingOrder }
+            out.push(g);
+        }
+        out.sort(function(a, b) { return (b.rating || 0) - (a.rating || 0); });
+        games = genre !== "" ? out.slice(0, max) : [];
     }
-
-    SortFilterProxyModel {
-    id: gamesFiltered
-
-        sourceModel: genreGames
-        filters: [
-            IndexFilter { maximumIndex: max - 1 },
-            ExpressionFilter { expression: genre !== "" }
-        ]
-    }
+    onRowsChanged: rebuild()
+    onGenreChanged: rebuild()
+    onHideRowsChanged: rebuild()
+    onHideTitlesChanged: rebuild()
+    onMaxChanged: rebuild()
 
     property var collection: {
         return {
             name:       "Top " + genre + " Games",
             shortName:  genre + "games",
-            games:      gamesFiltered
+            games:      games
         }
     }
 }
