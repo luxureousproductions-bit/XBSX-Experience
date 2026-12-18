@@ -6,7 +6,25 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 452) · version 1.0
+## Unreleased — main (build 453) · version 1.0
+
+- **Publisher and Developer rows: close names count as one, 10+ visible games.**
+  - **One pass (Utils.homeGroups):** a single pass over the library reads each game's publisher and developer (the first name before ; / |) into name groups. Each distinct name's key is worked out once and cached. The key rules:
+    - Lower case, no . or ', no text in brackets, and other punctuation becomes spaces. A leading "the" is dropped.
+    - After the first word, company words are dropped (Inc, Co, Ltd, Entertainment, Studios, Games, of America, EAD, R&D and the like).
+    - Aliases are spelled out: EA = Electronic Arts; SCE, SCEA, SCEE and SIE = Sony.
+    - Keys are bucketed by their first word, or the first two when the first is generic (Data, Game, Super, Team…). In a bucket, a longer key joins a shorter one that starts it (Ubisoft Montreal joins Ubisoft). A one-word key takes others in only when 3+ games use it as their whole name, so "David Games" never swallows every David.
+    - The row's title is the group's most common spelling.
+    - Nintendo, Nintendo EAD and Nintendo Co., Ltd. are one Nintendo group.
+  - **When it builds:** on startup, on Home refresh and when the library's size changes; never on focus, scroll or draw. A hide change only recounts each group's visible games, and re-picks a row only if its group is now under 10.
+  - **Picks:** only groups with 10+ visible games. If none has 10 (a small library), the biggest is used and logged.
+  - **The rows are plain arrays** (like Recommended): the group's visible games, best rated first, at most 50. The full-library regex filters are gone.
+  - **"Showcase randoms"** saves each row's group key, which is restored after a game. An older build's saved name is read through its key, and picked again if its group has under 10 visible games.
+  - Log line: "[homeGroups] N games, M groups, X ms".
+- Genre rows, titles, the More tile and X refresh are unchanged.
+- **Files:** utils.js, Lists/ListPublisher.qml, Lists/ListDeveloper.qml, ShowcaseView/ShowcaseViewMenu.qml.
+
+## build 452
 
 - **Home rows: Top by Genre 2 goes; Box Art only for System.**
   - **Top by Genre 2 is gone** from all six Content lists; the other choices keep their order. Home no longer picks a second random genre. An old "Showcase randoms" that still holds genre2 loads fine (the value is ignored). Collection 5's default is now System.

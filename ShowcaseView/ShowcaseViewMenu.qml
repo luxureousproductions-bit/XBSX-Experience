@@ -55,8 +55,9 @@ id: root
     ListRecommended { id: listRecommended; active: true; max: showcaseMax; omitApplication: false; omitEmulator: false; hideTitles: noHideTitles; hideRows: homeHideRows }
     // "Play Something New For <System>": one random system, a few of its games.
     ListRandomSystem { id: listRandomSystem; active: true; max: showcaseMax }
-    ListPublisher   { id: listPublisher;   max: showcaseMax; publisher: randoPub;   omitApplication: false; omitEmulator: false; hideTitles: noHideTitles; hideRows: homeHideRows }
-    ListDeveloper   { id: listDeveloper;   max: showcaseMax; developer: randoDev;   omitApplication: false; omitEmulator: false; hideTitles: noHideTitles; hideRows: homeHideRows }
+    // (Build 453) A name group's games (homeGroupsData), not a regex over the library.
+    ListPublisher   { id: listPublisher;   max: showcaseMax; publisher: homeGroupTitle("publisher", randoPub); rows: homeDataReady ? homeGroupRows("publisher", randoPub) : [];   omitApplication: false; omitEmulator: false; hideTitles: noHideTitles; hideRows: homeHideRows }
+    ListDeveloper   { id: listDeveloper;   max: showcaseMax; developer: homeGroupTitle("developer", randoDev); rows: homeDataReady ? homeGroupRows("developer", randoDev) : [];   omitApplication: false; omitEmulator: false; hideTitles: noHideTitles; hideRows: homeHideRows }
     ListGenre       { id: listGenre;       max: showcaseMax; genre: randoGenre;     omitApplication: false; omitEmulator: false; hideTitles: noHideTitles; hideRows: homeHideRows }
 
     property var highlightedGame: null
@@ -197,23 +198,94 @@ id: root
     // Picked in Component.onCompleted (restored from the last session when
     // returning from a game, so no library pass at all then), again on X
     // (refreshLists), and when either hide option changes.
+    // (Build 453) randoPub / randoDev hold a name group's key
+    // (Utils.homeGroups); the row shows the group's most common spelling.
     property string randoPub:    ''
     property string randoDev:    ''
     property string randoGenre:  ''
-    onPoolOmitAppChanged: pickRandoms()
-    onPoolOmitEmuChanged: pickRandoms()
+    // The hide options change the genre pool (as before); the Publisher and
+    // Developer picks follow homeHideRows below.
+    onPoolOmitAppChanged: pickRandomGenre()
+    onPoolOmitEmuChanged: pickRandomGenre()
+
+    // ── Publisher and Developer name groups (build 453) ──────────────────
+    // Built in one pass on startup, on Home refresh and when the library's
+    // size changes; never on focus, scroll or draw. A hide change only
+    // recounts the visible members.
+    property var homeGroupsData: null
+    property var homeGroupSeen: ({ publisher: {}, developer: {} })   // group key -> visible games
+    readonly property int homeGroupMin: 10
+    function homeGroupOf(field, key) { return (homeGroupsData && homeGroupsData[field] && key) ? (homeGroupsData[field].byKey[key] || null) : null; }
+    function homeGroupTitle(field, key) { var g = homeGroupOf(field, key); return g ? g.title : ""; }
+    function homeGroupRows(field, key) { var g = homeGroupOf(field, key); return g ? g.rows : []; }
+    function buildHomeGroups() {
+        var r = Utils.homeGroups(["publisher", "developer"]);
+        homeGroupsData = r;
+        countHomeGroups();
+        console.log("[homeGroups] " + r.games + " games, " + r.groups + " groups, " + r.ms + " ms");
+    }
+    function countHomeGroups() {
+        var hide = homeHideRows, seen = { publisher: {}, developer: {} };
+        ["publisher", "developer"].forEach(function(f) {
+            var gs = homeGroupsData ? homeGroupsData[f].groups : [];
+            for (var i = 0; i < gs.length; i++) {
+                var n = 0, rs = gs[i].rows;
+                for (var j = 0; j < rs.length; j++) if (hide[rs[j]] !== true) n++;
+                seen[f][gs[i].key] = n;
+            }
+        });
+        homeGroupSeen = seen;
+    }
+    // A random group with 10+ visible games; none (a small library): the
+    // biggest, logged (build 455 fills a short row).
+    function pickHomeGroup(f) {
+        if (!homeGroupsData) buildHomeGroups();
+        var gs = homeGroupsData[f].groups, seen = homeGroupSeen[f], ok = [], big = "", bigN = -1;
+        for (var i = 0; i < gs.length; i++) {
+            var n = seen[gs[i].key] || 0;
+            if (n >= homeGroupMin) ok.push(gs[i].key);
+            if (n > bigN) { bigN = n; big = gs[i].key; }
+        }
+        if (ok.length > 0) return Utils.returnRandom(ok);
+        if (big !== "") console.log("[homeGroups] no " + f + " with " + homeGroupMin + "+ visible games: " + homeGroupTitle(f, big) + " (" + bigN + ")");
+        return bigN > 0 ? big : "";
+    }
+    // Keeps a pick that still has 10+ visible games (a saved key, or an old
+    // saved name read through its key); otherwise picks again.
+    function keepHomeGroup(f, saved) {
+        if (!homeGroupsData) buildHomeGroups();
+        var k = Utils.homeGroupOf(homeGroupsData[f], saved);
+        return (k !== "" && (homeGroupSeen[f][k] || 0) >= homeGroupMin) ? k : pickHomeGroup(f);
+    }
+    function saveRandoms() { api.memory.set("Showcase randoms", { pub: randoPub, dev: randoDev, genre: randoGenre }); }   // (build 452: no genre2; build 453: group keys)
+    readonly property var homeHideSet: homeHideRows
+    onHomeHideSetChanged: {
+        if (!homeGroupsData) return;
+        countHomeGroups();
+        var p = keepHomeGroup("publisher", randoPub), d = keepHomeGroup("developer", randoDev);
+        if (p !== randoPub || d !== randoDev) { randoPub = p; randoDev = d; saveRandoms(); }
+    }
+    readonly property int homeLibCount: api.allGames.count
+    onHomeLibCountChanged: {
+        if (!homeGroupsData) return;
+        buildHomeGroups();
+        var p = keepHomeGroup("publisher", randoPub), d = keepHomeGroup("developer", randoDev);
+        if (p !== randoPub || d !== randoDev) { randoPub = p; randoDev = d; saveRandoms(); }
+    }
+    function pickRandomGenre() {
+        randoGenre = Utils.returnRandom(Utils.homePools(poolOmitApp, poolOmitEmu, true).genres) || '';
+        saveRandoms();
+    }
 
     function pickRandoms() {
-        var pools = Utils.homePools(poolOmitApp, poolOmitEmu);
-        var genres = pools.genres;
-        var genre = Utils.returnRandom(genres) || '';
-        randoPub    = Utils.returnRandom(pools.publishers) || '';
-        randoDev    = Utils.returnRandom(pools.developers) || '';
-        randoGenre  = genre;
-        api.memory.set("Showcase randoms", { pub: randoPub, dev: randoDev, genre: randoGenre });   // (build 452: no genre2; an old one is ignored)
+        randoGenre  = Utils.returnRandom(Utils.homePools(poolOmitApp, poolOmitEmu, true).genres) || '';
+        randoPub    = pickHomeGroup("publisher");
+        randoDev    = pickHomeGroup("developer");
+        saveRandoms();
     }
 
     function refreshLists() {
+        buildHomeGroups();
         pickRandoms();
         listRecommended.refresh();
         listRandomSystem.refresh();
@@ -238,11 +310,16 @@ id: root
         if (fromGame && saved) {
             // Returning from a game launch — restore saved random values so the
             // lists look exactly as the user left them
-            randoPub    = saved.pub    || "";
-            randoDev    = saved.dev    || "";
+            // (Build 453) A saved key, or an older build's name read through
+            // its key; a group now under 10 visible games is picked again.
+            buildHomeGroups();
+            randoPub    = keepHomeGroup("publisher", saved.pub || "");
+            randoDev    = keepHomeGroup("developer", saved.dev || "");
             randoGenre  = saved.genre  || "";
+            if (randoPub !== (saved.pub || "") || randoDev !== (saved.dev || "")) saveRandoms();
         } else {
             // Fresh startup: pick, and persist so a game launch can restore them
+            buildHomeGroups();
             pickRandoms();
         }
         pickBrowseArt(); pickNewGame();

@@ -15,67 +15,58 @@
 // along with this program. If not, see <http://www.gnu.org/licenses/>.
 
 import QtQuick 2.15
-import "../utils.js" as Utils
-import SortFilterProxyModel 0.2
 
 Item {
 id: root
-    
-    readonly property alias games: gamesFiltered
-    function currentGame(index) { return api.allGames.get(publisherGames.mapToSource(index)) }
-    property int max: publisherGames.count
 
-    property string publisher: ""
+    // (Build 453) A plain array, like ListRecommended: the visible games of
+    // one name group (Utils.homeGroups, picked by the Showcase), best rated
+    // first, at most `max`. It used to be a RegExpFilter over every game in
+    // the library. Built only when the group or the hides change, never on
+    // focus, scroll or draw.
+    property var games: []
+    function currentGame(index) { return (index >= 0 && index < games.length) ? games[index] : null; }
+    property int max: 50
+
+    property string publisher: ""                // the row's title: the group's most common spelling
+    property var rows: []                      // the group's api.allGames rows
     property bool omitApplication: true
     property bool omitEmulator: true
-    // Titles Home should hide, already combined by the theme for the
-    // current Hide apps / Hide emulators options (theme.qml homeHideTitles).
-    // One property, so a change re-filters the row once; it only changes
-    // when its contents do. Genre tags are still checked below.
+    // Titles Home should hide (theme.qml homeHideTitles) and api.allGames
+    // rows to skip (homeHideRows: library hides, Hide system apps).
     property var hideTitles: ({})
-    // api.allGames rows to skip outright (theme.qml libraryHideRows):
-    // duplicate Pegasus imports, plus anything hidden from the library.
     property var hideRows: ({})
 
-    SortFilterProxyModel {
-    id: publisherGames
-
-        sourceModel: homeDataReady ? api.allGames : null   // theme.qml homeDataReady
-        filters: [
-            RegExpFilter { roleName: "publisher"; pattern: Utils.escapeRegExp(publisher); caseSensitivity: Qt.CaseInsensitive },
-            ExpressionFilter {
-                expression: {
-                    if (root.hideRows[index] === true) return false;
-                    if (root.hideTitles[model.title] === true) return false;
-                    if (!root.omitApplication && !root.omitEmulator) return true;
-                    var genres = model.genreList;
-                    for (var i = 0; i < genres.length; i++) {
-                        var g = genres[i].toLowerCase();
-                        if (root.omitApplication && g === "application") return false;
-                        if (root.omitEmulator && g === "emulator") return false;
-                    }
-                    return true;
+    function rebuild() {
+        var out = [], rs = rows || [], all = api.allGames;
+        for (var i = 0; i < rs.length; i++) {
+            if (hideRows[rs[i]] === true) continue;
+            var g = all.get(rs[i]);
+            if (!g || hideTitles[g.title] === true) continue;
+            if (omitApplication || omitEmulator) {
+                var gl = g.genreList, skip = false;
+                for (var j = 0; j < gl.length; j++) {
+                    var l = gl[j].toLowerCase();
+                    if ((omitApplication && l === "application") || (omitEmulator && l === "emulator")) { skip = true; break; }
                 }
+                if (skip) continue;
             }
-        ]
-        sorters: RoleSorter { roleName: "rating"; sortOrder: Qt.DescendingOrder }
+            out.push(g);
+        }
+        out.sort(function(a, b) { return (b.rating || 0) - (a.rating || 0); });
+        games = publisher !== "" ? out.slice(0, max) : [];
     }
-
-    SortFilterProxyModel {
-    id: gamesFiltered
-
-        sourceModel: publisherGames
-        filters: [
-            IndexFilter { maximumIndex: max - 1 },
-            ExpressionFilter { expression: publisher !== "" }
-        ]
-    }
+    onRowsChanged: rebuild()
+    onPublisherChanged: rebuild()
+    onHideRowsChanged: rebuild()
+    onHideTitlesChanged: rebuild()
+    onMaxChanged: rebuild()
 
     property var collection: {
         return {
             name:       "Top Games by " + publisher,
             shortName:  "publisher",
-            games:      gamesFiltered
+            games:      games
         }
     }
 }

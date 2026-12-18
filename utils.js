@@ -610,7 +610,9 @@ function shuffle(model){
 // call uniqueValuesArray twice and uniqueGenreValues twice, and each copied
 // the whole library to a JS array first (toVarArray): four copies of ~4,400
 // games before the theme could appear. Same rules as those two functions.
-function homePools(omitApplication, omitEmulator) {
+// (Build 453) genresOnly: Home's Publisher and Developer rows use
+// homeGroups instead, so their part of the pass is skipped.
+function homePools(omitApplication, omitEmulator, genresOnly) {
   const pubs = new Set(), devs = new Set(), genres = new Set();
   const okGenre = (v) => {
     if (!v) return false;
@@ -635,6 +637,7 @@ function homePools(omitApplication, omitEmulator) {
         if (okGenre(q)) genres.add(q);
       }
     }
+    if (genresOnly) continue;
     // Publisher / developer pools skip games the rows filter out.
     if (omitApplication || omitEmulator) {
       let skip = false;
@@ -650,6 +653,125 @@ function homePools(omitApplication, omitEmulator) {
     if (dev) devs.add(dev);
   }
   return { publishers: [...pubs].sort(), developers: [...devs].sort(), genres: [...genres].sort() };
+}
+
+// ── Home's Publisher and Developer rows: name groups (build 453) ──────
+// "Nintendo", "Nintendo EAD" and "Nintendo Co., Ltd." are one group. A
+// name's key is worked out once per distinct name (cached), never per game.
+const HG_DROP = new Set(["inc","co","corp","corporation","company","ltd","limited","llc","plc","gmbh","kk",
+  "entertainment","studio","studios","games","interactive","software","soft","publishing","productions",
+  "digital","media","of","america","europe","usa","japan","ead","epd","spd","rd"]);
+const HG_ALIAS = { "ea": ["electronic", "arts"], "sce": ["sony"], "scea": ["sony"], "scee": ["sony"], "sie": ["sony"] };
+// First words too common to tell companies apart: these bucket by two.
+const HG_GENERIC = new Set(["electronic","data","game","super","team","big","little","new","next","first",
+  "red","blue","black","white","green","golden","digital","art","pixel","mega","bit"]);
+
+// The first name of a field ("A; B", "A / B", "A | B": A).
+function homeFirstName(v) {
+  if (!v) return "";
+  return String(v).split(/[;|\/]/)[0].trim();
+}
+// A name's key: lower case, no . or ', no (…) text, punctuation as spaces,
+// no leading "the", the company words after the first word dropped, and
+// the aliases (EA, SCE…) spelled out.
+function homeGroupKey(name) {
+  let s = String(name).toLowerCase().replace(/[.'\u2019]/g, "").replace(/\([^)]*\)/g, " ");
+  s = s.replace(/[^0-9a-z\u00c0-\uffff]+/g, " ").trim();
+  if (s === "") return "";
+  let w = s.split(" ");
+  if (w.length > 1 && w[0] === "the") w.shift();
+  if (HG_ALIAS[w[0]]) w = HG_ALIAS[w[0]].concat(w.slice(1));
+  const out = [w[0]];
+  for (let i = 1; i < w.length; i++) if (!HG_DROP.has(w[i])) out.push(w[i]);
+  return out.join(" ");
+}
+function homeBucketOf(key) {
+  const w = key.split(" ");
+  return (w.length > 1 && HG_GENERIC.has(w[0])) ? w[0] + " " + w[1] : w[0];
+}
+
+// ONE pass over api.allGames for the given fields ("publisher",
+// "developer"): each field's groups, as
+//   { groups: [{ key, title, rows }], root: { memberKey: groupKey }, byKey: { groupKey: group } }
+// rows are api.allGames row numbers. Inside a bucket (the key's first word,
+// or two when that word is generic) a longer key joins a shorter one it
+// starts with ("ubisoft montreal" joins "ubisoft"); a one-word key only
+// takes others in when 3+ games carry it as their whole name, so
+// "David Games" never swallows every David. The title is the group's most
+// common original spelling. A field no game uses is skipped.
+function homeGroups(fields) {
+  const t0 = Date.now();
+  const all = api.allGames, n = all.count;
+  const cache = new Map();               // distinct name -> key
+  const per = {};
+  fields.forEach(f => { per[f] = { rows: {}, spell: {}, used: false }; });
+  for (let i = 0; i < n; i++) {
+    const g = all.get(i);
+    if (!g) continue;
+    for (let fi = 0; fi < fields.length; fi++) {
+      const f = fields[fi], name = homeFirstName(g[f]);
+      if (name === "") continue;
+      let key = cache.get(name);
+      if (key === undefined) { key = homeGroupKey(name); cache.set(name, key); }
+      if (key === "") continue;
+      const P = per[f];
+      P.used = true;
+      (P.rows[key] || (P.rows[key] = [])).push(i);
+      const sp = P.spell[key] || (P.spell[key] = {});
+      sp[name] = (sp[name] || 0) + 1;
+    }
+  }
+  const out = { ms: 0, games: n, groups: 0 };
+  fields.forEach(f => {
+    const P = per[f];
+    const res = { groups: [], root: {}, byKey: {} };
+    out[f] = res;
+    if (!P.used) return;
+    // A key joins its longest shorter key that starts it, word by word, in
+    // the same bucket (looked up directly: no key-against-key loop, which
+    // was quadratic in big buckets like "indie 1", "indie 2"…).
+    const keys = Object.keys(P.rows).sort((x, y) => x.length - y.length);
+    const parent = {};
+    for (let i = 0; i < keys.length; i++) {
+      const k = keys[i], w = k.split(" "), b = homeBucketOf(k);
+      let best = null;
+      for (let m = w.length - 1; m >= 1 && !best; m--) {
+        const s2 = w.slice(0, m).join(" ");
+        if (!P.rows[s2] || homeBucketOf(s2) !== b) continue;
+        if (m === 1 && P.rows[s2].length < 3) continue;           // a one-word key needs 3+ games
+        best = s2;
+      }
+      parent[k] = best ? (parent[best] || best) : k;
+    }
+    const groups = {};
+    for (let i = 0; i < keys.length; i++) {
+      const k = keys[i], r = parent[k];
+      res.root[k] = r;
+      const G = groups[r] || (groups[r] = { key: r, rows: [], spell: {} });
+      const rk = P.rows[k];
+      for (let j = 0; j < rk.length; j++) G.rows.push(rk[j]);
+      const sp = P.spell[k];
+      for (const nm in sp) G.spell[nm] = (G.spell[nm] || 0) + sp[nm];
+    }
+    Object.keys(groups).forEach(r => {
+      const G = groups[r];
+      let title = "", best = -1;
+      for (const nm in G.spell) if (G.spell[nm] > best || (G.spell[nm] === best && nm.length < title.length)) { best = G.spell[nm]; title = nm; }
+      const grp = { key: r, title: title, rows: G.rows };
+      res.groups.push(grp);
+      res.byKey[r] = grp;
+    });
+    out.groups += res.groups.length;
+  });
+  out.ms = Date.now() - t0;
+  return out;
+}
+// A saved key or an old saved name: the group it belongs to now, or "".
+function homeGroupOf(res, saved) {
+  if (!res || !saved) return "";
+  if (res.byKey[saved]) return saved;
+  const k = homeGroupKey(saved);
+  return res.root[k] || "";
 }
 
 // Escapes a string for literal use in a RegExp. Genre and publisher names carry
