@@ -630,10 +630,11 @@ id: root
             var c = known.indexOf(c0) >= 0 ? c0 : "other";   // anything the drawer can't place goes to Other
             var id = shelfId(e.g);
             cat[id] = c;
-            // Hidden from the library or the drawer alone: still an app, still
-            // on this page. Hidden from both: gone everywhere.
+            // (Build 451) Hidden from Apps (the old drawer hide, isHidden): off
+            // this page. Hidden from the library alone: still on it. Neither
+            // touches pins or groups. (cat keeps it, so it's still an app.)
             var lh = appLib.isLibraryHidden(e.pkg);
-            if (!(lh && appLib.isHidden(e.pkg))) list.push({ id: id, c: c, lib: lh });
+            if (!appLib.isHidden(e.pkg)) list.push({ id: id, c: c, lib: lh });
         }
         appCat = cat; appList = list;
         // The page's rows need the id index; it's built in slices after
@@ -1310,7 +1311,7 @@ id: root
 
     // ── Remove (Xbox's confirmation): the hide ───────────────────────────
     // A game: REMOVE hides it from the library (Filter › Hidden brings it
-    // back). An app: from the library, the App drawer, or both. CANCEL is
+    // back). An app: from the library, Apps (build 451), or both. CANCEL is
     // where the cursor starts, as on the console.
     property bool removeOpen: false
     property var removeGame: null
@@ -1328,7 +1329,7 @@ id: root
         : removeAllGroups ? [{ mode: "allgroups", text: "DELETE ALL GROUPS" }, { mode: "", text: "CANCEL" }]
         : removeGroupName !== "" ? [{ mode: "group", text: "DELETE GROUP" }, { mode: "", text: "CANCEL" }]
         : removeIsApp
-        ? [{ mode: "library", text: "REMOVE FROM LIBRARY" }, { mode: "drawer", text: "REMOVE FROM APP DRAWER" },
+        ? [{ mode: "library", text: "REMOVE FROM LIBRARY" }, { mode: "drawer", text: "REMOVE FROM APPS" },
            { mode: "both", text: "REMOVE FROM BOTH" }, { mode: "", text: "CANCEL" }]
         : [{ mode: "library", text: "REMOVE" }, { mode: "", text: "CANCEL" }]
     function openRemove(g) {
@@ -2749,7 +2750,7 @@ id: root
                 }
                 Text {
                     width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-                    text: appsPage ? "Apps from your Android collections show up here, sorted the way the App Drawer sorts them." : historyPage ? "Games you launch show up here, newest first." : "Press Start on any game and choose Add to a group, or use the group's + on the Groups page."
+                    text: appsPage ? "Apps from your Android collections show up here, A to Z." : historyPage ? "Games you launch show up here, newest first." : "Press Start on any game and choose Add to a group, or use the group's + on the Groups page."
                     color: theme.text; opacity: 0.65; font.family: bodyFont.name; font.pixelSize: fpx(15)
                 }
                 Item { width: 1; height: vpx(10) }
@@ -2947,7 +2948,7 @@ id: root
                 text: root.roomGroupName !== "" ? "You can add up to " + homeGroupCap + " groups to Home. Replace a group to make room for \u201C" + root.roomGroupName + ".\u201D"
                     : root.removeAllGroups ? "The groups go. Their games stay in your library."
                     : root.removeGroupName !== "" ? "The group goes. Its games stay in your library."
-                    : removeIsApp ? "Choose where it goes. You can bring it back from Filter \u203A Hidden, or the App drawer's Hide options."
+                    : removeIsApp ? "Choose where it goes. You can bring it back from Filter \u203A Hidden or Manage \u203A Hidden apps."
                                   : "It leaves your library. You can bring it back from Filter \u203A Hidden."
                 color: menuPal.ink; opacity: 0.85; font.family: bodyFont.name; font.pixelSize: fpx(16)
             }

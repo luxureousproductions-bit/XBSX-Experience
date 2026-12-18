@@ -6,7 +6,15 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 450) · version 1.0
+## Unreleased — main (build 451) · version 1.0
+
+- **Remove from Apps replaces Remove from App drawer.** Removing an app now offers REMOVE FROM LIBRARY, REMOVE FROM APPS, REMOVE FROM BOTH and CANCEL. The line under the title reads: "Choose where it goes. You can bring it back from Filter › Hidden or Manage › Hidden apps."
+  - **Remove from Apps** takes the app off My games & apps › Apps (it used to leave that page only when removed from both). Remove from library alone keeps it on Apps. Both use the same saved hide as before, so nothing needs migrating.
+  - Pins and groups aren't touched by either, as before.
+- **Apps page, empty:** "Apps from your Android collections show up here, A to Z." It no longer mentions the App Drawer.
+- **Files:** ShowcaseView/AllGamesMenu.qml.
+
+## build 450
 
 - **Manage: one section, and games and apps are no longer listed twice.**
   - **Hidden games** lists only games: ROMs, and Android games (the Android games collection, or what the Apps page files under Games). An app hidden from the library is no longer listed here as well.
