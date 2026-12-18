@@ -6,7 +6,16 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 447) · version 1.0
+## Unreleased — main (build 448) · version 1.0
+
+- **Game details becomes Game Card (display only).** In Preferences the panel and page are called Game Card. The page title comes from heading, as on the RetroAchievements panel. pageName stays "Game details", so start pages and links still find it. Lead: "The Game Card page: art, background and the More section." The panel keeps build 443's icon, and every settingName is unchanged.
+  - The More info texts for Box art style, Background art and Blur background say "Game Card".
+  - **Status bar › show on:** the list and its summary show "Game Card" (a separate display list, statusPageNames). The saved keys are still "<item> on Game details", so your choices carry over.
+- **Media carousel gets its own panel,** after Game Card, using the existing img icon. Lead: "Which items show in the Game Card's media carousel." It is a plain list page with the same 11 switches, in the same order (new listmodel mediaCarouselModel). Game Card keeps its six rows. The keys are unchanged, so saved values carry over with no migration, and nothing that reads them changed.
+- **Search:** regenerated. The six rows show "Preferences › Game Card", the 11 switches show "Preferences › Media carousel", and the Game Card page is listed by its new name.
+- **Files:** Settings/SettingsScreen.qml, Settings/settingsindex.js.
+
+## build 447
 
 - **Library overrides: add and edit a system in Settings (step 2 of 2).** Settings › Library's Overrides column now starts with **Add a system**, and A on an override opens its own page instead of setting it back.
   - **Add a system** lists every Library tab still on the default, in the Library's system order, with All games first when it uses the default. Picking one gives it its own layout, starting from the Default values (as makeSysOwn does), and opens its page. When nothing is left, its line says "Every system has its own".

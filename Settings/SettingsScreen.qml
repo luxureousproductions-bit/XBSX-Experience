@@ -483,7 +483,7 @@ id: root
         }
     }
 
-    // ── Preferences › Game details ──
+    // ── Preferences › Game Card (pageName "Game details") ──
     ListModel {
     id: gameSettingsModel
         ListElement { settingName: "Box Art"; label: "Box art style"; setting: "2D,3D,Miximage" }
@@ -492,7 +492,12 @@ id: root
         ListElement { settingName: "Unrated games"; label: "Unrated games"; setting: "Not rated block,Hide" }
         ListElement { settingName: "More section"; label: "More section shows"; setting: "Developer,Publisher,Full Genre,Main Genre,Sub Genre" }
         ListElement { settingName: "More fallback"; label: "Fallback to more section"; setting: "Developer,Publisher,Full Genre,Main Genre,Sub Genre" }
-        ListElement { settingName: "Media carousel"; setting: ""; header: true }
+    }
+
+    // ── Preferences › Media carousel (build 448: was the end of Game details) ──
+    // The same keys as before, so saved values carry over.
+    ListModel {
+    id: mediaCarouselModel
         ListElement { settingName: "Video"; label: "Video"; setting: "Yes,No" }
         ListElement { settingName: "Screenshots"; label: "Screenshots"; setting: "Yes,No" }
         ListElement { settingName: "Title Screen"; label: "Title screen"; setting: "Yes,No" }
@@ -627,7 +632,10 @@ id: root
         ] },
         { name: "Preferences", panels: [
             { title: "Library",               icon: "library",         page: { pageName: "Library",               grid: "library",                 lead: "One default layout for All games and every system. Y on a system's tab gives it its own." } },
-            { title: "Game details",          icon: "../assets/images/icon_games.svg", iconScale: 0.88, page: { pageName: "Game details",          listmodel: gameSettingsModel,    lead: "The Game details page and the items in its media carousel." } }
+            // (Build 448) Shown as Game Card; pageName stays "Game details"
+            // (settingsStartPage, openPageNamed).
+            { title: "Game Card",             icon: "../assets/images/icon_games.svg", iconScale: 0.88, page: { pageName: "Game details", heading: "Game Card", listmodel: gameSettingsModel, lead: "The Game Card page: art, background and the More section." } },
+            { title: "Media carousel",        icon: "img",             page: { pageName: "Media carousel",        listmodel: mediaCarouselModel,   lead: "Which items show in the Game Card's media carousel." } }
         ] },
         { name: "Accessibility", panels: [
             // (Build 428) Audio is only under General › Volume & audio output.
@@ -1302,9 +1310,11 @@ id: root
     // ── Status bar: which pages show each item ──
     // The keys the theme reads (statusItemOn): "<item> on <page>" = Yes/No.
     readonly property var statusPages: ["Home", "Guide menu", "My games & apps", "Game details", "Settings", "RetroAchievements"]
+    // (Build 448) What the list shows: the keys stay "<item> on Game details".
+    readonly property var statusPageNames: ["Home", "Guide menu", "My games & apps", "Game Card", "Settings", "RetroAchievements"]
     function pagesSummary(item) {
         var e = settingsList.settingsVersion, on = [];
-        for (var i = 0; i < statusPages.length; i++) if (settingsStore.get(item + " on " + statusPages[i], "Yes") === "Yes") on.push(statusPages[i]);
+        for (var i = 0; i < statusPages.length; i++) if (settingsStore.get(item + " on " + statusPages[i], "Yes") === "Yes") on.push(statusPageNames[i]);
         if (on.length === statusPages.length) return "All pages";
         if (on.length === 0) return "No pages";
         return on.length === 1 ? on[0] : on[0] + " +" + (on.length - 1);
@@ -1762,7 +1772,7 @@ id: root
                  + "Fewer means bigger tiles";
         }
         if (name === "Box Art") {
-            return "How box art is drawn on the Game Details page: flat, as a 3D box, or as a mix image";
+            return "How box art is drawn on the Game Card: flat, as a 3D box, or as a mix image";
         }
         if (name === "Media viewer video audio") {
             return "Sound for a video you open full screen from a game's card, and for the Watch tab on a game's achievements page. Off keeps it silent. Preview sound Off at the top mutes it too";
@@ -1783,10 +1793,10 @@ id: root
             return "A game with no ESRB rating in its metadata (no valid x-esrb): Not rated block shows the NR (Not Rated) box and NOT RATED in the ESRB spot on its card; Hide shows nothing there";
         }
         if (name === "Game Background") {
-            return "The picture behind the Game Details page: a screenshot, the game's fanart, or its banner. A game with no banner shows its fanart instead";
+            return "The picture behind the Game Card: a screenshot, the game's fanart, or its banner. A game with no banner shows its fanart instead";
         }
         if (name === "Blur Background") {
-            return "Softens the background picture on the Game Details page";
+            return "Softens the background picture on the Game Card";
         }
         if (name === "Video thumbnail audio") {
             return "Audio played from preview videos on the Home page";
@@ -3434,7 +3444,7 @@ id: root
                         Text {
                             x: vpx(42); anchors.verticalCenter: parent.verticalCenter
                             width: parent.width - vpx(52); elide: Text.ElideRight
-                            text: root.statusPages[index]
+                            text: root.statusPageNames[index]
                             color: menuPal.ink; font.family: subtitleFont.name; font.pixelSize: fpx(16)
                         }
                         MouseArea { anchors.fill: parent; onClicked: { pagesPicker.cur = index; playToggle(); pagesPicker.toggle(index); } }
