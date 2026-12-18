@@ -6,7 +6,25 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 443) · version 1.0
+## Unreleased — main (build 444) · version 1.0
+
+- **Home's promo tiles: one dropdown per tile, each with None** (Settings › Personalization › Home, column 5). These replace the four on/off checks and the three "shows" pickers:
+  - **First tile:** Browse your library, None.
+  - **Second tile:** RetroAchievements, Random genre, None.
+  - **Third tile:** Retro Game Pass, Game Pass, None.
+  - **Fourth tile:** Xbox news, Play something new, None.
+- **Saved under the existing keys, so no migration:**
+  - **None:** that tile's "Home box: …" key is set to No, and its "Home tile N" choice is kept.
+  - **A choice:** the box key is set to Yes, and "Home tile N" to the choice.
+  - **What the dropdown shows:** None while the box key is No, else what Home shows. So every setup reads as before, and a tile that was off shows None. theme.qml is unchanged.
+- **Columns:**
+  - **Column 6, "What the promo tiles show.":** Browse your games: background; Retro Game Pass: games from; Retro Game Pass: change every; Play cloud games with.
+  - **Column 7, "The fourth tile's Xbox news.":** News tile: show Xbox Wire label.
+  - **Columns 8 and 9:** unchanged. The page stays flush with no vertical scroll, and panning still starts at column 4.
+- **Search:** lists First to Fourth promo tile in place of the seven old rows; each opens Home on its row, and the results show each tile's current value. More info gives each tile's choices and None.
+- **Files:** Settings/SettingsScreen.qml, Settings/settingsindex.js.
+
+## build 443
 
 - **One controller icon everywhere: the Guide's.** Every plain controller icon is now assets/images/icon_games.svg, the Guide's Game activity tab icon. It replaces the two look-alikes, which are deleted: assets/images/fluent/controller.svg and assets/images/fluent/games.svg.
   - **Guide › a game's More options:** the Game card row (App card keeps tiles.svg).

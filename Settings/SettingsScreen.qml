@@ -165,35 +165,18 @@ id: root
         // Promo tiles (called "boxes" before build 173; the saved keys keep
         // their old "Home box: …" names).
         ListElement { settingName: "Promo tiles"; setting: ""; header: true }
-        ListElement {
-            settingName: "Home box: Browse your games"
-            label: "First tile (Browse your library)"
-            setting: "Yes,No"
-        }
+        // (Build 444) One dropdown per promo tile, None hides it. These names
+        // are only the grid's and Search's: what they save is the old keys,
+        // "Home box: …" (on/off) and "Home tile 2/3/4" (what it shows), which
+        // theme.qml reads as before (promoCells, promoValue, setPromo).
+        ListElement { settingName: "Promo tile 1"; label: "First promo tile";  setting: "Browse your library,None" }
+        ListElement { settingName: "Promo tile 2"; label: "Second promo tile"; setting: "RetroAchievements,Random genre,None" }
+        ListElement { settingName: "Promo tile 3"; label: "Third promo tile";  setting: "Retro Game Pass,Game Pass,None" }
+        ListElement { settingName: "Promo tile 4"; label: "Fourth promo tile"; setting: "Xbox news,Play something new,None" }
         ListElement {
             settingName: "Browse your games: background"
             label: "Browse your games: background"
             setting: "Game art,Collage"
-        }
-        ListElement {
-            settingName: "Home box: RetroAchievements"
-            label: "Second tile"
-            setting: "Yes,No"
-        }
-        ListElement {
-            settingName: "Home tile 2"
-            label: "Second tile shows"
-            setting: "RetroAchievements,Random genre"
-        }
-        ListElement {
-            settingName: "Home box: Fanart slideshow"
-            label: "Third tile"
-            setting: "Yes,No"
-        }
-        ListElement {
-            settingName: "Home tile 3"
-            label: "Third tile shows"
-            setting: "Retro Game Pass,Game Pass"
         }
         ListElement {
             settingName: "Retro Game Pass: games from"
@@ -209,16 +192,6 @@ id: root
             settingName: "Play cloud games with"
             label: "Play cloud games with"
             setting: "Better xCloud,Xbox app,Browser"
-        }
-        ListElement {
-            settingName: "Home box: Play something new"
-            label: "Fourth tile"
-            setting: "Yes,No"
-        }
-        ListElement {
-            settingName: "Home tile 4"
-            label: "Fourth tile shows"
-            setting: "Xbox news,Play something new"
         }
         ListElement {
             settingName: "News tile: show Xbox Wire label"
@@ -1083,21 +1056,19 @@ id: root
         edit(2, "Edit games", "games");
 
         // 5-9: the rest of Home's settings.
-        desc("The four promo tiles under your recently played list. Turn off any you don't want.");
-        check(1, "Home box: Browse your games", "First tile (Browse your library)");
-        check(2, "Home box: RetroAchievements", "Second tile");
-        check(3, "Home box: Fanart slideshow",  "Third tile");
-        check(4, "Home box: Play something new", "Fourth tile");
-        desc("What the promo tiles show: the first tile's background, and the second, third and fourth tiles' choices.");
+        // (Build 444) One dropdown per promo tile, with None (promoValue / setPromo).
+        desc("The four promo tiles under your recently played list. Pick what each shows, or None.");
+        drop(1, "Promo tile 1", "First tile");
+        drop(2, "Promo tile 2", "Second tile");
+        drop(3, "Promo tile 3", "Third tile");
+        drop(4, "Promo tile 4", "Fourth tile");
+        desc("What the promo tiles show.");
         drop(1, "Browse your games: background", "Browse your games: background");
-        drop(2, "Home tile 2", "Second tile shows");
-        drop(3, "Home tile 3", "Third tile shows");
-        drop(4, "Home tile 4", "Fourth tile shows");
-        desc("Retro Game Pass is the third tile's slideshow of your own games. Cloud games are for its Game Pass choice, and the label for the fourth tile's Xbox news.");
-        drop(1, "Retro Game Pass: games from", "Retro Game Pass: games from");
-        drop(2, "Retro Game Pass: change every", "Retro Game Pass: change every");
-        drop(3, "Play cloud games with", "Play cloud games with");
-        check(4, "News tile: show Xbox Wire label", "News tile: show Xbox Wire label");
+        drop(2, "Retro Game Pass: games from", "Retro Game Pass: games from");
+        drop(3, "Retro Game Pass: change every", "Retro Game Pass: change every");
+        drop(4, "Play cloud games with", "Play cloud games with");
+        desc("The fourth tile's Xbox news.");
+        check(1, "News tile: show Xbox Wire label", "News tile: show Xbox Wire label");
         desc("How Home's rows look: the art on their tiles, the order of the system row, and when tiles show their titles.");
         drop(1, "Showcase Collections Art", "Row tile art");
         drop(2, "System sort", "System row order");
@@ -1147,11 +1118,36 @@ id: root
     // A Home value as its list row read it: the saved index, else the
     // default, so a setting never changed shows what Home uses.
     function homeValue(c) {
+        if (promoBox(c.key) !== "") return promoValue(c.key);                  // (build 444)
         if (c.key === "Play cloud games with") return cloudPlayWith;
         var opts = c.opts.split(",");
         var i = settingsStore.has(c.key + "Index") ? (parseInt(settingsStore.get(c.key + "Index")) || 0)
                                                     : Math.max(0, opts.indexOf(String(settingDefaults[c.key])));
         return opts[Math.min(i, opts.length - 1)];
+    }
+
+    // (Build 444) Home's promo tile dropdowns. "Promo tile N" saves nothing
+    // of its own: None is its "Home box: …" key at No (what it shows stays
+    // saved); a choice is that key at Yes and, for tiles 2-4, "Home tile N"
+    // at the choice. It shows None while the box key is No, else what
+    // theme.qml shows (homeTile2/3/4), so every setup reads as before.
+    function promoBox(key) {
+        return key === "Promo tile 1" ? "Home box: Browse your games" : key === "Promo tile 2" ? "Home box: RetroAchievements"
+             : key === "Promo tile 3" ? "Home box: Fanart slideshow" : key === "Promo tile 4" ? "Home box: Play something new" : "";
+    }
+    function promoValue(key) {
+        var e = settingsEpoch;
+        if (String(settingsStore.get(promoBox(key), "Yes")) !== "Yes") return "None";
+        return key === "Promo tile 2" ? homeTile2 : key === "Promo tile 3" ? homeTile3 : key === "Promo tile 4" ? homeTile4 : "Browse your library";
+    }
+    function setPromo(key, value) {
+        var box = promoBox(key);
+        if (value === "None") { settingsStore.set(box, "No"); settingsStore.set(box + "Index", 1); return; }
+        settingsStore.set(box, "Yes"); settingsStore.set(box + "Index", 0);
+        var n = key.slice(-1);
+        if (n === "1") return;
+        var opts = optsOf(homeModel, key).split(",");                          // the tile's choices, then None
+        settingsStore.set("Home tile " + n, value); settingsStore.set("Home tile " + n + "Index", opts.indexOf(value));
     }
 
     // ── Status bar: which pages show each item ──
@@ -1395,6 +1391,11 @@ id: root
                  + "RetroAchievements: your RA username, avatar and Hardcore points.\nXbox: your gamertag, gamerpic and Gamerscore (Settings › Account › Xbox).\n"
                  + "Steam: your Steam name, avatar and achievements unlocked (Home only).\nAll: each profile you're signed in to, in turn, with a soft fade (Home only).\n\n"
                  + "A service you aren't signed in to is skipped. With Steam or All, the Achievements page header and the Guide show your RetroAchievements profile; on Achievements, Gaming's All view always shows each signed-in profile in turn.";
+        // (Build 444) The promo tile dropdowns: what each choice shows, and None.
+        if (name === "Promo tile 1")
+            return "What the first promo tile under Jump back in shows\n\nBrowse your library: opens My games & apps\n\nNone: no tile here";
+        if (/^Promo tile [234]$/.test(name))
+            return infoText("Home tile " + name.slice(-1)) + "\n\nNone: no tile here";
         if (name === "Home tile 4") {
             return "What the fourth promo tile under Jump back in shows\n"
                  + "\n"
@@ -1887,7 +1888,8 @@ id: root
 
     function hasInfo(name) {
         return name === "Xbox sign-in" || name === "Xbox client ID" || name === "Xbox: sign in" || name === "Profile shown on Home"
-            || name === "Home tile 4" || name === "Home tile 3" || name === "Home tile 2" || name === "News tile: show Xbox Wire label" || name === "Browse your games: background" || name === "Play cloud games with"
+            || name === "Home tile 4" || name === "Home tile 3" || name === "Home tile 2"
+            || /^Promo tile [1-4]$/.test(name) || name === "News tile: show Xbox Wire label" || name === "Browse your games: background" || name === "Play cloud games with"
             || name === "Theme build" || name === "Frontend" || name === "Features"
             || name === "Display" || name === "Library size" || name === "Write diagnostics to log"
             || name === "UI Scale"
@@ -2471,6 +2473,14 @@ id: root
         panX: gridPage === "home" || gridPage === "background" || gridPage === "previews" || gridPage === "linked" || isServiceGrid(gridPage)
         onPickRequested: {
             var opts = cell.opts.split(",");
+            // (Build 444) A promo tile: its value and saving are its own (setPromo).
+            if (gridPage === "home" && root.promoBox(cell.key) !== "") {
+                optionPicker.open(cell.label || cell.key, opts, Math.max(0, opts.indexOf(root.promoValue(cell.key))), cell.key, function(i) {
+                    root.setPromo(cell.key, opts[i]);
+                    settingsGrid.rev++; settingsEpoch++;
+                }, x, y);
+                return;
+            }
             var cur = Math.max(0, opts.indexOf(String(settingsStore.get(cell.key))));
             optionPicker.open(cell.label || cell.key, opts, cur, cell.key, function(i) {
                 settingsStore.set(cell.key, opts[i]); settingsStore.set(cell.key + "Index", i);
@@ -2717,6 +2727,8 @@ id: root
                 // change between runs: it finds its value by name, not position.
                 function restoredIndex() {
                     if (settingName === "Play cloud games with") return Math.max(0, settingList.indexOf(cloudPlayWith));
+                    // (Build 444) A promo tile (Search results): what it shows, or None.
+                    if (root.promoBox(settingName) !== "") return Math.max(0, settingList.indexOf(root.promoValue(settingName)));
                     // (by name: Publisher was added to these lists in build 329)
                     if (settingName === "More section" || settingName === "More fallback") {
                         var mi = settingList.indexOf(String(settingsStore.get(settingName, settingName === "More section" ? "Developer" : "Publisher")));
