@@ -6,7 +6,21 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 454) · version 1.0
+## Unreleased — main (build 455) · version 1.0
+
+- **Favorites, Most Played and short rows fill up to 10.** Favorites, Most Played, Top by Genre, Top by Publisher and Top by Developer each show at least 10 games:
+  - **10 or more of their own:** no change (Favorites and Most Played keep their model).
+  - **1 to 9:** the row's own games come first, in their order, then games from Recommended's list (random visible games, already built) until there are 10. No game shows twice. A library too small for 10 shows what there is.
+  - **None:** the row shows Recommended's games, titled "Picked For You", never an empty row.
+  - **When the fill is built:** when the list's count settles (Qt.callLater), when the pick or the fill changes, and on Home refresh; never on focus or scrolling. It's kept in the list, and currentGame(index) returns the right game for both kinds.
+  - **Fill games behave like the row's own:** A, More options, the More tile and the More page list them after the real games. Home's collection rows don't offer "Remove from this list" anyway.
+  - **Returning from a game,** Recommended now comes back as it was (its picks are saved in "Showcase randoms" and checked against each game's id), so the filled rows do too. Before this, Recommended was picked again after every game.
+  - **Favorites and Most Played** do no filtering at all while no Home row (Collection 1–6) uses them.
+- **Fix: returning from a game now restores Home's rows.** fromGame in theme.qml was a live binding (api.memory notifies), so it went false as soon as returnedFromGame() cleared the "Resume" key, before Home was built. Home re-picked Publisher, Developer and Genre after every game. Startup now keeps its first value. The same fix stops the Welcome back toast from showing after a game, as its own check intended.
+- Recommended, Recently played, Set to Home rows, group rows and the Guide's Favorites are unchanged.
+- **Files:** Lists/ListFavorites.qml, Lists/ListMostPlayed.qml, Lists/ListGenre.qml, Lists/ListPublisher.qml, Lists/ListDeveloper.qml, ShowcaseView/ShowcaseViewMenu.qml, theme.qml (fromGame, approved).
+
+## build 454
 
 - **Top by Genre: a main genre with its sub-genres, 10+ visible games.**
   - **Genre joins the Publisher and Developer pass** (Utils.homeGroups), in the same single pass. Each distinct genre string is worked out once.

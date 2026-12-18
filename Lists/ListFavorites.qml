@@ -20,16 +20,48 @@ import SortFilterProxyModel 0.2
 Item {
 id: root
     
-    readonly property alias games: gamesFiltered
-    function currentGame(index) { return api.allGames.get(lastplayedFavorites.mapToSource(index)) }
+    // (Build 455) Under `minimum` favorites (Home sets 10), games is an
+    // array: the favorites first, in their order, then `fill` games (Home
+    // passes Recommended's) until there are `minimum`; with none, the fill
+    // alone, titled Picked For You. Built when the count settles, the fill
+    // or the pick changes, and on Home refresh (rebuildFill); never on
+    // focus or scroll. minimum 0 (the default) is the plain model.
+    readonly property var games: filled !== null ? filled : gamesFiltered
+    function currentGame(index) {
+        if (filled !== null) return (index >= 0 && index < filled.length) ? filled[index] : null;
+        return api.allGames.get(lastplayedFavorites.mapToSource(index));
+    }
     property int max: lastplayedFavorites.count
     property var hideRows: ({})
     readonly property bool hasHideRows: Object.keys(hideRows).length > 0
+    // Off while no Home row uses it: no filtering of the library at all.
+    property bool active: true
+    property int minimum: 0
+    property var fill: []
+    property var filled: null
+    property int realShown: 0
+    readonly property int realCount: Math.min(lastplayedFavorites.count, max)
+    function isFill(index) { return filled !== null && index >= realShown; }
+    function rebuildFill() {
+        if (minimum <= 0 || !active) { filled = null; return; }
+        var n = realCount;
+        if (n >= minimum) { filled = null; realShown = n; return; }
+        var arr = [], i;
+        for (i = 0; i < n; i++) { var g = api.allGames.get(lastplayedFavorites.mapToSource(i)); if (g) arr.push(g); }
+        realShown = arr.length;
+        var f = fill || [];
+        for (i = 0; i < f.length && arr.length < minimum; i++) if (f[i] && arr.indexOf(f[i]) < 0) arr.push(f[i]);
+        filled = arr;
+    }
+    onRealCountChanged: Qt.callLater(rebuildFill)
+    onFillChanged: Qt.callLater(rebuildFill)
+    onMinimumChanged: Qt.callLater(rebuildFill)
+    onActiveChanged: Qt.callLater(rebuildFill)
 
     SortFilterProxyModel {
     id: lastplayedFavorites
 
-        sourceModel: homeDataReady ? api.allGames : null   // theme.qml homeDataReady
+        sourceModel: (homeDataReady && root.active) ? api.allGames : null   // theme.qml homeDataReady
         filters: [
             ValueFilter { roleName: "favorite"; value: true },
             // The same rows the other Home rows leave out (hidden, duplicate imports).
@@ -47,7 +79,7 @@ id: root
 
     property var collection: {
         return {
-            name:       "My Favorites",
+            name:       (filled !== null && realShown === 0) ? "Picked For You" : "My Favorites",
             shortName:  "favorites",
             games:      gamesFiltered
         }

@@ -2290,8 +2290,11 @@ id: root
         if (api.memory.has('Resume')) api.memory.unset('Resume');
     }
 
-    // Read once at startup (api.memory.has isn't a live binding).
-    readonly property bool fromGame: api.memory.has('Resume')
+    // Read once at startup. (Build 455) It IS a live binding (api.memory
+    // notifies), so it went false the moment returnedFromGame() cleared the
+    // key, before Home was built: Home never restored its rows. The start of
+    // Component.onCompleted assigns it to itself, which keeps the first value.
+    property bool fromGame: api.memory.has('Resume')
     function returnedFromGame() {
         var r = api.memory.get('Resume');
         api.memory.unset('Resume');
@@ -3313,6 +3316,7 @@ id: root
 
     // Set default state to the platform screen
     Component.onCompleted: { 
+        fromGame = fromGame;      // (build 455) keep the first value: see fromGame
         // First line in lastrun.log from the theme: which build, and which
         // Pegasus features it found. Stock Pegasus shows "stock".
         console.log("[XBSX-Experience] build " + BuildInfo.build + " (" + BuildInfo.branch + ", " + BuildInfo.date + ")"

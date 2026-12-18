@@ -40,7 +40,16 @@ id: root
     // Home's rows still draw only their first tiles and the More tile.
     readonly property int showcaseMax: 50
     ListAllGames    { id: listAllGames;    max: showcaseMax; hideRows: libraryHideRows }
-    ListFavorites   { id: listFavorites;   max: showcaseMax; hideRows: homeHideRows }
+    // (Build 455) Favorites, Most Played, Genre, Publisher and Developer show
+    // at least 10: short of that, Recommended's games fill the row after its
+    // own (minimum / fill). Favorites and Most Played do no work while no
+    // Home row uses them (active).
+    readonly property int homeRowMin: 10
+    function homeRowUses(src) {
+        return [settings.ShowcaseCollection1, settings.ShowcaseCollection2, settings.ShowcaseCollection3,
+                settings.ShowcaseCollection4, settings.ShowcaseCollection5, settings.ShowcaseCollection6].indexOf(src) >= 0;
+    }
+    ListFavorites   { id: listFavorites;   max: showcaseMax; hideRows: homeHideRows; active: homeRowUses("Favorites"); minimum: homeRowMin; fill: listRecommended.games }
     ListLastPlayed  { id: listLastPlayed;  max: showcaseMax; omitApplication: false; omitEmulator: false; hideTitles: noHideTitles; hideRows: homeHideRows }
     // The top row: the last played games (ListJumpBackIn), after the pins.
     readonly property var jumpExclude: {
@@ -51,14 +60,20 @@ id: root
     }
     ListJumpBackIn  { id: listJump;    max: jumpTiles; hideRows: homeHideRows; excludeIds: root.jumpExclude; showApps: jumpShowApps }
     ListIds         { id: listPinned;  ids: homePinGames(); max: homePinCap; hideRows: libraryHideRows; title: "Pins" }
-    ListMostPlayed  { id: listMostPlayed;  max: showcaseMax; omitApplication: false; omitEmulator: false; hideTitles: noHideTitles; hideRows: homeHideRows }
-    ListRecommended { id: listRecommended; active: true; max: showcaseMax; omitApplication: false; omitEmulator: false; hideTitles: noHideTitles; hideRows: homeHideRows }
+    ListMostPlayed  { id: listMostPlayed;  max: showcaseMax; omitApplication: false; omitEmulator: false; hideTitles: noHideTitles; hideRows: homeHideRows; active: homeRowUses("Most Played"); minimum: homeRowMin; fill: listRecommended.games }
+    // (Build 455) Returning from a game, Recommended comes back as it was
+    // (its picks are saved in "Showcase randoms"), so the rows it fills do too.
+    property bool homeRecRestore: {
+        var sv = api.memory.has("Showcase randoms") ? api.memory.get("Showcase randoms") : null;
+        return fromGame && !!sv && Array.isArray(sv.rec) && sv.rec.length > 0;
+    }
+    ListRecommended { id: listRecommended; active: !homeRecRestore; Component.onCompleted: root.recReady(); max: showcaseMax; omitApplication: false; omitEmulator: false; hideTitles: noHideTitles; hideRows: homeHideRows }
     // "Play Something New For <System>": one random system, a few of its games.
     ListRandomSystem { id: listRandomSystem; active: true; max: showcaseMax }
     // (Build 453) A name group's games (homeGroupsData), not a regex over the library.
-    ListPublisher   { id: listPublisher;   max: showcaseMax; publisher: homeGroupTitle("publisher", randoPub); rows: homeDataReady ? homeGroupRows("publisher", randoPub) : [];   omitApplication: false; omitEmulator: false; hideTitles: noHideTitles; hideRows: homeHideRows }
-    ListDeveloper   { id: listDeveloper;   max: showcaseMax; developer: homeGroupTitle("developer", randoDev); rows: homeDataReady ? homeGroupRows("developer", randoDev) : [];   omitApplication: false; omitEmulator: false; hideTitles: noHideTitles; hideRows: homeHideRows }
-    ListGenre       { id: listGenre;       max: showcaseMax; genre: homeGroupTitle("genre", randoGenre); rows: homeDataReady ? homeGroupRows("genre", randoGenre) : [];     omitApplication: false; omitEmulator: false; hideTitles: noHideTitles; hideRows: homeHideRows }
+    ListPublisher   { id: listPublisher;   max: showcaseMax; publisher: homeGroupTitle("publisher", randoPub); rows: homeDataReady ? homeGroupRows("publisher", randoPub) : [];   omitApplication: false; omitEmulator: false; hideTitles: noHideTitles; hideRows: homeHideRows; minimum: homeRowMin; fill: listRecommended.games }
+    ListDeveloper   { id: listDeveloper;   max: showcaseMax; developer: homeGroupTitle("developer", randoDev); rows: homeDataReady ? homeGroupRows("developer", randoDev) : [];   omitApplication: false; omitEmulator: false; hideTitles: noHideTitles; hideRows: homeHideRows; minimum: homeRowMin; fill: listRecommended.games }
+    ListGenre       { id: listGenre;       max: showcaseMax; genre: homeGroupTitle("genre", randoGenre); rows: homeDataReady ? homeGroupRows("genre", randoGenre) : [];     omitApplication: false; omitEmulator: false; hideTitles: noHideTitles; hideRows: homeHideRows; minimum: homeRowMin; fill: listRecommended.games }
 
     property var highlightedGame: null
 
@@ -248,7 +263,38 @@ id: root
         var k = Utils.homeGroupOf(homeGroupsData[f], saved, f === "genre");
         return (k !== "" && (homeGroupSeen[f][k] || 0) >= homeGroupMin) ? k : pickHomeGroup(f);
     }
-    function saveRandoms() { api.memory.set("Showcase randoms", { pub: randoPub, dev: randoDev, genre: randoGenre }); }   // (build 452: no genre2; build 453: group keys)
+    function saveRandoms() { api.memory.set("Showcase randoms", { pub: randoPub, dev: randoDev, genre: randoGenre, rec: homeRecRestore ? homeRecSaved : recommendedSaved() }); }
+    property var homeRecSaved: []                                  // the picks being restored, kept until they are
+    property bool homeRecListUp: false
+    function recReady() {
+        homeRecListUp = true;
+        if (homeRecRestore && homeRecSaved.length > 0) restoreRecommended(homeRecSaved);
+    }   // (build 452: no genre2; 453: group keys; 455: Recommended)
+    // Recommended's picks, in their order: [{ r: row, id: shelfId }].
+    function recommendedSaved() {
+        var rows = new Map(), ri = listRecommended.randomIndices || {}, out = [], gs = listRecommended.games || [];
+        for (var k in ri) { var g = api.allGames.get(parseInt(k)); if (g) rows.set(g, parseInt(k)); }
+        for (var i = 0; i < gs.length; i++) { var r = rows.get(gs[i]); if (r !== undefined) out.push({ r: r, id: shelfId(gs[i]) }); }
+        return out;
+    }
+    // Back from a game: the saved picks, each checked against its id. Too
+    // few still there (the library changed): a fresh pick.
+    function restoreRecommended(rec) {
+        var out = [], idx = {};
+        for (var i = 0; i < rec.length; i++) {
+            var g = rec[i] && rec[i].r < api.allGames.count ? api.allGames.get(rec[i].r) : null;
+            if (g && shelfId(g) === rec[i].id && homeHideRows[rec[i].r] !== true) { out.push(g); idx[String(rec[i].r)] = true; }
+        }
+        if (out.length * 2 < rec.length) { homeRecRestore = false; listRecommended.refresh(); return; }
+        listRecommended.games = out;
+        listRecommended.randomIndices = idx;
+        listRecommended.lastPickedMax = listRecommended.max;
+        homeRecRestore = false;
+    }
+    Connections {
+        target: listRecommended
+        function onGamesChanged() { if (!root.homeRecRestore) Qt.callLater(root.saveRandoms); }
+    }
     readonly property var homeHideSet: homeHideRows
     onHomeHideSetChanged: {
         if (!homeGroupsData) return;
@@ -278,6 +324,7 @@ id: root
         buildHomeGroups();
         pickRandoms();
         listRecommended.refresh();
+        listFavorites.rebuildFill(); listMostPlayed.rebuildFill();     // (build 455) a new favorite shows first
         listRandomSystem.refresh();
         pickBrowseArt(); pickNewGame(); pickSlideGame();
         if (homeTile2 === "Random genre") pickGenre(true);
@@ -302,6 +349,10 @@ id: root
             // lists look exactly as the user left them
             // (Build 453) A saved key, or an older build's name read through
             // its key; a group now under 10 visible games is picked again.
+            // (Build 455) Recommended first: it fills the short rows.
+            // Once ListRecommended is up too (it can finish after this;
+            // while restoring it is inactive, so it doesn't pick on its own).
+            if (homeRecRestore) { homeRecSaved = saved.rec; if (homeRecListUp) restoreRecommended(saved.rec); }
             buildHomeGroups();
             randoPub    = keepHomeGroup("publisher", saved.pub || "");
             randoDev    = keepHomeGroup("developer", saved.dev || "");

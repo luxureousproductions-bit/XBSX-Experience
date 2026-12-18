@@ -20,9 +20,41 @@ import SortFilterProxyModel 0.2
 Item {
 id: root
 
-    readonly property alias games: gamesFiltered
-    function currentGame(index) { return api.allGames.get(mostPlayedGames.mapToSource(index)) }
+    // (Build 455) Under `minimum` played games (Home sets 10), games is an
+    // array: the played games first, in their order, then `fill` games
+    // (Recommended's) until there are `minimum`; with none, the fill alone,
+    // titled Picked For You. Built when the count settles, the fill or the
+    // pick changes, and on Home refresh (rebuildFill); never on focus or
+    // scroll. minimum 0 (the default) is the plain model.
+    readonly property var games: filled !== null ? filled : gamesFiltered
+    function currentGame(index) {
+        if (filled !== null) return (index >= 0 && index < filled.length) ? filled[index] : null;
+        return api.allGames.get(mostPlayedGames.mapToSource(index));
+    }
     property int max: mostPlayedGames.count
+    // Off while no Home row uses it: no filtering of the library at all.
+    property bool active: true
+    property int minimum: 0
+    property var fill: []
+    property var filled: null
+    property int realShown: 0
+    readonly property int realCount: Math.min(mostPlayedGames.count, max)
+    function isFill(index) { return filled !== null && index >= realShown; }
+    function rebuildFill() {
+        if (minimum <= 0 || !active) { filled = null; return; }
+        var n = realCount;
+        if (n >= minimum) { filled = null; realShown = n; return; }
+        var arr = [], i;
+        for (i = 0; i < n; i++) { var g = api.allGames.get(mostPlayedGames.mapToSource(i)); if (g) arr.push(g); }
+        realShown = arr.length;
+        var f = fill || [];
+        for (i = 0; i < f.length && arr.length < minimum; i++) if (f[i] && arr.indexOf(f[i]) < 0) arr.push(f[i]);
+        filled = arr;
+    }
+    onRealCountChanged: Qt.callLater(rebuildFill)
+    onFillChanged: Qt.callLater(rebuildFill)
+    onMinimumChanged: Qt.callLater(rebuildFill)
+    onActiveChanged: Qt.callLater(rebuildFill)
 
     property bool omitApplication: true
     property bool omitEmulator: true
@@ -38,7 +70,7 @@ id: root
     SortFilterProxyModel {
     id: mostPlayedGames
 
-        sourceModel: homeDataReady ? api.allGames : null   // theme.qml homeDataReady
+        sourceModel: (homeDataReady && root.active) ? api.allGames : null   // theme.qml homeDataReady
         // Primary: total time played (seconds), most first.
         // Tie-break: number of launches, most first (covers games with equal or
         // zero playTime so they still order sensibly).
@@ -78,7 +110,7 @@ id: root
 
     property var collection: {
         return {
-            name:       "Most Popular",
+            name:       (filled !== null && realShown === 0) ? "Picked For You" : "Most Popular",
             shortName:  "mostplayed",
             games:      gamesFiltered
         }

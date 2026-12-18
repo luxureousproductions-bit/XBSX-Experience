@@ -36,6 +36,13 @@ id: root
     // rows to skip (homeHideRows: library hides, Hide system apps).
     property var hideTitles: ({})
     property var hideRows: ({})
+    // (Build 455) Under `minimum` games (Home sets 10), `fill` games
+    // (Recommended's) are appended, none twice; with none of its own the
+    // row is the fill alone, titled Picked For You.
+    property int minimum: 0
+    property var fill: []
+    property int realShown: 0
+    function isFill(index) { return index >= realShown; }
 
     function rebuild() {
         var out = [], rs = rows || [], all = api.allGames;
@@ -54,17 +61,23 @@ id: root
             out.push(g);
         }
         out.sort(function(a, b) { return (b.rating || 0) - (a.rating || 0); });
-        games = publisher !== "" ? out.slice(0, max) : [];
+        var real = publisher !== "" ? out.slice(0, max) : [];
+        realShown = real.length;
+        var f = fill || [];
+        for (var k = 0; k < f.length && real.length < minimum; k++) if (f[k] && real.indexOf(f[k]) < 0) real.push(f[k]);
+        games = real;
     }
     onRowsChanged: rebuild()
     onPublisherChanged: rebuild()
     onHideRowsChanged: rebuild()
     onHideTitlesChanged: rebuild()
     onMaxChanged: rebuild()
+    onFillChanged: rebuild()
+    onMinimumChanged: rebuild()
 
     property var collection: {
         return {
-            name:       "Top Games by " + publisher,
+            name:       (realShown === 0 && minimum > 0) ? "Picked For You" : "Top Games by " + publisher,
             shortName:  "publisher",
             games:      games
         }
