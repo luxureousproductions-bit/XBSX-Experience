@@ -6,7 +6,17 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 460) · version 1.0
+## Unreleased — main (build 461) · version 1.0
+
+- **Guide: XBOX Support goes; Magnifier takes its place.** Guide › Profile & system now reads: account, Add or switch, Sign out | Settings, Customize the guide | Magnifier, Power. That's one Magnifier row, and no XBOX Support (it was Coming soon, and nothing else used it).
+  - The second divider and its gap move to row 5, over Magnifier (profRowTop: r >= 5; the divider: index === 3 || index === 5).
+  - **Magnifier** stays row 5 with its own action (the Guide closes, and zoom comes on centred on what had focus). **Power** is now row 6, with the same rules as build 460.
+  - The comments naming the old rows are updated (profRow, the tab's description, soonSpot's list).
+  - fluent/support.svg is no longer used anywhere, but it stays in this build.
+  - Settings › Accessibility › Magnifier and its search entry are unchanged. It's the same on Pegasus X and stock Pegasus.
+- **Files:** Global/AppDrawer.qml.
+
+## build 460
 
 - **Guide Power comes back on stock Pegasus FE (power menu API).** Guide › Profile & system ends with Power on both frontends again, after XBOX Support (build 397 had hidden it on stock Pegasus).
   - **With the power menu API** (api.device.openPowerMenu: Pegasus X 2300+, or stock Pegasus with upstream PR #1198), A or a tap opens Android's power menu, or Accessibility settings when its service is off. It's one code path for both frontends, and the Guide stays behind it.

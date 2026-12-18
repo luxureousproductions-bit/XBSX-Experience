@@ -830,7 +830,7 @@ id: root
     // ── Profile & system (build 358) ──────────────────────────────────────
     // The console's Profile & system tab (E's footage, P01-P18): the
     // account row, Add or switch, Sign out | Settings, Customize the guide |
-    // XBOX Support, Power. The account card (A on the account row), its
+    // Magnifier, Power (build 461: XBOX Support is gone). The account card (A on the account row), its
     // Badge showcase and a badge's detail, and Who are you? (Add or switch)
     // stack over the Guide as My games & apps and Move groups do (349's
     // animations). What isn't built yet says "Coming soon" in a tooltip
@@ -1231,7 +1231,7 @@ id: root
     }
     readonly property bool profHasBadges: profBadges.length > 0
 
-    property int profRow: 0              // the tab: 0 account … 5 Magnifier, 6 XBOX Support, 7 Power
+    property int profRow: 0              // the tab: 0 account … 4 Customize the guide, 5 Magnifier, 6 Power (build 461)
     // "" | "card" (the account card) | "who" (Who are you?)
     property string profPop: ""
     property real profT: 0
@@ -1253,9 +1253,9 @@ id: root
         { label: "Settings", icon: "../assets/images/fluent/settings.svg" },
         { label: "Customize the guide", icon: "../assets/images/fluent/guide_customize.svg" },
         // (Build 433) The Magnifier (theme.qml openMagnifier): A closes the
-        // Guide and turns it on.
+        // Guide and turns it on. (Build 461) Under the second divider, in
+        // XBOX Support's place (that row is gone).
         { label: "Magnifier", icon: "../assets/images/fluent/search.svg" },
-        { label: "XBOX Support", icon: "../assets/images/fluent/support.svg", soon: true },
         // Power, last. (Build 460) On both frontends: with the power menu
         // API (Pegasus X 2300+, or stock Pegasus with upstream PR #1198,
         // api.device.openPowerMenu) A opens Android's power menu; without
@@ -1275,7 +1275,7 @@ id: root
     // A tab row's top and height, in the panel.
     function profRowTop(r) {
         if (r === 0) return 0;
-        return profAccH + (r - 1) * profRowH + (r >= 3 ? profSepH : 0) + (r >= 6 ? profSepH : 0);
+        return profAccH + (r - 1) * profRowH + (r >= 3 ? profSepH : 0) + (r >= 5 ? profSepH : 0);   // dividers over Settings and Magnifier (build 461)
     }
     function profRowHeight(r) { return r === 0 ? profAccH : profRowH; }
     // The card: rows 73 px apart, the first centred 573 px down its panel.
@@ -1359,8 +1359,8 @@ id: root
         // off / Restart), or, with its accessibility service off, Android's
         // Accessibility settings. The Guide stays as it is behind it. The
         // API is only ever called when it exists.
-        if (r === 7 && pgxPower) { playAccept(); api.device.openPowerMenu(); return; }
-        // Sign out, XBOX Support, Power (a frontend without the API): Coming soon.
+        if (r === 6 && pgxPower) { playAccept(); api.device.openPowerMenu(); return; }   // (build 461: row 6)
+        // Sign out, Power (a frontend without the API): Coming soon.
     }
 
     // ── Customize the guide (build 365) ───────────────────────────────────
@@ -2727,8 +2727,8 @@ ListView {
 
         // ── Profile & system (build 358) ──────────────────────────────────
         // The account row (your name, then your gamerpic and gamertag),
-        // Add or switch, Sign out | Settings, Customize the guide | XBOX
-        // Support, Power. Sizes: the console's at 1080p (P01, P02).
+        // Add or switch, Sign out | Settings, Customize the guide | Magnifier,
+        // Power. Sizes: the console's at 1080p (P01, P02).
         Item {
         id: profTab
             anchors.fill: parent
@@ -2743,9 +2743,9 @@ ListView {
                     width: profTab.width
                     height: root.profRowHeight(index)
                     readonly property bool cur: root.onProfile && root.profRow === index
-                    // The dividers over Settings and XBOX Support.
+                    // The dividers over Settings and Magnifier (build 461).
                     Rectangle {
-                        visible: index === 3 || index === 6
+                        visible: index === 3 || index === 5
                         x: root.profInset; width: parent.width - root.profInset * 2
                         height: Math.max(1, Math.round(vpx(1.4)))
                         y: -root.profSepH / 2 - height / 2
@@ -5022,8 +5022,8 @@ ListView {
     // down, as the tiles'. Gone as soon as the focus moves or the Guide
     // closes. A on what it marks does nothing.
     //   Game activity: Looking for Group, Events; Achievements' tracker
-    //   switch and gear. Profile & system: Sign out, Customize the guide,
-    //   XBOX Support, Power (without the power menu API); the card's My subscriptions, Cloud playtime,
+    //   switch and gear. Profile & system: Sign out, Power (without the
+    //   power menu API); the card's My subscriptions, Cloud playtime,
     //   My Rewards, Appear online; Who are you?'s Add guest, Add new; the
     //   Badge showcase's X / View; the badge detail's Hide from profile.
     readonly property var soonSpot: {
