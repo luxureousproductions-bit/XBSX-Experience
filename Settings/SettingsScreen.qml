@@ -557,14 +557,10 @@ id: root
     }
     ListModel {
     id: librarySettingsModel
-        ListElement { settingName: "All Games"; setting: ""; header: true }
-        ListElement { settingName: "AllGames Tile Style"; label: "Tile shape"; setting: "Wide,Tall,Square,Box Art" }
-        ListElement { settingName: "AllGames Tile Ratio"; label: "Tile ratio"; setting: "0.66,0.67,0.68,0.69,0.70,0.71,0.72,0.73,0.74,0.75,0.76,0.77,0.78,0.79,0.80,0.81,0.82,0.83,0.84,0.85,0.86,0.87,0.88,0.89,0.90,0.91,0.92,0.93,0.94,0.95,0.96,0.97,0.98,0.99,0.25,0.26,0.27,0.28,0.29,0.30,0.31,0.32,0.33,0.34,0.35,0.36,0.37,0.38,0.39,0.40,0.41,0.42,0.43,0.44,0.45,0.46,0.47,0.48,0.49,0.50,0.51,0.52,0.53,0.54,0.55,0.56,0.57,0.58,0.59,0.60,0.61,0.62,0.63,0.64,0.65" }
-        ListElement { settingName: "AllGames Items per row"; label: "Tiles per row"; setting: "3,4,5,6,7,8" }
-        ListElement { settingName: "AllGames Tile Art"; label: "Tile art"; setting: "Fanart,Screenshot,Boxfront" }
-        ListElement { settingName: "AllGames Tile Logo"; label: "Logo on tile"; setting: "Yes,No" }
-        ListElement { settingName: "AllGames Tile titles"; label: "Tile titles"; setting: "On focus,Always,Never" }
-        ListElement { settingName: "Systems"; setting: ""; header: true }
+        // (Build 446) One Default layout (the Systems keys) for every system and
+        // All games; All games is an override like a system now, its rows
+        // (the AllGames keys) set from Full library's View panel.
+        ListElement { settingName: "Default layout"; setting: ""; header: true }
         ListElement { settingName: "Grid Thumbnail"; label: "Tile shape"; setting: "Wide,Tall,Square,Box Art" }
         ListElement { settingName: "Grid Ratio"; label: "Tile ratio"; setting: "0.66,0.67,0.68,0.69,0.70,0.71,0.72,0.73,0.74,0.75,0.76,0.77,0.78,0.79,0.80,0.81,0.82,0.83,0.84,0.85,0.86,0.87,0.88,0.89,0.90,0.91,0.92,0.93,0.94,0.95,0.96,0.97,0.98,0.99,0.25,0.26,0.27,0.28,0.29,0.30,0.31,0.32,0.33,0.34,0.35,0.36,0.37,0.38,0.39,0.40,0.41,0.42,0.43,0.44,0.45,0.46,0.47,0.48,0.49,0.50,0.51,0.52,0.53,0.54,0.55,0.56,0.57,0.58,0.59,0.60,0.61,0.62,0.63,0.64,0.65" }
         ListElement { settingName: "Number of columns"; label: "Tiles per row"; setting: "3,4,5,6,7,8" }
@@ -630,7 +626,7 @@ id: root
             { title: "Controller & mouse",    icon: "../assets/images/icon_games.svg", iconScale: 0.88, page: { pageName: "Controller & mouse",    listmodel: inputModel,           lead: "Mouse hover and the button prompts." } }
         ] },
         { name: "Preferences", panels: [
-            { title: "Library",               icon: "library",         page: { pageName: "Library",               grid: "library",                 lead: "All Games and the systems are set separately. A system follows Systems unless you give it its own settings with Y while you're on it." } },
+            { title: "Library",               icon: "library",         page: { pageName: "Library",               grid: "library",                 lead: "One default layout for All games and every system. Y on a system's tab gives it its own." } },
             { title: "Game details",          icon: "../assets/images/icon_games.svg", iconScale: 0.88, page: { pageName: "Game details",          listmodel: gameSettingsModel,    lead: "The Game details page and the items in its media carousel." } }
         ] },
         { name: "Accessibility", panels: [
@@ -974,45 +970,58 @@ id: root
     // Library: All Games and Systems side by side, then the list-view and
     // navigation rows, then every system that has its own settings.
     property int libraryRev: 0
-    function libraryCells() {
-        var e = libraryRev;
-        var m = librarySettingsModel, out = [], r = 0;
-        function v(row, col, key, label, extra) {
-            var c = { kind: "value", row: row, col: col, key: key, label: label, opts: optsOf(m, key) };
-            for (var k in extra) c[k] = extra[k];
-            out.push(c);
-        }
-        out.push({ kind: "header", row: r, col: 0, text: "All Games" });
-        out.push({ kind: "header", row: r, col: 1, text: "Systems · default for every system" });
-        r++;
-        var rows = [
-            ["Tile shape",    "AllGames Tile Style",    "Grid Thumbnail",      { "Tall": "Poster", "3D Box": "Box Art" }],
-            ["Tile ratio",    "AllGames Tile Ratio",    "Grid Ratio",          null],
-            ["Tiles per row", "AllGames Items per row", "Number of columns",   null],
-            ["Tile art",      "AllGames Tile Art",      "Grid art",            null],
-            ["Logo on tile",  "AllGames Tile Logo",     "Grid Game Logo",      onOff],
-            ["Tile titles",   "AllGames Tile titles",   "Systems Tile titles", null]
-        ];
-        for (var i = 0; i < rows.length; i++, r++) {
-            var x = rows[i];
-            v(r, 0, x[1], x[0], x[3] ? { show: x[3] } : {});
-            v(r, 1, x[2], x[0], x[3] ? { show: x[3] } : {});
-        }
-        out.push({ kind: "header", row: r, col: 0, span: 2, text: "While a preview plays" }); r++;
-        v(r, 0, "AllGames Grid hide logo on video", "Hide the logo", { show: onOff, span: 2 });
-        r++;
-        out.push({ kind: "header", row: r, col: 0, span: 2, text: "Systems with their own settings" }); r++;
-        var any = false;
+    // (Build 446) Settings › Library in the Volume page's style (436): a
+    // heading over each column, plain 66 rows, no descriptions. 1: the
+    // Default layout (the Systems keys), for every system and All games.
+    // 2: While a preview plays. 3+: Overrides: All games first when it has
+    // its own, then each system with its own, six to a column; A sets one
+    // back to the default. Columns on the Volume pitch (vw, vs spacers);
+    // the page pans when they don't fit.
+    readonly property int libRowsPerCol: 6
+    function libraryOverrides() {
+        var e = libraryRev, s2 = settingsEpoch, out = [];
+        if (settingsStore.get("All Games - Use theme settings", "Yes") === "No")
+            out.push({ text: "All games", allOwn: true,
+                       sub: shownOption("", String(settingsStore.get("AllGames Tile Style", "Wide"))) + " · " + settingsStore.get("AllGames Items per row", "5") + " per row" });
         for (var c = 0; c < api.collections.count; c++) {
             var coll = api.collections.get(c), sn = coll.shortName || "";
             if (!sn || settingsStore.get(sn + " - Use theme settings", "Yes") !== "No") continue;
-            any = true;
-            var sub = shownOption("", String(settingsStore.get(sn + " - Tile shape", ""))) + " · " + settingsStore.get(sn + " - Tiles per row", "") + " per row";
-            out.push({ kind: "item", row: r, col: 0, span: 2, text: coll.name, sub: sub, sys: sn, action: "Back to Systems" });
-            r++;
+            out.push({ text: coll.name, sys: sn,
+                       sub: shownOption("", String(settingsStore.get(sn + " - Tile shape", ""))) + " · " + settingsStore.get(sn + " - Tiles per row", "") + " per row" });
         }
-        if (!any)
-            out.push({ kind: "label", row: r, col: 0, span: 2, text: "None yet", sub: "Use the View button on a system's tab in Full library to give it its own" });
+        return out;
+    }
+    readonly property var libraryCols: {
+        var n = Math.max(1, Math.ceil(libraryOverrides().length / libRowsPerCol)), w = Math.max(1, settingsGrid.width);
+        var out = [vpx(306) / w, vpx(37) / w, vpx(306) / w];
+        for (var i = 0; i < n; i++) out.push(vpx(37) / w, vpx(306) / w);
+        return out;
+    }
+    function libraryCells() {
+        var e = libraryRev;
+        var m = librarySettingsModel, out = [], rh = vpx(66);
+        function v(row, col, key, label, extra) {
+            var c = { kind: "value", style: "drop", row: row, col: col, key: key, label: label, opts: optsOf(m, key), h: rh };
+            for (var k in extra) c[k] = extra[k];
+            out.push(c);
+        }
+        out.push({ kind: "colhead", row: 0, col: 0, text: "Default layout" });
+        v(1, 0, "Grid Thumbnail",      "Tile shape",    { show: { "Tall": "Poster", "3D Box": "Box Art" } });
+        v(2, 0, "Grid Ratio",          "Tile ratio",    { style: "" });   // stepped: 75 values, stored out of order
+        v(3, 0, "Number of columns",   "Tiles per row");
+        v(4, 0, "Grid art",            "Tile art");
+        v(5, 0, "Grid Game Logo",      "Logo on tile",  { style: "check", show: onOff });
+        v(6, 0, "Systems Tile titles", "Tile titles");
+        out.push({ kind: "colhead", row: 0, col: 2, text: "While a preview plays" });
+        v(1, 2, "AllGames Grid hide logo on video", "Hide the logo", { style: "check", show: onOff });
+        out.push({ kind: "colhead", row: 0, col: 4, text: "Overrides" });
+        var ov = libraryOverrides();
+        for (var i = 0; i < ov.length; i++) {
+            var col = 4 + 2 * Math.floor(i / libRowsPerCol), row = 1 + i % libRowsPerCol;
+            out.push({ kind: "item", row: row, col: col, text: ov[i].text, sub: ov[i].sub, sys: ov[i].sys, allOwn: ov[i].allOwn === true, h: rh });
+        }
+        if (ov.length === 0)
+            out.push({ kind: "label", row: 1, col: 4, text: "None yet", sub: "Y on a system's tab in Full library gives it its own" });
         return out;
     }
 
@@ -1589,19 +1598,19 @@ id: root
             return "How many tiles fit across when viewing All Games. Fewer means bigger tiles";
         }
         if (name === "Grid Thumbnail") {
-            return "The shape of each tile when viewing one system";
+            return "The shape of each tile, for All games and every system that uses the default";
         }
         if (name === "Grid Ratio") {
-            return "How wide or tall a system's tiles are, as a proportion";
+            return "How wide or tall the tiles are, as a proportion, for All games and every system that uses the default";
         }
         if (name === "Grid art") {
-            return "The picture used on a system's tiles";
+            return "The picture on the tiles, for All games and every system that uses the default";
         }
         if (name === "Grid Game Logo") {
-            return "Shows the game's logo on each of a system's tiles";
+            return "Shows the game's logo on each tile, for All games and every system that uses the default";
         }
         if (name === "Number of columns") {
-            return "How many tiles fit across when viewing one system\n"
+            return "How many tiles fit across, for All games and every system that uses the default\n"
                  + "Fewer means bigger tiles";
         }
         if (name === "Box Art") {
@@ -2431,7 +2440,7 @@ id: root
         // 11 between rows), panned like Home.
         colWidths: gridPage === "previews" ? [vw, vs, vw, vs, vw, vs, vw, vs, vw, vs, vw] : gridPage === "home" ? [hw, hw, hw, hw, hw, hw, hw, hw, hw]
                  : gridPage === "background" ? [bt, bs, bt, bs, bd, bs, bt] : gridPage === "linked" ? linkedCols
-                 : isServiceGrid(gridPage) ? [vw, vs, vw, vs, vw] : [0.5, 0.5]
+                 : isServiceGrid(gridPage) ? [vw, vs, vw, vs, vw] : gridPage === "library" ? libraryCols : [0.5, 0.5]
         // (Build 426) My background: 294 tiles, 48 apart (a 38 spacer + the 10 gap); the description 250.
         readonly property real bt: vpx(304) / Math.max(1, width)
         readonly property real bs: vpx(38) / Math.max(1, width)
@@ -2440,19 +2449,19 @@ id: root
         readonly property real vs: vpx(37) / Math.max(1, width)
         // (Build 434) Home: C02's columns, 440 x 1080p-px on a 457 pitch.
         readonly property real hw: vpx(305) / Math.max(1, width)
-        gap: gridPage === "home" || gridPage === "previews" || isServiceGrid(gridPage) ? vpx(11) : gridPage === "linked" ? vpx(12) : vpx(8)
+        gap: gridPage === "home" || gridPage === "previews" || gridPage === "library" || isServiceGrid(gridPage) ? vpx(11) : gridPage === "linked" ? vpx(12) : vpx(8)
         // (Build 436) Volume: the column headings' row, so the first rows
         // sit at C08's y 175 vpx.
-        colHeadH: gridPage === "previews" || isServiceGrid(gridPage) ? vpx(34) : gridPage === "linked" ? vpx(28) : srow(24)
+        colHeadH: gridPage === "previews" || gridPage === "library" || isServiceGrid(gridPage) ? vpx(34) : gridPage === "linked" ? vpx(28) : srow(24)
         // The grid lays its rows out when its cells change, and those can
         // change before gap and colHeadH do on opening the page, which left
         // the old 8 between rows. Lay this page out again once they have.
-        onGapChanged: if (gridPage === "previews" || gridPage === "linked" || isServiceGrid(gridPage)) layout()
-        onColHeadHChanged: if (gridPage === "previews" || gridPage === "linked" || isServiceGrid(gridPage)) layout()
+        onGapChanged: if (gridPage === "previews" || gridPage === "linked" || gridPage === "library" || isServiceGrid(gridPage)) layout()
+        onColHeadHChanged: if (gridPage === "previews" || gridPage === "linked" || gridPage === "library" || isServiceGrid(gridPage)) layout()
         // (Build 439) A service page pans too: it fits, so it never moves, but
         // Left/Right then go to the next column's nearest row and Up/Down
         // stay in the column.
-        panX: gridPage === "home" || gridPage === "background" || gridPage === "previews" || gridPage === "linked" || isServiceGrid(gridPage)
+        panX: gridPage === "home" || gridPage === "background" || gridPage === "previews" || gridPage === "linked" || gridPage === "library" || isServiceGrid(gridPage)
         onPickRequested: {
             var opts = cell.opts.split(",");
             // (Build 444) A promo tile: its value and saving are its own (setPromo).
@@ -2486,6 +2495,8 @@ id: root
         onItemAction: {
             // A system with its own settings: back to following Systems.
             if (cell.sys) { playToggle(); settingsStore.set(cell.sys + " - Use theme settings", "Yes"); settingsEpoch++; libraryRev++; }
+            // (Build 446) All games back to the Default layout.
+            if (cell.allOwn) { playToggle(); settingsStore.set("All Games - Use theme settings", "Yes"); settingsEpoch++; libraryRev++; }
             // (Build 422) Home's Edit groups / Edit games; B there comes back here (theme.qml).
             // (Build 426) My background's Solid colors and Restore default background.
             if (cell.bgAct === "solid") { playAccept(); openSolidColors(); }

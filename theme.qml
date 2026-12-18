@@ -1734,6 +1734,24 @@ id: root
         settingsStore.set("Menu soundsIndex", 0);
         console.log("[sound] Mute navigation sounds was on: navigation volume set to 0%");
     }
+    // (Build 446) Once: All games becomes an override of the Library's
+    // Default layout (the Systems keys). If its six values match the
+    // default's (3D Box counts as Box Art) it uses the default ("All Games -
+    // Use theme settings" = Yes), otherwise it keeps its own (No). Nothing
+    // else is written, so Full library looks the same either way.
+    function migrateAllGamesOverride() {
+        if (settingsStore.get("All Games override migrated", "") === "1") return;
+        settingsStore.set("All Games override migrated", "1");
+        function norm(v) { v = String(v); return v === "3D Box" ? "Box Art" : v; }
+        var pairs = [["AllGames Tile Style", "Grid Thumbnail"], ["AllGames Tile Ratio", "Grid Ratio"],
+                     ["AllGames Items per row", "Number of columns"], ["AllGames Tile Art", "Grid art"],
+                     ["AllGames Tile Logo", "Grid Game Logo"], ["AllGames Tile titles", "Systems Tile titles"]];
+        var same = true;
+        for (var i = 0; i < pairs.length; i++)
+            if (norm(settingsStore.get(pairs[i][0])) !== norm(settingsStore.get(pairs[i][1]))) { same = false; break; }
+        settingsStore.set("All Games - Use theme settings", same ? "Yes" : "No");
+        console.log("[library] All games " + (same ? "matches the Default layout: uses it" : "differs from the Default layout: keeps its own"));
+    }
     // (Build 445) Once: Hide apps from Home or Hide emulators from Home on
     // turns on Hide system apps, which now does both.
     function migrateHomeHides() {
@@ -3271,6 +3289,8 @@ id: root
             }
         });
         migrateSettingsV2();
+        // (Build 446) After V2, which can still set the Systems keys from All Games'.
+        migrateAllGamesOverride();
         migrateAccent();
         migrateBackground();
         // Rows removed in build 36 (the Xbox frame is the only frame; no

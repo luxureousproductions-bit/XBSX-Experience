@@ -6,7 +6,18 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 445) · version 1.0
+## Unreleased — main (build 446) · version 1.0
+
+- **Library: one Default layout, All games becomes an override (step 1 of 2).** The old Systems tile settings are now the Default layout for every system and for All games. A new flag, All Games - Use theme settings, decides whether Full library uses the default ("Yes") or its own six All Games values ("No").
+  - **AllGamesMenu:** Full library reads the All Games values only when the flag is No; otherwise it uses the Default layout. Games, Apps and Play history still fall back to whatever Full library uses.
+  - **Y panel in Full library:** its top row is now the same as a system's: "Use default" / "Its own". Changing any value while on the default copies the default values across first (3D Box saved as Box Art), then sets the flag to No. The systems' "Follow Systems" option is now "Use default".
+  - **Manage › Their own tile layout** (previously the layouts row) lists All games first when it has its own layout. Setting it back turns the flag back to Yes.
+  - **Migration, once (migrateAllGamesOverride, its own flag):** if all six All Games values match the Systems values (3D Box counts as Box Art), the flag is set to Yes; otherwise it is set to No. Nothing else is written, so Full library and every system look exactly as they did. It runs straight after migrateSettingsV2 instead of next to migrateMenuSounds, because V2 can rewrite the Grid keys it compares.
+- **Settings › Library, in the Volume page's layout:** Default layout (Tile shape, Tile ratio, Tiles per row, Tile art, Logo on tile, Tile titles); While a preview plays (Hide the logo); Overrides (All games first if it has its own, then each system with its own, 6 per column; tap one to set it back; "None yet" when empty). Lead: "One default layout for All games and every system. Y on a system's tab gives it its own." The All Games section is gone.
+- **Search:** regenerated; the All Games rows are gone and the Default layout rows point to Library.
+- **Files:** theme.qml, Settings/SettingsScreen.qml, ShowcaseView/AllGamesMenu.qml, Settings/settingsindex.js.
+
+## build 445
 
 - **One hide on Home: Hide system apps now covers apps and emulators** (Settings › Personalization › Home). The two separate hides, Hide apps from Home and Hide emulators from Home, are gone, along with their column, their More info and their defaults.
   - **What it hides:** with Hide system apps on, apps and emulators leave Jump back in and Home's rows. theme.qml's omitAppsLive and omitEmulatorsLive both read it now, so Home's row filtering works as before.

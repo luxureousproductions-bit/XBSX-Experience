@@ -184,20 +184,25 @@ id: root
     readonly property string pagePrefix: scoped ? "" : shelfPage ? "Games page - " : appsPage ? "Apps page - " : historyPage ? "History page - " : ""
     readonly property string pageName: shelfPage ? "Games" : appsPage ? "Apps" : historyPage ? "Play history" : "Full library"
     function pageKey(allKey, label) { return pagePrefix !== "" ? pagePrefix + label : allKey; }
-    function pv(allKey, label, fallback) {
-        var e = listEpoch, base = settingsStore.get(allKey, fallback);
+    // (Build 446) Full library follows the Default layout (the Systems keys,
+    // sys* below) unless All games has its own ("All Games - Use theme
+    // settings" = No; its values stay in the AllGames keys). Games, Apps and
+    // Play history fall back to what Full library uses.
+    readonly property bool allOwn: { var e = listEpoch, s = settingsEpoch; return settingsStore.get("All Games - Use theme settings", "Yes") === "No"; }
+    function pv(allKey, label, fallback, defaultValue) {
+        var e = listEpoch, base = allOwn ? settingsStore.get(allKey, fallback) : defaultValue;
         return pagePrefix !== "" ? settingsStore.get(pagePrefix + label, base) : base;
     }
-    readonly property string allStyle:    pv("AllGames Tile Style",      "Tile shape",    settings.AllGamesTileStyle)
-    readonly property string allRatio:    pv("AllGames Tile Ratio",      "Tile ratio",    settings.AllGamesTileRatio)
-    readonly property string allArt:      pv("AllGames Tile Art",        "Tile art",      settings.AllGamesTileArt)
-    readonly property string allLogo:     pv("AllGames Tile Logo",       "Logo on tile",  settings.AllGamesTileLogo)
-    readonly property string allColumns:  pv("AllGames Items per row",   "Tiles per row", settings.AllGamesColumns)
-    readonly property string allTitles:   pv("AllGames Tile titles",     "Tile titles")
+    readonly property string allStyle:    pv("AllGames Tile Style",      "Tile shape",    settings.AllGamesTileStyle, sysStyle)
+    readonly property string allRatio:    pv("AllGames Tile Ratio",      "Tile ratio",    settings.AllGamesTileRatio, sysRatio)
+    readonly property string allArt:      pv("AllGames Tile Art",        "Tile art",      settings.AllGamesTileArt,   sysArt)
+    readonly property string allLogo:     pv("AllGames Tile Logo",       "Logo on tile",  settings.AllGamesTileLogo,  sysTileLogo)
+    readonly property string allColumns:  pv("AllGames Items per row",   "Tiles per row", settings.AllGamesColumns,   sysColumns)
+    readonly property string allTitles:   pv("AllGames Tile titles",     "Tile titles",   undefined,                  sysTitles)
     readonly property string allPreview:  lv("AllGames Video preview")
     readonly property string allSound:    lv("All games menu video audio")
     readonly property string allGridHide: lv("AllGames Grid hide logo on video")
-    // Systems (the default for every system)
+    // Systems: the Default layout, for every system and All games (build 446)
     readonly property string sysStyle:    lv("Grid Thumbnail",           settings.GridThumbnail)
     readonly property string sysRatio:    lv("Grid Ratio",               settings.GridRatio)
     readonly property string sysArt:      lv("Grid art",                 settings.GridArt)
@@ -457,7 +462,7 @@ id: root
         { key: "ra",      sec: "Manage",   name: "RetroAchievements matched by hand", icon: "trophy", a: "Open" },
         { key: "groups",  sec: "Manage",   name: "Your groups",               icon: "groups",  a: "Rename", x: "Delete" },
         { key: "custom",  sec: "Settings", name: "Customize games & apps",    icon: "settings" },
-        { key: "layouts", sec: "Settings", name: "Systems with their own tile layout", icon: "tiles", a: "Back to Systems" },
+        { key: "layouts", sec: "Settings", name: "Their own tile layout",     icon: "tiles",   a: "Use default" },   // (build 446) All games too
         { key: "reset",   sec: "Settings", name: "Reset groups",              icon: "history", a: "Reset" }
     ]
     readonly property var manageSecs: ["Manage", "Settings"]
@@ -508,6 +513,7 @@ id: root
             if (manageMatch("noart", g))  c.noart++;
             if (manageMatch("ra", g))     c.ra++;
         }
+        if (settingsStore.get("All Games - Use theme settings", "Yes") === "No") c.layouts++;   // (build 446)
         for (var k = 0; k < api.collections.count; k++) {
             var sn = api.collections.get(k).shortName || "";
             if (sn && settingsStore.get(sn + " - Use theme settings", "Yes") === "No") c.layouts++;
@@ -518,6 +524,9 @@ id: root
     function buildManageList() {
         var key = manageRows[manageRow].key, out = [], i;
         if (key === "layouts") {
+            // (Build 446) All games first, when it has its own.
+            if (settingsStore.get("All Games - Use theme settings", "Yes") === "No")
+                out.push({ text: "All games", sub: settingsStore.get("AllGames Tile Style", "Wide") + " · " + settingsStore.get("AllGames Items per row", "5") + " per row", all: true });
             for (i = 0; i < api.collections.count; i++) {
                 var col = api.collections.get(i), sn = col.shortName || "";
                 if (sn && settingsStore.get(sn + " - Use theme settings", "Yes") === "No")
@@ -549,7 +558,7 @@ id: root
         var key = manageRows[manageRow].key, it = manageList[manageIndex]; if (!it) return;
         if (key === "hidden")  { playAccept(); appLib.setHideMode(drawerKeyOf(it.g), "none"); Qt.callLater(buildManage); return; }
         if (key === "hiddenapps") { playAccept(); appLib.setHideMode(it.pkg, "none"); Qt.callLater(buildManage); return; }
-        if (key === "layouts") { playAccept(); settingsStore.set(it.sn + " - Use theme settings", "Yes"); listEpoch++; settingsEpoch++; Qt.callLater(buildManage); return; }
+        if (key === "layouts") { playAccept(); settingsStore.set(it.all ? "All Games - Use theme settings" : it.sn + " - Use theme settings", "Yes"); listEpoch++; settingsEpoch++; Qt.callLater(buildManage); return; }
         if (key === "groups")  { renameFrom = it.group; openNameEntry(null); return; }
         if (key === "reset")   {
             playAccept();
@@ -3878,15 +3887,18 @@ id: root
         { key: sysKey + " - Game tile titles",   sys: "Game tile titles",  label: "Tile titles",   opts: ["On focus","Always","Never"], order: null, base: sysTitles }
     ]
     function sysRow(name) { for (var i = 0; i < sysAllRows.length; i++) if (sysAllRows[i].sys === name) return sysAllRows[i]; return null; }
-    readonly property var sysOwnRow: ({ key: "__own", label: "Settings", opts: ["Follow Systems","Its own"], order: null, dflt: "Follow Systems" })
+    // (Build 446) "Use default" (was "Follow Systems"): the Default layout.
+    readonly property var sysOwnRow: ({ key: "__own", label: "Settings", opts: ["Use default","Its own"], order: null, dflt: "Use default" })
     // A system's panel: follow Systems or its own, then the tile rows.
     readonly property var sysGridPanelRows: [sysOwnRow].concat(
         ["Tile shape","Tile ratio","Tiles per row","Tile art","Show logo on tile","Game tile titles"].map(sysRow))
-    readonly property var panelRows: scoped ? sysGridPanelRows : gridRows
+    // (Build 446) Full library: the same top row as a system's, then its tile rows.
+    readonly property var panelRows: scoped ? sysGridPanelRows : pageOwn ? gridRows : [sysOwnRow].concat(gridRows)
     function listValue(row) {
         var e = listEpoch; var r = panelRows[row];
-        if (r.key === "__own") return sysOwn() ? "Its own" : "Follow Systems";
-        var v = r.sys ? sysPref(r.sys, String(r.base)) : settingsStore.get(r.key, String(r.dflt));
+        if (r.key === "__own") return (scoped ? sysOwn() : allOwn) ? "Its own" : "Use default";
+        // Full library on the Default layout shows what it uses (the default).
+        var v = r.sys ? sysPref(r.sys, String(r.base)) : (!pageOwn && !allOwn) ? String(r.dflt) : settingsStore.get(r.key, String(r.dflt));
         return v === "3D Box" ? "Box Art" : v;
     }
     function rowValue(key) {
@@ -3925,6 +3937,20 @@ id: root
         }
         settingsStore.set(sysKey + " - Use theme settings", "No");
     }
+    // (Build 446) Full library on the Default layout gets its own, starting
+    // from exactly what it shows now (the AllGames keys, with their Index,
+    // the way the Settings page draws them).
+    function makeAllOwn() {
+        if (allOwn) return;
+        var vals = [];
+        for (var i = 0; i < gridRows.length; i++) { var d = String(gridRows[i].dflt); vals.push(d === "3D Box" ? "Box Art" : d); }
+        for (i = 0; i < gridRows.length; i++) panelWrite(gridRows[i].key, vals[i], gridRows[i].order);
+        settingsStore.set("All Games - Use theme settings", "No");
+    }
+    function allFollow() {
+        settingsStore.set("All Games - Use theme settings", "Yes");
+        listEpoch++; settingsEpoch++;
+    }
     function sysFollow() {
         settingsStore.set(sysKey + " - Use theme settings", "Yes");
         listEpoch++; settingsEpoch++;
@@ -3933,13 +3959,16 @@ id: root
         if (listRowDisabled(row)) return;
         var r = panelRows[row], opts = r.opts, i = opts.indexOf(listValue(row)); if (i < 0) i = 0;
         var ni = (i + dir + opts.length) % opts.length, v = opts[ni];
-        if (r.key === "__own") {
+        if (r.key === "__own" && !scoped) {
+            if (v === "Its own") makeAllOwn(); else settingsStore.set("All Games - Use theme settings", "Yes");
+        } else if (r.key === "__own") {
             if (v === "Its own") makeSysOwn(); else settingsStore.set(sysKey + " - Use theme settings", "Yes");
         } else if (r.sys) {
             makeSysOwn();
             settingsStore.set(r.key, v);
             if (r.sys === "Tile art" && v === "Boxfront") settingsStore.set(sysKey + " - Show logo on tile", "No");
         } else {
+            if (!pageOwn) makeAllOwn();                 // (build 446) a change on the default gives Full library its own
             panelWrite(r.key, v, r.order);
             // Same rule as Settings: box-front art already carries the name.
             if (r.label === "Tile art" && v === "Boxfront") panelWrite(pageKey("AllGames Tile Logo", "Logo on tile"), "No", pageOwn ? null : "Yes,No");
@@ -4005,9 +4034,10 @@ id: root
                     width: parent.width
                     text: { var e = listEpoch;
                             return scoped ? (sysOwn() ? "These change " + (scopedColl ? scopedColl.name : "this system") + " only."
-                                                      : "Showing what Systems uses. Change any row to give " + (scopedColl ? scopedColl.name : "this system") + " its own settings.")
+                                                      : "Showing the Default layout. Change any row to give " + (scopedColl ? scopedColl.name : "this system") + " its own settings.")
                                           : pageOwn ? "These change " + root.pageName + " only. It starts out like Full library."
-                                          : "These change Full library only. Systems, Games, Apps and Play history keep their own."; }
+                                          : allOwn ? "These change Full library only. Systems, Games, Apps and Play history keep their own."
+                                          : "Showing the Default layout. Change any row to give Full library its own settings."; }
                     color: menuPal.dim; font.family: subtitleFont.name; font.pixelSize: vpx(13.5)
                     wrapMode: Text.WordWrap
                 }
@@ -4071,7 +4101,7 @@ id: root
                                 anchors { left: parent.left; leftMargin: vpx(15); verticalCenter: parent.verticalCenter }
                                 spacing: vpx(1)
                                 Text { text: r.label; color: menuPal.ink; font.family: subtitleFont.name; font.pixelSize: vpx(16) }
-                                Text { visible: isOwn; text: "Follow Systems / Its own"; color: menuPal.dim; font.family: subtitleFont.name; font.pixelSize: vpx(11.5) }
+                                Text { visible: isOwn; text: "Use default / Its own"; color: menuPal.dim; font.family: subtitleFont.name; font.pixelSize: vpx(11.5) }
                             }
                             Row {
                                 anchors { right: parent.right; rightMargin: vpx(13); verticalCenter: parent.verticalCenter }
@@ -4118,7 +4148,7 @@ id: root
                 Repeater {
                     model: { var e = listEpoch;
                              var m = [];
-                             if (scoped && sysOwn()) m.push({ b: "details", t: "Back to Systems" });
+                             if ((scoped && sysOwn()) || (!scoped && !pageOwn && allOwn)) m.push({ b: "details", t: "Use default" });
                              m.push({ b: "filters", t: "All settings" });
                              return m; }   // no B: everyone knows B goes back
                     delegate: Row {
@@ -4142,17 +4172,18 @@ id: root
             if (button === "cancel")       { playBack(); listPanelOpen = false; focusGames(); }
             else if (button === "filters") { listPanelOpen = false; settingsScreen(); }
             else if (button === "accept")  listCycle(listRow, 1);
-            else if (button === "details") { if (scoped && sysOwn()) { playToggle(); sysFollow(); } }
+            else if (button === "details") { if (scoped && sysOwn()) { playToggle(); sysFollow(); } else if (!scoped && !pageOwn && allOwn) { playToggle(); allFollow(); } }
             return true;
         }
         Keys.onPressed: {
             if (api.keys.isCancel(event) && !event.isAutoRepeat)  { event.accepted = true; playBack(); listPanelOpen = false; focusGames(); return; }
             if (api.keys.isFilters(event) && !event.isAutoRepeat) { event.accepted = true; listPanelOpen = false; settingsScreen(); return; }
             if (api.keys.isAccept(event) && !event.isAutoRepeat)  { event.accepted = true; listCycle(listRow, 1); return; }
-            // X on a system with its own settings: back to following Systems.
+            // X on a system (or Full library, build 446) with its own settings: back to the Default layout.
             if (api.keys.isDetails(event) && !event.isAutoRepeat) {
                 event.accepted = true;
                 if (scoped && sysOwn()) { playToggle(); sysFollow(); }
+                else if (!scoped && !pageOwn && allOwn) { playToggle(); allFollow(); }
                 return;
             }
         }
