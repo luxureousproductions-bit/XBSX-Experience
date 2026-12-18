@@ -975,7 +975,8 @@ id: root
     // Default layout (the Systems keys), for every system and All games.
     // 2: While a preview plays. 3+: Overrides: All games first when it has
     // its own, then each system with its own, six to a column; A sets one
-    // back to the default. Columns on the Volume pitch (vw, vs spacers);
+    // back to the default. (Build 447: Add a system leads the column, and
+    // A on an override opens its page, libOvCells.) Columns on the Volume pitch (vw, vs spacers);
     // the page pans when they don't fit.
     readonly property int libRowsPerCol: 6
     function libraryOverrides() {
@@ -991,14 +992,157 @@ id: root
         }
         return out;
     }
+    // (Build 447) An override's own page, on the same grid: libEntry is ""
+    // on the Library page, "*" for All games, else the system's shortName.
+    // It reads and writes the keys Full library's Y panel does (AllGamesMenu
+    // sysPref / makeSysOwn / makeAllOwn): "<shortName> - <row>" and
+    // "<shortName> - Use theme settings" for a system, the AllGames keys and
+    // "All Games - Use theme settings" for All games. No new keys.
+    property string libEntry: ""
+    // Each row: the Default layout's key (d), a system's row name (s) and
+    // All games' key (a).
+    readonly property var libOvRows: [
+        { d: "Grid Thumbnail",      s: "Tile shape",        a: "AllGames Tile Style",    label: "Tile shape" },
+        { d: "Grid Ratio",          s: "Tile ratio",        a: "AllGames Tile Ratio",    label: "Tile ratio" },
+        { d: "Number of columns",   s: "Tiles per row",     a: "AllGames Items per row", label: "Tiles per row" },
+        { d: "Grid art",            s: "Tile art",          a: "AllGames Tile Art",      label: "Tile art" },
+        { d: "Grid Game Logo",      s: "Show logo on tile", a: "AllGames Tile Logo",     label: "Logo on tile" },
+        { d: "Systems Tile titles", s: "Game tile titles",  a: "AllGames Tile titles",   label: "Tile titles" }
+    ]
+    function libFlagKey(e) { return e === "*" ? "All Games - Use theme settings" : e + " - Use theme settings"; }
+    function libOwnOf(e) { var s = settingsEpoch; return settingsStore.get(libFlagKey(e), "Yes") === "No"; }
+    function libKeyOf(e, r) { return e === "*" ? r.a : e + " - " + r.s; }
+    function libRowOf(c) { for (var i = 0; i < libOvRows.length; i++) if (libOvRows[i].label === c.label) return libOvRows[i]; return null; }
+    // What the Default layout uses for a row (a saved 3D Box is Box Art).
+    function libDefault(r) { var v = String(settingsStore.get(r.d)); return v === "3D Box" ? "Box Art" : v; }
+    function libEntryName(e) {
+        if (e === "*") return "All games";
+        for (var i = 0; i < api.collections.count; i++) { var c = api.collections.get(i); if (c.shortName === e) return c.name || e; }
+        return e;
+    }
+    // An override page's value: its own when it has its own, else the default.
+    function libOvRead(c) {
+        var e = settingsEpoch, l = libraryRev;
+        if (c.flag) return String(settingsStore.get(c.key, "Yes"));
+        var r = libRowOf(c), d = libDefault(r);
+        if (!libOwnOf(libEntry)) return d;
+        var v = String(settingsStore.get(c.key, d));
+        return v === "3D Box" ? "Box Art" : v;
+    }
+    // A write. All games' keys also keep the Index Full library's Y panel
+    // writes (panelWrite); a system's keys have none.
+    function libWrite(e, r, v) {
+        var k = libKeyOf(e, r);
+        settingsStore.set(k, v);
+        if (e === "*") { var oi = optsOf(librarySettingsModel, r.d).split(",").indexOf(String(v)); if (oi >= 0) settingsStore.set(k + "Index", oi); }
+    }
+    // Gives an entry its own layout. fresh: from the Default values, as
+    // makeSysOwn does (Add a system, or changing a row while on the
+    // default). Otherwise ("Its own" on Layout) its last values come back;
+    // only a row it never had starts from the default.
+    function libMakeOwn(e, fresh) {
+        for (var i = 0; i < libOvRows.length; i++) {
+            var r = libOvRows[i];
+            if (fresh || !settingsStore.has(libKeyOf(e, r))) libWrite(e, r, libDefault(r));
+        }
+        settingsStore.set(libFlagKey(e), "No");
+    }
+    // Box-front art already carries the name: the logo row turns off.
+    function libBoxfront(e, r, v) {
+        if (r.s === "Tile art" && v === "Boxfront") libWrite(e, libOvRows[4], "No");
+    }
+    // A row changed on an override page (a pick, or the grid's own step,
+    // which has already written the key and an Index).
+    function libOvSet(c, v) {
+        var e = libEntry;
+        if (c.flag) {
+            settingsStore.unset(c.key + "Index");
+            if (v === "No") libMakeOwn(e, false); else settingsStore.set(c.key, "Yes");
+        } else {
+            var r = libRowOf(c);
+            if (!libOwnOf(e)) libMakeOwn(e, true);
+            libWrite(e, r, v);
+            if (e !== "*") settingsStore.unset(c.key + "Index");
+            libBoxfront(e, r, v);
+        }
+        settingsEpoch++; libraryRev++; settingsGrid.rev++;
+    }
+    // Same greying as the Default layout.
+    function libOvDisabled(c) {
+        if (c.flag) return false;
+        var shape = libOvRead({ label: "Tile shape", key: libKeyOf(libEntry, libOvRows[0]) });
+        if (c.label === "Tile art" || c.label === "Logo on tile") return shape === "Box Art";
+        if (c.label === "Tile ratio") return shape === "Square";
+        return false;
+    }
+    // Add a system: every Library tab (sortedColl, the Library's order) on
+    // the default, All games first when it is.
+    function libAddable() {
+        var e = libraryRev, out = [];
+        if (!libOwnOf("*")) out.push({ name: "All games", e: "*" });
+        for (var i = 0; i < sortedColl.length; i++) {
+            var c = api.collections.get(sortedColl[i]), sn = c ? (c.shortName || "") : "";
+            if (sn && !libOwnOf(sn)) out.push({ name: c.name || sn, e: sn });
+        }
+        return out;
+    }
+    function libOpenAdd(x, y) {
+        var list = libAddable();
+        if (list.length === 0) { playBack(); return; }
+        playAccept();
+        optionPicker.open("Add a system", list.map(function(a) { return a.name; }), 0, "__addSystem", function(i) {
+            libMakeOwn(list[i].e, true);
+            settingsEpoch++; libraryRev++;
+            Qt.callLater(libOpen, list[i].e);
+        }, x, y);
+        optionPicker.was = -1;                                  // nothing is ticked: none of them is picked yet
+    }
+    function libOpen(e) {
+        settingsGrid._focusKey = null;                          // a new page: its first row, unpanned
+        libEntry = e;
+        settingsGrid.forceActiveFocus();
+        rebuildHelpbar();
+    }
+    // B: back to the Library page on that entry, or on Add a system when
+    // it went back to the default.
+    function libBack() {
+        var e = libEntry, own = libOwnOf(e);
+        settingsGrid._focusKey = null;
+        libEntry = "";
+        var cs = settingsGrid.cells;
+        for (var i = 0; i < cs.length; i++) {
+            var c = cs[i];
+            if (own ? (e === "*" ? c.allOwn === true : c.sys === e) : c.addSys === true) { settingsGrid.wantCol = c.col; settingsGrid.current = i; break; }
+        }
+        rebuildHelpbar();
+    }
+    function libOvCells() {
+        var e = libEntry, m = librarySettingsModel, out = [], rh = vpx(66);
+        out.push({ kind: "colhead", row: 0, col: 0, text: "Layout" });
+        out.push({ kind: "value", style: "drop", row: 1, col: 0, key: libFlagKey(e), label: "Layout", opts: "Yes,No",
+                   show: { "Yes": "Use default", "No": "Its own" }, ov: true, flag: true, h: rh });
+        out.push({ kind: "item", row: 2, col: 0, text: "Reset to default", libReset: true, h: rh });
+        out.push({ kind: "colhead", row: 0, col: 2, text: "Tiles" });
+        var styles = ["drop", "", "drop", "drop", "check", "drop"];   // as the Default layout's rows
+        for (var i = 0; i < libOvRows.length; i++) {
+            var r = libOvRows[i];
+            var c = { kind: "value", style: styles[i], row: 1 + i, col: 2, key: libKeyOf(e, r), label: r.label, opts: optsOf(m, r.d), ov: true, h: rh };
+            if (i === 0) c.show = { "Tall": "Poster", "3D Box": "Box Art" };
+            if (i === 4) c.show = onOff;
+            out.push(c);
+        }
+        return out;
+    }
     readonly property var libraryCols: {
-        var n = Math.max(1, Math.ceil(libraryOverrides().length / libRowsPerCol)), w = Math.max(1, settingsGrid.width);
+        if (libEntry !== "") { var w0 = Math.max(1, settingsGrid.width); return [vpx(306) / w0, vpx(37) / w0, vpx(306) / w0]; }
+        var n = Math.max(1, Math.ceil((libraryOverrides().length + 1) / libRowsPerCol)), w = Math.max(1, settingsGrid.width);
         var out = [vpx(306) / w, vpx(37) / w, vpx(306) / w];
         for (var i = 0; i < n; i++) out.push(vpx(37) / w, vpx(306) / w);
         return out;
     }
     function libraryCells() {
         var e = libraryRev;
+        if (libEntry !== "") return libOvCells();
         var m = librarySettingsModel, out = [], rh = vpx(66);
         function v(row, col, key, label, extra) {
             var c = { kind: "value", style: "drop", row: row, col: col, key: key, label: label, opts: optsOf(m, key), h: rh };
@@ -1015,13 +1159,15 @@ id: root
         out.push({ kind: "colhead", row: 0, col: 2, text: "While a preview plays" });
         v(1, 2, "AllGames Grid hide logo on video", "Hide the logo", { style: "check", show: onOff });
         out.push({ kind: "colhead", row: 0, col: 4, text: "Overrides" });
-        var ov = libraryOverrides();
+        // (Build 447) Add a system first; A on an override opens its page.
+        var ov = libraryOverrides(), none = libAddable().length === 0;
+        out.push({ kind: "item", row: 1, col: 4, text: "Add a system", sub: none ? "Every system has its own" : "", addSys: true, h: rh });
         for (var i = 0; i < ov.length; i++) {
-            var col = 4 + 2 * Math.floor(i / libRowsPerCol), row = 1 + i % libRowsPerCol;
+            var col = 4 + 2 * Math.floor((i + 1) / libRowsPerCol), row = 1 + (i + 1) % libRowsPerCol;
             out.push({ kind: "item", row: row, col: col, text: ov[i].text, sub: ov[i].sub, sys: ov[i].sys, allOwn: ov[i].allOwn === true, h: rh });
         }
         if (ov.length === 0)
-            out.push({ kind: "label", row: 1, col: 4, text: "None yet", sub: "Y on a system's tab in Full library gives it its own" });
+            out.push({ kind: "label", row: 2, col: 4, text: "None yet", h: rh });
         return out;
     }
 
@@ -1179,6 +1325,7 @@ id: root
         var p = categories[ci].panels[pi]; if (!p) return;
         catIndex = ci; panelCur = pi;
         hubParent = null;
+        libEntry = "";                                                          // (build 447) Library opens on its own page
         gridReturn = null; searchBack = null;                   // (build 422)
         if (p.page.hub && hi !== undefined && hi >= 0) { hubParent = p; hubCur = hi; p = p.page.hub[hi]; }
         openPanel = p;
@@ -1200,6 +1347,7 @@ id: root
     }
     function closePanel() {
         unlinkArmed = "";                                                        // (build 441)
+        libEntry = "";                                                           // (build 447)
         // (Build 422) A Home setting opened from the results: back to them.
         if (gridReturn) {
             var g = gridReturn; gridReturn = null;
@@ -2152,7 +2300,8 @@ id: root
         }
         Text {
             visible: subOpen && openPanel !== searchPanel
-            text: currentPage ? (currentPage.heading || currentPage.pageName) : ""
+            // (Build 447) An override's page: the system's name, or All games.
+            text: gridPage === "library" && libEntry !== "" ? libEntryName(libEntry) : currentPage ? (currentPage.heading || currentPage.pageName) : ""
             color: settingsTextColor
             font.family: titleFont.name
             font.pixelSize: spx(31)
@@ -2464,6 +2613,14 @@ id: root
         panX: gridPage === "home" || gridPage === "background" || gridPage === "previews" || gridPage === "linked" || gridPage === "library" || isServiceGrid(gridPage)
         onPickRequested: {
             var opts = cell.opts.split(",");
+            // (Build 447) An override page: its values and saving are its own (libOvSet).
+            if (cell.ov) {
+                var lshown = cell.flag ? ["Use default", "Its own"] : opts;
+                optionPicker.open(cell.label, lshown, Math.max(0, opts.indexOf(root.libOvRead(cell))), cell.flag ? "__layout" : cell.key, function(i) {
+                    root.libOvSet(cell, opts[i]);
+                }, x, y);
+                return;
+            }
             // (Build 444) A promo tile: its value and saving are its own (setPromo).
             if (gridPage === "home" && root.promoBox(cell.key) !== "") {
                 optionPicker.open(cell.label || cell.key, opts, Math.max(0, opts.indexOf(root.promoValue(cell.key))), cell.key, function(i) {
@@ -2478,14 +2635,16 @@ id: root
                 settingsGrid.rev++; settingsEpoch++;
             }, x, y);
         }
-        isDisabled: function(c) { return root.settingDisabled(c.key); }
-        readValue: function(c) { return (gridPage === "home" || gridPage === "background") ? root.homeValue(c)
+        isDisabled: function(c) { return c.ov ? root.libOvDisabled(c) : root.settingDisabled(c.key); }
+        readValue: function(c) { return c.ov ? root.libOvRead(c)                                              // (build 447)
+                                      : (gridPage === "home" || gridPage === "background") ? root.homeValue(c)
                                       : c.style === "entry" ? root.entryText(c.key, c.masked)               // (build 439)
                                       : c.style === "drop" && isServiceGrid(gridPage) ? root.dropValue(c)
                                       : String(settingsStore.get(c.key)); }
         // (Build 439) A typed-text row: the same keyboard (and PASTE) as the list's.
         onEntryRequested: root.openEditor(cell.key, !!cell.masked)
         onChanged: {
+            if (cell.ov) { root.libOvSet(cell, value); return; }            // (build 447)
             // Box-front art already carries the name: its logo row turns off.
             if (cell.key === "AllGames Tile Art" && value === "Boxfront") { settingsStore.set("AllGames Tile Logo", "No"); settingsStore.set("AllGames Tile LogoIndex", 1); }
             if (cell.key === "Grid art" && value === "Boxfront") { settingsStore.set("Grid Game Logo", "No"); settingsStore.set("Grid Game LogoIndex", 1); }
@@ -2493,10 +2652,13 @@ id: root
         }
         onInfoRequested: { if (root.hasInfo(cell.key)) { playToggle(); root.openInfo(cell.label || cell.text || cell.key, root.infoText(cell.key)); } }
         onItemAction: {
-            // A system with its own settings: back to following Systems.
-            if (cell.sys) { playToggle(); settingsStore.set(cell.sys + " - Use theme settings", "Yes"); settingsEpoch++; libraryRev++; }
-            // (Build 446) All games back to the Default layout.
-            if (cell.allOwn) { playToggle(); settingsStore.set("All Games - Use theme settings", "Yes"); settingsEpoch++; libraryRev++; }
+            // (Build 447) Library: an override opens its page; Add a system its
+            // list; Reset to default sets the page's Layout to Use default.
+            if (cell.sys) { playAccept(); libOpen(cell.sys); }
+            if (cell.allOwn) { playAccept(); libOpen("*"); }
+            if (cell.addSys) { var acard = settingsGrid.cardAt(settingsGrid.current), apt = acard ? acard.mapToItem(null, 0, acard.height) : null;
+                               libOpenAdd(apt ? apt.x : undefined, apt ? apt.y : undefined); }
+            if (cell.libReset) { playToggle(); settingsStore.set(libFlagKey(libEntry), "Yes"); settingsEpoch++; libraryRev++; settingsGrid.rev++; }
             // (Build 422) Home's Edit groups / Edit games; B there comes back here (theme.qml).
             // (Build 426) My background's Solid colors and Restore default background.
             if (cell.bgAct === "solid") { playAccept(); openSolidColors(); }
@@ -2516,7 +2678,7 @@ id: root
             if (cell.run === true) { playAccept(); runAction(cell.key); }
         }
         // (Build 440) B (or Left out of the first column) with Unlink asking: it only stops asking.
-        onLeave: { if (unlinkArmed !== "") { unlinkArmed = ""; return; } closePanel(); }
+        onLeave: { if (unlinkArmed !== "") { unlinkArmed = ""; return; } if (libEntry !== "") { libBack(); return; } closePanel(); }
         onCurrentChanged: {
             root.rebuildHelpbar();
             // (Build 440) Moving off an Unlink that is asking: it stops asking.
@@ -3606,7 +3768,7 @@ id: root
         else if (gridPage !== "" && settingsGrid.activeFocus) {
             var gc = settingsGrid.cells[settingsGrid.current];   // currentCell lags inside onCurrentChanged
             if (settingsGrid.editing) want = 6;
-            else if (gc && gc.kind === "item" && gc.sys) want = 3;        // (Home's Edit cards have no X action)
+            else if (gc && gc.kind === "item") want = 0;                 // (build 447: Library's items open a page or list; Home's Edit cards have no X action)
             else want = (gc && hasInfo(gc.key)) ? 1 : 0;
         } else want = 0;
         if (want === helpState) return;
@@ -3621,7 +3783,6 @@ id: root
         // one furthest left. Search (Y) sits on the right, as on the console.
         settingsHelpModel.append({ name: "Search", button: "filters", keep: true });
         if (want === 1) settingsHelpModel.append({ name: "More info", button: "details", keep: false });
-        if (want === 3) settingsHelpModel.append({ name: "Back to Systems", button: "details", keep: false });
     }
 
     Component.onCompleted: {

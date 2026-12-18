@@ -6,7 +6,23 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 446) · version 1.0
+## Unreleased — main (build 447) · version 1.0
+
+- **Library overrides: add and edit a system in Settings (step 2 of 2).** Settings › Library's Overrides column now starts with **Add a system**, and A on an override opens its own page instead of setting it back.
+  - **Add a system** lists every Library tab still on the default, in the Library's system order, with All games first when it uses the default. Picking one gives it its own layout, starting from the Default values (as makeSysOwn does), and opens its page. When nothing is left, its line says "Every system has its own".
+  - **An override's page**, titled with the system's name or "All games", in the Library page's style:
+    - **Layout:** Use default / Its own.
+    - **Tiles:** Tile shape, Tile ratio, Tiles per row, Tile art, Logo on tile, Tile titles. A system uses its "<shortName> - <row>" keys and All games its AllGames keys (with the same Index the Y panel writes). On Use default they show the Default values; changing one gives the entry its own layout, starting from what it shows, as the Y panel does.
+    - **Reset to default:** sets Layout back to Use default. Nothing is deleted, so Its own brings back the last values.
+    - The same greying as the Default layout (Box Art greys Tile art and Logo on tile, Square greys Tile ratio). Box-front art turns the logo off.
+  - **B** goes back to the Library page on that entry, or on Add a system if the entry went back to the default.
+  - Same keys as Full library's Y panel, so each page and the system's tab show the same values. No new keys: the Index the grid writes next to a system's key or a Layout flag is removed.
+  - Override rows no longer show the old "Back to Systems" hint.
+- **Search:** unchanged. The six Default layout rows still open the Library page, and the override pages have no entries (the list is regenerated and stays the same).
+- **CHANGELOG:** build 443's entry now names the two deleted icons in words instead of by path, so searching for those paths finds nothing.
+- **Files:** Settings/SettingsScreen.qml, Settings/settingsindex.js (regenerated, no change).
+
+## build 446
 
 - **Library: one Default layout, All games becomes an override (step 1 of 2).** The old Systems tile settings are now the Default layout for every system and for All games. A new flag, All Games - Use theme settings, decides whether Full library uses the default ("Yes") or its own six All Games values ("No").
   - **AllGamesMenu:** Full library reads the All Games values only when the flag is No; otherwise it uses the Default layout. Games, Apps and Play history still fall back to whatever Full library uses.
@@ -48,14 +64,14 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ## build 443
 
-- **One controller icon everywhere: the Guide's.** Every plain controller icon is now assets/images/icon_games.svg, the Guide's Game activity tab icon. It replaces the two look-alikes, which are deleted: assets/images/fluent/controller.svg and assets/images/fluent/games.svg.
+- **One controller icon everywhere: the Guide's.** Every plain controller icon is now assets/images/icon_games.svg, the Guide's Game activity tab icon. It replaces the two look-alike Fluent controller icons, which are deleted.
   - **Guide › a game's More options:** the Game card row (App card keeps tiles.svg).
   - **Settings › Devices & connections:** the Controller & mouse tile.
   - **Settings › Preferences:** the Game details tile.
   - **RetroAchievements player card:** the now-playing and recent-game placeholders for a game with no art (the social pane's trophy stays).
 - **Sizes:** icon_games.svg fills more of its box than the fluent icons, so it's drawn at 0.88 in each of these places, the same width as the old games.svg. That's a per-row scale in the Guide pop-up, iconScale on the two Settings tiles, and 30 and 21 vpx on the player card.
 - **Settings tiles:** a tile icon with a "/" is now taken as a full path; any other icon is a fluent name, as before.
-- **Files:** Global/AppDrawer.qml, Settings/SettingsScreen.qml, RetroAchievements/RAPlayerCard.qml; deleted assets/images/fluent/controller.svg and assets/images/fluent/games.svg.
+- **Files:** Global/AppDrawer.qml, Settings/SettingsScreen.qml, RetroAchievements/RAPlayerCard.qml; deleted the two Fluent controller icons.
 
 ## build 442
 
