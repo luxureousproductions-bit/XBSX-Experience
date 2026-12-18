@@ -178,7 +178,7 @@ id: row
         if (btn === 1) { goToGroupScreen(key); return; }
         var g = gameAt(cur); if (!g) return;
         storedHomeSecondaryIndex = cur;
-        openGame(g);
+        gameDetails(g);                                    // (build 458: the Game Card; X plays)
     }
 
     // ── The name ─────────────────────────────────────────────────────────

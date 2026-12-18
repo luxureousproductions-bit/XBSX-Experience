@@ -141,7 +141,7 @@ id: row
         if (btn === 1) return;                             // Store: Coming soon (its tooltip says so)
         var k = curKind;
         storedHomeSecondaryIndex = cur;
-        if (k === "art")  { openGame(game); return; }
+        if (k === "art")  { gameDetails(game); return; }        // (build 458: the Game Card; X plays)
         // The achievement: the game's achievement progress (the game card's
         // and the Guide's page for it).
         if (k === "ach") { if (raId > 0) { playAccept(); currentGame = game; raEntryScreen(); } return; }

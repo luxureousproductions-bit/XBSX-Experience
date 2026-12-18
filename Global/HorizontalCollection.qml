@@ -57,6 +57,9 @@ id: root
         return g.length !== undefined ? g.length : 0;
     }
     readonly property bool hasMore: limited && srcCount > homeLimit
+    // (Build 458) A on a Home row's game or app opens its Game Card (X plays,
+    // ShowcaseViewMenu); elsewhere openGame keeps its own rule.
+    function openTile(g) { if (!g) return; if (limited) gameDetails(g); else openGame(g); }
     property bool onMore: false
     function cx(px) { return vpx(px / 1.5); }
     // Box Art rows: the box tile draws its art inside a margin (its container
@@ -276,7 +279,7 @@ id: root
                     if (root.onMore) { root.pickFromMore(index); return; }   // (build 385: only a click gets here on More)
                     if (selected) {
                         activateSelected();
-                        openGame(search.currentGame(currentIndex));
+                        root.openTile(search.currentGame(currentIndex));
                     } else {
                         activate(index);
                         collectionList.currentIndex = index;
@@ -311,7 +314,7 @@ id: root
                     if (root.onMore) { root.pickFromMore(index); return; }
                     if (selected) {
                         activateSelected();
-                        openGame(search.currentGame(currentIndex));
+                        root.openTile(search.currentGame(currentIndex));
                     } else {
                         activate(index);
                         collectionList.currentIndex = index;

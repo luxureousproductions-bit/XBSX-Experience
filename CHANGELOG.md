@@ -6,7 +6,20 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 457) · version 1.0
+## Unreleased — main (build 458) · version 1.0
+
+- **On Home, A opens the Game Card and X plays.**
+  - **A** on any Home game or app tile opens its Game Card (gameDetails). That covers the top row (Jump back in and pinned games and apps), Collection rows 1–6, group rows and a Set to Home row's art tile. Apps and Pegasus imports open their card too. A pinned system still opens its system.
+  - **X** on the same tiles launches straight away (launchGame, as More options' Play game does, with the same accept sound).
+  - **X does nothing elsewhere on Home** and is taken: More tiles, group row buttons, systems, live tiles, the nav bar, Back to top.
+  - **Help bar:** "Play" on X on a collection row's game tile, next to More options (More options, Play, Search). It isn't shown on a More tile. Clicking it plays.
+  - **Unchanged:**
+    - A on More tiles, group row buttons, the Set to Home row's achievement, club and screenshot tiles, systems and promo tiles.
+    - Start's Play game and Game card.
+    - The More page, Search results, My games & apps and the library keep openGame's rule (HorizontalCollection only uses the card on Home's rows).
+- **Files:** ShowcaseView/ShowcaseViewMenu.qml, Global/HorizontalCollection.qml, Global/HomeGroupRow.qml, Global/HomeGameRow.qml.
+
+## build 457
 
 - **Home refresh moves to More options; X stops refreshing.**
   - **Refresh Home** (arrow_clockwise) is in the More options sheet on every Home spot, just above Customise Home. It picks Home's rows again and keeps focus on the same row and tile, where that tile still exists.

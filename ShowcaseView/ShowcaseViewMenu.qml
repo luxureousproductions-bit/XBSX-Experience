@@ -380,6 +380,26 @@ id: root
             if (ni) ni.forceActiveFocus();
         });
     }
+    // (Build 458) The game or app X plays: a game tile of the top row, a
+    // collection row (not its More tile), a group row, or a Set to Home row's
+    // art tile. Anything else (systems, More tiles, buttons, live tiles, the
+    // nav bar, Back to top): null.
+    function homePlayTarget() {
+        var i = mainList.currentIndex, it = mainList.currentItem;
+        if (!mainList.activeFocus || !it) return null;
+        if (i === topRow.myIndex) return topRow.currentTileGame();
+        if (it.groupRow === true) return it.onTiles ? it.gameAt(it.cur) : null;
+        if (it.gameRow === true) return (it.btn < 0 && it.curKind === "art") ? it.game : null;
+        if (it.collectionList && it.search && it.onMore !== true) return it.search.currentGame(it.currentIndex);
+        return null;
+    }
+    function playHomeTile() {
+        var g = homePlayTarget();
+        if (!g) return;
+        var it = mainList.currentItem;
+        if (it && (it.groupRow === true || it.gameRow === true)) storedHomeSecondaryIndex = it.cur;   // as A does
+        launchGame(g);                                     // (it plays the accept, as Play game does)
+    }
     function refreshLists() {
         buildHomeGroups();
         pickRandoms();
@@ -1539,11 +1559,11 @@ id: root
             }
             onCurChanged: if (focus) updateTopRowBackground(currentTile())
 
-            // A: a game launches, a system opens in Full library.
+            // A: a game's Game Card (build 458; X plays), a system opens in Full library.
             function activateCurrent() {
                 var t = currentTile(); if (!t) return;
                 if (t.sys) { currentCollectionIndex = t.idx; collectionVisited = true; softwareScreen(); }
-                else launchGame(t.game);
+                else gameDetails(t.game);
             }
             function helpAction(button) {
                 if (button === "accept") { activateCurrent(); return true; }
@@ -2331,6 +2351,7 @@ id: root
     function helpAction(button) {
         if (button === "filters") { openLibrarySearch(); return true; }     // (build 415: Y = Search)
         if (button === "menu")    { openHomeSheet(); return true; }        // (build 457: everywhere on Home)
+        if (button === "details") { playHomeTile(); return true; }        // (build 458: Play)
         if (button !== "accept") return false;
         if (homebutton.activeFocus)         fullLibraryScreen();
         else if (discoverbutton.activeFocus)     discoverScreen();
@@ -2367,10 +2388,12 @@ id: root
             event.accepted = true;
             openLibrarySearch();
         }
-        // X (build 457): no longer refreshes Home (Refresh Home is in More
-        // options); taken so Pegasus doesn't act on it. Build 458 gives it Play.
+        // X (build 458): plays the game or app you're on, as More options'
+        // Play game does; anywhere else on Home it does nothing. Always
+        // taken, so Pegasus doesn't act on it.
         if (api.keys.isDetails(event)) {
             event.accepted = true;
+            if (!event.isAutoRepeat) playHomeTile();
         }
         // Start / Menu — More options, everywhere on Home (build 457). A tile
         // with its own options lists them; anywhere else (the nav bar, Back
@@ -2437,8 +2460,12 @@ id: root
     }
     ListModel {
         id: homeGameHelpModel
+        // (Build 458) Play on X. The bar draws right to left with More
+        // options always leftmost, so listing Play after Search puts it
+        // next to More options: More options, Play, Search.
         ListElement { name: "More options"; button: "menu"; icon: ""; keep: false }
         ListElement { name: "Search"; button: "filters"; icon: ""; keep: true }
+        ListElement { name: "Play"; button: "details"; icon: ""; keep: false }
     }
     ListModel {
         id: homeMoreHelpModel
