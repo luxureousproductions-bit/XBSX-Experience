@@ -32,7 +32,8 @@
 // Opening. The right stick's click (R3: nothing else uses it) while a
 // pop-up is up, or a tap on it: Social's Friends list, on that friend
 // (theme.qml openFriendPopup, AchievementsView.takePopup). The summary
-// opens the Friends list. The toast never takes the focus.
+// opens the Friends list. The toast never takes the focus. (Build 462)
+// It shows no button prompt: R3, F2 and a tap still open it.
 //
 // Settings > Audio > Friend sign-in pop-ups (on by default; the key is
 // still "Friend pop-ups"): off stops these checks and pop-ups. The Welcome
@@ -244,7 +245,7 @@ id: pops
         // past that the words are cut short with "…".
         readonly property bool welcome: shown !== null && shown.welcome === true
         readonly property real maxW: Math.min(parent.width - vpx(60), vpx(640))
-        readonly property real textMax: maxW - height - vpx(34) - (r3Row.visible ? r3Row.width + words.spacing : 0)
+        readonly property real textMax: maxW - height - vpx(34)        // (build 462: no R3 prompt beside the words)
         readonly property real fullW: Math.min(maxW, height + words.implicitWidth + vpx(34))
         // The animation's four dials.
         property real disc: 0            // the disc's size, 0..1 (past 1 on the way in)
@@ -335,7 +336,7 @@ id: pops
                 }
             }
         }
-        // The words, and how to open it.
+        // The words. (Build 462: no "R3  Open" prompt beside them.)
         Row {
         id: words
             x: card.height + vpx(12)
@@ -358,22 +359,6 @@ id: pops
                     text: pops.line2(card.shown)
                     color: card.ink; opacity: 0.85; font.family: bodyFont.name; font.pixelSize: fpx(14)
                 }
-            }
-            // The right stick's click (the glyph is Pegasus' own for a stick
-            // click; "R3" says which stick).
-            Row {
-            id: r3Row
-                visible: !card.welcome                                // (the welcome toast opens nothing)
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: vpx(6)
-                Image {
-                    width: vpx(28); height: width
-                    anchors.verticalCenter: parent.verticalCenter
-                    source: "../assets/images/controller/9.png"
-                    sourceSize: Qt.size(hrpx(48), hrpx(48))
-                    smooth: true
-                }
-                Text { text: "R3  Open"; color: card.ink; font.family: bodyFont.name; font.pixelSize: fpx(14); anchors.verticalCenter: parent.verticalCenter }
             }
         }
         MouseArea { anchors.fill: parent; enabled: card.up && !(card.shown && card.shown.welcome); onClicked: pops.open() }

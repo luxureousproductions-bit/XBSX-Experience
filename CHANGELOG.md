@@ -6,7 +6,15 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 461) · version 1.0
+## Unreleased — main (build 462) · version 1.0
+
+- **Friend sign-in toasts show no controller prompt.** The stick-click glyph and "R3  Open" are gone from the toast (r3Row), on friend sign-ins and on summaries ("Sam and 4 others are online"). The words take that room: the pill is as wide as its words, up to its full width, and cut with … only past that.
+  - R3, F2 and a tap still open Social's Friends list on that friend; only the hint is gone.
+  - Welcome back, the timing, queue, animation, sound and the Friend sign-in pop-ups setting are unchanged. assets/images/controller/9.png stays.
+  - The file's Opening comment and theme.qml's comment now say the toast shows no prompt.
+- **Files:** RetroAchievements/RAFriendPopups.qml, theme.qml (comment only).
+
+## build 461
 
 - **Guide: XBOX Support goes; Magnifier takes its place.** Guide › Profile & system now reads: account, Add or switch, Sign out | Settings, Customize the guide | Magnifier, Power. That's one Magnifier row, and no XBOX Support (it was Coming soon, and nothing else used it).
   - The second divider and its gap move to row 5, over Magnifier (profRowTop: r >= 5; the divider: index === 3 || index === 5).

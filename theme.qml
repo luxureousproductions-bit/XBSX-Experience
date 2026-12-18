@@ -4562,7 +4562,8 @@ id: root
     // friends signing in ──────────────────────────────────────────────────
     // The right stick's click opens the pop-up that is up (1048585 = R3,
     // the key after L3's 1048582..: Pegasus' own gamepad key list; nothing
-    // else in the theme uses it). F2 stands in on a keyboard.
+    // else in the theme uses it). F2 stands in on a keyboard. (Build 462)
+    // The toast shows no prompt for it; R3, F2 and a tap still open it.
     readonly property var friendPopupKeys: [ 1048585, Qt.Key_F2 ]
     // What a pop-up asked to open ({ svc, name, summary }): the RA page
     // (AchievementsView) takes it when it is there, and clears it.
