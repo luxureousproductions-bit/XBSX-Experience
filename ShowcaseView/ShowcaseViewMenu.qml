@@ -363,6 +363,23 @@ id: root
         saveRandoms();
     }
 
+    // (Build 457) Refresh Home from More options: the rows pick again and
+    // focus stays on the same row and tile, where that tile still exists.
+    function refreshHomeKeepPlace() {
+        var row = mainList.currentIndex, it = mainList.currentItem, tile = it ? (it.currentIndex !== undefined ? it.currentIndex : (it.cur !== undefined ? it.cur : -1)) : -1;
+        var onRows = mainList.activeFocus;
+        refreshLists();
+        Qt.callLater(function() {
+            if (!onRows) return;
+            if (row >= 0 && row < mainList.count) mainList.currentIndex = row;
+            var ni = mainList.currentItem;
+            if (ni && tile >= 0) {
+                if (ni.currentIndex !== undefined && ni.count !== undefined) ni.currentIndex = Math.min(tile, Math.max(0, ni.count - 1));
+                else if (ni.cur !== undefined && ni.items !== undefined) ni.cur = Math.min(tile, Math.max(0, ni.items - 1));
+            }
+            if (ni) ni.forceActiveFocus();
+        });
+    }
     function refreshLists() {
         buildHomeGroups();
         pickRandoms();
@@ -2313,8 +2330,7 @@ id: root
     // B is left to mouseBack(), which mirrors it.
     function helpAction(button) {
         if (button === "filters") { openLibrarySearch(); return true; }     // (build 415: Y = Search)
-        if (button === "details") { refreshLists(); return true; }
-        if (button === "menu")    { if (hasHomeSheet()) openHomeSheet(); return true; }
+        if (button === "menu")    { openHomeSheet(); return true; }        // (build 457: everywhere on Home)
         if (button !== "accept") return false;
         if (homebutton.activeFocus)         fullLibraryScreen();
         else if (discoverbutton.activeFocus)     discoverScreen();
@@ -2351,18 +2367,16 @@ id: root
             event.accepted = true;
             openLibrarySearch();
         }
-        // Refresh lists
-        if (api.keys.isDetails(event) && !event.isAutoRepeat) {
+        // X (build 457): no longer refreshes Home (Refresh Home is in More
+        // options); taken so Pegasus doesn't act on it. Build 458 gives it Play.
+        if (api.keys.isDetails(event)) {
             event.accepted = true;
-            refreshLists();
         }
-        // Start / Menu — More options for the tile you're on. Only a tile
-        // that has one takes Start (a game or app, a pinned system, a group
-        // row's game, the live tile); anywhere else (the nav bar, Back to
-        // top, the other promo tiles) it is left to Pegasus, which opens its own
-        // menu (themes, settings, quit).
+        // Start / Menu — More options, everywhere on Home (build 457). A tile
+        // with its own options lists them; anywhere else (the nav bar, Back
+        // to top, the other promo tiles, a More tile) the sheet has Refresh
+        // Home and Customise Home. Pegasus's own menu stays on B.
         if (event.key === 1048587 && !event.isAutoRepeat) {
-            if (!hasHomeSheet()) return;
             event.accepted = true;
             openHomeSheet();
             return;
@@ -2399,7 +2413,7 @@ id: root
     // tile has its More options (Start) and Y Search (build 415; was Y
     // Settings), the More tile only Y Search. They change as a cut 200 ms
     // after focus moves (M12).
-    // (X refreshes Home, not a game action: not shown.)
+    // (Build 457: X no longer refreshes; More options shows everywhere.)
     readonly property string collectionHintNow: {
         var it = mainList.currentItem;
         if (!mainList.activeFocus || !it || !it.collectionList || !(it.homeLimit > 0)) return "";
@@ -2423,29 +2437,24 @@ id: root
     }
     ListModel {
         id: homeGameHelpModel
-        property bool menuOff: !root.sheetHere
         ListElement { name: "More options"; button: "menu"; icon: ""; keep: false }
         ListElement { name: "Search"; button: "filters"; icon: ""; keep: true }
     }
     ListModel {
         id: homeMoreHelpModel
+        ListElement { name: "More options"; button: "menu"; icon: ""; keep: false }
         ListElement { name: "Search"; button: "filters"; icon: ""; keep: true }
     }
 
     // Helpbar buttons
     ListModel {
         id: gridviewHelpModel
-        // No More options prompt where Start has nothing to open.
-        property bool menuOff: !root.sheetHere
+        // (Build 457) Start opens More options everywhere on Home; X's
+        // Refresh is gone (Refresh Home is in the sheet).
 
         // `icon` must be declared on the FIRST element: a ListModel fixes its
         // roles from element one, so a role introduced later is ignored.
         // Empty means "use the controller glyph for `button`".
-        ListElement {
-            name: "Refresh"
-            button: "details"
-            icon: ""
-        }
         ListElement {
             name: "More options"
             button: "menu"
@@ -3040,16 +3049,16 @@ id: root
         if (it.collectionList && it.search) return { game: it.search.currentGame(it.currentIndex), tile: null, groupKey: it.key || "" };
         return { game: null, tile: null, groupKey: "" };
     }
-    // The focused thing has a More options sheet (Start opens it; the
-    // prompt shows only then).
-    readonly property bool sheetHere: { var e = homeEpoch; return hasHomeSheet(); }
-    function hasHomeSheet() {
-        var c = sheetContext();
-        return !!(c.game || (c.tile && (c.tile.feed || c.tile.sys || c.tile.genre)) || c.groupKey !== "");
-    }
+    // (Build 457: every spot on Home has a sheet now, so sheetHere and
+    // hasHomeSheet are gone; a spot with no options of its own gets Refresh
+    // Home and Customise Home.)
+    // (Build 457) Opened from the nav bar: back there when it closes.
+    property var sheetReturn: null
     function openHomeSheet() {
         var c = sheetContext();
         sheetGame = c.game; sheetTile = c.tile; sheetGroupKey = c.groupKey; sheetPage = "";
+        sheetReturn = mainList.activeFocus ? null
+                    : [homebutton, discoverbutton, achievementsbutton, searchbutton, settingsbutton].filter(function(b) { return b.activeFocus; })[0] || null;
         playAccept();
         homeSheet.show();
     }
@@ -3100,7 +3109,13 @@ id: root
     }
     // quiet: the item that closed it has played its own sound (a pin's
     // toggle, a launch's accept), so the sheet's back stays out.
-    function closeHomeSheet(quiet) { if (quiet !== true) playBack(); homeSheet.open = false; sheetPage = ""; sheetGame = null; sheetTile = null; mainList.forceActiveFocus(); if (mainList.currentItem) mainList.currentItem.forceActiveFocus(); }
+    function closeHomeSheet(quiet) {
+        if (quiet !== true) playBack();
+        homeSheet.open = false; sheetPage = ""; sheetGame = null; sheetTile = null;
+        var back = sheetReturn; sheetReturn = null;
+        if (back) { back.forceActiveFocus(); return; }                 // (build 457) the nav bar button it came from
+        mainList.forceActiveFocus(); if (mainList.currentItem) mainList.currentItem.forceActiveFocus();
+    }
     readonly property string sheetTitle: sheetPage === "groups" ? "Add to a group"
         : sheetGame ? sheetGame.title : (sheetTile && sheetTile.sys && sheetTile.coll) ? sheetTile.coll.name
         : (sheetTile && sheetTile.genre) ? (genreName !== "" ? genreLabel : "Random genre")
@@ -3146,7 +3161,9 @@ id: root
             a.push({ act: "pin",  text: "Unpin from Home", icon: fluentDir + "subtract_circle.svg" });
         }
         if (sheetGroupKey !== "") a.push({ act: "unpingroup", text: "Remove “" + homeGroupName(sheetGroupKey) + "” from Home", icon: fluentDir + "subtract_circle.svg", rule: a.length > 0 });
-        a.push({ act: "custom", text: "Customise Home", icon: fluentDir + "settings.svg", rule: a.length > 0 });
+        // (Build 457) Refresh Home, on every sheet, just above Customise Home.
+        a.push({ act: "refreshhome", text: "Refresh Home", icon: fluentDir + "arrow_clockwise.svg", rule: a.length > 0 });
+        a.push({ act: "custom", text: "Customise Home", icon: fluentDir + "settings.svg" });
         return a;
     }
     function pickHomeItem(it) {
@@ -3178,6 +3195,7 @@ id: root
         }
         if (it.act === "hide") { playToggle(); setHomeHidden(shelfId(g), true); showToast("Removed from Jump back in"); closeHomeSheet(true); return; }
         if (it.act === "unpingroup") { playToggle(); toggleHomeGroup(sheetGroupKey); showToast("Removed from Home"); closeHomeSheet(true); mainList.currentIndex = 1; return; }
+        if (it.act === "refreshhome") { closeHomeSheet(true); playAccept(); refreshHomeKeepPlace(); return; }
         if (it.act === "custom") { homeSheet.open = false; sheetPage = ""; settingsStartPage = "Home"; settingsScreen(); return; }
         var tf = t ? t.feed : null;
         // No toast: it rose over the promo row, a bubble the console's

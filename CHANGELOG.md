@@ -6,7 +6,17 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 456) · version 1.0
+## Unreleased — main (build 457) · version 1.0
+
+- **Home refresh moves to More options; X stops refreshing.**
+  - **Refresh Home** (arrow_clockwise) is in the More options sheet on every Home spot, just above Customise Home. It picks Home's rows again and keeps focus on the same row and tile, where that tile still exists.
+  - **Start opens More options everywhere on Home.** A spot with no options of its own (the nav bar, Back to top, the other promo tiles, a row's More tile) gets a sheet with Refresh Home and Customise Home. Closing it from the nav bar goes back to the button it was opened from. B still opens Pegasus's own menu.
+  - **X does nothing on Home** in this build (build 458 gives it Play). It is taken, so Pegasus doesn't act on it.
+  - **Help bar:** "Refresh" on X is gone. "More options" shows wherever Start opens the sheet, now everywhere on Home, the More tile included. Clicking it opens the sheet.
+  - The live tile's and the genre tile's own Refresh items are unchanged.
+- **Files:** ShowcaseView/ShowcaseViewMenu.qml.
+
+## build 456
 
 - **System row ("Play Something New For"): only games you can see, and it stays put after a game.**
   - **Counts and shows only games Home shows,** by homeHideRows' rules: library hides and duplicate imports, Home's hidden titles, and apps and emulators while Hide system apps is on. The check runs on each game as the system's games are read (homeGameShows), so it needs no row index. A system needs 10 or more visible games to be picked. Counting stops at 10 for each system.
