@@ -44,6 +44,7 @@ id: row
     // over the library), the library's and Home's hides left out. Build 385:
     // except "Hide apps from Home": a group is your own choice, so its apps
     // stay in its row (the option still hides them everywhere it did).
+    // (Build 445) That's Hide system apps now, and emulators stay too.
     readonly property var rows: {
         var e = homeEpoch, se = shelfEpoch;
         if (!hasKey || !idRowsReady) return [];
@@ -56,12 +57,13 @@ id: row
         }
         return out;
     }
-    // Hidden from Home only by "Hide apps from Home" (theme.qml homeHideRows:
-    // homeAppTitleSet or the Application genre), not by Hide emulators.
+    // Hidden from Home only by Hide system apps (theme.qml homeHideRows:
+    // homeAppTitleSet / emulatorTitleSet or the Application / Emulator
+    // genre). (Build 445) It covers emulators too, and a group keeps both.
     function onlyAppHidden(g) {
         if (!g || !omitAppsLive) return false;
-        if (omitEmulatorsLive && (emulatorTitleSet[g.title] === true || hasGenre(g, "emulator"))) return false;
-        return homeAppTitleSet[g.title] === true || hasGenre(g, "application");
+        return homeAppTitleSet[g.title] === true || hasGenre(g, "application")
+            || emulatorTitleSet[g.title] === true || hasGenre(g, "emulator");
     }
     readonly property int count: rows.length
     function gameAt(i) { return i >= 0 && i < count ? api.allGames.get(rows[i]) : null; }

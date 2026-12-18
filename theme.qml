@@ -361,17 +361,18 @@ id: root
         return (i >= 0 && m[i] !== undefined) ? m[i] : noHideRows;
     }
 
-    // Live copies of the two Home hide options. `settings` is read once at
-    // load, so rows bound to it only changed after a reload. These re-read on
-    // settingsEpoch, which Settings bumps on every save.
+    // Live copies of Home's hide of apps and emulators. `settings` is read
+    // once at load, so rows bound to it only changed after a reload. These
+    // re-read on settingsEpoch, which Settings bumps on every save.
+    // (Build 445) Both read Hide system apps ("Show apps in Jump back in" at
+    // No): it now hides apps and emulators from all of Home. The old "Omit
+    // genre: Application / Emulator from Showcase" settings are gone
+    // (migrateHomeHides).
     readonly property bool omitAppsLive: {
         var e = settingsEpoch;
-        return (settingsStore.get("Omit genre: Application from Showcase", "No")) === "Yes";
+        return (settingsStore.get("Show apps in Jump back in", "Yes")) === "No";
     }
-    readonly property bool omitEmulatorsLive: {
-        var e = settingsEpoch;
-        return (settingsStore.get("Omit genre: Emulator from Showcase", "No")) === "Yes";
-    }
+    readonly property bool omitEmulatorsLive: omitAppsLive
 
     // Frame rate counter (Settings > Appearance > Diagnostics). Live.
     readonly property bool frameCounterLive: {
@@ -618,8 +619,6 @@ id: root
         "App drawer blur":                           "No",
         "Launch screen delay":                       "2.5",
         "Number of columns":                         "3",
-        "Omit genre: Application from Showcase":     "No",
-        "Omit genre: Emulator from Showcase":        "No",
         "Randomize System Tile Fanart":              "No",
         "Screenshot Fallback":                       "No",
         "Showcase Background Art":                   "Yes",
@@ -1734,6 +1733,17 @@ id: root
         settingsStore.set("Menu sounds", "Yes");
         settingsStore.set("Menu soundsIndex", 0);
         console.log("[sound] Mute navigation sounds was on: navigation volume set to 0%");
+    }
+    // (Build 445) Once: Hide apps from Home or Hide emulators from Home on
+    // turns on Hide system apps, which now does both.
+    function migrateHomeHides() {
+        if (settingsStore.get("Home hides migrated", "") === "1") return;
+        settingsStore.set("Home hides migrated", "1");
+        if (String(settingsStore.get("Omit genre: Application from Showcase", "No")) !== "Yes"
+            && String(settingsStore.get("Omit genre: Emulator from Showcase", "No")) !== "Yes") return;
+        settingsStore.set("Show apps in Jump back in", "No");
+        settingsStore.set("Show apps in Jump back inIndex", 1);
+        console.log("[home] Hide apps / Hide emulators from Home was on: Hide system apps turned on");
     }
     function migrateTopRowIndex() {
         if (!settingsStore.has("Top row tiles") || settingsStore.get("Top row tiles migrated", "") === "1") return;
@@ -3247,6 +3257,7 @@ id: root
         migrateHomeTiles();
         migrateBuiltinGroups();
         migrateTopRowIndex();
+        migrateHomeHides();
         migrateMenuSounds();
         // After the migrations: a fresh "Medium" must not be read as build
         // 156's Medium (1.1) by migrateTextSize.

@@ -74,6 +74,12 @@ id: root
             label: "Frame glow"
             setting: "Yes,No"
         }
+        // (Build 445) Moved here from Home's rows; key, options and saved value unchanged.
+        ListElement {
+            settingName: "System sort"
+            label: "System row order"
+            setting: "Alphabetical (A-Z),Alphabetical (Z-A),Release year (oldest),Release year (newest),Manufacturer,Game count (most),Game count (fewest),Default"
+        }
     }
     // ── General › Personalization › My background ──
     ListModel {
@@ -205,11 +211,6 @@ id: root
             setting: "Fanart,Screenshot"
         }
         ListElement {
-            settingName: "System sort"
-            label: "System row order"
-            setting: "Alphabetical (A-Z),Alphabetical (Z-A),Release year (oldest),Release year (newest),Manufacturer,Game count (most),Game count (fewest),Default"
-        }
-        ListElement {
             settingName: "System tile titles"
             label: "System row titles"
             setting: "On focus,Always,Never"
@@ -219,16 +220,10 @@ id: root
             label: "Collection row titles"
             setting: "On focus,Always,Never"
         }
-        ListElement {
-            settingName: "Omit genre: Application from Showcase"
-            label: "Hide apps from Home"
-            setting: "No,Yes"
-        }
-        ListElement {
-            settingName: "Omit genre: Emulator from Showcase"
-            label: "Hide emulators from Home"
-            setting: "No,Yes"
-        }
+        // (Build 445) Hide apps from Home and Hide emulators from Home are
+        // gone: Hide system apps covers both (theme.qml omitAppsLive /
+        // omitEmulatorsLive, migrateHomeHides). System row order moved to
+        // Games & apps (tilesModel).
     }
 
     // ── General › Home rows ──
@@ -592,7 +587,7 @@ id: root
             { title: "Personalization",       icon: "personalization", page: { pageName: "Personalization", hub: [
                 // (Build 422) The console's Home page: columns (homeCells), panned sideways.
                 { title: "Home",              page: { pageName: "Home",              grid: "home",                       lead: "The top row, the four promo tiles under it and the rows." } },
-                { title: "Games & apps",      page: { pageName: "Games & apps",      listmodel: tilesModel,              lead: "How tiles are drawn." } },
+                { title: "Games & apps",      page: { pageName: "Games & apps",      listmodel: tilesModel,              lead: "How tiles are drawn, and the order of the system row." } },
                 { title: "Home rows",         page: { pageName: "Home rows",         listmodel: collectionsSettingsModel, lead: "What each Home row shows and how its tiles look." } },
                 { title: "My profile",        page: { pageName: "My profile",        listmodel: profileModel,            lead: "What the top-left corner of Home shows." } },
                 { title: "My color & theme",  page: { pageName: "My color & theme",  listmodel: colorThemeModel,         lead: "Your color and the theme." } },
@@ -1043,7 +1038,8 @@ id: root
         function edit(row, text, what) { out.push({ kind: "item", row: row, col: colN, text: text, edit: what, h: vpx(67) }); }
 
         // 1-4: the console's own columns.
-        desc("This will hide apps from your recently played list in Home. Any apps you pin to that list will still appear.");
+        // (Build 445) Hide system apps covers apps and emulators on all of Home.
+        desc("This will hide apps and emulators from Home. Anything you pin, and anything in your groups, will still appear.");
         // The console's "Hide system apps": Show apps in Jump back in, read the other way round.
         check(1, "Show apps in Jump back in", "Hide system apps", { onValue: "No" });
         desc("Choose the number of tiles to show in your recently played list in Home. Your pins count toward it.");
@@ -1069,14 +1065,12 @@ id: root
         drop(4, "Play cloud games with", "Play cloud games with");
         desc("The fourth tile's Xbox news.");
         check(1, "News tile: show Xbox Wire label", "News tile: show Xbox Wire label");
-        desc("How Home's rows look: the art on their tiles, the order of the system row, and when tiles show their titles.");
+        // (Build 445) System row order is on Games & apps now; the two hides
+        // are Hide system apps (column 1).
+        desc("How Home's rows look: the art on their tiles, and when tiles show their titles.");
         drop(1, "Showcase Collections Art", "Row tile art");
-        drop(2, "System sort", "System row order");
-        drop(3, "System tile titles", "System row titles");
-        drop(4, "Always show titles", "Collection row titles");
-        desc("Keep apps and emulators off Home's rows.");
-        check(1, "Omit genre: Application from Showcase", "Hide apps from Home");
-        check(2, "Omit genre: Emulator from Showcase", "Hide emulators from Home");
+        drop(2, "System tile titles", "System row titles");
+        drop(3, "Always show titles", "Collection row titles");
         return out;
     }
 
@@ -1646,16 +1640,6 @@ id: root
         if (name === "All games menu video audio") {
             return "Audio played from preview videos in the All Games Menu (List & Grid modes)";
         }
-        if (name === "Omit genre: Application from Showcase") {
-            return "Keeps apps off the Home page\n"
-                 + "\n"
-                 + "Apps Pegasus found on its own are recognized automatically. For ones you added yourself, give them the genre tag \u201cApplication\u201d in their metadata and they'll be hidden too. Apps in the App Drawer's Games or Emulators sections aren't counted as apps here";
-        }
-        if (name === "Omit genre: Emulator from Showcase") {
-            return "Keeps emulators off the Home page\n"
-                 + "\n"
-                 + "Apps Pegasus found on its own follow the App Drawer: anything in its Emulators section is hidden, including apps you moved there yourself. For ones you added yourself, give them the genre tag \u201cEmulator\u201d in their metadata and they'll be hidden too";
-        }
         if (name === "App drawer source") {
             return "Which collection fills the App Drawer\n"
                  + "\n"
@@ -1937,8 +1921,6 @@ id: root
             || name === "Video thumbnail audio"
             || name === "Discover video audio"
             || name === "All games menu video audio"
-            || name === "Omit genre: Application from Showcase"
-            || name === "Omit genre: Emulator from Showcase"
             || name === "PC games in App Drawer"
             || name === "App drawer source"
             || name === "Show WiFi Indicator"

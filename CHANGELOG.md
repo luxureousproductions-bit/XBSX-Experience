@@ -6,7 +6,18 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 444) · version 1.0
+## Unreleased — main (build 445) · version 1.0
+
+- **One hide on Home: Hide system apps now covers apps and emulators** (Settings › Personalization › Home). The two separate hides, Hide apps from Home and Hide emulators from Home, are gone, along with their column, their More info and their defaults.
+  - **What it hides:** with Hide system apps on, apps and emulators leave Jump back in and Home's rows. theme.qml's omitAppsLive and omitEmulatorsLive both read it now, so Home's row filtering works as before.
+  - **What it never hides:** games, anything pinned to Jump back in, and apps and emulators in your groups (HomeGroupRow keeps emulators now as well as apps).
+  - **Migration, once (migrateHomeHides):** if either old hide was on, Hide system apps is turned on, and it's logged.
+  - **Column 1's card:** "This will hide apps and emulators from Home. Anything you pin, and anything in your groups, will still appear."
+- **System row order moves to Games & apps,** after Frame glow, with the same key, options and saved value. Games & apps' lead: "How tiles are drawn, and the order of the system row.". Home's rows card no longer mentions it, and Home has 8 columns, still flush with no vertical scroll.
+- **Search:** System row order is listed under Games & apps; the two old hides are gone.
+- **Files:** theme.qml, Settings/SettingsScreen.qml, Global/HomeGroupRow.qml, Settings/settingsindex.js.
+
+## build 444
 
 - **Home's promo tiles: one dropdown per tile, each with None** (Settings › Personalization › Home, column 5). These replace the four on/off checks and the three "shows" pickers:
   - **First tile:** Browse your library, None.
