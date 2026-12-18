@@ -6,7 +6,17 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 449) · version 1.0
+## Unreleased — main (build 450) · version 1.0
+
+- **Manage: one section, and games and apps are no longer listed twice.**
+  - **Hidden games** lists only games: ROMs, and Android games (the Android games collection, or what the Apps page files under Games). An app hidden from the library is no longer listed here as well.
+  - **Hidden apps** lists every other Android entry that is hidden, from Apps, from the library or from both, with a line saying which. An Android game hidden from Apps alone is listed here, since it isn't in Hidden games. Unhide still clears both.
+  - **RetroAchievements matched by hand** only shows on Pegasus X, the only frontend that saves a match by hand.
+  - **Reset groups is gone,** along with its two resets (groups, and Progressing, Backlogged and Completed). Each group still has its own Delete.
+  - **The Settings heading is gone:** Customize games & apps and Their own tile layout are now panels in Manage.
+- **Files:** ShowcaseView/AllGamesMenu.qml.
+
+## build 449
 
 - **No device names in the theme's text.** Resolution's More info (Settings › General › TV & display options) no longer names a device:
   - Ultra (4K): "for docked and PC use" is now "for big screens and powerful devices".

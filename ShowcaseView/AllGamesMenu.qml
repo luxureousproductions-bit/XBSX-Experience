@@ -453,19 +453,22 @@ id: root
     // Xbox's Manage page: big panels, two to a row, under "Manage" and
     // "Settings". A opens a panel's own page (its list); B comes back.
     // Customize games & apps opens the layout panel directly.
+    // (Build 450) One section: the Settings rows moved up into Manage, Reset
+    // groups is gone (a group's own Delete handles it), and RetroAchievements
+    // matched by hand is only on Pegasus X (only it saves a match by hand).
     readonly property var manageRows: [
         { key: "hidden",  sec: "Manage",   name: "Hidden games",              icon: "eye",     a: "Unhide" },
         // Apps hidden from the Guide (build 260: this was the Guide's own
         // Hidden tile). Unhide is appLib.setHideMode, the Guide's Hide panel's.
         { key: "hiddenapps", sec: "Manage", name: "Hidden apps",              icon: "eye",     a: "Unhide" },
         { key: "noart",   sec: "Manage",   name: "Missing art",               icon: "img",     a: "Open" },
-        { key: "ra",      sec: "Manage",   name: "RetroAchievements matched by hand", icon: "trophy", a: "Open" },
+    ].concat(platform.onPegasusX ? [
+        { key: "ra",      sec: "Manage",   name: "RetroAchievements matched by hand", icon: "trophy", a: "Open" }] : [], [
         { key: "groups",  sec: "Manage",   name: "Your groups",               icon: "groups",  a: "Rename", x: "Delete" },
-        { key: "custom",  sec: "Settings", name: "Customize games & apps",    icon: "settings" },
-        { key: "layouts", sec: "Settings", name: "Their own tile layout",     icon: "tiles",   a: "Use default" },   // (build 446) All games too
-        { key: "reset",   sec: "Settings", name: "Reset groups",              icon: "history", a: "Reset" }
-    ]
-    readonly property var manageSecs: ["Manage", "Settings"]
+        { key: "custom",  sec: "Manage",   name: "Customize games & apps",    icon: "settings" },
+        { key: "layouts", sec: "Manage",   name: "Their own tile layout",     icon: "tiles",   a: "Use default" }    // (build 446) All games too
+    ])
+    readonly property var manageSecs: ["Manage"]
     // A panel's place: its section, row and column (two columns), and its
     // row counted down the whole page, for Up / Down.
     function managePos(i) {
@@ -497,16 +500,38 @@ id: root
     }
     function closeManagePanel() { playBack(); manageOpen = false; focusChrome("mrows"); }
     function manageMatch(key, g) {
-        if (key === "hidden") return appLib.isLibraryHidden(drawerKeyOf(g));
+        if (key === "hidden") return appLib.isLibraryHidden(drawerKeyOf(g)) && !manageIsApp(g);   // (build 450) apps are under Hidden apps
         if (key === "noart")  { var a = g.assets; return !a.boxFront && !(a.screenshotList && a.screenshotList.length) && !a.banner; }
         if (key === "ra")     { var h = cheevosData.matchHow(g); return h === "manual" || h === "none-manual"; }
         return false;
     }
     // One pass for every count; the lists are built when a row is picked.
+    // (Build 450) Hidden games lists games (ROMs and Android games); Hidden
+    // apps lists every other Android entry hidden anywhere, so nothing is on
+    // both. An Android game is one in the Android games collection or one
+    // the Apps page files under Games; hidden from Apps alone it isn't in
+    // Hidden games, so Hidden apps lists it.
+    property var manageGamePkgs: ({})
+    function manageGamePkg(pkg) { return manageGamePkgs[pkg] === true || appLib.categoryMap[pkg] === "game"; }
+    function manageIsApp(g) {
+        var k = drawerKeyOf(g), c = appLib.categoryMap[k];
+        return c !== undefined && !manageGamePkg(k) && !isPcGameEntry(g);
+    }
+    function manageAppHidden(pkg) {
+        var d = appLib.isHidden(pkg), l = appLib.isLibraryHidden(pkg);
+        return manageGamePkg(pkg) ? (d && !l) : (d || l);
+    }
     function buildManage() {
-        var c = { hidden: 0, hiddenapps: 0, noart: 0, ra: 0, layouts: 0, groups: ownGroupNames().length, reset: 0 };
+        var gp = {};
+        for (var gc = 0; gc < api.collections.count; gc++) {
+            var gcol = api.collections.get(gc);
+            if ((gcol.shortName || "").toLowerCase() !== "androidgames" || !gcol.games) continue;
+            for (var gi = 0; gi < gcol.games.count; gi++) { var gk = appLib.packageOf(gcol.games.get(gi)); if (gk !== "") gp[gk] = true; }
+        }
+        manageGamePkgs = gp;
+        var c = { hidden: 0, hiddenapps: 0, noart: 0, ra: 0, layouts: 0, groups: ownGroupNames().length };
         var ai = appLib.appIndex;
-        for (var a = 0; a < ai.length; a++) if (appLib.isHidden(ai[a].pkg)) c.hiddenapps++;
+        for (var a = 0; a < ai.length; a++) if (manageAppHidden(ai[a].pkg)) c.hiddenapps++;
         for (var i = 0; i < api.allGames.count; i++) {
             var g = api.allGames.get(i); if (!g) continue;
             if (manageMatch("hidden", g)) c.hidden++;
@@ -538,12 +563,11 @@ id: root
         } else if (key === "hiddenapps") {
             var idx = appLib.appIndex;
             for (i = 0; i < idx.length; i++)
-                if (appLib.isHidden(idx[i].pkg))
+                if (manageAppHidden(idx[i].pkg)) {
+                    var hd = appLib.isHidden(idx[i].pkg), hl = appLib.isLibraryHidden(idx[i].pkg);
                     out.push({ text: idx[i].title, pkg: idx[i].pkg,
-                               sub: appLib.isLibraryHidden(idx[i].pkg) ? "Hidden from the Guide and the library" : "Hidden from the Guide" });
-        } else if (key === "reset") {
-            out.push({ text: "Reset Progressing, Backlogged and Completed", sub: shelfCount("playing") + shelfCount("next") + shelfCount("done") + " games in them", reset: "shelf" });
-            out.push({ text: "Reset your groups", sub: ownGroupNames().length + " groups", reset: "groups" });
+                               sub: hd && hl ? "Hidden from Apps and the library" : hd ? "Hidden from Apps" : "Hidden from the library" });
+                }
         } else {
             for (i = 0; i < api.allGames.count && out.length < 400; i++) {
                 var g = api.allGames.get(i);
@@ -560,13 +584,6 @@ id: root
         if (key === "hiddenapps") { playAccept(); appLib.setHideMode(it.pkg, "none"); Qt.callLater(buildManage); return; }
         if (key === "layouts") { playAccept(); settingsStore.set(it.all ? "All Games - Use theme settings" : it.sn + " - Use theme settings", "Yes"); listEpoch++; settingsEpoch++; Qt.callLater(buildManage); return; }
         if (key === "groups")  { renameFrom = it.group; openNameEntry(null); return; }
-        if (key === "reset")   {
-            playAccept();
-            if (it.reset === "shelf") { shelfMap = {}; shelfEpoch++; api.memory.set("Shelf", {}); }
-            else saveGroups({});
-            Qt.callLater(buildManage);
-            return;
-        }
         if (it.g) gameDetails(it.g);      // (it plays the accept)
     }
     function manageSecondary() {
@@ -3075,7 +3092,7 @@ id: root
                                 Text {
                                 id: mval
                                     anchors { right: parent.right; rightMargin: vpx(20); verticalCenter: parent.verticalCenter }
-                                    text: (r.key === "reset" || r.key === "custom") ? "" : root.groupDigits(root.manageCounts[r.key] || 0)
+                                    text: r.key === "custom" ? "" : root.groupDigits(root.manageCounts[r.key] || 0)
                                     color: theme.text; font.family: bodyFont.name; font.pixelSize: fpx(17)
                                 }
                                 RAFocus { on: hot }
