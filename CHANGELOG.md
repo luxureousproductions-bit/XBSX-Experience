@@ -6,7 +6,18 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 455) · version 1.0
+## Unreleased — main (build 456) · version 1.0
+
+- **System row ("Play Something New For"): only games you can see, and it stays put after a game.**
+  - **Counts and shows only games Home shows,** by homeHideRows' rules: library hides and duplicate imports, Home's hidden titles, and apps and emulators while Hide system apps is on. The check runs on each game as the system's games are read (homeGameShows), so it needs no row index. A system needs 10 or more visible games to be picked. Counting stops at 10 for each system.
+  - **Not played first:** visible games not played yet come first, then played ones, each best rated first, up to 50. Then the row is sorted by rating as before. The same system always gives the same games.
+  - **Returning from a game,** the picked system (saved by shortName in "Showcase randoms") comes back with its games instead of a new pick. Home refresh picks again.
+  - **A hide change** rebuilds the row from its system, so newly hidden games drop out, and picks again only if the system is now under 10 visible games. The hide set also changes once while Home starts, and re-picking on that would undo the restore after a game.
+  - **No system with 10 visible games:** the one with the most, logged, filled to 10 from Recommended's list as in build 455. Never an empty row.
+  - Box Art and the other shapes, the title, the More tile and the 50 cap are unchanged. It refreshes at startup, on Home refresh and on a hide change, never on focus.
+- **Files:** Lists/ListRandomSystem.qml, ShowcaseView/ShowcaseViewMenu.qml.
+
+## build 455
 
 - **Favorites, Most Played and short rows fill up to 10.** Favorites, Most Played, Top by Genre, Top by Publisher and Top by Developer each show at least 10 games:
   - **10 or more of their own:** no change (Favorites and Most Played keep their model).

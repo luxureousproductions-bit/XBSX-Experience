@@ -69,7 +69,40 @@ id: root
     }
     ListRecommended { id: listRecommended; active: !homeRecRestore; Component.onCompleted: root.recReady(); max: showcaseMax; omitApplication: false; omitEmulator: false; hideTitles: noHideTitles; hideRows: homeHideRows }
     // "Play Something New For <System>": one random system, a few of its games.
-    ListRandomSystem { id: listRandomSystem; active: true; max: showcaseMax }
+    // (Build 456) Only games Home shows (homeGameShows), not-played first;
+    // short of 10, Recommended fills it. Returning from a game it is the
+    // saved system again ("Showcase randoms" sys).
+    property bool homeSysRestore: {
+        var sv = api.memory.has("Showcase randoms") ? api.memory.get("Showcase randoms") : null;
+        return fromGame && !!sv && typeof sv.sys === "string" && sv.sys !== "";
+    }
+    property string homeSysSaved: ""
+    property bool homeSysListUp: false
+    ListRandomSystem { id: listRandomSystem; active: !homeSysRestore; max: showcaseMax; minimum: homeRowMin; fill: listRecommended.games
+                       showsFn: function(g) { return root.homeGameShows(g); }
+                       Component.onCompleted: root.sysReady() }
+    function sysReady() {
+        homeSysListUp = true;
+        if (homeSysRestore && homeSysSaved !== "") { listRandomSystem.restore(homeSysSaved); homeSysRestore = false; }
+    }
+    // One game, by theme.qml homeHideRows' rules: hidden from the library
+    // (or a duplicate import), Home's hidden titles, and apps and emulators
+    // while Hide system apps is on. For the few places that walk a
+    // collection's own games rather than api.allGames rows.
+    readonly property bool homeLibOn: Object.keys(libraryHiddenLive).length > 0
+    function homeGameShows(g) {
+        if (!g) return false;
+        if (libraryHides(g, myAndroidTitles, libraryHiddenLive, homeLibOn)) return false;
+        if (homeHideTitles[g.title] === true) return false;
+        if (omitAppsLive || omitEmulatorsLive) {
+            var gl = g.genreList;
+            for (var i = 0; i < gl.length; i++) {
+                var l = gl[i].toLowerCase();
+                if ((omitAppsLive && l === "application") || (omitEmulatorsLive && l === "emulator")) return false;
+            }
+        }
+        return true;
+    }
     // (Build 453) A name group's games (homeGroupsData), not a regex over the library.
     ListPublisher   { id: listPublisher;   max: showcaseMax; publisher: homeGroupTitle("publisher", randoPub); rows: homeDataReady ? homeGroupRows("publisher", randoPub) : [];   omitApplication: false; omitEmulator: false; hideTitles: noHideTitles; hideRows: homeHideRows; minimum: homeRowMin; fill: listRecommended.games }
     ListDeveloper   { id: listDeveloper;   max: showcaseMax; developer: homeGroupTitle("developer", randoDev); rows: homeDataReady ? homeGroupRows("developer", randoDev) : [];   omitApplication: false; omitEmulator: false; hideTitles: noHideTitles; hideRows: homeHideRows; minimum: homeRowMin; fill: listRecommended.games }
@@ -263,7 +296,8 @@ id: root
         var k = Utils.homeGroupOf(homeGroupsData[f], saved, f === "genre");
         return (k !== "" && (homeGroupSeen[f][k] || 0) >= homeGroupMin) ? k : pickHomeGroup(f);
     }
-    function saveRandoms() { api.memory.set("Showcase randoms", { pub: randoPub, dev: randoDev, genre: randoGenre, rec: homeRecRestore ? homeRecSaved : recommendedSaved() }); }
+    function saveRandoms() { api.memory.set("Showcase randoms", { pub: randoPub, dev: randoDev, genre: randoGenre, rec: homeRecRestore ? homeRecSaved : recommendedSaved(),
+                                                               sys: homeSysRestore ? homeSysSaved : (listRandomSystem.system ? String(listRandomSystem.system.shortName) : "") }); }   // (456: the System row)
     property var homeRecSaved: []                                  // the picks being restored, kept until they are
     property bool homeRecListUp: false
     function recReady() {
@@ -292,11 +326,20 @@ id: root
         homeRecRestore = false;
     }
     Connections {
+        target: listRandomSystem
+        function onSystemChanged() { if (!root.homeSysRestore) Qt.callLater(root.saveRandoms); }
+    }
+    Connections {
         target: listRecommended
         function onGamesChanged() { if (!root.homeRecRestore) Qt.callLater(root.saveRandoms); }
     }
     readonly property var homeHideSet: homeHideRows
     onHomeHideSetChanged: {
+        // (Build 456) The System row drops newly hidden games; it picks
+        // again only if its system is now under 10 visible games (as the
+        // Genre, Publisher and Developer rows do). homeHideRows also
+        // changes once while Home starts, which must not undo a restore.
+        if (!homeSysRestore && listRandomSystem.system) listRandomSystem.restore(listRandomSystem.system.shortName);
         if (!homeGroupsData) return;
         countHomeGroups();
         keepHomeGroups();
@@ -353,6 +396,7 @@ id: root
             // Once ListRecommended is up too (it can finish after this;
             // while restoring it is inactive, so it doesn't pick on its own).
             if (homeRecRestore) { homeRecSaved = saved.rec; if (homeRecListUp) restoreRecommended(saved.rec); }
+            if (homeSysRestore) { homeSysSaved = saved.sys; if (homeSysListUp) { listRandomSystem.restore(saved.sys); homeSysRestore = false; } }
             buildHomeGroups();
             randoPub    = keepHomeGroup("publisher", saved.pub || "");
             randoDev    = keepHomeGroup("developer", saved.dev || "");
