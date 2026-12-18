@@ -6,7 +6,16 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 458) · version 1.0
+## Unreleased — main (build 459) · version 1.0
+
+- **My games & apps: Settings moves inside Manage; Manage gets Xbox's briefcase.**
+  - **The rail's Settings item is gone,** along with goRail's branch for it and the comments about it. The rail ends with Manage, under its divider, and Down stops there.
+  - **Settings is the last tile on the Manage page,** after Their own tile layout: gear icon, no count, the same panel style as the others. A, a tap or a click opens the Settings screen the rail item opened. B comes back to the Manage page on the Settings tile (snapshotPage keeps manageRow, and restorePage sets it again, clamped).
+  - **Icon:** the rail's Manage uses the new assets/images/fluent/briefcase.svg, Fluent UI System Icons' Briefcase (briefcase_24_regular, white, unchanged; from the same Fluent icon set THIRD_PARTY_NOTICES already credits). The Game Card's Manage keeps icon_manage.svg (controller with gear). fluent/manage.svg is unchanged.
+  - The other tiles, rail pages and counts are unchanged.
+- **Files:** ShowcaseView/AllGamesMenu.qml, assets/images/fluent/briefcase.svg (new).
+
+## build 458
 
 - **On Home, A opens the Game Card and X plays.**
   - **A** on any Home game or app tile opens its Game Card (gameDetails). That covers the top row (Jump back in and pinned games and apps), Collection rows 1–6, group rows and a Set to Home row's art tile. Apps and Pegasus imports open their card too. A pinned system still opens its system.

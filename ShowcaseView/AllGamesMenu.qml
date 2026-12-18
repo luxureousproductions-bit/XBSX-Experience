@@ -429,7 +429,6 @@ id: root
     function goRail(i) {
         var it = railItems[i];
         if (!it || !it.live) return;
-        if (i === 6) { settingsScreen(); return; }      // (it plays the accept)
         var want = i === 0 ? "games" : i === 1 ? "apps" : i === 2 ? "groups" : i === 3 ? "history" : i === 5 ? "manage" : "library";
         playAccept();
         if (want === railPage) { groupKey = ""; if (pickGroup !== "") endPick(); settleEmpty(); return; }
@@ -466,7 +465,10 @@ id: root
         { key: "ra",      sec: "Manage",   name: "RetroAchievements matched by hand", icon: "trophy", a: "Open" }] : [], [
         { key: "groups",  sec: "Manage",   name: "Your groups",               icon: "groups",  a: "Rename", x: "Delete" },
         { key: "custom",  sec: "Manage",   name: "Customize games & apps",    icon: "settings" },
-        { key: "layouts", sec: "Manage",   name: "Their own tile layout",     icon: "tiles",   a: "Use default" }    // (build 446) All games too
+        { key: "layouts", sec: "Manage",   name: "Their own tile layout",     icon: "tiles",   a: "Use default" },   // (build 446) All games too
+        // (Build 459) Settings, last: the rail's Settings item moved here.
+        // A opens the Settings screen; B comes back onto this tile.
+        { key: "settings", sec: "Manage",  name: "Settings",                  icon: "settings" }
     ])
     readonly property var manageSecs: ["Manage"]
     // A panel's place: its section, row and column (two columns), and its
@@ -495,6 +497,7 @@ id: root
     function openManagePanel() {
         var r = manageRows[manageRow];
         if (r.key === "custom") { returnZone = "grid"; openViewPanel(); return; }
+        if (r.key === "settings") { settingsScreen(); return; }          // (build 459; it plays the accept)
         playAccept(); manageIndex = 0; manageOpen = true; buildManageList();
         if (manageList.length > 0) zone = "mlist";
     }
@@ -1416,12 +1419,14 @@ id: root
         { name: "Groups",       icon: "groups",  live: true },
         { name: "Play history", icon: "history", live: true },
         { name: "Full library", icon: "library", live: true },
-        { name: "Manage",       icon: "../assets/images/icon_manage.svg", live: true },   // the console's controller-with-gear (build 402)
-        { name: "Settings",     icon: "settings", live: true }
+        // (Build 459) Xbox's briefcase (Fluent's Briefcase), on the rail only;
+        // the Game Card's Manage keeps icon_manage.svg. Settings moved to a
+        // tile on the Manage page.
+        { name: "Manage",       icon: "briefcase", live: true }
     ]
     readonly property int railIndex: shelfPage ? 0 : appsPage ? 1 : groupsPage ? 2 : historyPage ? 3 : managePage ? 5 : 4
     // As on the console, moving onto a rail row shows its page at once; A
-    // steps in. Settings opens only on A (build 373: Manage shows at once too).
+    // steps in (build 373: Manage shows at once too).
     function showRail(i) {
         var want = i === 0 ? "games" : i === 1 ? "apps" : i === 2 ? "groups" : i === 3 ? "history" : i === 5 ? "manage" : "library";
         if (want === railPage) return;
@@ -2071,7 +2076,8 @@ id: root
             gRow: groupGrid.currentIndex, gCol: groupGrid.col,
             appTab: appTab, histTab: historyTab,
             genreHome: genreFromHome, genreSort: genreSort,
-            idx: gamesView.currentIndex
+            idx: gamesView.currentIndex,
+            manageRow: manageRow                                // (build 459: back from Settings onto its tile)
         };
     }
     Component.onDestruction: libPageState = snapshotPage()
@@ -2081,6 +2087,7 @@ id: root
         var i = map[st.page];
         railCursor = i;
         showRail(i);
+        if (st.page === "manage") manageRow = Math.max(0, Math.min(st.manageRow || 0, manageRows.length - 1));   // (build 459)
         if (st.page === "apps") {
             if (appTabs.indexOf(st.appTab) >= 0) appTab = st.appTab;
         } else if (st.page === "history") {
@@ -2192,7 +2199,7 @@ id: root
                 // focus, a grey plate with an accent edge otherwise.
                 delegate: Item {
                     width: railPane.width
-                    height: vpx(48) + (index === 5 ? vpx(30) : 0)    // Manage and Settings sit under a divider
+                    height: vpx(48) + (index === 5 ? vpx(30) : 0)    // Manage sits under a divider
                     Rectangle {
                         visible: index === 5
                         x: vpx(30); width: parent.width - vpx(60); y: vpx(14)
@@ -2690,12 +2697,12 @@ id: root
             if (api.keys.isAccept(event)) { event.accepted = true; if (!event.isAutoRepeat) root.chromeAccept(); return; }
             if (api.keys.isCancel(event)) { event.accepted = true; if (!event.isAutoRepeat) { if (root.managePage && root.manageOpen) root.closeManagePanel(); else if (root.groupsPage && root.groupKey !== "") root.closeGroup(); else previousScreen(); } return; }
             var z = root.zone;
-            function railStep(d) {   // the next live rail row; its page shows at once (not Settings)
+            function railStep(d) {   // the next live rail row; its page shows at once
                 var i = root.railCursor;
                 do { i += d; } while (i >= 0 && i < root.railItems.length && !root.railItems[i].live);
-                // (Build 373: Manage's page too, as on the console; Settings
-                // still opens on A, it's a screen of its own.)
-                if (i >= 0 && i < root.railItems.length) { root.railCursor = i; playNav(); if (i <= 5) root.showRail(i); }
+                // (Build 373: Manage's page too, as on the console. Build 459:
+                // Manage is the last row; Down stops there.)
+                if (i >= 0 && i < root.railItems.length) { root.railCursor = i; playNav(); root.showRail(i); }
             }
             if (api.keys.isDetails(event) && z === "mlist") { event.accepted = true; if (!event.isAutoRepeat) root.manageSecondary(); return; }
             if (event.key === Qt.Key_Up) {
@@ -3093,7 +3100,7 @@ id: root
                                 Text {
                                 id: mval
                                     anchors { right: parent.right; rightMargin: vpx(20); verticalCenter: parent.verticalCenter }
-                                    text: r.key === "custom" ? "" : root.groupDigits(root.manageCounts[r.key] || 0)
+                                    text: (r.key === "custom" || r.key === "settings") ? "" : root.groupDigits(root.manageCounts[r.key] || 0)
                                     color: theme.text; font.family: bodyFont.name; font.pixelSize: fpx(17)
                                 }
                                 RAFocus { on: hot }
