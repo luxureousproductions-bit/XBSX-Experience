@@ -1621,9 +1621,9 @@ id: root
         if (name === "Resolution") {
             return "How sharp the art is drawn, and how much the theme does ahead of time\n"
                  + "\n"
-                 + "Ultra (4K): for docked and PC use. Crisper art and icons, previews start sooner, smoother transitions\n"
+                 + "Ultra (4K): for big screens and powerful devices. Crisper art and icons, previews start sooner, smoother transitions\n"
                  + "High (1080p): the default\n"
-                 + "Base (720p): the lightest, for the original Odin. Art is a little softer\n"
+                 + "Base (720p): lightest, for older or lower-powered devices. Art is a little softer\n"
                  + "\n"
                  + "Theme reload recommended";
         }

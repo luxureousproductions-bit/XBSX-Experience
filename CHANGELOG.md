@@ -6,7 +6,17 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 448) · version 1.0
+## Unreleased — main (build 449) · version 1.0
+
+- **No device names in the theme's text.** Resolution's More info (Settings › General › TV & display options) no longer names a device:
+  - Ultra (4K): "for docked and PC use" is now "for big screens and powerful devices".
+  - Base (720p): "the lightest, for the original Odin" is now "lightest, for older or lower-powered devices".
+  - The lead, High (1080p) and "Theme reload recommended" are unchanged.
+- **Searched every shown string** for device and handheld brand names. Resolution was the only one. The other matches are code comments and the Android package list in AppLibrary, which are never shown.
+- **Settings search:** unchanged (it holds no descriptions). Regenerated and confirmed current.
+- **Files:** Settings/SettingsScreen.qml.
+
+## build 448
 
 - **Game details becomes Game Card (display only).** In Preferences the panel and page are called Game Card. The page title comes from heading, as on the RetroAchievements panel. pageName stays "Game details", so start pages and links still find it. Lead: "The Game Card page: art, background and the More section." The panel keeps build 443's icon, and every settingName is unchanged.
   - The More info texts for Box art style, Background art and Blur background say "Game Card".
