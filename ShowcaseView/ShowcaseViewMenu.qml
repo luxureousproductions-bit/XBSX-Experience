@@ -58,7 +58,6 @@ id: root
     ListPublisher   { id: listPublisher;   max: showcaseMax; publisher: randoPub;   omitApplication: false; omitEmulator: false; hideTitles: noHideTitles; hideRows: homeHideRows }
     ListDeveloper   { id: listDeveloper;   max: showcaseMax; developer: randoDev;   omitApplication: false; omitEmulator: false; hideTitles: noHideTitles; hideRows: homeHideRows }
     ListGenre       { id: listGenre;       max: showcaseMax; genre: randoGenre;     omitApplication: false; omitEmulator: false; hideTitles: noHideTitles; hideRows: homeHideRows }
-    ListGenre       { id: listGenre2;      max: showcaseMax; genre: randoGenre2;    omitApplication: false; omitEmulator: false; hideTitles: noHideTitles; hideRows: homeHideRows }
 
     property var highlightedGame: null
 
@@ -97,6 +96,17 @@ id: root
         var collection = {
             enabled: true,
         };
+        // (Build 452) Safety nets for settings the migration (theme.qml
+        // migrateHomeRows) would have changed: Top by Genre 2 is gone, so it
+        // takes the source the migration picks; Box Art is for System rows,
+        // so anything else on it draws as Tall.
+        if (collectionName === "Top by Genre 2") {
+            var vals = [settings.ShowcaseCollection1, settings.ShowcaseCollection2, settings.ShowcaseCollection3,
+                        settings.ShowcaseCollection4, settings.ShowcaseCollection5, settings.ShowcaseCollection6].map(String);
+            collectionName = homeGenre2Swap(vals, vals.indexOf("Top by Genre 2"));
+        }
+        if (collectionName !== "System" && (collectionThumbnail === "Box Art" || collectionThumbnail === "3D Box"))
+            collectionThumbnail = "Tall";
 
         // Build 383: the console's sizes at 1080p (M02, M04, M06), the
         // same at every text size; the Ratio setting doesn't change Home's
@@ -156,9 +166,6 @@ id: root
             case "Top by Genre":
                 collection.search = listGenre;
                 break;
-            case "Top by Genre 2":
-                collection.search = listGenre2;
-                break;
             case "System":
                 collection.search = listRandomSystem;
                 break;
@@ -193,7 +200,6 @@ id: root
     property string randoPub:    ''
     property string randoDev:    ''
     property string randoGenre:  ''
-    property string randoGenre2: ''
     onPoolOmitAppChanged: pickRandoms()
     onPoolOmitEmuChanged: pickRandoms()
 
@@ -201,12 +207,10 @@ id: root
         var pools = Utils.homePools(poolOmitApp, poolOmitEmu);
         var genres = pools.genres;
         var genre = Utils.returnRandom(genres) || '';
-        var others = genres.filter(function(g) { return g !== genre; });
         randoPub    = Utils.returnRandom(pools.publishers) || '';
         randoDev    = Utils.returnRandom(pools.developers) || '';
         randoGenre  = genre;
-        randoGenre2 = Utils.returnRandom(others.length > 0 ? others : genres) || '';
-        api.memory.set("Showcase randoms", { pub: randoPub, dev: randoDev, genre: randoGenre, genre2: randoGenre2 });
+        api.memory.set("Showcase randoms", { pub: randoPub, dev: randoDev, genre: randoGenre });   // (build 452: no genre2; an old one is ignored)
     }
 
     function refreshLists() {
@@ -237,7 +241,6 @@ id: root
             randoPub    = saved.pub    || "";
             randoDev    = saved.dev    || "";
             randoGenre  = saved.genre  || "";
-            randoGenre2 = saved.genre2 || "";
         } else {
             // Fresh startup: pick, and persist so a game launch can restore them
             pickRandoms();

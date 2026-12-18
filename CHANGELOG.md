@@ -6,7 +6,22 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 451) · version 1.0
+## Unreleased — main (build 452) · version 1.0
+
+- **Home rows: Top by Genre 2 goes; Box Art only for System.**
+  - **Top by Genre 2 is gone** from all six Content lists; the other choices keep their order. Home no longer picks a second random genre. An old "Showcase randoms" that still holds genre2 loads fine (the value is ignored). Collection 5's default is now System.
+  - **Box Art is for System rows only.** Tile shape offers Box Art only when that row's Content is System; other sources offer Wide, Poster (Tall) and Square. Changing Content away from System while on Box Art sets the shape to Tall (same width, six to a row). Changing back to System doesn't bring Box Art back by itself.
+  - **One-time migration (migrateHomeRows, its own done key):**
+    - A row saved as Top by Genre 2 takes the first of System, Most Played, Favorites, Top by Developer, Top by Publisher that no other row uses, or None if all are used.
+    - A row that isn't System and is on Box Art (or the old 3D Box) becomes Tall.
+    - Every saved Content Index is rewritten, since the lists lost an entry. Each change is logged with [home].
+  - **Safety nets in getCollection:** Top by Genre 2 takes the source the migration would pick, so it is never an empty row or the whole library. Box Art or 3D Box on a row that isn't System draws as Tall.
+  - **Settings › Home rows** finds each row's value by name, so the shorter lists show the right entry.
+  - Set to Home rows, group rows and the More page are unchanged.
+- **Search:** regenerated; unchanged.
+- **Files:** Settings/SettingsScreen.qml, ShowcaseView/ShowcaseViewMenu.qml, theme.qml.
+
+## build 451
 
 - **Remove from Apps replaces Remove from App drawer.** Removing an app now offers REMOVE FROM LIBRARY, REMOVE FROM APPS, REMOVE FROM BOTH and CANCEL. The line under the title reads: "Choose where it goes. You can bring it back from Filter › Hidden or Manage › Hidden apps."
   - **Remove from Apps** takes the app off My games & apps › Apps (it used to leave that page only when removed from both). Remove from library alone keeps it on Apps. Both use the same saved hide as before, so nothing needs migrating.

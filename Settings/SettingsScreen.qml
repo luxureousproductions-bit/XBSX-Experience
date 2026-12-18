@@ -230,22 +230,22 @@ id: root
     ListModel {
     id: collectionsSettingsModel
         ListElement { settingName: "Collection 1"; setting: ""; header: true }
-        ListElement { settingName: "Collection 1"; label: "Content"; setting: "Recently Played,Most Played,Recommended,Top by Publisher,Top by Developer,Top by Genre,Top by Genre 2,System,None,Favorites" }
+        ListElement { settingName: "Collection 1"; label: "Content"; setting: "Recently Played,Most Played,Recommended,Top by Publisher,Top by Developer,Top by Genre,System,None,Favorites" }
         ListElement { settingName: "Collection 1 - Thumbnail"; label: "Tile shape"; setting: "Wide,Tall,Square,Box Art" }
         ListElement { settingName: "Collection 2"; setting: ""; header: true }
-        ListElement { settingName: "Collection 2"; label: "Content"; setting: "Most Played,Recommended,Top by Publisher,Top by Developer,Top by Genre,Top by Genre 2,System,None,Favorites,Recently Played" }
+        ListElement { settingName: "Collection 2"; label: "Content"; setting: "Most Played,Recommended,Top by Publisher,Top by Developer,Top by Genre,System,None,Favorites,Recently Played" }
         ListElement { settingName: "Collection 2 - Thumbnail"; label: "Tile shape"; setting: "Tall,Square,Wide,Box Art" }
         ListElement { settingName: "Collection 3"; setting: ""; header: true }
-        ListElement { settingName: "Collection 3"; label: "Content"; setting: "Top by Publisher,Top by Developer,Top by Genre,Top by Genre 2,System,None,Favorites,Recently Played,Most Played,Recommended" }
+        ListElement { settingName: "Collection 3"; label: "Content"; setting: "Top by Publisher,Top by Developer,Top by Genre,System,None,Favorites,Recently Played,Most Played,Recommended" }
         ListElement { settingName: "Collection 3 - Thumbnail"; label: "Tile shape"; setting: "Wide,Tall,Square,Box Art" }
         ListElement { settingName: "Collection 4"; setting: ""; header: true }
-        ListElement { settingName: "Collection 4"; label: "Content"; setting: "Top by Genre,Top by Genre 2,System,Top by Developer,None,Favorites,Recently Played,Most Played,Recommended,Top by Publisher" }
+        ListElement { settingName: "Collection 4"; label: "Content"; setting: "Top by Genre,System,Top by Developer,None,Favorites,Recently Played,Most Played,Recommended,Top by Publisher" }
         ListElement { settingName: "Collection 4 - Thumbnail"; label: "Tile shape"; setting: "Tall,Square,Wide,Box Art" }
         ListElement { settingName: "Collection 5"; setting: ""; header: true }
-        ListElement { settingName: "Collection 5"; label: "Content"; setting: "None,Favorites,Recently Played,Most Played,Recommended,Top by Publisher,Top by Developer,Top by Genre,Top by Genre 2,System" }
+        ListElement { settingName: "Collection 5"; label: "Content"; setting: "None,Favorites,Recently Played,Most Played,Recommended,Top by Publisher,Top by Developer,Top by Genre,System" }
         ListElement { settingName: "Collection 5 - Thumbnail"; label: "Tile shape"; setting: "Wide,Tall,Square,Box Art" }
         ListElement { settingName: "Collection 6"; setting: ""; header: true }
-        ListElement { settingName: "Collection 6"; label: "Content"; setting: "None,Favorites,Recently Played,Most Played,Recommended,Top by Publisher,Top by Developer,Top by Genre,Top by Genre 2,System" }
+        ListElement { settingName: "Collection 6"; label: "Content"; setting: "None,Favorites,Recently Played,Most Played,Recommended,Top by Publisher,Top by Developer,Top by Genre,System" }
         ListElement { settingName: "Collection 6 - Thumbnail"; label: "Tile shape"; setting: "Wide,Tall,Square,Box Art" }
         ListElement { settingName: "While a preview plays"; setting: ""; header: true }
         ListElement { settingName: "Hide logo when thumbnail video plays"; label: "Hide logo"; setting: "No,Yes" }
@@ -1878,6 +1878,13 @@ id: root
     // the device.
     function rowOptions(name, setting) {
         if (name === "Play cloud games with") return cloudPlayOptions;
+        // (Build 452) Home rows: Box Art only when the row's Content is System.
+        var hm = /^Collection (\d) - Thumbnail$/.exec(name);
+        if (hm) {
+            var hv = settingsList.settingsVersion;
+            if (String(settingsStore.get("Collection " + hm[1])) !== "System")
+                return String(setting).split(',').filter(function(o) { return o !== "Box Art"; });
+        }
         return String(setting).split(',');
     }
     // Rows that do something (action: true) and the line under their name.
@@ -2899,6 +2906,14 @@ id: root
                         var mi = settingList.indexOf(String(settingsStore.get(settingName, settingName === "More section" ? "Developer" : "Publisher")));
                         return mi >= 0 ? mi : 0;
                     }
+                    // (Build 452) Home rows by name: their lists lost Top by Genre 2,
+                    // and Box Art comes and goes with System.
+                    if (/^Collection \d( - Thumbnail)?$/.test(settingName)) {
+                        var hv = String(settingsStore.get(settingName));
+                        if (hv === "3D Box") hv = "Box Art";
+                        var hi = settingList.indexOf(hv);
+                        return hi >= 0 ? hi : Math.max(0, settingList.indexOf("Tall"));
+                    }
                     if (settingName === "App drawer source") {
                         var j = settingList.indexOf(String(settingsStore.get(settingName, "Auto")));
                         return j >= 0 ? j : 0;
@@ -2953,6 +2968,12 @@ id: root
                         setOther("AllGames Tile Logo", "No", ["Yes", "No"]);
                     // The More fallback can't be what More section shows: picking that
                     // there moves the fallback to the next in line (build 329).
+                    // (Build 452) Leaving System on Box Art: Tall (same width, six to a row).
+                    var hcm = /^Collection (\d)$/.exec(settingName);
+                    if (hcm && settingList[savedIndex] !== "System") {
+                        var htk = settingName + " - Thumbnail", hsh = String(settingsStore.get(htk));
+                        if (hsh === "Box Art" || hsh === "3D Box") setOther(htk, "Tall", root.optsOf(collectionsSettingsModel, htk).split(","));
+                    }
                     if (settingName === "More section" && String(settingsStore.get("More fallback", "Publisher")) === settingList[savedIndex])
                         setOther("More fallback", settingList[savedIndex] === "Developer" ? "Publisher" : "Developer", settingList);
                     // Any row another row depends on refreshes the locks when saved.

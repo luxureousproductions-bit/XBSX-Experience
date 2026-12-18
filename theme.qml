@@ -597,7 +597,7 @@ id: root
         "Collection 3":                              "Top by Genre",
         "Collection 3 - Thumbnail":                  "Square",
         "Collection 4":                              "Top by Publisher",
-        "Collection 5":                              "Top by Genre 2",
+        "Collection 5":                              "System",          // (build 452: was Top by Genre 2)
         "Collection 5 - Ratio":                      "0.55",
         "Collection 6":                              "Top by Developer",
         "Collection 6 - Thumbnail":                  "Square",
@@ -737,7 +737,7 @@ id: root
             ShowcaseCollection4:           settingsStore.get("Collection 4", "Top by Publisher"),
             ShowcaseCollection4_Thumbnail: settingsStore.get("Collection 4 - Thumbnail", "Tall"),
             ShowcaseCollection4_Ratio:     settingsStore.get("Collection 4 - Ratio", "0.66"),
-            ShowcaseCollection5:           settingsStore.get("Collection 5", "Top by Genre 2"),
+            ShowcaseCollection5:           settingsStore.get("Collection 5", "System"),
             ShowcaseCollection5_Thumbnail: settingsStore.get("Collection 5 - Thumbnail", "Wide"),
             ShowcaseCollection5_Ratio:     settingsStore.get("Collection 5 - Ratio", "0.55"),
             ShowcaseCollection6:           settingsStore.get("Collection 6", "Top by Developer"),
@@ -1762,6 +1762,57 @@ id: root
         settingsStore.set("Show apps in Jump back in", "No");
         settingsStore.set("Show apps in Jump back inIndex", 1);
         console.log("[home] Hide apps / Hide emulators from Home was on: Hide system apps turned on");
+    }
+    // (Build 452) Top by Genre 2 is gone, and Box Art is for System rows
+    // only. Once: a row saved as Top by Genre 2 takes the first of System,
+    // Most Played, Favorites, Top by Developer, Top by Publisher that no
+    // other row uses (None if all are); a row that isn't System on Box Art
+    // (or the old 3D Box) becomes Tall. Every saved Content Index is
+    // rewritten too: the lists lost an entry. The lists match Settings'
+    // Home rows (collectionsSettingsModel).
+    readonly property var homeRowContent: [
+        "Recently Played,Most Played,Recommended,Top by Publisher,Top by Developer,Top by Genre,System,None,Favorites",
+        "Most Played,Recommended,Top by Publisher,Top by Developer,Top by Genre,System,None,Favorites,Recently Played",
+        "Top by Publisher,Top by Developer,Top by Genre,System,None,Favorites,Recently Played,Most Played,Recommended",
+        "Top by Genre,System,Top by Developer,None,Favorites,Recently Played,Most Played,Recommended,Top by Publisher",
+        "None,Favorites,Recently Played,Most Played,Recommended,Top by Publisher,Top by Developer,Top by Genre,System",
+        "None,Favorites,Recently Played,Most Played,Recommended,Top by Publisher,Top by Developer,Top by Genre,System"
+    ]
+    readonly property var homeRowShapes: ["Wide,Tall,Square,Box Art", "Tall,Square,Wide,Box Art", "Wide,Tall,Square,Box Art",
+                                          "Tall,Square,Wide,Box Art", "Wide,Tall,Square,Box Art", "Wide,Tall,Square,Box Art"]
+    // The first source no other row uses, for a row left on Top by Genre 2.
+    function homeGenre2Swap(values, n) {
+        var order = ["System", "Most Played", "Favorites", "Top by Developer", "Top by Publisher"];
+        for (var i = 0; i < order.length; i++) {
+            var used = false;
+            for (var k = 0; k < values.length; k++) if (k !== n && values[k] === order[i]) used = true;
+            if (!used) return order[i];
+        }
+        return "None";
+    }
+    function migrateHomeRows() {
+        if (settingsStore.get("Home rows migrated", "") === "1") return;
+        settingsStore.set("Home rows migrated", "1");
+        var vals = [], n;
+        for (n = 0; n < 6; n++) vals.push(String(settingsStore.get("Collection " + (n + 1))));
+        for (n = 0; n < 6; n++) {
+            var key = "Collection " + (n + 1), list = homeRowContent[n].split(",");
+            if (vals[n] === "Top by Genre 2") {
+                vals[n] = homeGenre2Swap(vals, n);
+                settingsStore.set(key, vals[n]);
+                console.log("[home] " + key + " was Top by Genre 2: now " + vals[n]);
+            }
+            if (settingsStore.has(key) || settingsStore.has(key + "Index")) {
+                var ci = list.indexOf(vals[n]);
+                if (ci >= 0) settingsStore.set(key + "Index", ci);
+            }
+            var tk = key + " - Thumbnail", shape = String(settingsStore.get(tk));
+            if (vals[n] !== "System" && (shape === "Box Art" || shape === "3D Box")) {
+                settingsStore.set(tk, "Tall");
+                settingsStore.set(tk + "Index", homeRowShapes[n].split(",").indexOf("Tall"));
+                console.log("[home] " + key + " (" + vals[n] + ") was on " + shape + ": now Tall");
+            }
+        }
     }
     function migrateTopRowIndex() {
         if (!settingsStore.has("Top row tiles") || settingsStore.get("Top row tiles migrated", "") === "1") return;
@@ -3276,6 +3327,7 @@ id: root
         migrateBuiltinGroups();
         migrateTopRowIndex();
         migrateHomeHides();
+        migrateHomeRows();
         migrateMenuSounds();
         // After the migrations: a fresh "Medium" must not be read as build
         // 156's Medium (1.1) by migrateTextSize.
