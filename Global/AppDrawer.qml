@@ -1255,12 +1255,14 @@ id: root
         // (Build 433) The Magnifier (theme.qml openMagnifier): A closes the
         // Guide and turns it on.
         { label: "Magnifier", icon: "../assets/images/fluent/search.svg" },
-        { label: "XBOX Support", icon: "../assets/images/fluent/support.svg", soon: true }
-    ].concat(platform.onPegasusX
-        // (Build 374) Pegasus X 2300+: Android's power menu; an older Pegasus
-        // X: Coming soon. (Build 397) Stock Pegasus: not there at all (the
-        // last row, so nothing above it moves).
-        ? [{ label: "Power", icon: "../assets/images/fluent/power.svg", soon: !pgxPower }] : [])
+        { label: "XBOX Support", icon: "../assets/images/fluent/support.svg", soon: true },
+        // Power, last. (Build 460) On both frontends: with the power menu
+        // API (Pegasus X 2300+, or stock Pegasus with upstream PR #1198,
+        // api.device.openPowerMenu) A opens Android's power menu; without
+        // it, Coming soon and A does nothing. (Build 397 had hidden it on
+        // stock Pegasus.)
+        { label: "Power", icon: "../assets/images/fluent/power.svg", soon: !pgxPower }
+    ]
     readonly property var cardRows: [
         { label: "My full profile" }, { label: "My account" }, { label: "My subscriptions", soon: true },
         { label: "Cloud playtime", soon: true }, { label: "My Rewards", soon: true }, { label: "Appear online", soon: true, chevron: true }
@@ -1352,12 +1354,13 @@ id: root
         // (Build 433) Magnifier: the Guide closes, then zoom comes on over
         // whatever had focus (centred on it).
         if (r === 5) { playAccept(); closeDrawer(false); Qt.callLater(openMagnifier); return; }
-        // Power (build 374): Pegasus X 2300+ opens Android's power menu
-        // (Power off / Restart), or, with its "Pegasus X power menu"
-        // accessibility service off, Android's Accessibility settings. The
-        // Guide stays as it is behind it.
+        // Power (build 374; build 460: stock Pegasus too): with the power
+        // menu API (theme.qml pgxPower) it opens Android's power menu (Power
+        // off / Restart), or, with its accessibility service off, Android's
+        // Accessibility settings. The Guide stays as it is behind it. The
+        // API is only ever called when it exists.
         if (r === 7 && pgxPower) { playAccept(); api.device.openPowerMenu(); return; }
-        // Sign out, XBOX Support, Power (stock Pegasus): Coming soon.
+        // Sign out, XBOX Support, Power (a frontend without the API): Coming soon.
     }
 
     // ── Customize the guide (build 365) ───────────────────────────────────
@@ -5020,7 +5023,7 @@ ListView {
     // closes. A on what it marks does nothing.
     //   Game activity: Looking for Group, Events; Achievements' tracker
     //   switch and gear. Profile & system: Sign out, Customize the guide,
-    //   XBOX Support, Power; the card's My subscriptions, Cloud playtime,
+    //   XBOX Support, Power (without the power menu API); the card's My subscriptions, Cloud playtime,
     //   My Rewards, Appear online; Who are you?'s Add guest, Add new; the
     //   Badge showcase's X / View; the badge detail's Hide from profile.
     readonly property var soonSpot: {

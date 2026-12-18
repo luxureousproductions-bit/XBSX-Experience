@@ -6,7 +6,15 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 459) · version 1.0
+## Unreleased — main (build 460) · version 1.0
+
+- **Guide Power comes back on stock Pegasus FE (power menu API).** Guide › Profile & system ends with Power on both frontends again, after XBOX Support (build 397 had hidden it on stock Pegasus).
+  - **With the power menu API** (api.device.openPowerMenu: Pegasus X 2300+, or stock Pegasus with upstream PR #1198), A or a tap opens Android's power menu, or Accessibility settings when its service is off. It's one code path for both frontends, and the Guide stays behind it.
+  - **Without it** (every released stock Pegasus today), Power shows "Coming soon" while focused, and A or a tap does nothing. The API is only checked with typeof (theme.qml pgxPower) and never called or read when it isn't there, so there's no warning in the log.
+  - Pegasus X is unchanged. The comments that said Power was Pegasus X only now say it follows the API, and pgxPower's comment covers stock Pegasus with #1198 (the name stays). The Guide's PC Power tile is unchanged.
+- **Files:** Global/AppDrawer.qml, theme.qml (comment only).
+
+## build 459
 
 - **My games & apps: Settings moves inside Manage; Manage gets Xbox's briefcase.**
   - **The rail's Settings item is gone,** along with goRail's branch for it and the comments about it. The rail ends with Manage, under its divider, and Down stops there.

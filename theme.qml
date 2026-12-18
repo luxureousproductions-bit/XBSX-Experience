@@ -478,9 +478,11 @@ id: root
     // behaves as before. All of them update by themselves (bindings).
     readonly property bool pgx:   typeof api.device.wifiLevel !== "undefined"
     readonly property bool pgxBt: typeof api.device.bluetoothEnabled !== "undefined"
-    // Pegasus X 2300+: Android's power menu (Power off / Restart) through its
-    // "Pegasus X power menu" accessibility service; without the service on,
+    // Android's power menu (Power off / Restart) through the frontend's
+    // power menu accessibility service; without the service on,
     // openPowerMenu() opens Accessibility settings instead (build 374).
+    // Pegasus X 2300+, and (build 460) stock Pegasus with upstream PR #1198,
+    // which adds the same api.device.openPowerMenu(). The name stays.
     readonly property bool pgxPower: typeof api.device.openPowerMenu === "function"
     // Pegasus X 2306+: the device's Home button for themes (build 379):
     // api.device.homeButtonPressed(), once a press while Pegasus X is the
