@@ -468,50 +468,35 @@ id: root
     }
 
     // ── Devices & connections › Apps & App drawer ──
+    // (Build 442) Added app launch and the two Hide … system tile rows are
+    // gone, fixed at their old defaults (theme.qml): added apps launch
+    // straight away, the Android apps / PC Apps tile stays off the system
+    // row and the Android games tile on it.
     ListModel {
     id: appsModel
-        ListElement {
-            settingName: "Added App Launch"
-            label: "Added app launch"
-            setting: "Instant,Details Page"
-        }
-        ListElement {
-            settingName: "Hide Android System Tile"
-            label: "Hide Android apps system tile"
-            setting: "Yes,No"
-        }
-        ListElement {
-            settingName: "Hide Android Games System Tile"
-            label: "Hide Android games system tile"
-            setting: "No,Yes"
-        }
+        // (Build 442) Shown as Guide menu blur; the key stays, so saved values carry over.
         ListElement {
             settingName: "App drawer blur"
-            label: "App drawer blur"
+            label: "Guide menu blur"
             setting: "No,Yes"
         }
 
-        // Windows / Linux only: the row isn't in the Android list at all, so
-        // nothing about it (navigation, the explanation) exists there.
+        // Windows / Linux only: the rows aren't in the Android list at all, so
+        // nothing about them (navigation, the explanation) exists there.
         Component.onCompleted: {
             if (!onDesktop) return;
-            for (var i = 0; i < count; i++)
-                if (get(i).settingName === "Hide Android Games System Tile") {
-                    // Android games (shortname androidgames) mean nothing on a PC.
-                    remove(i);
-                    insert(i, { settingName: "PC games in App Drawer", label: "PC games in the App Drawer",
-                                setting: "No,Yes" });
-                    // Which collection the drawer reads: Auto (PC Apps) or any
-                    // of yours by name (names with a comma can't be listed).
-                    var names = [];
-                    for (var c = 0; c < api.collections.count; c++) {
-                        var nm = api.collections.get(c).name || "";
-                        if (nm !== "" && nm.indexOf(",") < 0) names.push(nm);
-                    }
-                    names.sort(function(a, b) { return a.toLowerCase() < b.toLowerCase() ? -1 : 1; });
-                    insert(i, { settingName: "App drawer source", label: "App drawer source", setting: ["Auto"].concat(names).join(",") });
-                    return;
-                }
+            // Which collection the drawer reads: Auto (PC Apps) or any
+            // of yours by name (names with a comma can't be listed).
+            var names = [];
+            for (var c = 0; c < api.collections.count; c++) {
+                var nm = api.collections.get(c).name || "";
+                if (nm !== "" && nm.indexOf(",") < 0) names.push(nm);
+            }
+            names.sort(function(a, b) { return a.toLowerCase() < b.toLowerCase() ? -1 : 1; });
+            // Before the blur row, in the order they had: source, then PC games.
+            insert(0, { settingName: "PC games in App Drawer", label: "PC games in the App Drawer",
+                        setting: "No,Yes" });
+            insert(0, { settingName: "App drawer source", label: "App drawer source", setting: ["Auto"].concat(names).join(",") });
         }
     }
 
@@ -672,7 +657,7 @@ id: root
             { title: "Status bar",            icon: "status_bar",      page: { pageName: "Status bar",            listmodel: statusBarModel,       lead: platform.onPegasusX ? "The clock, Wi-Fi, battery and headset in the top corner, and which pages show them." : "The clock, Wi-Fi and battery in the top corner, and which pages show them." } }
         ] },
         { name: "Devices & connections", panels: [
-            { title: "Apps & App drawer",     icon: "apps",            page: { pageName: "Apps & App drawer",     listmodel: appsModel,            lead: "How apps launch and what the App drawer reads." } },
+            { title: "Apps & App drawer",     icon: "apps",            page: { pageName: "Apps & App drawer",     listmodel: appsModel,            lead: onDesktop ? "The Guide menu's blur, and the App Drawer's PC games and source." : "The Guide menu's blur." } },
             { title: "Controller & mouse",    icon: "controller",      page: { pageName: "Controller & mouse",    listmodel: inputModel,           lead: "Mouse hover and the button prompts." } }
         ] },
         { name: "Preferences", panels: [
@@ -1485,7 +1470,7 @@ id: root
                  + "Works at any resolution. Off by default";
         }
         if (name === "App drawer blur") {
-            return "Blurs the screen behind the App Drawer while it's open\n"
+            return "Blurs the screen behind the Guide while it's open\n"
                  + "\n"
                  + "The Xbox guide doesn't blur, so it's off by default. At Resolution Ultra the blur is drawn sharper; otherwise at half size (lighter on handhelds)";
         }
@@ -1669,30 +1654,12 @@ id: root
                  + "\n"
                  + "Apps Pegasus found on its own follow the App Drawer: anything in its Emulators section is hidden, including apps you moved there yourself. For ones you added yourself, give them the genre tag \u201cEmulator\u201d in their metadata and they'll be hidden too";
         }
-        if (name === "Hide Android System Tile") {
-            return "Hides the Android app tiles from the system row, since the App Drawer already has these apps. Set this to No to keep the tiles as well\n"
-                 + "\n"
-                 + "COVERS\n"
-                 + "\u2022 The collection named \"Android\" \u2014 the one Pegasus creates when you turn on app importing, plus any collection of yours also named \"Android\" (Pegasus merges them)\n"
-                 + "\u2022 Collections with the shortname android \u2014 apps you list yourself\n"
-                 + "\n"
-                 + "Android games (shortname androidgames) have their own option below\n"
-                 + "\n"
-                 + "Theme reload recommended";
-        }
-        if (name === "Hide Android Games System Tile") {
-            return "Hides the tile for your Android games collection \u2014 the one with the shortname androidgames \u2014 from the system row\n"
-                 + "\n"
-                 + "Off by default\n"
-                 + "\n"
-                 + "Theme reload recommended";
-        }
         if (name === "App drawer source") {
             return "Which collection fills the App Drawer\n"
                  + "\n"
                  + "AUTO reads the collection named \u201cPC Apps\u201d (or with the shortname pcapps) \u2014 the starter files in extras/pc-apps make one\n"
                  + "\n"
-                 + "Pick another collection if yours has a different name. It's kept off the system row by \u201cHide PC Apps system tile\u201d, and its genres pick the drawer tabs the same way";
+                 + "Pick another collection if yours has a different name. It's always kept off the system row, and its genres pick the drawer tabs the same way";
         }
         if (name === "PC games in App Drawer") {
             return "Adds your PC game collections to the App Drawer's Games tab, so you can launch installed PC games from there too\n"
@@ -1703,21 +1670,6 @@ id: root
                  + "\u2022 Collections of your own with the shortname steam, gog, epic, heroic, lutris, pc, windows or linux\n"
                  + "\n"
                  + "Off by default: they're already in your library. Launchers themselves (the Steam app and so on) come from your PC Apps file, not from this";
-        }
-        if (name === "Added App Launch") {
-            return "What happens when you pick an app or Android game you added yourself, anywhere outside the App Drawer\n"
-                 + "\n"
-                 + "Apps Pegasus found on its own \u2014 it only knows their name and icon. These always launch straight away, because there is nothing to show on a details page\n"
-                 + "\n"
-                 + "Entries you added yourself with a metadata file \u2014 these can have a description, genre and artwork, just like a game. This option covers:\n"
-                 + "\u2022 Anything in a collection named \"Android\", or with the shortname android or androidgames\n"
-                 + "\u2022 Anything tagged with the genre \u201cApplication\u201d or \u201cEmulator\u201d, in any collection\n"
-                 + "\n"
-                 + "INSTANT launches them straight away, like the rest\n"
-                 + "\n"
-                 + "DETAILS PAGE opens their details first, so you can see the artwork and media before launching\n"
-                 + "\n"
-                 + "The App Drawer always launches straight away";
         }
         if (name === "Show WiFi Indicator") {
             return "Shows a Wi-Fi symbol in the top corner";
@@ -1748,7 +1700,7 @@ id: root
         if (name === "Heat warning pages") {
             return "Where the heat warning shows when the device runs severely hot\n"
                  + "\n"
-                 + "While it's that hot the theme also turns off its heavier effects: the promo tiles' changes, the App drawer blur and video previews";
+                 + "While it's that hot the theme also turns off its heavier effects: the promo tiles' changes, the Guide menu blur and video previews";
         }
         if (name === "Theme build" || name === "Frontend" || name === "Features" || name === "Display" || name === "Library size")
             return diagnosticsText();
@@ -1984,11 +1936,8 @@ id: root
             || name === "All games menu video audio"
             || name === "Omit genre: Application from Showcase"
             || name === "Omit genre: Emulator from Showcase"
-            || name === "Hide Android System Tile"
-            || name === "Hide Android Games System Tile"
             || name === "PC games in App Drawer"
             || name === "App drawer source"
-            || name === "Added App Launch"
             || name === "Show WiFi Indicator"
             || name === "Show Battery Percentage"
             || name === "Show Clock"
@@ -2786,7 +2735,6 @@ id: root
                 readonly property bool isDiag: (typeof diag !== 'undefined') && diag === true
                 property string displayLabel: isDiag ? root.diagLabel(settingName)
                                             : (root.unlinkArmed !== "" && root.unlinkName(settingName) === root.unlinkArmed) ? "Press A again to unlink"   // (build 441)
-                                            : (onDesktop && settingName === "Hide Android System Tile") ? "Hide PC Apps system tile"
                                             : (typeof label !== 'undefined' && label !== "") ? label : settingName
                 readonly property bool isHeader: (typeof header !== 'undefined') && header === true
                 readonly property bool isPanel: (typeof panel !== 'undefined') && panel === true

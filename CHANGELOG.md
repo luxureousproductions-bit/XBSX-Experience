@@ -6,7 +6,19 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 441) · version 1.0
+## Unreleased — main (build 442) · version 1.0
+
+- **Three app settings removed from Devices & connections › Apps & App drawer,** each fixed at its old default. A saved other value is ignored from now on, with no migration.
+  - **Hide Android apps system tile (Hide PC Apps system tile on Windows/Linux):** the Android apps / PC Apps tile always stays off the system row.
+  - **Hide Android games system tile:** the Android games tile always stays on the system row.
+  - **Added app launch:** apps and Android games you added yourself always launch straight away. addedAppLaunchLive is fixed at Instant; the Details Page code path stays in place, unused.
+  - Their defaults, their settings-object entries and their More info texts are gone.
+- **"App drawer blur" is now "Guide menu blur"** ("Blurs the screen behind the Guide while it's open…"). The key is unchanged, so saved values carry over.
+- **The page:** on Android it holds only Guide menu blur, with the lead "The Guide menu's blur.". On Windows/Linux, App drawer source and PC games in the App Drawer come first, in the same order as before. App drawer source's More info now says its collection is always kept off the system row.
+- **Search:** finds Guide menu blur; the removed rows are gone.
+- **Files:** theme.qml, Settings/SettingsScreen.qml, Settings/settingsindex.js.
+
+## build 441
 
 - **Unlink moves into each service's own page.** Linked accounts cards now keep only Manage and Show on profile (Not linked cards keep Link). Each service's page has one Unlink row, with build 440's ask-once behaviour:
   - The first A changes the row to "Press A again to unlink", and a second A unlinks. B, or moving off the row, cancels.

@@ -610,10 +610,8 @@ id: root
         "More section":                              "Developer",
         "More fallback":                             "Publisher",
         "Grid Thumbnail":                            "Square",
-        "Hide Android System Tile":                  "Yes",
         "PC games in App Drawer":                    "No",
         "App drawer source":                         "Auto",
-        "Hide Android Games System Tile":            "No",
         "Hide logo when thumbnail video plays":      "Yes",
         "Resolution":                                "High (1080p)",   // (build 431; was High Quality Mode)
         "Video sharpen":                             "No",
@@ -633,7 +631,6 @@ id: root
         // ── Added with SettingsStore: every remaining setting, same values as
         //    the settings object's fallbacks, so this is the complete schema.
         "2D Box":                                    "Yes",
-        "Added App Launch":                          "Instant",
         "All Games View":                            "List",
         "AllGames Blur Background":                  "No",
         "AllGames Items per row":                    "5",
@@ -770,8 +767,6 @@ id: root
                                          : (settingsStore.get("High Quality Mode", "No") === "Yes" ? "Ultra (4K)" : "High (1080p)"),
             DynamicBackground:             settingsStore.get("Dynamic Background", "No"),
             ScreenshotFallback:            settingsStore.get("Screenshot Fallback", "No"),
-            HideAndroidSystemTile:         settingsStore.get("Hide Android System Tile", "Yes"),
-            HideAndroidGamesSystemTile:    settingsStore.get("Hide Android Games System Tile", "No"),
             AllowDiscoverVideoAudio:         previewSoundMaster ? settingsStore.get("Discover video audio", "Yes") : "No",
             // A video opened full screen from Game details' media row: like Discover,
             // it always plays; only its sound is a choice (and the sound master).
@@ -985,7 +980,7 @@ id: root
 
     // Phase C
     // Blurred screen behind the app drawer: its own setting now (Settings ›
-    // General › App drawer blur), off by default — the Xbox guide doesn't
+    // General › App drawer blur; build 442: shown as Guide menu blur, same key), off by default — the Xbox guide doesn't
     // blur. Base mode blurs a half-size snapshot, High Quality a full one.
     readonly property bool hqDrawerBlur: { var e = settingsEpoch; return settingsStore.get("App drawer blur", "No") === "Yes"; }
     readonly property real drawerBlurRes: hqMode ? 1 : 0.5
@@ -1178,14 +1173,12 @@ id: root
         var items = [];
         for (var i = 0; i < n; i++) {
             var c = api.collections.get(i);
-            // The drawer covers these collections, so their tiles are redundant
-            // by default — but only skip them while the settings say so.
-            //   Hide Android System Tile       -> "Android" + android/androidapps
-            //   Hide Android Games System Tile -> androidgames
-            if (settings.HideAndroidSystemTile !== "No"
-                && (isDrawerCollection(c) || isAndroidAppsCollection(c))) continue;
-            if (settings.HideAndroidGamesSystemTile === "Yes"
-                && isAndroidGamesCollection(c)) continue;
+            // The drawer covers these collections, so their tiles are redundant:
+            // "Android" + android/androidapps (PC Apps on Windows/Linux) stay
+            // off the system row, and androidgames stays on it. (Build 442:
+            // fixed at the old defaults of the two Hide settings, now gone;
+            // a saved other value is ignored.)
+            if (isDrawerCollection(c) || isAndroidAppsCollection(c)) continue;
             items.push({
                 idx:   i,
                 name:  (c.name || "").toLowerCase(),
@@ -2980,12 +2973,10 @@ id: root
         var k = androidKindOf(game);
         return k === "app" || k === "emulator" || k === "game";
     }
-    // Live copy of "Added App Launch", like the Home hide options: re-read on
-    // every Settings save, so changing it no longer needs a reload.
-    readonly property string addedAppLaunchLive: {
-        var e = settingsEpoch;
-        return settingsStore.get("Added App Launch", "Instant");
-    }
+    // What "Added App Launch" chose. (Build 442) The setting is gone: always
+    // Instant (its old default), and a saved "Details Page" is ignored. The
+    // Details Page path below stays in place, unused.
+    readonly property string addedAppLaunchLive: "Instant"
     // An app, for Home's "Show apps in Jump back in": Pegasus' Android
     // import, an entry in an app collection, or one tagged Application /
     // Emulator.
