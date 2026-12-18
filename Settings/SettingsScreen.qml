@@ -312,6 +312,8 @@ id: root
             label:       "A game's page header"
             setting:     "Game art,Plain"
         }
+        // (Build 441) Unlink (unlinkRow): asks once, then forgets the sign-in.
+        ListElement { settingName: "RA: unlink"; label: "Unlink"; setting: ""; action: true }
     }
 
     // ── Account › Steam (RetroAchievements/SteamData.qml) ──
@@ -338,6 +340,8 @@ id: root
         }
         // (Build 361) Where the key is: Steam's Web API key page.
         ListElement { settingName: "Steam: get key"; label: "Get a Web API key"; setting: ""; action: true }
+        // (Build 441) Unlink (unlinkRow): asks once, then forgets the key and profile.
+        ListElement { settingName: "Steam: unlink"; label: "Unlink"; setting: ""; action: true }
     }
 
     // ── Account › Xbox (RetroAchievements/XboxData.qml) ──
@@ -353,7 +357,8 @@ id: root
         ListElement { settingName: "Xbox: sign in"; label: "Microsoft: Sign in"; setting: ""; action: true }
         ListElement { settingName: "Xbox: test connection"; label: "Test connection"; setting: ""; action: true }
         ListElement { settingName: "Xbox: test social"; label: "Test social features"; setting: ""; action: true }
-        ListElement { settingName: "Xbox: sign out"; label: "Sign out / clear"; setting: ""; action: true }
+        // (Build 441) The sign-out row is the Unlink row now (unlinkRow); its key stays.
+        ListElement { settingName: "Xbox: sign out"; label: "Unlink"; setting: ""; action: true }
     }
 
     // ── Account › Twitch ──
@@ -363,7 +368,8 @@ id: root
         // (Build 361) Where the Client ID is: Twitch's developer console.
         ListElement { settingName: "Twitch: get client ID"; label: "Get a Client ID"; setting: ""; action: true }
         ListElement { settingName: "Twitch: sign in"; label: "Sign in"; setting: ""; action: true }
-        ListElement { settingName: "Twitch: sign out"; label: "Sign out"; setting: ""; action: true }
+        // (Build 441) The sign-out row is the Unlink row now (unlinkRow); its key stays.
+        ListElement { settingName: "Twitch: sign out"; label: "Unlink"; setting: ""; action: true }
     }
 
     // ── Account › Discord ──
@@ -374,6 +380,8 @@ id: root
         ListElement { settingName: "Discord: post what you play"; label: "Post what you play"; setting: "No,Yes" }
         ListElement { settingName: "Discord: send test"; label: "Send a test message"; setting: ""; action: true }
         ListElement { settingName: "Discord server widgets"; label: "Server widgets"; setting: ""; inputType: "text" }
+        // (Build 441) Unlink (unlinkRow): asks once, then forgets the webhook.
+        ListElement { settingName: "Discord: unlink"; label: "Unlink"; setting: ""; action: true }
     }
 
     // ── Account › Your name ──
@@ -652,8 +660,8 @@ id: root
                 // stays for Search and the settings index.
                 { title: "RetroAchievements",     icon: "retroachievements", page: { pageName: "Sign-in & security", heading: "RetroAchievements", listmodel: signInModel, grid: "ra", lead: "Your RetroAchievements account." } },
                 { title: "Steam",                 icon: "steam",           page: { pageName: "Steam",                 listmodel: steamModel,           lead: "Your Steam achievements, beside RetroAchievements.\n\nWeb API key: get one at steamcommunity.com/dev/apikey (only for accounts that have spent $5). PASTE it here.\nProfile: your SteamID64, profile link or custom URL name.\nPrivacy settings: set Game details to Public and untick \u201CAlways keep my total playtime private\u201D.\nTest connection shows which step fails." } },
-                { title: "Xbox",                  icon: "xbox",            page: { pageName: "Xbox",                  listmodel: xboxModel,            lead: "Your Xbox profile and achievements, through OpenXBL (xbl.io).\n\nSign up at xbl.io with your Xbox Microsoft account and verify your phone number.\nCopy the API key from your dashboard and PASTE it into OpenXBL API key.\nFree plan: 150 requests an hour; the theme stays well under it.\nSign out / clear forgets the key and everything saved from Xbox." } },
-                { title: "Twitch",                icon: "play_circle",     page: { pageName: "Twitch",                listmodel: twitchModel,          lead: "Live channels you follow (Achievements \u203A Social) and who's streaming a game (its Watch tab).\n\nMake an app at dev.twitch.tv \u203A Your Console \u203A Applications \u203A Register Your Application (your account needs two-factor sign-in).\nAny name, OAuth Redirect URL http://localhost, any Category, Client Type Public.\nCopy its Client ID and PASTE it here.\nSign in shows a code: enter it at twitch.tv/activate. The theme only reads who you follow.\nSign out forgets the sign-in." } },
+                { title: "Xbox",                  icon: "xbox",            page: { pageName: "Xbox",                  listmodel: xboxModel,            lead: "Your Xbox profile and achievements, through OpenXBL (xbl.io).\n\nSign up at xbl.io with your Xbox Microsoft account and verify your phone number.\nCopy the API key from your dashboard and PASTE it into OpenXBL API key.\nFree plan: 150 requests an hour; the theme stays well under it.\nUnlink forgets the key and everything saved from Xbox." } },
+                { title: "Twitch",                icon: "play_circle",     page: { pageName: "Twitch",                listmodel: twitchModel,          lead: "Live channels you follow (Achievements \u203A Social) and who's streaming a game (its Watch tab).\n\nMake an app at dev.twitch.tv \u203A Your Console \u203A Applications \u203A Register Your Application (your account needs two-factor sign-in).\nAny name, OAuth Redirect URL http://localhost, any Category, Client Type Public.\nCopy its Client ID and PASTE it here.\nSign in shows a code: enter it at twitch.tv/activate. The theme only reads who you follow.\nUnlink forgets the sign-in." } },
                 { title: "Discord",               icon: "people_community", page: { pageName: "Discord",              listmodel: discordModel,         lead: "Posts to your Discord channel through a webhook, and shows servers' public widgets on Social. No sign-in.\n\nWebhook URL: in your server, Edit channel \u203A Integrations \u203A Webhooks \u203A New webhook \u203A Copy webhook URL. PASTE it here. Anyone with it can post, so it's kept hidden and never logged.\nPost achievements: posted when the theme next sees them, not as you unlock them. Only new unlocks, never twice.\nPost what you play: a line when you launch a game from here.\nServer widgets: up to 5 server IDs, comma separated (Discord: Settings \u203A Advanced \u203A Developer Mode, then hold a server \u203A Copy Server ID). The server's admin must turn on Server Widget (Server Settings \u203A Widget).\nYour playing status on Discord (Rich Presence) isn't possible from Pegasus." } }
             ], lead: "Your RetroAchievements, Steam, Xbox, Twitch and Discord accounts." } },
             { title: "Your name",             icon: "person",          page: { pageName: "Your name",             listmodel: yourNameModel,        lead: "Your real name, shown on your profile. Type it, or use PASTE." } }
@@ -842,17 +850,18 @@ id: root
         }
         return out.length ? out : [1];
     }
-    // (Build 440) Unlink asks once, on the button: the first A arms it
-    // (unlinkArmed, its text says "Press A again to unlink"), the second
-    // unlinks. B, or moving off it, disarms. Unlinking does what the
-    // service's own page does to sign out, or for those without a sign-out
+    // (Build 440) Unlink asks once, on its row: the first A arms it
+    // (unlinkArmed, its row says "Press A again to unlink"), the second
+    // unlinks. B, or moving off the row, disarms. Unlinking does what the
+    // service's own page did to sign out, or for those without a sign-out
     // clears the keys its page sets (asked for in build 440): Steam its key
     // and profile, Discord its webhook, RetroAchievements its username, key
     // and saved avatar. Their other settings and caches stay.
+    // (Build 441) The row is on each service's own page, not under its card.
     property string unlinkArmed: ""
     function unlinkService(name) {
-        if (name === "Xbox") runAction("Xbox: sign out");
-        else if (name === "Twitch") runAction("Twitch: sign out");
+        if (name === "Xbox") xboxData.signOut();
+        else if (name === "Twitch") twitchData.signOut();
         else if (name === "Steam") {
             api.memory.unset("Steam Web API key"); api.memory.unset("Steam profile");
             steamData.reload(); steamData.testState = "";
@@ -867,16 +876,47 @@ id: root
         memRevision++; settingsEpoch++;
         console.log("[settings] unlinked " + name);
     }
-    function unlinkAt(cell) {
-        if (unlinkArmed !== cell.unlink) { unlinkArmed = cell.unlink; playToggle(); return; }
-        playAccept();
-        var name = cell.unlink;
+    // (Build 441) Each service page's Unlink row, by its key (Xbox's and
+    // Twitch's keep their sign-out rows' keys).
+    function unlinkName(key) {
+        return key === "RA: unlink" ? "RetroAchievements" : key === "Steam: unlink" ? "Steam"
+             : key === "Xbox: sign out" ? "Xbox" : key === "Twitch: sign out" ? "Twitch"
+             : key === "Discord: unlink" ? "Discord" : "";
+    }
+    // Something to unlink: what each page's Unlink forgets is there.
+    function unlinkHasSomething(name) {
+        var r = memRevision, e = settingsEpoch;
+        function has(k) { return String(settingsStore.get(k, "")).trim() !== ""; }
+        if (name === "Xbox") return xboxData.configured || xboxData.signedIn;
+        if (name === "Twitch") return twitchData.signedIn;
+        if (name === "Steam") return has("Steam Web API key") || has("Steam profile");
+        if (name === "Discord") return has("Discord webhook");
+        if (name === "RetroAchievements") return has("RA Username") || has("RA API Key");
+        return false;
+    }
+    // A on the row: nothing when there's nothing to unlink; else ask, then unlink.
+    function unlinkRow(name) {
+        if (!unlinkHasSomething(name)) { unlinkArmed = ""; return; }
+        if (unlinkArmed !== name) { unlinkArmed = name; return; }
         unlinkArmed = "";
         unlinkService(name);
-        // The card is under Not linked now: on its Link button.
-        var cs = settingsGrid.cells;
-        for (var i = 0; i < cs.length; i++)
-            if (cs[i].key === "Linked account: " + name) { settingsGrid.current = i; break; }
+    }
+    function unlinkText(key) {
+        var n = unlinkName(key);
+        if (!unlinkHasSomething(n)) return "Not linked";
+        return n === "Xbox" ? "Forget the sign-in and all saved Xbox data"
+             : n === "Twitch" ? "Forget the Twitch sign-in"
+             : n === "Steam" ? "Forget the Web API key and profile"
+             : n === "Discord" ? "Forget the webhook"
+             : "Forget the username and Web API key";
+    }
+    // Opening Unlink from Search: its page, on that row (B goes back to the results).
+    function openListHit(ci, pi, hi, key) {
+        var back = { row: settingsList.currentIndex }, sb = searchBack;
+        var m = categories[ci].panels[pi].page.hub[hi].page.listmodel, row = -1;
+        for (var i = 0; i < m.count; i++) if (m.get(i).settingName === key) { row = i; break; }
+        openPanelAt(ci, pi, row, hi);
+        gridReturn = back; searchBack = sb;
     }
     function linkedCells() {
         var out = [], col = 0;
@@ -890,13 +930,11 @@ id: root
                            lines: gr.linked ? (sv.who !== "" ? [sv.who] : []) : sv.adds, bullets: !gr.linked });
                 out.push({ kind: "item", row: 2, col: col, text: gr.linked ? "Manage" : "Link", key: "Linked account: " + sv.name,
                            hubIndex: sv.hub, h: vpx(66) });
-                // (Build 440) Linked: Show on profile and Unlink under Manage (P60, C09).
-                if (gr.linked) {
+                // (Build 440) Linked: Show on profile under Manage (P60, C09).
+                // (Build 441) Unlink is on the service's own page now (unlinkRow).
+                if (gr.linked)
                     out.push({ kind: "value", style: "check", row: 3, col: col, key: sv.name + ": show on profile", label: "Show on profile",
                                opts: "Yes,No", show: onOff, h: vpx(66) });
-                    out.push({ kind: "item", row: 4, col: col, text: unlinkArmed === sv.name ? "Press A again to unlink" : "Unlink",
-                               key: "Unlink: " + sv.name, unlink: sv.name, h: vpx(66) });
-                }
             }
         }
         return out;
@@ -931,7 +969,7 @@ id: root
             if (cheevosData.netNote !== "") lines.push(cheevosData.netNote);
             if (cheevosData.matchNote !== "") lines.push(cheevosData.matchNote);
             return { model: signInModel, logo: "ra", title: title, lines: lines,
-                     buttons: ["RA: get key"], mid: ["RA Username", "RA API Key"], right: ["RA game art", "Progress header"] };
+                     buttons: ["RA: get key", "RA: unlink"], mid: ["RA Username", "RA API Key"], right: ["RA game art", "Progress header"] };
         }
         return null;
     }
@@ -943,7 +981,11 @@ id: root
                 var el = sp.model.get(i);
                 if (el.settingName !== name || el.header === true) continue;
                 var lab = el.label || name;
-                if (el.action === true) out.push({ kind: "item", row: r, col: col, text: lab, key: name, run: true, h: rh });
+                // (Build 441) An Unlink row: its question while armed, and its line under.
+                if (el.action === true && unlinkName(name) !== "")
+                    out.push({ kind: "item", row: r, col: col, text: unlinkArmed === unlinkName(name) ? "Press A again to unlink" : lab,
+                               sub: actionText(name), key: name, run: true, h: rh });
+                else if (el.action === true) out.push({ kind: "item", row: r, col: col, text: lab, key: name, run: true, h: rh });
                 else if (el.inputType === "text") out.push({ kind: "value", style: "entry", row: r, col: col, key: name, label: lab, masked: el.masked === true, h: rh });
                 else out.push({ kind: "value", style: "drop", row: r, col: col, key: name, label: lab, opts: el.setting, h: rh });
                 return;
@@ -1172,6 +1214,7 @@ id: root
         focusContent();
     }
     function closePanel() {
+        unlinkArmed = "";                                                        // (build 441)
         // (Build 422) A Home setting opened from the results: back to them.
         if (gridReturn) {
             var g = gridReturn; gridReturn = null;
@@ -1360,7 +1403,7 @@ id: root
                  + "Authentication › Allow public client flows: Yes.\n"
                  + "Copy the Application (client) ID from the app's Overview page and PASTE it here.\n\n"
                  + "Sign in shows a code to enter at microsoft.com/link (or scan the QR code).\n"
-                 + "Sign out / clear forgets the sign-in; you can also revoke it at account.microsoft.com › Privacy › Apps and services.";
+                 + "Unlink forgets the sign-in; you can also revoke it at account.microsoft.com › Privacy › Apps and services.";
         if (name === "Profile shown on Home")
             return "Whose profile the top-left of Home (with Top-left profile set to Achievements), the RetroAchievements page header and the Guide show.\n\n"
                  + "RetroAchievements: your RA username, avatar and Hardcore points.\nXbox: your gamertag, gamerpic and Gamerscore (Settings › Account › Xbox).\n"
@@ -1734,17 +1777,16 @@ id: root
     }
     // Rows that do something (action: true) and the line under their name.
     function runAction(name) {
+        if (unlinkName(name) !== "") { unlinkRow(unlinkName(name)); return; }      // (build 441)
         if (name === "Magnifier: turn on") { openMagnifier(); return; }          // (build 433)
         if (name === "Home background color") { openSolidColors(); return; }      // (build 425)
         if (name === "Steam: test connection") steamData.testConnection();
         else if (name === "Xbox: sign in") openXboxSignIn();
         else if (name === "Twitch: sign in") { if (twitchData.signState === "code" || twitchData.signState === "starting") twitchData.cancelSignIn(); else twitchData.startSignIn(); }
         else if (name === "Discord: send test") discordData.sendTest();
-        else if (name === "Twitch: sign out") { twitchData.signOut(); memRevision++; }
         else if (name === "Xbox: test connection") xboxData.testConnection();
         // (Build 430) Once it has results, A copies them (X tests again).
         else if (name === "Xbox: test social") { if (probeReady) copyProbe(); else { probeCopied = false; xboxData.probeSocial(); } }
-        else if (name === "Xbox: sign out") { xboxData.signOut(); memRevision++; }
         // (Build 361) The page where each credential is got, in the browser.
         else if (keyUrl(name) !== "") Qt.openUrlExternally(keyUrl(name));
     }
@@ -1778,7 +1820,6 @@ id: root
         }
         if (name === "Discord: send test")
             return discordData.testState !== "" ? discordData.testText : discordData.configured ? "Posts one line to your channel" : "Paste the webhook URL first";
-        if (name === "Twitch: sign out") return twitchData.signedIn ? "Forget the Twitch sign-in" : "Not signed in";
         if (name === "Xbox: sign in")
             return xboxData.signedIn && !xboxData.useOpenxbl ? "Signed in as " + (xboxData.gamertag || xboxData.auth.gtg || "…") + "  ·  sign in again"
                  : xboxData.clientIdOk ? "Shows a code to enter at microsoft.com/link" : "Enter the client ID first";
@@ -1792,7 +1833,7 @@ id: root
             if (probeReady) return probeCopied ? "Copied to the clipboard" : "A: copy results  X: test again";
             return xboxData.probeText;
         }
-        if (name === "Xbox: sign out") return xboxData.configured || xboxData.signedIn ? "Forget the sign-in and all saved Xbox data" : "Nothing saved";
+        if (unlinkName(name) !== "") return unlinkText(name);                     // (build 441)
         return "";
     }
 
@@ -2515,8 +2556,6 @@ id: root
             else if (cell.edit === "games") openHomeGamesEdit("");
             // (Build 438) Linked accounts: Manage / Link opens the service's page.
             if (cell.hubIndex !== undefined) { unlinkArmed = ""; playAccept(); openHubAt(cell.hubIndex); }
-            // (Build 440) Unlink: the first A asks, the second unlinks.
-            if (cell.unlink) unlinkAt(cell);
             // (Build 439) A service page's button row: its action, as on the list.
             if (cell.run === true) { playAccept(); runAction(cell.key); }
         }
@@ -2525,7 +2564,7 @@ id: root
         onCurrentChanged: {
             root.rebuildHelpbar();
             // (Build 440) Moving off an Unlink that is asking: it stops asking.
-            if (unlinkArmed !== "" && (!currentCell || currentCell.unlink !== unlinkArmed)) unlinkArmed = "";
+            if (unlinkArmed !== "" && (!currentCell || unlinkName(currentCell.key) !== unlinkArmed)) unlinkArmed = "";
         }
         onActiveFocusChanged: root.rebuildHelpbar()
         onEditingChanged: root.rebuildHelpbar()
@@ -2746,6 +2785,7 @@ id: root
                 property string itemNote: (typeof note !== 'undefined') ? note : ""
                 readonly property bool isDiag: (typeof diag !== 'undefined') && diag === true
                 property string displayLabel: isDiag ? root.diagLabel(settingName)
+                                            : (root.unlinkArmed !== "" && root.unlinkName(settingName) === root.unlinkArmed) ? "Press A again to unlink"   // (build 441)
                                             : (onDesktop && settingName === "Hide Android System Tile") ? "Hide PC Apps system tile"
                                             : (typeof label !== 'undefined' && label !== "") ? label : settingName
                 readonly property bool isHeader: (typeof header !== 'undefined') && header === true
@@ -2809,6 +2849,8 @@ id: root
                 function activate() {
                     // (Build 422) A Home result: the Home page, on that setting.
                     if (model.grid === "home" || model.grid === "background" || root.isServiceGrid(model.grid) || (model.grid === "previews" && root.isSliderKey(settingName))) { playAccept(); root.openGridHit(model.ci, model.pi, model.hi, settingName); return; }
+                    // (Build 441) An Unlink result: its service's page, on that row.
+                    if (model.ci !== undefined && model.hi !== undefined && model.hi >= 0 && root.unlinkName(settingName) !== "") { playAccept(); root.openListHit(model.ci, model.pi, model.hi, settingName); return; }
                     if (settingName === "Write diagnostics to log") {
                         playAccept();
                         var dtext = diagnosticsText();
@@ -3024,7 +3066,8 @@ id: root
                         playToggle();
                         root.openInfo(displayLabel, root.infoText(settingName));
                     }
-                    else if (api.keys.isCancel(event)) { event.accepted = true; playBack(); closePanel(); }
+                    // (Build 441) B with Unlink asking: it only stops asking.
+                    else if (api.keys.isCancel(event)) { event.accepted = true; playBack(); if (root.unlinkArmed !== "") root.unlinkArmed = ""; else closePanel(); }
                     else if (api.keys.isFilters(event)) { event.accepted = true; openSearch(); }
                     // LB / RB: scroll a description longer than its panel.
                     else if (describe.maxScroll > 0 && (api.keys.isPrevPage(event) || api.keys.isNextPage(event))) {
@@ -3081,7 +3124,8 @@ id: root
         }
 
         onActiveFocusChanged: rebuildHelpbar()
-        onCurrentIndexChanged: root.rebuildHelpbar()
+        // (Build 441) Moving off an Unlink that is asking: it stops asking.
+        onCurrentIndexChanged: { root.rebuildHelpbar(); if (root.unlinkArmed !== "") root.unlinkArmed = ""; }
         onFocusChanged: root.rebuildHelpbar()
 
         // Header rows are never landed on: step past them in either

@@ -6,7 +6,22 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 440) · version 1.0
+## Unreleased — main (build 441) · version 1.0
+
+- **Unlink moves into each service's own page.** Linked accounts cards now keep only Manage and Show on profile (Not linked cards keep Link). Each service's page has one Unlink row, with build 440's ask-once behaviour:
+  - The first A changes the row to "Press A again to unlink", and a second A unlinks. B, or moving off the row, cancels.
+  - It runs the same unlink as 440.
+  - Afterwards you stay on the page with focus on Unlink; the page shows its signed-out state, and the service's card is under Not linked.
+  - With nothing to unlink, the row's second line says "Not linked" and A does nothing.
+- **Which row is Unlink, per service:**
+  - **Xbox and Twitch:** their sign-out rows became the Unlink row, so each page has one row, not two. The keys "Xbox: sign out" and "Twitch: sign out" stay.
+  - **Steam, Discord and RetroAchievements:** a new last row ("Steam: unlink", "Discord: unlink", "RA: unlink").
+  - **RetroAchievements:** Unlink sits under "Get your Web API key" in the first column, and the page still fits without scrolling.
+- **Search:** an Unlink result opens its service's page on that row, and B goes back to the results.
+- **Wording:** the Xbox and Twitch descriptions say "Unlink" in place of "Sign out".
+- **Files:** Settings/SettingsScreen.qml, Settings/settingsindex.js.
+
+## build 440
 
 - **Linked accounts: Show on profile and Unlink (P60, C09).** Each Linked card now has three 66 vpx buttons under it: Manage, Show on profile (a check) and Unlink. Not linked cards keep only Link.
 - **Unlink asks once, on the button.** The first A changes the button to "Press A again to unlink", and a second A unlinks. B, or moving off the button, cancels. Unlinking does what each service does today:
