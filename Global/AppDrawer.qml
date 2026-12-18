@@ -4403,7 +4403,10 @@ ListView {
         var app = !!(quickApp && quickApp.app);
         var out = [
             { label: app ? "App card" : "Game card", act: "card",
-              icon: app ? "../assets/images/fluent/tiles.svg" : "../assets/images/fluent/controller.svg", scale: 1.0 },
+              // (Build 443) Game card: the Guide's own controller (its Game activity
+              // tab's icon_games.svg), at 0.88: it fills more of its box than the
+              // fluent icons beside it.
+              icon: app ? "../assets/images/fluent/tiles.svg" : "../assets/images/icon_games.svg", scale: app ? 1.0 : 0.88 },
             { label: "Add to a group", act: "groups", sub: true,
               icon: "../assets/images/fluent/add.svg", scale: 0.95 }
         ];

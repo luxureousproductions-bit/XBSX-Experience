@@ -6,7 +6,18 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 442) · version 1.0
+## Unreleased — main (build 443) · version 1.0
+
+- **One controller icon everywhere: the Guide's.** Every plain controller icon is now assets/images/icon_games.svg, the Guide's Game activity tab icon. It replaces the two look-alikes, which are deleted: assets/images/fluent/controller.svg and assets/images/fluent/games.svg.
+  - **Guide › a game's More options:** the Game card row (App card keeps tiles.svg).
+  - **Settings › Devices & connections:** the Controller & mouse tile.
+  - **Settings › Preferences:** the Game details tile.
+  - **RetroAchievements player card:** the now-playing and recent-game placeholders for a game with no art (the social pane's trophy stays).
+- **Sizes:** icon_games.svg fills more of its box than the fluent icons, so it's drawn at 0.88 in each of these places, the same width as the old games.svg. That's a per-row scale in the Guide pop-up, iconScale on the two Settings tiles, and 30 and 21 vpx on the player card.
+- **Settings tiles:** a tile icon with a "/" is now taken as a full path; any other icon is a fluent name, as before.
+- **Files:** Global/AppDrawer.qml, Settings/SettingsScreen.qml, RetroAchievements/RAPlayerCard.qml; deleted assets/images/fluent/controller.svg and assets/images/fluent/games.svg.
+
+## build 442
 
 - **Three app settings removed from Devices & connections › Apps & App drawer,** each fixed at its old default. A saved other value is ignored from now on, with no migration.
   - **Hide Android apps system tile (Hide PC Apps system tile on Windows/Linux):** the Android apps / PC Apps tile always stays off the system row.

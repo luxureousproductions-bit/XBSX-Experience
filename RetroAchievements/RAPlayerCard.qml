@@ -454,7 +454,8 @@ id: card
                     height: vpx(96); width: nowTile.g.wide === true && nowTile.g.icon ? Math.round(height * 460 / 215) : height
                     clip: true
                     Rectangle { anchors.fill: parent; radius: vpx(4); color: Qt.rgba(0, 0, 0, 0.25); visible: nowImg.status !== Image.Ready }
-                    RAIcon { visible: nowImg.status !== Image.Ready; anchors.centerIn: parent; size: vpx(34); opacity: 0.6; source: "../assets/images/fluent/games.svg" }
+                    // (Build 443) The Guide's controller, at 0.88 of the old 34 (it fills more of its box)
+                    RAIcon { visible: nowImg.status !== Image.Ready; anchors.centerIn: parent; size: vpx(30); opacity: 0.6; source: "../assets/images/icon_games.svg" }
                     XImg {
                     id: nowImg
                         anchors.fill: parent
@@ -530,8 +531,9 @@ id: card
                             Rectangle { anchors.fill: parent; radius: vpx(3); color: Qt.rgba(0, 0, 0, 0.25); visible: iconImg.status !== Image.Ready }
                             RAIcon {
                                 visible: iconImg.status !== Image.Ready
-                                anchors.centerIn: parent; size: vpx(24); opacity: 0.6
-                                source: pane.social ? "../assets/images/fluent/trophy.svg" : "../assets/images/fluent/games.svg"
+                                // (Build 443) A recent game: the Guide's controller, at 0.88 of the 24
+                                anchors.centerIn: parent; size: pane.social ? vpx(24) : vpx(21); opacity: 0.6
+                                source: pane.social ? "../assets/images/fluent/trophy.svg" : "../assets/images/icon_games.svg"
                             }
                             XImg {
                             id: iconImg

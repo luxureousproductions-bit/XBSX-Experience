@@ -658,11 +658,12 @@ id: root
         ] },
         { name: "Devices & connections", panels: [
             { title: "Apps & App drawer",     icon: "apps",            page: { pageName: "Apps & App drawer",     listmodel: appsModel,            lead: onDesktop ? "The Guide menu's blur, and the App Drawer's PC games and source." : "The Guide menu's blur." } },
-            { title: "Controller & mouse",    icon: "controller",      page: { pageName: "Controller & mouse",    listmodel: inputModel,           lead: "Mouse hover and the button prompts." } }
+            // (Build 443) The Guide's controller (icon_games.svg), as a full path, at 0.88 (tile icon).
+            { title: "Controller & mouse",    icon: "../assets/images/icon_games.svg", iconScale: 0.88, page: { pageName: "Controller & mouse",    listmodel: inputModel,           lead: "Mouse hover and the button prompts." } }
         ] },
         { name: "Preferences", panels: [
             { title: "Library",               icon: "library",         page: { pageName: "Library",               grid: "library",                 lead: "All Games and the systems are set separately. A system follows Systems unless you give it its own settings with Y while you're on it." } },
-            { title: "Game details",          icon: "games",           page: { pageName: "Game details",          listmodel: gameSettingsModel,    lead: "The Game details page and the items in its media carousel." } }
+            { title: "Game details",          icon: "../assets/images/icon_games.svg", iconScale: 0.88, page: { pageName: "Game details",          listmodel: gameSettingsModel,    lead: "The Game details page and the items in its media carousel." } }
         ] },
         { name: "Accessibility", panels: [
             // (Build 428) Audio is only under General › Volume & audio output.
@@ -2205,8 +2206,11 @@ id: root
                         Image {
                             visible: !parent.hasLogo
                             anchors.centerIn: parent
-                            width: vpx(30); height: width
-                            source: "../assets/images/fluent/" + modelData.icon + ".svg"
+                            // (Build 443) An icon with a "/" is a full path (the Guide's
+                            // controller); else a fluent name, as before. iconScale: a
+                            // per-tile size, for a file that fills more of its box.
+                            width: vpx(30) * (modelData.iconScale || 1); height: width
+                            source: modelData.icon.indexOf("/") >= 0 ? modelData.icon : "../assets/images/fluent/" + modelData.icon + ".svg"
                             sourceSize: Qt.size(vpx(60), vpx(60))
                             smooth: true
                             layer.enabled: menuPal.light
