@@ -895,6 +895,21 @@ id: root
     readonly property string pplSvc: profSvc === "xbox" ? (xboxData.socialOn ? "xbox" : "")
                                    : profSvc === "steam" ? (steamData.configured ? "steam" : "")
                                    : (cheevosData.raUserName !== "" ? "ra" : "")
+    // (Build 472) Xbox is signed in (OpenXBL) but the Home profile isn't
+    // Xbox: People shows another service's friends (or none), so it says
+    // which, on the Friends row and in its pop-out; A there (or a tap)
+    // opens Settings › My profile on Profile shown on Home, and B comes
+    // back here (theme.qml openSettingsFromGuide). Read from what's
+    // already loaded: no new request.
+    readonly property string pplNote: !xboxData.socialOn || profSvc === "xbox" ? ""
+        : pplSvc === "ra" ? "Showing RetroAchievements friends. Change in My profile"
+        : pplSvc === "steam" ? "Showing Steam friends. Change in My profile"
+        : "Xbox friends are off. Change in My profile"
+    function pplOpenProfile() {
+        playAccept();
+        closeDrawer(false);
+        openSettingsFromGuide("page:My profile#Profile shown on Home", "people");
+    }
     readonly property bool pplLoading: pplSvc === "xbox" ? xboxData.friendsState <= 1
                                      : pplSvc === "steam" ? steamData.friendsState <= 1
                                      : pplSvc === "ra" ? !cheevosData.socialLoaded || (cheevosData.followingTotal < 0) : false
@@ -1020,6 +1035,7 @@ id: root
     }
     function pplAccept() {
         if (pplPop === "friends") {
+            if (!pplCardOpen && pplFriends.length === 0 && pplNote !== "") { pplOpenProfile(); return; }   // (build 472) the note
             if (pplCardOpen || pplFriends.length === 0) return;      // (the card's rows: Coming soon)
             var cf = pplFriends[pplFi];
             if (!cf) return;
@@ -1027,6 +1043,7 @@ id: root
             return;
         }
         if (pplPop === "requests") return;                           // (its two rows: Coming soon)
+        if (pplRow === 0 && pplNote !== "") { pplOpenProfile(); return; }   // (build 472) the note
         if (pplRow === 0) { playAccept(); openPpl("friends"); }
         else if (pplRow === 1) { playAccept(); openPpl("requests"); }
         // The leaderboard and the four below: Coming soon.
@@ -2525,7 +2542,7 @@ ListView {
                         height: index === 0 && faces.visible ? vpx(24) : l2t.height
                         Row {
                         id: faces
-                            visible: index === 0 && root.pplOnline > 0
+                            visible: index === 0 && root.pplOnline > 0 && root.pplNote === ""
                             spacing: -vpx(5)
                             Repeater {
                                 model: index === 0 ? Math.min(3, root.pplOnline) : 0
@@ -2542,6 +2559,7 @@ ListView {
                             anchors.verticalCenter: faces.visible ? faces.verticalCenter : undefined
                             width: parent.width - x
                             text: index === 1 ? "No requests to view"
+                                : root.pplNote !== "" ? root.pplNote                 // (build 472)
                                 : root.pplSvc === "" ? "No friends to show"
                                 : root.pplLoading && root.pplFriends.length === 0 ? ""
                                 : root.pplFriends.length === 0 ? "No friends to show"
@@ -3409,11 +3427,17 @@ ListView {
                     anchors.centerIn: parent
                     width: parent.width - pplPanel.inset * 2
                     horizontalAlignment: Text.AlignHCenter
-                    text: root.pplSvc === "" ? "Sign in to see your friends" : fl.list.length === 0 ? "No friends to show" : ""
+                    text: root.pplNote !== "" && fl.list.length === 0 ? root.pplNote   // (build 472)
+                        : root.pplSvc === "" ? "Sign in to see your friends" : fl.list.length === 0 ? "No friends to show" : ""
                     color: menuPal.dim
                     font.family: subtitleFont.name
                     font.pixelSize: fpx(17)
                     wrapMode: Text.WordWrap
+                    MouseArea {
+                        anchors.fill: parent
+                        enabled: root.pplNote !== "" && fl.list.length === 0
+                        onClicked: root.pplOpenProfile()
+                    }
                 }
                 // Still coming in: grey rounds and bars (the console's), no spinner.
                 Column {

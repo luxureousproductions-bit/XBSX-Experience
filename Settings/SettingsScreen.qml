@@ -1348,6 +1348,7 @@ id: root
         var p = categories[ci].panels[pi]; if (!p) return;
         catIndex = ci; panelCur = pi;
         hubParent = null;
+        startRow = -1;                                          // (build 472)
         libEntry = "";                                                          // (build 447) Library opens on its own page
         gridReturn = null; searchBack = null;                   // (build 422)
         if (p.page.hub && hi !== undefined && hi >= 0) { hubParent = p; hubCur = hi; p = p.page.hub[hi]; }
@@ -1399,6 +1400,20 @@ id: root
         rebuildHelpbar();
     }
     // A page by name (settingsStartPage: "Home", "Retro Achievements" …).
+    // (Build 472) The open list page, on the row with this key. The list
+    // can finish building after this (opened with Settings: it then starts
+    // on its first row), so it also takes startRow as it completes.
+    property int startRow: -1
+    function focusRowNamed(key) {
+        var m = currentPage ? currentPage.listmodel : null;
+        if (!m) return;
+        for (var i = 0; i < m.count; i++)
+            if (m.get(i).settingName === key) {
+                settingsList.currentIndex = i;
+                startRow = i;
+                return;
+            }
+    }
     function openPageNamed(name) {
         if (name === "Retro Achievements") name = "Sign-in & security";
         if (name === "Profile") name = "My profile";
@@ -3313,7 +3328,7 @@ id: root
         Keys.onUpPressed:   { playNav(); step(-1); }
         Keys.onDownPressed: { playNav(); step(1);  }
         onModelChanged: currentIndex = firstSelectable()
-        Component.onCompleted: currentIndex = firstSelectable()
+        Component.onCompleted: { currentIndex = root.startRow >= 0 ? root.startRow : firstSelectable(); root.startRow = -1; }   // (build 472)
 
         // Nothing on the page: say so (Search with no matches).
         Text {
@@ -3845,7 +3860,9 @@ id: root
     onStartReqChanged: {
         if (!started || (startReq.indexOf("page:") !== 0 && startReq.indexOf("search:") !== 0)) return;
         var sb = { panel: openPanel, hub: hubParent, ci: catIndex, pi: panelCur, hc: hubCur, rail: rail.activeFocus,
-                   row: settingsList.currentIndex, gcur: settingsGrid.current, text: searchText };
+                   row: settingsList.currentIndex, gcur: settingsGrid.current, text: searchText,
+                   guide: guideReturnTab };                    // (build 472) from the Guide: back to it
+        guideReturnTab = "";
         applyStart();
         leaveOnClose = false;
         sb.target = openPanel;
@@ -3864,7 +3881,8 @@ id: root
             focusContent();
             if (gridPage !== "") settingsGrid.current = sb.gcur;
         }
-        reopenLibrarySearch();
+        if (sb.guide) reopenGuideOn(sb.guide);              // (build 472)
+        else reopenLibrarySearch();
     }
     function applyStart() {
         // Opened on a page (Customise Home, the Home page's RA box).
@@ -3878,7 +3896,10 @@ id: root
             leaveOnClose = true;
         } else if (sp.indexOf("page:") === 0) {
             settingsStartPage = "";
-            leaveOnClose = openPageNamed(sp.slice(5));
+            // (Build 472) "page:<name>#<setting>": the page, on that row.
+            var hash = sp.indexOf("#"), rowKey = hash > 0 ? sp.slice(hash + 1) : "";
+            leaveOnClose = openPageNamed(hash > 0 ? sp.slice(5, hash) : sp.slice(5));
+            if (leaveOnClose && rowKey !== "") focusRowNamed(rowKey);
         } else if (sp !== "") {
             openPageNamed(sp);
             settingsStartPage = "";

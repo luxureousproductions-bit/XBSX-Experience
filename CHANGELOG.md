@@ -6,7 +6,18 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 471) · version 1.0
+## Unreleased — main (build 472) · version 1.0
+
+- **Guide People says which friends it's showing** (prompt 470). When Xbox is signed in with OpenXBL but Profile shown on Home isn't Xbox, People follows that other profile. It now says so: the Friends row's second line and the Friends pop-out's message show "Showing RetroAchievements friends. Change in My profile" (or Steam). With no list at all it says "Xbox friends are off. Change in My profile".
+  - **A on the row or the note, or a tap or click,** opens Settings › General › Personalization › My profile with Profile shown on Home focused. B there reopens the Guide on People. If the Guide was opened over Settings, B first puts Settings back as it was, then reopens the Guide.
+  - **Every other case is unchanged:** "Sign in to see your friends", "No friends to show", the rows, avatars, order and refresh pace. With Profile shown on Home on Xbox, nothing changes. The note is worked out from what's already loaded, so there are no new requests and nothing loads earlier.
+- **How it opens:**
+  - **Guide:** AppDrawer.pplNote / pplOpenProfile.
+  - **theme.qml:** openSettingsFromGuide, plus guideReturnDepth / guideReturnTab, which reopen the Guide when B unwinds to that depth (as searchReturnDepth does for Search). Home and the RA launch, which rewrite the stack, turn it off.
+  - **SettingsScreen:** a start page can name a row ("page:<name>#<setting>", focusRowNamed and startRow). B over Settings returns to the Guide instead of Search (searchBack.guide).
+- **Files:** Global/AppDrawer.qml, theme.qml, Settings/SettingsScreen.qml (both approved).
+
+## build 471
 
 - **Search shows Hide system apps by its name.** Home's switch (key "Show apps in Jump back in") was listed as "Apps in Jump back in" in Search and in Settings' search results, an old label. It now says Hide system apps, as on the Home page.
   - **Its tick matches the Home page:** ticked when apps are hidden (the saved value is No). The new checkOnValue gives the value that means ticked for that one row; every other check row is unchanged.

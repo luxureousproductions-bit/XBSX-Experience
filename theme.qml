@@ -1454,6 +1454,7 @@ id: root
         launchGameScreen();             // pushes the RA screen onto the history
         navigator.setStack(["showcasescreen"]);  // ...replaced: return to the Showcase
         searchReturnDepth = -1;          // stack rewritten: no search to return to
+        guideReturnDepth = -1;
         saveCurrentState(launchingGame);
         launchDelay.restart();
     }
@@ -2810,6 +2811,7 @@ id: root
         if (drawerOpen) closeAppDrawer();
         libPageState = null; storedAllGamesIndex = 0; libraryScope = -1;
         searchReturnDepth = -1;
+        guideReturnDepth = -1;
         if (from !== "showcasescreen") { playBack(); navigator.home("showcasescreen"); }
         var home = showcaseLoader.item;
         if (home && typeof home.resetToTop === "function") Qt.callLater(home.resetToTop);
@@ -3223,6 +3225,28 @@ id: root
     // exactly that depth. -1 = not armed. The two places that rewrite the
     // stack wholesale (drawer Home, RA launch) disarm it.
     property int searchReturnDepth: -1
+
+    // (Build 472) A Settings page opened from the Guide (People's note: My
+    // profile on Profile shown on Home): B on it reopens the Guide on that
+    // tab, the way searchReturnDepth brings Search back. Settings already
+    // the screen: it opens the page itself and SettingsScreen's back
+    // (backToSearch) reopens the Guide (guideReturnTab).
+    property int guideReturnDepth: -1
+    property string guideReturnTab: ""
+    function openSettingsFromGuide(page, tab) {
+        guideReturnTab = tab;
+        if (state === "settingsscreen") { settingsStartPage = page; return; }
+        settingsStartPage = page;
+        var d = navigator.depth;
+        navigator.go("settingsscreen");      // (no accept: the Guide played it)
+        guideReturnDepth = navigator.depth > d ? d : -1;
+    }
+    function reopenGuideOn(tab) {
+        guideReturnTab = "";
+        openAppDrawer();
+        var g = appDrawerLoader.item;
+        if (g) g.switchGuide(g.guideIndexOf(tab));
+    }
     property var searchPrevFocus: null
     // Index build waits until a few seconds after startup so it never
     // competes with the first Showcase load; opening sooner builds on demand.
@@ -3342,6 +3366,12 @@ id: root
             var reopen = (navigator.depth === searchReturnDepth);
             searchReturnDepth = -1;
             if (reopen) reopenLibrarySearch();
+        }
+        // (Build 472) Back from a page the Guide opened: the Guide, on its tab.
+        if (guideReturnDepth >= 0 && navigator.depth <= guideReturnDepth) {
+            var reGuide = (navigator.depth === guideReturnDepth);
+            guideReturnDepth = -1;
+            if (reGuide) reopenGuideOn(guideReturnTab); else guideReturnTab = "";
         }
     }
 
