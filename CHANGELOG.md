@@ -6,7 +6,16 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 490) · version 1.0
+## Unreleased — main (build 491) · version 1.0
+
+- **1.0 cleanup: removed six unused components and one icon.** Before deleting each, the whole repo was searched: the file name with and without extension, the type name as a whole word, path pieces and string-built paths. There is no qmldir, and theme.cfg doesn't name them. Nothing live used any of them.
+  - Global/FavoriteFrame.qml, Global/ScrollingText.qml, Global/ShadowText.qml
+  - Lists/ListGenreExpanded.qml, Lists/ListPublisherDeveloper.qml, Lists/ListTopGames.qml
+  - assets/images/fluent/bookmark.svg. bookmark_filled.svg stays.
+- **README.md is cut down to the title and its first paragraph.** The rest of the text and the screenshots (GitHub-hosted image links) are gone.
+- tools/assetcheck.py: 0 missing, 1 unreferenced (icon_emulator.svg, which tools/make_sysbadges.py uses).
+
+## build 490
 
 - **Box ratio keeps the existing ratio control** (updated prompt 488, item 4). It's still shown only for a system on Box Art.
   - **Choices:** Auto, which is the system's box shape (the default), then the existing 0.25-0.99 ratio choices. They replace build 488's new 0.50-2.00 list.
