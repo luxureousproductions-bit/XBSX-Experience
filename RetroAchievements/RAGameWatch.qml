@@ -97,6 +97,20 @@ id: page
     property int menuIndex: 0
     property bool viewing: false      // full screen
     readonly property bool popupOpen: menuOpen || viewing
+
+    // ── Likes (build 478) ────────────────────────────────────────────────
+    // AchievementsView's helpers and its "Feed likes" key (one list with the
+    // Feed's, the newest 500), kept on this device; nothing is sent. Key:
+    // "watch" + the item's src (a stream: its login, so a new stream URL
+    // keeps the like). No source here has a count: the heart alone.
+    property var likeStore: null
+    function watchKey(it) { return it ? "watch" + (it.kind === "stream" && it.login ? it.login : it.src) : ""; }
+    readonly property bool onTile: zone === 1 && !popupOpen && index < shown.length
+    function toggleLike(i) {
+        if (!likeStore || i < 0 || i >= shown.length) return;
+        playAccept();
+        likeStore.toggleLike(watchKey(shown[i]));
+    }
     onVisibleChanged: if (!visible) { viewing = false; menuOpen = false; }
     onActiveFocusChanged: if (activeFocus && shown.length === 0) zone = 0
 
@@ -210,11 +224,28 @@ id: page
                         GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.7) }
                     }
                     Text {
-                        anchors { left: parent.left; leftMargin: vpx(12); bottom: parent.bottom; bottomMargin: vpx(8) }
+                    id: lbl
+                        // (cut short before the heart, build 478)
+                        anchors { left: parent.left; leftMargin: vpx(12); right: heart.left; rightMargin: vpx(10); bottom: parent.bottom; bottomMargin: vpx(8) }
+                        elide: Text.ElideRight
                         text: modelData.label
                         color: "white"; font.family: bodyFont.name; font.pixelSize: fpx(14)
                     }
+                    // The heart, bottom right: filled once liked (build 478).
+                    RAIcon {
+                    id: heart
+                        anchors { right: parent.right; rightMargin: vpx(12); verticalCenter: lbl.verticalCenter }
+                        size: vpx(18); layer.enabled: false              // white over the picture
+                        source: "../assets/images/fluent/" + (cell.liked ? "heart_filled" : "heart") + ".svg"
+                    }
                 }
+            }
+            readonly property bool liked: page.likeStore !== null && page.likeStore.likesRev >= 0 && page.likeStore.isLiked(page.watchKey(modelData))
+            // A tap on the heart likes without opening the full-screen view.
+            MouseArea {
+                x: tile.width - width; y: tile.height - height
+                width: vpx(48); height: vpx(44)
+                onClicked: { page.zone = 1; page.index = index; page.forceActiveFocus(); page.toggleLike(index); }
             }
             RAFocus { anchors.fill: tile; on: cell.hot }
             TapHandler { onTapped: { page.zone = 1; page.index = index; page.forceActiveFocus(); page.openViewer(); } }
@@ -370,6 +401,9 @@ id: page
             return;
         }
         if (api.keys.isCancel(event) && menuOpen) { event.accepted = true; menuOpen = false; playBack(); return; }
+        // X: like or unlike the focused tile (build 478); nothing on the
+        // drop-down or with its menu open.
+        if (api.keys.isDetails(event)) { event.accepted = true; if (onTile) toggleLike(index); return; }
         if (api.keys.isAccept(event)) {
             event.accepted = true;
             if (menuOpen) pickMenu(menuIndex);

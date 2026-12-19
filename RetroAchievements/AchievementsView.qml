@@ -251,7 +251,7 @@ id: root
         onExitUp: root.focusTabs()
     }
 
-    // ── Likes (build 474): kept on this device only ──────────────────────
+    // ── Likes (build 474; build 478: the Watch tab's too) ────────────────
     // No service takes a like (OpenXBL's docs list no call; Steam news and
     // RA comments have none), so a like is ours alone: one memory key,
     // "Feed likes" { postKey: true }, read once and written only when a like
@@ -316,8 +316,10 @@ id: root
         visible: raGameOpen && root.anyOn && tabName === "Watch"
         focus: visible && !root.tabsFocused
         progress: progressLoader.item
+        likeStore: root                                   // (build 478: likes, shared with the Feed's)
         onExitUp: root.focusTabs()
         onPopupOpenChanged: root.updateHelp()
+        onOnTileChanged: root.updateHelp()
     }
 
     // Pictures' edge colours for Social's band and feed cards (ArtColors.qml).
@@ -619,7 +621,7 @@ id: root
             localHelpModel.append({ name: "Back", button: "cancel" });
             return;
         }
-        // Watch: X does nothing there, so no Refresh.
+        // Watch: X likes the focused tile (build 478); nothing else to refresh.
         if (raGameOpen && tabName === "Watch") {
             if (watchTab.viewing) {
                 localHelpModel.append({ name: "Next",     button: "nextPage" });      // (the pill fills from the right)
@@ -627,6 +629,7 @@ id: root
                 localHelpModel.append({ name: "Close",    button: "cancel" });
             } else {
                 localHelpModel.append({ name: "Select", button: "accept" });
+                if (watchTab.onTile) localHelpModel.append({ name: "Like", button: "details" });
                 localHelpModel.append({ name: watchTab.menuOpen ? "Close" : "Back", button: "cancel" });
             }
             return;
@@ -696,6 +699,7 @@ id: root
             if (button === "cancel") back();
             else if (button === "prevPage") watchTab.stepViewer(-1);
             else if (button === "nextPage") watchTab.stepViewer(1);
+            else if (button === "details" && watchTab.onTile) watchTab.toggleLike(watchTab.index);
             else return false;
             return true;
         }

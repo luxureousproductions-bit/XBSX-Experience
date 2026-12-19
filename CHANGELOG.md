@@ -6,7 +6,17 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 477) · version 1.0
+## Unreleased — main (build 478) · version 1.0
+
+- **Like items in a game's Watch tab** (prompt 477).
+  - **The heart:** every Watch tile has one at its bottom right, inside the bottom gradient: heart.svg, or heart_filled.svg when liked, white, the same size as the Feed's. There's never a count: none of Watch's sources has one, so the heart filling is the only sign. The label is cut short before the heart.
+  - **Liking:** X on a focused tile likes or unlikes it, with the accept sound. A video keeps playing. Tapping or clicking the heart does the same without opening the full-screen view; a tap on the rest of the tile opens it as before.
+  - **Where X does nothing:** on the filter drop-down, with its menu open, and in full screen, as before.
+- **Storage:** the Feed's helpers in AchievementsView (handed to Watch as likeStore) and the same "Feed likes" memory key, one list with the newest 500. The key is "watch" + the item's src; for a stream it's "watch" + its login, so a new stream URL keeps the like. It's written only when a like changes. Nothing is sent and there are no new requests.
+- **Pill:** on a focused tile it shows Select, Like (X), Back. On the drop-down, with its menu open, or in full screen it's as before. Clicking Like likes the focused tile. The comment that said X does nothing on Watch is fixed.
+- **Files:** RetroAchievements/RAGameWatch.qml, RetroAchievements/AchievementsView.qml.
+
+## build 477
 
 - **Progressing, Backlogged and Completed are gone** (prompt 476). Putting a game in one did nothing useful (the Groups page never listed them), so they're removed everywhere:
   - **Add to a group sheets:** the Full library's, a Home tile's More options and the Game Card's.
