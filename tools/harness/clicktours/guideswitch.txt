@@ -1,11 +1,11 @@
-# Settings > Devices & connections > Apps & App drawer > Guide Menu (build 261):
-# switch to App drawer, open and close it, switch back to XBSX(default), open
-# and close the Guide. One sound per press each time, and focus back on the
-# Guide Menu row after each close (the next Enter opens its picker).
+# Settings > General > Personalization > Guide (build 468; was the Guide Menu
+# switch of build 261, gone since build 429). A opens Customize the guide in
+# place (build 467), B and A on Close shut it, focus back on the Guide tile;
+# then the Guide button opens and closes the Guide as usual. One sound per
+# press each time, and the next A on the tile opens Customize again.
 wait:9000 up wait:1200 right wait:1200 right wait:1200 right wait:1200 right wait:1200
-mark:toSetting enter wait:3000 down wait:1200 down wait:1200 down wait:1200 right wait:1200 enter wait:1500 down wait:1200 down wait:1200 down wait:1200 down wait:1200
-mark:pickAppDrawer enter wait:1200 down wait:1200 enter wait:1500
-mark:appDrawer tab wait:2500 e wait:1200 q wait:1200 down wait:1200 esc wait:2000
-mark:pickXbsx enter wait:1200 up wait:1200 enter wait:1500
+mark:toSetting enter wait:3000 right wait:1200 enter wait:2000 down wait:1200
+mark:custB enter wait:1500 right wait:1200 esc wait:1500
+mark:custClose enter wait:1500 down wait:1200 down wait:1200 enter wait:1500
 mark:guide tab wait:2500 e wait:1200 q wait:1200 down wait:1200 esc wait:2000
-mark:again enter wait:1200 esc wait:1200
+mark:again enter wait:1500 esc wait:1500

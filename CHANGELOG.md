@@ -6,7 +6,12 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 467) · version 1.0
+## Unreleased — main (build 468) · version 1.0
+
+- **Harness: the guideswitch tour follows today's Settings.** It still walked to Devices & connections and opened that page's first tile, which build 467 turned from Apps & App drawer into Controller & mouse, so it ended on the wrong page. The Guide Menu switch it was written for has been gone since build 429. It now goes to General › Personalization › Guide instead. It opens Customize the guide and closes it with B, opens it again and closes it with A on Close, opens and closes the Guide with the Guide button, then opens Customize once more from the tile. It checks for one sound per press throughout. No theme change.
+- **Files:** tools/harness/clicktours/guideswitch.txt.
+
+## build 467
 
 - **Personalization › Guide opens Customize the guide straight away.**
   - **No Guide slides out first.** The Guide now opens already at rest and hidden, with Customize the guide shown at once. Its panel, dimming, status corner, hints and blur aren't drawn underneath (AppDrawer.openCustOnly; custOnly turns off the slide animation).
