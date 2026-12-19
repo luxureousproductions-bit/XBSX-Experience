@@ -6,7 +6,26 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 469) · version 1.0
+## Unreleased — main (build 470) · version 1.0
+
+- **Search finds old setting names** (prompt 469). Index entries can now carry "a", their old names (comma-separated), written by tools/settings_index.py from one table (OLD_NAMES). The script stops with an error if any entry in the table matches nothing. Search matches pages on their title or an old name, and rows on label, key, place or an old name. Results still show today's name and place.
+  - **The table:**
+    - Game Card page: Game details.
+    - Text size, page and row: UI scale, Small, Medium.
+    - Guide menu blur: App drawer blur.
+    - Resolution: High quality mode.
+    - Navigation volume: Menu sounds, Mute, Mute navigation sounds.
+    - Xbox Unlink: Sign out, Sign out / clear. Twitch Unlink: Sign out.
+    - Home's Hide system apps row: Hide system apps, Hide apps from Home, Hide emulators from Home.
+    - Welcome & achievement toasts: Achievement/Welcome Toast.
+    - First to Fourth promo tile: First tile, First tile (Browse your library); Second tile, Second tile shows; Third tile, Third tile shows; Fourth tile, Fourth tile shows.
+  - **Page results:** a page whose old name starts with the text is listed first, as a title match would be.
+  - **Row results found only by an old name** open Settings' own results for that row's key, since Settings' list doesn't know old names. That shows the one row, not an empty list.
+- **Media carousel rows open their page.** A row result in Preferences › Media carousel goes to "page:Media carousel", the same way the page result does. B goes back to Search with the text and the result still selected. Every other row result opens Settings' own results as before.
+- **Speed:** still one pass over each list per keystroke.
+- **Files:** tools/settings_index.py, Settings/settingsindex.js, Global/XboxSearchPage.qml.
+
+## build 469
 
 - **The Startup chime switch is gone** (prompt 468). General › Volume & audio output › Startup & pop-ups now has Welcome & achievement toasts on row 1 and Friend sign-in pop-ups on row 2, with no gap.
 - **The chime itself stays on.** It plays when the theme starts and as the toast sound, as before. The navigation volume is now its only control (sfxStartupVol = sfxVolume), so 0% still silences it. "Sound: startup chime" is out of settingDefaults, and the log lines now say "the navigation volume is 0%".

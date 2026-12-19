@@ -368,20 +368,37 @@ id: page
         }
         return true;
     }
+    // (Build 470) Old names: an entry's "a" (comma-separated, from
+    // tools/settings_index.py's OLD_NAMES) matches too, but the result still
+    // shows today's name and place. A page found by an old name that starts
+    // with the text goes first, as a title would. Media carousel's rows open
+    // that page (as its page result does) rather than Settings' search list.
+    // Still one pass over each list per keystroke.
+    readonly property string mediaCarouselWhere: "Preferences \u203A Media carousel"
     function settingsFor(q) {
         var first = [], later = [], rows = [], i, e;
         for (i = 0; i < SettingsIndex.pages.length; i++) {
             e = SettingsIndex.pages[i];
             if (!settingShown(e.when)) continue;   // (build 467) desktop-only pages
             var at = e.t.toLowerCase().indexOf(q);
+            if (at < 0 && e.a) {
+                var al = ", " + e.a.toLowerCase();
+                if (al.indexOf(", " + q) >= 0) at = 0;
+                else if (al.indexOf(q) >= 0) at = 1;
+            }
             if (at < 0) continue;
             (at === 0 ? first : later).push({ set: true, t: e.t, w: e.w, go: "page:" + e.p });
         }
         for (i = 0; i < SettingsIndex.rows.length; i++) {
             e = SettingsIndex.rows[i];
             if (!settingShown(e.when)) continue;
-            if ((e.t + " " + e.n + " " + e.w).toLowerCase().indexOf(q) < 0) continue;
-            rows.push({ set: true, t: e.t, w: e.w, go: "search:" + q });
+            var byName = (e.t + " " + e.n + " " + e.w).toLowerCase().indexOf(q) >= 0;
+            if (!byName && !(e.a && e.a.toLowerCase().indexOf(q) >= 0)) continue;
+            // Found only by an old name: Settings' own list doesn't know old
+            // names, so it's asked for the row's key instead (one row).
+            rows.push({ set: true, t: e.t, w: e.w,
+                        go: e.w === mediaCarouselWhere ? "page:Media carousel"
+                          : "search:" + (byName ? q : e.n.toLowerCase()) });
         }
         return first.concat(later, rows);
     }
