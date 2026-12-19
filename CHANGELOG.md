@@ -6,7 +6,18 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 462) · version 1.0
+## Unreleased — main (build 463) · version 1.0
+
+- **Cleanup: unused assets removed.** Nothing in any .qml, .js, qmldir or theme.cfg names these, and no path the code builds can reach them. The files: 
+  - assets/images: scanlines_v3.png, background.jpg, and icon_apps, icon_heart, icon_hidden, icon_launchers, icon_other, icon_reset, icon_system, icon_tools (.svg).
+  - fluent: support, manage, accessibility, clock, lightbulb, updates (.svg).
+  - sysbadge/spine/gba.png (the table uses gba_clean).
+  - controller: 0, 1, 2, 3, up, down, left, right and controllerDpadDirections (.svg); the four "N - Copy.png"; and input_DPAD-D, input_DPAD-U, input_MOUSE, input_STCK-D, input_STCK-L, input_STCK-R, input_STCK-U and input_TURBO (.png).
+- **Kept:** controller/0.png to 11.png (prompts load them by number), input_DPAD-L and input_DPAD-R (the manual), the Wi-Fi and keyboard icons, img.svg, icon_emulator.svg (tools/make_sysbadges.py), and every system badge, spine, logo, background, rating, genre, emblem and source image.
+- GameView.qml: the Game Card's Manage icon comment now says the My games & apps rail uses briefcase.svg (since build 459). Comment only.
+- tools/assetcheck.py is unchanged and passes (0 missing; icon_emulator.svg is the one unreferenced file, kept on purpose). No behaviour changes.
+
+## build 462
 
 - **Friend sign-in toasts show no controller prompt.** The stick-click glyph and "R3  Open" are gone from the toast (r3Row), on friend sign-ins and on summaries ("Sam and 4 others are online"). The words take that room: the pill is as wide as its words, up to its full width, and cut with … only past that.
   - R3, F2 and a tap still open Social's Friends list on that friend; only the hint is gone.
