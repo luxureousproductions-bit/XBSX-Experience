@@ -221,79 +221,13 @@ id: page
     id: content
         width: flick.width
         height: Math.max(flick.height, Math.max(recentCol.y + recentCol.height, aboutBlock.y + aboutBlock.height) + edge + helpPad)
-    Rectangle {
+    // (Build 483) The band: RAArtBand.qml, shared with the Feed (the fan
+    // art soft and dimmed, the tab strip, the accent band with no art).
+    RAArtBand {
         anchors { left: parent.left; right: parent.right; top: parent.top }
         height: page.bandH
-        // (Build 482) Not drawn under art that's up: the band is bigger now,
-        // and a hidden layer still costs a full band's fill each frame.
-        visible: !(page.onArt && fanImg.status === Image.Ready)
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: page.mixc(page.cAccent, Qt.rgba(0, 0, 0, 1), 0.10) }
-            GradientStop { position: 1.0; color: page.cAccent }
-        }
-    }
-    // (Build 475) The fan art over the accent band: decoded at the band's
-    // width (decodePxFor, as the Feed's pictures), top-aligned and cropped
-    // to the band, faded in over 200 ms once ready. A new game's art starts
-    // hidden (no fade out: the last game's never shows), and with none the
-    // band is the accent's alone. No timer, nothing running while idle.
-    Item {
-        anchors { left: parent.left; right: parent.right; top: parent.top }
-        height: page.bandH
-        clip: true
-        visible: page.onArt
-        // (Build 482) The art and its dimming are drawn once into one
-        // texture and reused (redrawn only when the art loads or fades in),
-        // so each frame paints the band once instead of three times.
-        layer.enabled: visible
-        Image {
-        id: fanImg
-            anchors.fill: parent
-            source: page.fanart
-            fillMode: Image.PreserveAspectCrop
-            verticalAlignment: Image.AlignTop
-            asynchronous: true; smooth: true
-            // (Build 482) Soft, as Xbox's backdrop: decoded only 480 px wide
-            // and scaled up smoothly, which blurs it for nothing (no effect,
-            // and a smaller decode than before).
-            sourceSize: Qt.size(480, 0)
-            opacity: status === Image.Ready ? 1 : 0
-            Behavior on opacity { enabled: fanImg.status === Image.Ready; NumberAnimation { duration: 200 } }
-        }
-        // Dimmed so white text reads: about 35% black all over, darker to the
-        // left (behind the box art and title) and to the bottom edge.
-        // (The 35% is folded into the left-hand gradient: one layer fewer.)
-        Rectangle {
-            anchors.fill: parent
-            gradient: Gradient {
-                orientation: Gradient.Horizontal
-                GradientStop { position: 0.0;  color: Qt.rgba(0, 0, 0, 0.64) }
-                GradientStop { position: 0.55; color: Qt.rgba(0, 0, 0, 0.35) }
-            }
-        }
-        Rectangle {
-            anchors.fill: parent
-            // (Build 482) Its top stop is the tab strip: about 28% darker
-            // down to stripH, then clear (in this gradient: no extra layer).
-        id: vGrad
-            readonly property real s: page.stripH / Math.max(1, page.bandH)
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, 0.28) }
-                GradientStop { position: vGrad.s; color: Qt.rgba(0, 0, 0, 0.28) }
-                GradientStop { position: Math.min(0.99, vGrad.s + 0.004); color: Qt.rgba(0, 0, 0, 0.0) }
-                GradientStop { position: 0.5; color: Qt.rgba(0, 0, 0, 0.0) }
-                GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.55) }
-            }
-        }
-    }
-    // A soft step under the band, so it sits on the lower area.
-    Rectangle {
-        anchors { left: parent.left; right: parent.right }
-        y: page.bandH; height: vpx(12)
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, 0.30) }
-            GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.0) }
-        }
+        art: page.fanart
+        stripH: page.stripH
     }
 
     // ── The game ─────────────────────────────────────────────────────────

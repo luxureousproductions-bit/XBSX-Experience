@@ -6,7 +6,31 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 482) · version 1.0
+## Unreleased — main (build 483) · version 1.0
+
+- **A game's Feed: art at the top, no accent colour, Xbox sizes** (prompt 482). Measured on R19 (x 1.52, vpx = px / 1.5).
+  - **The band** reaches from the top of the screen (behind the tabs) to 403 px (vpx(269)), with a darker tab strip to 125 px. Its art is the newest post's picture or clip thumbnail, else the game's fan art (fanartFor), else the accent band as today. It's soft and dimmed as the Welcome band (481), evenly here since the text is centred.
+  - **On the band, centred:**
+    - the newest post's source name (fpx(41), as the Welcome title);
+    - its line ("made a game clip in <game>" for a clip, else the post's type);
+    - its text (fpx(15), up to two lines, cut short);
+    - one button, 70 × 315 px (vpx(47) × vpx(210)) with its top at 313 px: "View clip" or "View post". It opens the post as A on it does, so a post with nothing to open does nothing, as today.
+  - **No posts:** just the game's name on the art.
+  - **Scrolling:** the band scrolls away with the cards, and its words and button fade out before reaching the tabs.
+- **Below the band:**
+  - **Background:** the page's own colour in dark and light mode (as Welcome since 480), never the accent.
+  - **Cards:** two centred columns of 637 × 313 px cards (vpx(425) × vpx(209)), 15 px apart, starting 547 px from the top (about 144 px under the band). Cards scroll under the band's room, never behind the tabs.
+  - **Unchanged:** hearts and likes (473), and Refresh in the Start menu.
+- **Focus:** the Feed opens on the band's button. Down goes to the first card, Up from the top row goes back to the button, and Up again goes to the tabs, with the page back at the top. X on the button likes the band's post. The page follows focus; wheel and drag scroll it.
+- **Shared band (RetroAchievements/RAArtBand.qml, new):** the art band, used by both the Welcome page and the Feed.
+  - It draws the picture 480 px wide, scaled up soft, fading in over 200 ms.
+  - It dims it, draws the darker tab strip and the accent band with no art, and adds the soft step under the band.
+  - It draws all that once into one cached texture.
+  - The Welcome page now uses it with no visible change.
+- **AchievementsView.qml:** one line hands the Feed the game's library match (progress), for its fan art.
+- **Files:** RetroAchievements/RAGameFeed.qml, RetroAchievements/RAGameWelcome.qml, RetroAchievements/RAArtBand.qml (new), RetroAchievements/AchievementsView.qml.
+
+## build 482
 
 - **A game's Welcome page: the top band at Xbox's sizes, with soft art** (prompt 481). Measured on the 1080p Xbox capture (A01) and checked against R18; vpx = px / 1.5, so it scales with every screen and both text sizes.
   - **Tab strip:** 0–125 px, about 28% darker than the art, folded into the existing bottom gradient (no extra layer).

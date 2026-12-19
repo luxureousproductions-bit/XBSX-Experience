@@ -290,6 +290,7 @@ id: root
         visible: raGameOpen && root.anyOn && tabName === "Feed"
         focus: visible && !root.tabsFocused
         likeStore: root
+        progress: progressLoader.item                     // (build 483: the game's fan art for the band)
         onExitUp: root.focusTabs()
         onCanOpenChanged: root.updateHelp()
         onHasItemsChanged: root.updateHelp()

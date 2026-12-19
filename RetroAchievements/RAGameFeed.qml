@@ -23,6 +23,15 @@
 // Xbox, never changed by yours. Steam and RA items have no count: the heart
 // alone. Start opens More options (Refresh) where there's something to read
 // again; Y isn't the page's.
+//
+// (Build 483) As Xbox's Feed: an art band at the top (RAArtBand, shared with
+// Welcome), behind the tabs: the newest post's picture, else the game's fan
+// art, else the accent band. On it, centred, the newest post: its source,
+// its line and its text, and one button (View clip / View post) that opens
+// it as A on it does. No posts: the game's name. Below, the page's own
+// background (never the accent) and two centred columns of cards. Focus
+// starts on the button; Down goes into the cards, Up from the top row back
+// to it, and Up again to the tabs. The band scrolls away with the cards.
 
 import QtQuick 2.15
 import "../Global"
@@ -42,7 +51,7 @@ id: page
     property var items: []
     property bool loading: false
     property var _cache: ({})          // pageKey -> { at, items }
-    onPageKeyChanged: load(false)
+    onPageKeyChanged: { load(false); index = 0; toBand(); }        // (483: focus back on the band's button)
     function clean(t) {
         return String(t || "").replace(/\{STEAM_CLAN_IMAGE\}\S*/g, " ").replace(/<[^>]*>/g, " ").replace(/\[\/?[a-zA-Z*][^\]]*\]/g, " ")
             .replace(/https?:\/\/\S+/g, " ").replace(/&quot;/g, "\"").replace(/&amp;/g, "&").replace(/&#0?39;/g, "'").replace(/\s+/g, " ").trim();
@@ -157,19 +166,48 @@ id: page
     }
     onShownChanged: if (index >= shown.length) index = Math.max(0, shown.length - 1)
 
+    // ── The band (build 483) ─────────────────────────────────────────────
+    // Sizes from Xbox's Feed at 1080p (vpx = px / 1.5): the band to 403 px
+    // from the top of the screen (under the tabs, which are drawn over it),
+    // the name's capitals at about 161 px, the button 70 x 315 px with its
+    // top at 313, the cards starting at 547.
+    property var progress: null
+    readonly property var localGame: progress ? progress.localGame : null
+    readonly property real topOff: page.y                 // the page starts under the tabs; the band doesn't
+    readonly property real bandH: vpx(269)
+    readonly property real gridTop: vpx(365)
+    readonly property var lead: shown.length > 0 ? shown[0] : null
+    readonly property string leadPic: lead && lead.pic && lead.badge !== true ? lead.pic : ""
+    readonly property string bandArt: leadPic !== "" ? leadPic : (localGame ? fanartFor(localGame) : "")
+    readonly property bool leadClip: !!lead && lead.label === "Clip"
+    function canOpenAt(i) { return i >= 0 && i < shown.length && (!!shown[i].url || !!shown[i].un); }
+    // The button: there whenever there's a post; focus starts there. It
+    // does what A on that post does (a post with nothing to open: nothing).
+    readonly property bool hasButton: shown.length > 0
+    property bool onBand: true
+    function toBand() { onBand = hasButton; }
+    onVisibleChanged: if (visible) { toBand(); scrollTop(); }
+    onHasButtonChanged: if (!hasButton) onBand = false; else if (index === 0 && !grid.moving && grid.contentY <= grid.originY + 1) onBand = true
+    function scrollTop() { grid.positionViewAtBeginning(); }
+
     // ── Cards ────────────────────────────────────────────────────────────
+    // (Build 483) Two columns, 637 x 313 px cards 15 px apart, centred.
     property int index: 0
-    readonly property int cols: 3
+    readonly property int cols: 2
+    readonly property real cardW: vpx(425)
+    readonly property real cardH: vpx(209)
+    readonly property real gap: vpx(10)
     readonly property color cardColor: whiteBackground ? "#ffffff" : "#2e2e2e"
     // A on a friend's unlock (un: the feed's entry): that achievement, on
     // this game's Progress page (AchievementsView).
     signal unlockOpened(var item)
-    function openItem() {
-        var it = index < shown.length ? shown[index] : null;
+    function openItem() { openAt(index); }
+    function openAt(i) {
+        var it = i >= 0 && i < shown.length ? shown[i] : null;
         if (it && it.url) { playAccept(); Qt.openUrlExternally(it.url); }
         else if (it && it.un) unlockOpened(it.un);
     }
-    readonly property bool canOpen: index < shown.length && (!!shown[index].url || !!shown[index].un)
+    readonly property bool canOpen: onBand ? hasButton : canOpenAt(index)
     function refresh() { playAccept(); load(true); }
 
     // ── Likes (build 474): AchievementsView's helpers, kept on this device ──
@@ -200,14 +238,21 @@ id: page
         onClosed: page.closeSheet()
     }
 
+    // Under the tabs (cards never scroll behind them), as wide as the two
+    // columns, centred; the band's room is its header, so the band (below,
+    // which does reach up behind the tabs) scrolls away with the cards.
     GridView {
     id: grid
-        anchors { fill: parent; leftMargin: vpx(86); rightMargin: vpx(86) }
-        leftMargin: vpx(14); rightMargin: vpx(14); topMargin: vpx(24); bottomMargin: vpx(14) + helpPad
+        y: 0
+        height: page.height
+        width: page.cols * page.cellW
+        x: Math.round((page.width - (width - page.gap)) / 2)
+        topMargin: 0; bottomMargin: vpx(14) + helpPad
         clip: true
         model: page.visible ? page.shown : []
-        cellWidth: Math.floor((width - leftMargin - rightMargin) / page.cols)
-        cellHeight: vpx(250)
+        header: Item { width: grid.width; height: page.gridTop - page.topOff }
+        cellWidth: page.cellW
+        cellHeight: page.cardH + page.gap
         keyNavigationEnabled: false
         currentIndex: page.index
         highlightMoveDuration: 120
@@ -217,11 +262,11 @@ id: page
         delegate: Item {
         id: cell
             width: grid.cellWidth; height: grid.cellHeight
-            readonly property bool hot: index === page.index && page.activeFocus
+            readonly property bool hot: index === page.index && page.activeFocus && !page.onBand
             readonly property bool hasPic: modelData.pic !== ""
             Rectangle {
             id: card
-                anchors { fill: parent; rightMargin: vpx(14); bottomMargin: vpx(14) }
+                anchors { fill: parent; rightMargin: page.gap; bottomMargin: page.gap }
                 radius: vpx(4); color: page.cardColor
                 clip: true
                 // The picture fills the card; text sits on a shade at the bottom.
@@ -323,28 +368,103 @@ id: page
                 onClicked: { page.forceActiveFocus(); page.index = index; page.toggleLike(index); }
             }
             RAFocus { anchors.fill: card; on: cell.hot }
-            TapHandler { onTapped: { page.forceActiveFocus(); if (page.index === index) page.openItem(); else page.index = index; } }
+            TapHandler { onTapped: { page.forceActiveFocus(); var was = !page.onBand && page.index === index; page.onBand = false; if (was) page.openItem(); else page.index = index; } }
+        }
+    }
+    readonly property real cellW: cardW + gap
+
+    // ── The band, over the grid's header room ──────────────────────────
+    RAArtBand {
+    id: band
+        x: 0; width: page.width
+        y: -page.topOff - (grid.contentY - grid.originY)
+        z: -1                                                 // (cards scroll over it, never under the tabs)
+        height: page.bandH
+        art: page.bandArt
+        centred: true
+        // The post's words and button fade as the band scrolls under the
+        // tabs, so they never sit behind the tab names.
+        readonly property real fade: Math.max(0, Math.min(1, 1 - (grid.contentY - grid.originY) / vpx(110)))
+        Column {
+            opacity: band.fade; visible: opacity > 0
+            anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: vpx(87) }
+            width: Math.min(parent.width - vpx(160), vpx(900))
+            spacing: vpx(2)
+            Text {
+                width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
+                text: page.lead ? (page.lead.who || det.Title || "") : (det.Title || "")
+                color: "white"; font.family: titleFont.name; font.pixelSize: fpx(41); font.bold: true
+            }
+            Text {
+                width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
+                visible: !!page.lead
+                text: !page.lead ? "" : page.leadClip ? "made a game clip in " + (det.Title || "") : (page.lead.label || "")
+                color: "white"; opacity: 0.9; font.family: bodyFont.name; font.pixelSize: fpx(15)
+            }
+            Text {
+                width: parent.width; horizontalAlignment: Text.AlignHCenter
+                visible: !!page.lead && text !== ""
+                text: page.lead ? (page.lead.title || page.lead.text || "") : ""
+                wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
+                color: "white"; opacity: 0.9; font.family: bodyFont.name; font.pixelSize: fpx(15)
+            }
+        }
+        Rectangle {
+        id: bandBtn
+            visible: page.hasButton && band.fade > 0
+            opacity: band.fade
+            readonly property bool hot: page.onBand && page.activeFocus
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: vpx(209)
+            width: vpx(210); height: vpx(47)
+            radius: vpx(3)
+            color: hot ? Qt.rgba(0, 0, 0, 0.46) : Qt.rgba(0, 0, 0, 0.30)
+            border.width: hot ? vpx(2) : 0
+            border.color: "white"
+            Row {
+                anchors.centerIn: parent
+                spacing: vpx(10)
+                RAIcon {
+                    size: vpx(20); anchors.verticalCenter: parent.verticalCenter
+                    layer.enabled: false
+                    source: "../assets/images/fluent/" + (page.leadClip ? "play_circle" : "link") + ".svg"
+                }
+                Text {
+                    text: page.leadClip ? "View clip" : "View post"
+                    color: "white"; font.family: bodyFont.name; font.pixelSize: fpx(16)
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+            }
+            TapHandler { onTapped: { page.forceActiveFocus(); page.onBand = true; page.openAt(0); } }
         }
     }
     Text {
-        anchors { top: parent.top; topMargin: vpx(120); horizontalCenter: parent.horizontalCenter }
+        anchors { top: parent.top; topMargin: page.bandH - page.topOff + vpx(60); horizontalCenter: parent.horizontalCenter }
         visible: page.shown.length === 0
         text: page.loading ? "Loading…" : "Nothing new about this game"
         color: theme.text; opacity: 0.55; font.family: bodyFont.name; font.pixelSize: fpx(16)
     }
 
     // ── Keys ─────────────────────────────────────────────────────────────
-    Keys.onUpPressed: { event.accepted = true; if (index - cols >= 0) { index -= cols; playNav(); } else exitUp(); }
+    Keys.onUpPressed: {
+        event.accepted = true;
+        if (onBand) { scrollTop(); exitUp(); return; }
+        if (index - cols >= 0) { index -= cols; playNav(); }
+        else if (hasButton) { onBand = true; scrollTop(); playNav(); }
+        else { scrollTop(); exitUp(); }
+    }
     Keys.onDownPressed: {
         event.accepted = true;
+        if (onBand) { if (shown.length > 0) { onBand = false; index = 0; grid.positionViewAtIndex(0, GridView.Contain); playNav(); } return; }
         if (index + cols < shown.length) { index += cols; playNav(); }
         else if (Math.floor(index / cols) < Math.floor((shown.length - 1) / cols)) { index = shown.length - 1; playNav(); }
     }
-    Keys.onLeftPressed: { event.accepted = true; if (index % cols > 0) { index--; playNav(); } }
-    Keys.onRightPressed: { event.accepted = true; if (index % cols < cols - 1 && index < shown.length - 1) { index++; playNav(); } }
+    Keys.onLeftPressed: { event.accepted = true; if (onBand) return; if (index % cols > 0) { index--; playNav(); } }
+    Keys.onRightPressed: { event.accepted = true; if (onBand) return; if (index % cols < cols - 1 && index < shown.length - 1) { index++; playNav(); } }
     Keys.onPressed: {
         if (event.isAutoRepeat) return;
-        if (api.keys.isAccept(event)) { event.accepted = true; openItem(); }
-        else if (api.keys.isDetails(event)) { event.accepted = true; toggleLike(index); }    // (build 474: Refresh is Start's)
+        // (On the band: its post, the newest.)
+        if (api.keys.isAccept(event)) { event.accepted = true; if (onBand) openAt(0); else openItem(); }
+        else if (api.keys.isDetails(event)) { event.accepted = true; toggleLike(onBand ? 0 : index); }    // (build 474: Refresh is Start's)
     }
 }
