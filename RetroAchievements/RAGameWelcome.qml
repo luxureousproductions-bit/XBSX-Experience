@@ -11,7 +11,7 @@
 //             Launch game                      (the game is in your library)
 //             See on xbox.com / in the Steam Store / on RetroAchievements
 //             Refresh
-//   bottom  darker: Recent activity (your last unlocks in this game, up to
+//   bottom  the page's own background (build 481): Recent activity (your last unlocks in this game, up to
 //           four) on the left, About (description and who made it) on the
 //           right: from your library's metadata, else the source's own
 //           (Microsoft's catalog, the Steam Store, RA).
@@ -53,7 +53,17 @@ id: page
     readonly property string fanart: localGame ? fanartFor(localGame) : ""
     readonly property bool onArt: fanart !== ""
     readonly property color ink: !onArt && accentIsLight ? "#111111" : "#ffffff"
-    readonly property color lower: mixc(cAccent, Qt.rgba(0.05, 0.05, 0.06, 1), 0.74)
+    // (Build 481) The lower area is the page's own background (theme.main,
+    // as Progress and the rest of the Achievements pages), dark or light,
+    // never the accent; its text is the page's ink (theme.text) and its
+    // rows the Feed's card colour (white in light mode, #2e2e2e in dark).
+    // Only focus uses the accent. (It was the accent mixed with near-black.)
+    readonly property color lower: theme.main
+    readonly property color lowInk: theme.text
+    readonly property color lowInk2: Qt.rgba(lowInkRgb.r, lowInkRgb.g, lowInkRgb.b, 0.72)
+    readonly property color lowInk3: Qt.rgba(lowInkRgb.r, lowInkRgb.g, lowInkRgb.b, 0.6)
+    readonly property color lowInkRgb: theme.text
+    readonly property color rowColor: whiteBackground ? "#ffffff" : "#2e2e2e"
     readonly property real bandH: vpx(318)
 
     // ── What's shown ─────────────────────────────────────────────────────
@@ -355,7 +365,7 @@ id: page
     id: recentHead
         x: vpx(100); y: page.bandH + vpx(24)
         text: "Recent activity"
-        color: "#f2f2f2"; font.family: titleFont.name; font.pixelSize: fpx(22)
+        color: page.lowInk; font.family: titleFont.name; font.pixelSize: fpx(22)
     }
     Column {
     id: recentCol
@@ -367,7 +377,7 @@ id: page
             model: page.recent
             delegate: Rectangle {
                 width: recentCol.width; height: vpx(62)
-                radius: vpx(4); color: Qt.rgba(1, 1, 1, 0.07)
+                radius: vpx(4); color: page.rowColor
                 // (Build 476) Focusable, framed as the Feed's cards; a tap focuses it.
                 RAFocus { on: page.zone === "recent" && page.recentIdx === index && page.activeFocus }
                 TapHandler { onTapped: { page.forceActiveFocus(); page.recentIdx = index; page.focusZone("recent", true); } }
@@ -383,18 +393,18 @@ id: page
                 Column {
                     anchors { left: rIcon.right; leftMargin: vpx(14); right: rWhen.left; rightMargin: vpx(10); verticalCenter: parent.verticalCenter }
                     spacing: vpx(1)
-                    Text { width: parent.width; elide: Text.ElideRight; text: modelData.Title; color: "white"; font.family: bodyFont.name; font.pixelSize: fpx(16) }
+                    Text { width: parent.width; elide: Text.ElideRight; text: modelData.Title; color: page.lowInk; font.family: bodyFont.name; font.pixelSize: fpx(16) }
                     Text {
                         width: parent.width; elide: Text.ElideRight
                         text: modelData.Description
-                        color: "#c4c8cc"; font.family: bodyFont.name; font.pixelSize: fpx(13)
+                        color: page.lowInk2; font.family: bodyFont.name; font.pixelSize: fpx(13)
                     }
                 }
                 Text {
                 id: rWhen
                     anchors { right: parent.right; rightMargin: vpx(12); top: parent.top; topMargin: vpx(8) }
                     text: page.whenOf(modelData)
-                    color: "#c4c8cc"; font.family: bodyFont.name; font.pixelSize: fpx(13)
+                    color: page.lowInk2; font.family: bodyFont.name; font.pixelSize: fpx(13)
                 }
             }
         }
@@ -403,7 +413,7 @@ id: page
             width: parent.width; wrapMode: Text.WordWrap
             text: !det.Loaded ? (cheevosData.statusText !== "" && cheevosData.statusText.length < 60 ? cheevosData.statusText : "Loading…")
                               : "Nothing unlocked in this game yet."
-            color: "#c4c8cc"; font.family: bodyFont.name; font.pixelSize: fpx(16)
+            color: page.lowInk2; font.family: bodyFont.name; font.pixelSize: fpx(16)
         }
     }
 
@@ -412,7 +422,7 @@ id: page
     id: aboutHead
         x: parent.width * 0.47; y: recentHead.y
         text: "About this game"
-        color: "#f2f2f2"; font.family: titleFont.name; font.pixelSize: fpx(22)
+        color: page.lowInk; font.family: titleFont.name; font.pixelSize: fpx(22)
     }
     // (Build 476) One focusable block: the whole description and every fact.
     Column {
@@ -425,7 +435,7 @@ id: page
             wrapMode: Text.WordWrap
             lineHeight: 1.12
             text: page.aboutText !== "" ? page.aboutText : "No description for this game."
-            color: page.aboutText !== "" ? "#e8eaec" : "#c4c8cc"
+            color: page.aboutText !== "" ? page.lowInk : page.lowInk2
             font.family: bodyFont.name; font.pixelSize: fpx(16)
         }
         Column {
@@ -435,10 +445,10 @@ id: page
                 model: page.facts
                 delegate: Row {
                     spacing: vpx(10)
-                    Text { width: vpx(96); text: modelData.k; color: "#aeb4ba"; font.family: bodyFont.name; font.pixelSize: fpx(14) }
+                    Text { width: vpx(96); text: modelData.k; color: page.lowInk3; font.family: bodyFont.name; font.pixelSize: fpx(14) }
                     Text {
                         width: Math.min(implicitWidth, aboutHead.parent.width * 0.53 - vpx(210)); elide: Text.ElideRight
-                        text: modelData.v; color: "#e8eaec"; font.family: bodyFont.name; font.pixelSize: fpx(14)
+                        text: modelData.v; color: page.lowInk; font.family: bodyFont.name; font.pixelSize: fpx(14)
                     }
                 }
             }

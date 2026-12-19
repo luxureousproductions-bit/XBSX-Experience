@@ -6,7 +6,19 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 480) · version 1.0
+## Unreleased — main (build 481) · version 1.0
+
+- **A game's Welcome page: the lower area follows light and dark, never the accent** (prompt 480).
+  - **Before:** the area behind Recent activity and About this game was the accent mixed with near-black, so it came out green with a green accent.
+  - **Now:** it's the page's own background, theme.main, the same as Progress and the rest of the Achievements pages: dark grey in dark mode, the light colour in light mode.
+  - **Text** there is the page's ink (theme.text): full strength for titles, about 72% for secondary lines and about 60% for the facts' names. It's white-ish in dark mode and dark in light mode, whatever the accent.
+  - **Recent activity rows** use the Feed's card colour (white in light mode, #2e2e2e in dark), not a tint.
+  - **Focus** still uses the accent.
+- **Unchanged:** the top band, fan art, scrolling, buttons, pill and speed.
+- **Other Achievements pages with accent fills** (not changed, listed in the report): your own Welcome tab's whole background (an accent gradient); a game's Progress header on a Mythic game (accent band); the tinted cards for your own entries on Social and a game's Social. Feed and Watch have none.
+- **Files:** RetroAchievements/RAGameWelcome.qml.
+
+## build 480
 
 - **Home Box art rows never scroll** (prompt 479). Build 465 made every box the row's full height with its width from the box shape, so nearly square boxes (DS, 3DS, Game Boy family, PlayStation) came out wider than a Square tile: fewer fit, and the row scrolled.
   - **Sizing is now width-led** (HorizontalCollection boxW / boxH): width = min(Square tile width, row height / ratio) and height = width × ratio. A Box art row's itemWidth is now Home's Square tile width itself (homeSquare). No box is ever wider than a Square tile, and that per-box cap is the fit check: six boxes are never wider than six Square tiles. So a Box art row holds what a Square row holds, plus the More tile, and reaching More is the same slight slide.
