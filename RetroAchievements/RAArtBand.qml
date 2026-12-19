@@ -59,6 +59,10 @@ id: band
     // Every candidate failed (or there were none): the plain band.
     readonly property bool failed: art === ""
     property bool centred: false
+    // (Build 487) The top this tall shows the art much softer (behind a
+    // page's dark tab bar): its own copy, decoded tiny and scaled up, in
+    // the same cached layer. 0: none.
+    property real topBlurH: 0
     readonly property bool hasArt: band.art !== ""
     readonly property bool artUp: band.hasArt && pic.status === Image.Ready
 
@@ -94,6 +98,20 @@ id: band
             onStatusChanged: {
                 if (status === Image.Ready) { var m = band._won; m[band.arts.join("|")] = band.artIdx; }
                 else if (status === Image.Error && band.artIdx < band.arts.length) band.artIdx++;     // the next one
+            }
+        }
+        Item {
+            visible: band.topBlurH > 0 && pic.status === Image.Ready
+            anchors { left: parent.left; right: parent.right; top: parent.top }
+            height: band.topBlurH
+            clip: true
+            Image {
+                width: band.width; height: band.height
+                source: parent.visible ? band.art : ""
+                fillMode: Image.PreserveAspectCrop
+                verticalAlignment: band.centred ? Image.AlignVCenter : Image.AlignTop
+                asynchronous: true; smooth: true
+                sourceSize: Qt.size(64, 0)
             }
         }
         // About 35% black all over, darker to the left behind a page's box

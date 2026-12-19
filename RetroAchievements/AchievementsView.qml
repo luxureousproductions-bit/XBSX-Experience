@@ -248,6 +248,7 @@ id: root
         visible: root.onGameWelcome && root.anyOn
         focus: visible && !root.tabsFocused
         progress: progressLoader.item
+        onMenuOpenChanged: root.updateHelp()              // (build 487: Launch game's menu shows no prompts)
         onExitUp: root.focusTabs()
     }
 
@@ -342,7 +343,7 @@ id: root
         // own) has the short header: the game's icon and title, and the tabs.
         mode: tabName === "Welcome" || raGameOpen ? "compact" : (tabName === "Social" ? "band" : "stats")
         gameMarkAlways: raGameOpen && tabName !== "Welcome"
-        bar: !(raGameOpen && (tabName === "Welcome" || tabName === "Feed"))     // (build 485: their art band has no strip)
+        bar: !(raGameOpen && tabName === "Feed")         // (build 485; 487: Welcome keeps its bar, over blurred art)
         // Gaming with RetroAchievements picked: your RA profile top left,
         // whatever "Profile shown on Home" says (build 359).
         raPicked: tabName === "Gaming" && !raGameOpen && gamingTab.source === "ra"
@@ -587,6 +588,7 @@ id: root
                : tabName === "Welcome" ? welcomeTab.helpState
                : tabName === "Social" ? socialTab.helpState : "";
         localHelpModel.clear();
+        if (onGameWelcome && gameWelcome.menuOpen) return;     // (build 487: as Progress' streaming pop-up)
         // The header's first tile: Start (or A) picks what it shows.
         if (tileSheet.open) {
             localHelpModel.append({ name: "Select", button: "accept" });
@@ -706,6 +708,7 @@ id: root
             return true;
         }
         if (onGameWelcome) {
+            if (gameWelcome.menuOpen) return true;           // (build 487: its menu takes its own keys)
             if (button === "cancel") back();
             else if (button === "details") { if (progressLoader.item) progressLoader.item.refresh(); }
             else return false;
@@ -756,6 +759,7 @@ id: root
         // X — refresh (on Progress, the tab refreshes its game with X itself)
         if (api.keys.isDetails(event) && !event.isAutoRepeat && onGameWelcome) {
             event.accepted = true;
+            if (gameWelcome.menuOpen) return;                // (build 487)
             if (progressLoader.item) progressLoader.item.refresh();
             return;
         }

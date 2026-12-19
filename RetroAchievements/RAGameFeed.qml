@@ -252,8 +252,11 @@ id: page
     id: grid
         y: 0
         height: page.height
-        width: page.cols * page.cellW
-        x: Math.round((page.width - (width - page.gap)) / 2)
+        // (Build 487) Room either side, so a card's focus frame isn't cut.
+        readonly property real pad: vpx(14)
+        width: page.cols * page.cellW + 2 * pad
+        x: Math.round((page.width - (width - 2 * pad - page.gap)) / 2) - pad
+        leftMargin: pad; rightMargin: pad
         topMargin: 0; bottomMargin: vpx(14) + helpPad
         clip: true
         model: page.visible ? page.shown : []

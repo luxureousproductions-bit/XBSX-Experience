@@ -16,15 +16,17 @@ eq("bxc by package", S.serviceOf(BXC), "bxc");
 eq("bxc by name (another build's package)", S.serviceOf({ pkg: "app.something.else", title: "Better  xCloud" }), "bxc");
 eq("bxc by an older package", S.serviceOf({ pkg: "com.id.betterxcloud", title: "BX" }), "bxc");
 eq("xbox app", S.serviceOf(XBOX), "xbox");
-eq("game pass app", S.serviceOf(PASS), "xbox");
+eq("game pass app (its own row since build 487)", S.serviceOf(PASS), "pass");
+eq("older cloud app", S.serviceOf({ pkg: "com.microsoft.xcloud", title: "Xbox Cloud Gaming" }), "pass");
 eq("gfn", S.serviceOf(GFN), "gfn");
 eq("gfn on Shield", S.serviceOf(SHIELD), "gfn");
 eq("package case", S.serviceOf({ pkg: "COM.NVIDIA.GEFORCENOW", title: "" }), "gfn");
 eq("another app", S.serviceOf(OTHER), "");
 eq("nothing", S.serviceOf(null), "");
-eq("found: indexes", all, { bxc: 2, xbox: 1, gfn: 3, slink: -1, steam: -1 });
-eq("found: the first of two", S.found([PASS, XBOX]).xbox, 0);
-eq("found: none", none, { bxc: -1, xbox: -1, gfn: -1, slink: -1, steam: -1 });
+eq("found: indexes", all, { bxc: 2, pass: -1, xbox: 1, gfn: 3, slink: -1, steam: -1 });
+eq("found: Game Pass and the Xbox app apart", [S.found([PASS, XBOX]).pass, S.found([PASS, XBOX]).xbox], [0, 1]);
+eq("found: the first of two", S.found([XBOX, { pkg: "com.microsoft.xboxone.smartglass.beta", title: "Xbox beta" }]).xbox, 0);
+eq("found: none", none, { bxc: -1, pass: -1, xbox: -1, gfn: -1, slink: -1, steam: -1 });
 eq("any", [S.any(all), S.any(none), S.any(S.found([])), S.any(null), S.any(S.found([GFN]))], [true, false, false, false, true]);
 
 // ── The cloud list ──
@@ -48,9 +50,14 @@ eq("xbox, not in the list", T(S.rows({ source: "xbox", title: "Halo 3", productI
    ["bxc:app:Open Better xCloud / Find Halo 3 there", "xbox:app:Open the Xbox app / Find Halo 3 there", "gfn:app:Open GeForce NOW / Find Halo 3 there"]);
 eq("xbox, in the list but no product id", S.rows({ source: "xbox", title: "X", productId: "", inCloud: true }, all)[0].kind, "app");
 eq("xbox, still checking", T(S.rows({ source: "xbox", title: "Forza Horizon 5", productId: "", inCloud: null }, all))[0], "bxc:app:Open Better xCloud / Checking Xbox Cloud Gaming…");
-// A Steam game: app-only rows, GeForce NOW first.
+// A Steam game: only the apps that play it (build 487): no Xbox apps.
 eq("steam", T(S.rows({ source: "steam", title: "Night Signal", productId: "", inCloud: null }, all)),
-   ["gfn:app:Open GeForce NOW / Find Night Signal there", "bxc:app:Open Better xCloud / Find Night Signal there", "xbox:app:Open the Xbox app / Find Night Signal there"]);
+   ["gfn:app:Open GeForce NOW / Find Night Signal there"]);
+// Game Pass and the Xbox app, each its own row (build 487).
+eq("xbox: Game Pass and the Xbox app", T(S.rows({ source: "xbox", title: "Halo 3", inCloud: false }, S.found([XBOX, PASS]))),
+   ["pass:app:Open Xbox Game Pass / Find Halo 3 there", "xbox:app:Open the Xbox app / Find Halo 3 there"]);
+eq("steam game with only the Xbox apps: none", [S.rows({ source: "steam", title: "N" }, S.found([PASS, XBOX, BXC])).length, S.anyFor("steam", S.found([PASS, XBOX, BXC]))], [0, false]);
+eq("anyFor xbox: Game Pass alone", S.anyFor("xbox", S.found([PASS])), true);
 eq("steam never gets a game row", S.rows({ source: "steam", title: "Night Signal", productId: FH5, inCloud: true }, all).filter(x => x.kind === "game").length, 0);
 // Only what the device has.
 eq("only the Xbox app", T(S.rows({ source: "xbox", title: "Forza Horizon 5", productId: FH5, inCloud: true }, S.found([XBOX]))), ["xbox:app:Open the Xbox app / Find Forza Horizon 5 there"]);

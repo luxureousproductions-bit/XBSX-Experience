@@ -1334,7 +1334,10 @@ id: root
     // game is looked up in Xbox Cloud Gaming's list when the pop-up opens
     // (XboxData.cloudCheck), for the row that opens the game itself in
     // Better xCloud. None found: "Not in your library", as before.
-    readonly property bool canStream: isExt && !localGame && streamAny
+    // (Build 487) The same apps as the game's Welcome page (streamplan.js
+    // anyFor / rows): Steam games also Steam Link and Steam, Xbox games Xbox
+    // Game Pass and the Xbox app each their own row; only apps that play it.
+    readonly property bool canStream: platform.isAndroid && isExt && !localGame && StreamPlan.anyFor(isXbox ? "xbox" : "steam", streamApps)
     property string streamFor: ""              // the page the check below is for
     property string streamPid: ""
     property var streamInCloud: null           // null: being checked; true / false
@@ -1349,6 +1352,10 @@ id: root
             streamFor = key; streamPid = ""; streamInCloud = null;
             xboxData.cloudCheck(parseInt(det.TitleID) || 0, function(pid, yes) { if (root.streamFor !== key) return; root.streamPid = pid; root.streamInCloud = yes; });
         }
+        // (Build 487) One app: it opens at once, as Launch game on the game's
+        // Welcome page does; more: the pop-up.
+        var rows = StreamPlan.rows(streamGame, streamApps);
+        if (rows.length === 1) { launchStream(rows[0], streamGame); return; }
         streamMenu.show();
         updateHelp();
     }

@@ -182,8 +182,9 @@ id: page
     // ── Launch game for a game you have no copy of (build 486) ──────────
     // The single achievement view's "Play with streaming", reused: the apps
     // Pegasus imported that play it (theme.qml streamApps, read with the
-    // app list, not here; streamplan.js rows: Xbox: Better xCloud, the Xbox
-    // app, GeForce NOW; Steam: Steam Link, Steam, then those three), opened
+    // app list, not here; streamplan.js rows: Xbox: Better xCloud, Xbox Game
+    // Pass, the Xbox app, GeForce NOW; Steam: Steam Link, Steam, GeForce
+    // NOW; the single achievement view's pop-up offers the same), opened
     // by theme.qml launchStream: Better xCloud straight to an Xbox Cloud
     // Gaming game (its bxc://play link, when the game is in the cloud list),
     // every other app on its home (no other app has a documented link). One
@@ -211,6 +212,9 @@ id: page
         if (rows.length === 1) { launchStream(rows[0], streamGame); return; }
         streamMenu.show();
     }
+    // (Build 487) While it's open the pill shows nothing, as the single
+    // achievement view's pop-up (AchievementsView), and X doesn't refresh.
+    readonly property bool menuOpen: streamMenu.open
     RAStreamMenu {
     id: streamMenu
         parent: page.parent
@@ -279,6 +283,7 @@ id: page
         height: page.bandH
         game: page.localGame
         details: page.det
+        topBlurH: vpx(80)                                 // (build 487: blurred behind the tab bar)
     }
 
     // ── The game ─────────────────────────────────────────────────────────

@@ -10,8 +10,12 @@
 //         link, bxc://play/<product id> (the path is from a community setup,
 //         not from documentation), so an Xbox game that Xbox Cloud Gaming
 //         has can be opened as that game. Nothing took the link: the app.
-//   xbox  The Xbox app. No link is known that opens one cloud game in it:
-//         the app's home.
+//   pass  Xbox Game Pass (com.gamepass; com.microsoft.xcloud, the older
+//         cloud app): the Game Pass catalogue and cloud play. Its own row
+//         since build 487. No link is known for one game: the app's home.
+//   xbox  The Xbox app (com.microsoft.xboxone.smartglass and its beta):
+//         remote play from your console, and cloud play. No link is known
+//         that opens one game in it: the app's home.
 //   gfn   GeForce NOW (com.nvidia.geforcenow; com.nvidia.tegrazone3 on
 //         Shield). Its game links need an id NVIDIA's public list doesn't
 //         have: the app's home.
@@ -23,38 +27,39 @@
 // that game; otherwise "Open <the app>", with "Find <title> there" under it.
 
 var BXC_PKGS  = ["com.redphx.betterxc"];
-var XBOX_PKGS = ["com.gamepass", "com.microsoft.xboxone.smartglass", "com.microsoft.xboxone.smartglass.beta", "com.microsoft.xcloud"];
+var PASS_PKGS = ["com.gamepass", "com.microsoft.xcloud"];
+var XBOX_PKGS = ["com.microsoft.xboxone.smartglass", "com.microsoft.xboxone.smartglass.beta"];
 var GFN_PKGS  = ["com.nvidia.geforcenow", "com.nvidia.tegrazone3"];
 var SLINK_PKGS = ["com.valvesoftware.steamlink"];
 var STEAM_PKGS = ["com.valvesoftware.android.steam.community"];
-var NAMES = { bxc: "Better xCloud", xbox: "the Xbox app", gfn: "GeForce NOW", slink: "Steam Link", steam: "Steam" };
+var NAMES = { bxc: "Better xCloud", pass: "Xbox Game Pass", xbox: "the Xbox app", gfn: "GeForce NOW", slink: "Steam Link", steam: "Steam" };
 
-// One imported app ({ pkg, title }) -> "bxc" | "xbox" | "gfn" | "slink" | "steam" | "".
+// One imported app ({ pkg, title }) -> "bxc" | "pass" | "xbox" | "gfn" | "slink" | "steam" | "".
 // (Better xCloud also by its name, as theme.qml betterXcloudEntry has found it since the Game Pass tile.)
 function serviceOf(app) {
     var pkg = String(app && app.pkg || "").toLowerCase(), title = String(app && app.title || "");
     if (BXC_PKGS.indexOf(pkg) >= 0 || /betterxcloud|better_xcloud|better\.xcloud/.test(pkg) || /better\s*x\s*cloud/i.test(title)) return "bxc";
+    if (PASS_PKGS.indexOf(pkg) >= 0) return "pass";
     if (XBOX_PKGS.indexOf(pkg) >= 0) return "xbox";
     if (GFN_PKGS.indexOf(pkg) >= 0) return "gfn";
     if (SLINK_PKGS.indexOf(pkg) >= 0) return "slink";
     if (STEAM_PKGS.indexOf(pkg) >= 0) return "steam";
     return "";
 }
-// The apps this device has -> { bxc, xbox, gfn, slink, steam } (each the index of the first such app, or -1).
+// The apps this device has -> { bxc, pass, xbox, gfn, slink, steam } (each the index of the first such app, or -1).
 function found(apps) {
-    var out = { bxc: -1, xbox: -1, gfn: -1, slink: -1, steam: -1 };
+    var out = { bxc: -1, pass: -1, xbox: -1, gfn: -1, slink: -1, steam: -1 };
     for (var i = 0; apps && i < apps.length; i++) { var s = serviceOf(apps[i]); if (s !== "" && out[s] < 0) out[s] = i; }
     return out;
 }
-// (The three cloud apps, as before build 486: theme.qml streamAny, which the
-// single achievement view's pop-up goes by, is unchanged. anyFor knows
-// Steam Link and Steam too.)
-function any(f) { return !!f && (f.bxc >= 0 || f.xbox >= 0 || f.gfn >= 0); }
-// (Build 486) Any app that can play a game from this source ("xbox" | "steam").
+function any(f) { return !!f && (f.bxc >= 0 || f.pass >= 0 || f.xbox >= 0 || f.gfn >= 0 || f.slink >= 0 || f.steam >= 0); }
+// (Build 486/487) Any app that can play a game from this source ("xbox" |
+// "steam"): exactly when rows() has a row for it.
+var ORDER = { xbox: ["bxc", "pass", "xbox", "gfn"], steam: ["slink", "steam", "gfn"] };
 function anyFor(source, f) {
-    if (!f) return false;
-    if (f.bxc >= 0 || f.xbox >= 0 || f.gfn >= 0) return true;
-    return source === "steam" && (f.slink >= 0 || f.steam >= 0);
+    var o = ORDER[source === "xbox" ? "xbox" : "steam"];
+    for (var i = 0; f && i < o.length; i++) if (f[o[i]] >= 0) return true;
+    return false;
 }
 
 function validProductId(pid) { return /^[0-9A-Za-z]{12}$/.test(String(pid || "")); }
@@ -76,12 +81,13 @@ function inCloudList(ids, pid) { return validProductId(pid) && !!ids && ids.inde
 //   inCloud: true (its product is in Xbox Cloud Gaming's list), false (it
 //   isn't, or that couldn't be read), null (still being checked).
 // Rows: { service, kind: "game" | "app", text, sub }. An Xbox game: Better
-// xCloud, the Xbox app, GeForce NOW. A Steam game: Steam Link and Steam
-// first (build 486), then GeForce NOW (it plays Steam libraries), then the
-// other two; every row the app only.
+// xCloud, Xbox Game Pass, the Xbox app, GeForce NOW. A Steam game: Steam
+// Link, Steam, GeForce NOW (it plays Steam libraries); every row the app
+// only. (Build 487: only the apps that can play it; the Xbox apps were
+// offered for Steam games too.)
 function rows(game, f) {
     var out = [], title = String(game && game.title || "").trim() || "this game", xbox = !!game && game.source === "xbox";
-    var order = xbox ? ["bxc", "xbox", "gfn"] : ["slink", "steam", "gfn", "bxc", "xbox"];
+    var order = ORDER[xbox ? "xbox" : "steam"];
     for (var i = 0; f && i < order.length; i++) {
         var s = order[i];
         if (!(f[s] >= 0)) continue;

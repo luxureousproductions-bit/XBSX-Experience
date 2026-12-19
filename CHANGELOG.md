@@ -6,7 +6,20 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 486) · version 1.0
+## Unreleased — main (build 487) · version 1.0
+
+- **Xbox Game Pass, Better xCloud and the Xbox app are separate choices** when playing an Xbox game you have no copy of.
+  - **Xbox Game Pass:** com.gamepass, and com.microsoft.xcloud, the older cloud app. It's the cloud catalogue.
+  - **The Xbox app:** com.microsoft.xboxone.smartglass and its beta, for remote play and cloud.
+  - Game Pass and the Xbox app used to share one "Xbox app" row.
+- **Only apps that play the game are offered:** Xbox games get Better xCloud, Xbox Game Pass, the Xbox app and GeForce NOW. Steam games get Steam Link, Steam and GeForce NOW.
+- **The single achievement view launches the same way as a game's Welcome page:** the same apps, including Steam Link and Steam, and with one app it opens straight away.
+- **Welcome's Launch game menu:** while it's open, the pill shows nothing and X doesn't refresh the page.
+- **A game's Welcome page keeps its dark bar under the tabs** (the header's 25% bar, as before build 485). It has no drop shadow, and the art behind just that bar is blurred much more: RAArtBand's topBlurH, a tiny decode of the same art in the same cached layer.
+- **Feed:** a card's focus frame is no longer cut off at the edges. The grid has room either side.
+- **Files:** RetroAchievements/streamplan.js, RAGameWelcome.qml, RAProgressTab.qml, AchievementsView.qml, RAArtBand.qml, RAGameFeed.qml; tools/harness/test_streamplan.js (56 checks), tools/harness/androidrun.sh (CLOUDAPPS=pass).
+
+## build 486
 
 - **Launch game for Xbox and Steam games you have no copy of** (prompt 484). A game's Welcome page now has Launch game (the play icon) after Pin to Home and before See on …, for an Xbox or Steam game too.
   - **In your library** (a Steam import, an app tile or a Pegasus game): launches it as A on its tile does, as before (Progress launchOwnGame).
