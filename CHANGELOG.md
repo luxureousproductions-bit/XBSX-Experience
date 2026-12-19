@@ -6,7 +6,22 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 487) · version 1.0
+## Unreleased — main (build 488) · version 1.0
+
+- **Full library tiles: Layout and Tile size replace Tile shape, Tile ratio and Tiles per row.**
+  - **Layout:** Square (1:1), Poster (2:3) or Wide (16:9). Box Art is for a system with its own settings only.
+  - **Tile size:** Small, Medium or Large, 6, 5 or 4 across. Wide tiles fit two fewer across: 4, 3 or 2. New installs start at Medium.
+  - **Box ratio:** only for a system on Box Art. Auto uses that system's box shape; otherwise pick 0.50-2.00 in steps of 0.05 (height / width). It replaces Tile ratio, whose old values aren't carried over.
+- **All games is the Default layout:** it has no settings of its own. Customize on Full library edits the Default, and the Overrides list on the Library settings page (and Manage's "Their own tile layout") shows only systems.
+- **More options on a system now says "Customize <system name>"**, in the Start menu and on Manage. Everywhere else it still says "Customize games & apps". Both open the layout panel as before.
+- **Preferences > Library** has the same rows: Layout and Tile size for the Default. An override page has Layout (with Box Art), Tile size, and Box ratio while that system is on Box Art. Search still finds Tile size as "Tiles per row" or "Tile ratio", and Layout as "Tile shape".
+- **Saved values are moved once** (theme.qml migrateTileSize; one lastrun.log line). The old keys stay as they were.
+  - If All games had its own settings, its shape, tiles per row, art, logo and titles become the Default first.
+  - Tiles per row 3-4 becomes Large, 5 Medium, 6-8 Small, for the Default, each system and each of the Games, Apps and Play history pages.
+  - A Default or page on Box Art becomes Poster. Systems keep their own shape, Box Art included.
+- **Files:** ShowcaseView/AllGamesMenu.qml, theme.qml, Settings/SettingsScreen.qml, Settings/settingsindex.js, tools/settings_index.py (old names for search, agreed).
+
+## build 487
 
 - **Xbox Game Pass, Better xCloud and the Xbox app are separate choices** when playing an Xbox game you have no copy of.
   - **Xbox Game Pass:** com.gamepass, and com.microsoft.xcloud, the older cloud app. It's the cloud catalogue.

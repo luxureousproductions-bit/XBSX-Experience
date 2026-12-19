@@ -621,6 +621,7 @@ id: root
         "App drawer blur":                           "No",
         "Launch screen delay":                       "2.5",
         "Number of columns":                         "3",
+        "Grid Tile size":                            "Medium",         // (build 488; was Number of columns)
         "Randomize System Tile Fanart":              "No",
         "Screenshot Fallback":                       "No",
         "Showcase Background Art":                   "Yes",
@@ -1772,6 +1773,46 @@ id: root
             if (norm(settingsStore.get(pairs[i][0])) !== norm(settingsStore.get(pairs[i][1]))) { same = false; break; }
         settingsStore.set("All Games - Use theme settings", same ? "Yes" : "No");
         console.log("[library] All games " + (same ? "matches the Default layout: uses it" : "differs from the Default layout: keeps its own"));
+    }
+    // (Build 488) Once: Layout and Tile size replace Tile shape's Box Art
+    // on the Default, Tile ratio and Tiles per row. All games is the
+    // Default: when it had its own settings they become the Default first.
+    // Tiles per row 3-4 -> Large, 5 -> Medium, 6-8 -> Small, for the
+    // Default, each system and each page; the old keys stay as they were.
+    // System overrides keep their shape (Box Art included).
+    function migrateTileSize() {
+        var st = settingsStore;
+        if (st.get("Tile size migrated", "") === "1") return;
+        st.set("Tile size migrated", "1");
+        function put(k, v, order) {
+            st.set(k, v);
+            if (order) { var i = order.split(",").indexOf(String(v)); if (i >= 0) st.set(k + "Index", i); }
+        }
+        function sizeOf(n) { n = parseInt(n); return !n ? "Medium" : n <= 4 ? "Large" : n === 5 ? "Medium" : "Small"; }
+        function shapeOf(t) { t = String(t); return t === "Box Art" || t === "3D Box" ? "Tall" : t; }
+        var copied = false;
+        if (st.get("All Games - Use theme settings", "Yes") === "No") {
+            copied = true;
+            // What All games showed (a value never changed is its default).
+            st.set("Grid Thumbnail", st.get("AllGames Tile Style"));
+            st.set("Number of columns", st.get("AllGames Items per row"));
+            put("Grid art", st.get("AllGames Tile Art"), "Fanart,Screenshot,Boxfront");
+            put("Grid Game Logo", st.get("AllGames Tile Logo"), "Yes,No");
+            put("Systems Tile titles", st.get("AllGames Tile titles"), "On focus,Always,Never");
+        }
+        if (st.has("Grid Thumbnail")) put("Grid Thumbnail", shapeOf(st.get("Grid Thumbnail")), "Square,Tall,Wide");
+        if (st.has("Number of columns")) put("Grid Tile size", sizeOf(st.get("Number of columns")), "Small,Medium,Large");
+        var n = 0;
+        for (var c = 0; c < api.collections.count; c++) {
+            var sn = api.collections.get(c).shortName || "";
+            if (sn && st.has(sn + " - Tiles per row")) { st.set(sn + " - Tile size", sizeOf(st.get(sn + " - Tiles per row"))); n++; }
+        }
+        ["Games page - ", "Apps page - ", "History page - "].forEach(function(pg) {
+            if (st.has(pg + "Tiles per row")) st.set(pg + "Tile size", sizeOf(st.get(pg + "Tiles per row")));
+            if (st.has(pg + "Tile shape"))    st.set(pg + "Tile shape", shapeOf(st.get(pg + "Tile shape")));
+        });
+        console.log("[library] Tile size: Default " + st.get("Grid Thumbnail") + " " + st.get("Grid Tile size")
+                    + (copied ? " (from All games' own settings)" : "") + ", " + n + " system(s) moved");
     }
     // (Build 445) Once: Hide apps from Home or Hide emulators from Home on
     // turns on Hide system apps, which now does both.
@@ -3393,6 +3434,7 @@ id: root
         migrateSettingsV2();
         // (Build 446) After V2, which can still set the Systems keys from All Games'.
         migrateAllGamesOverride();
+        migrateTileSize();             // (build 488) after it: it reads the All games flag
         migrateAccent();
         migrateBackground();
         // Rows removed in build 36 (the Xbox frame is the only frame; no

@@ -566,12 +566,12 @@ id: root
     ListModel {
     id: librarySettingsModel
         // (Build 446) One Default layout (the Systems keys) for every system and
-        // All games; All games is an override like a system now, its rows
-        // (the AllGames keys) set from Full library's View panel.
+        // All games. (Build 488) All games IS the Default, with no settings of
+        // its own; Layout (Box Art on a system only) and Tile size replace Tile
+        // shape, Tile ratio and Tiles per row.
         ListElement { settingName: "Default layout"; setting: ""; header: true }
-        ListElement { settingName: "Grid Thumbnail"; label: "Tile shape"; setting: "Wide,Tall,Square,Box Art" }
-        ListElement { settingName: "Grid Ratio"; label: "Tile ratio"; setting: "0.66,0.67,0.68,0.69,0.70,0.71,0.72,0.73,0.74,0.75,0.76,0.77,0.78,0.79,0.80,0.81,0.82,0.83,0.84,0.85,0.86,0.87,0.88,0.89,0.90,0.91,0.92,0.93,0.94,0.95,0.96,0.97,0.98,0.99,0.25,0.26,0.27,0.28,0.29,0.30,0.31,0.32,0.33,0.34,0.35,0.36,0.37,0.38,0.39,0.40,0.41,0.42,0.43,0.44,0.45,0.46,0.47,0.48,0.49,0.50,0.51,0.52,0.53,0.54,0.55,0.56,0.57,0.58,0.59,0.60,0.61,0.62,0.63,0.64,0.65" }
-        ListElement { settingName: "Number of columns"; label: "Tiles per row"; setting: "3,4,5,6,7,8" }
+        ListElement { settingName: "Grid Thumbnail"; label: "Layout"; setting: "Square,Tall,Wide" }
+        ListElement { settingName: "Grid Tile size"; label: "Tile size"; setting: "Small,Medium,Large" }
         ListElement { settingName: "Grid art"; label: "Tile art"; setting: "Fanart,Screenshot,Boxfront" }
         ListElement { settingName: "Grid Game Logo"; label: "Logo on tile"; setting: "Yes,No" }
         ListElement { settingName: "Systems Tile titles"; label: "Tile titles"; setting: "On focus,Always,Never" }
@@ -1002,42 +1002,45 @@ id: root
     readonly property int libRowsPerCol: 6
     function libraryOverrides() {
         var e = libraryRev, s2 = settingsEpoch, out = [];
-        if (settingsStore.get("All Games - Use theme settings", "Yes") === "No")
-            out.push({ text: "All games", allOwn: true,
-                       sub: shownOption("", String(settingsStore.get("AllGames Tile Style", "Wide"))) + " · " + settingsStore.get("AllGames Items per row", "5") + " per row" });
         for (var c = 0; c < api.collections.count; c++) {
             var coll = api.collections.get(c), sn = coll.shortName || "";
             if (!sn || settingsStore.get(sn + " - Use theme settings", "Yes") !== "No") continue;
             out.push({ text: coll.name, sys: sn,
-                       sub: shownOption("", String(settingsStore.get(sn + " - Tile shape", ""))) + " · " + settingsStore.get(sn + " - Tiles per row", "") + " per row" });
+                       sub: shownOption("", String(settingsStore.get(sn + " - Tile shape", ""))) + " · " + settingsStore.get(sn + " - Tile size", "Medium") });
         }
         return out;
     }
     // (Build 447) An override's own page, on the same grid: libEntry is ""
-    // on the Library page, "*" for All games, else the system's shortName.
+    // on the Library page, else the system's shortName (build 488: All games has no page).
     // It reads and writes the keys Full library's Y panel does (AllGamesMenu
-    // sysPref / makeSysOwn / makeAllOwn): "<shortName> - <row>" and
-    // "<shortName> - Use theme settings" for a system, the AllGames keys and
-    // "All Games - Use theme settings" for All games. No new keys.
+    // sysPref / makeSysOwn): "<shortName> - <row>" and "<shortName> - Use
+    // theme settings".
     property string libEntry: ""
-    // Each row: the Default layout's key (d), a system's row name (s) and
-    // All games' key (a).
+    // Each row: the Default layout's key (d; Box ratio has none, it starts
+    // at Auto) and a system's row name (s). (Build 488) All games has no
+    // override any more: it is the Default.
     readonly property var libOvRows: [
-        { d: "Grid Thumbnail",      s: "Tile shape",        a: "AllGames Tile Style",    label: "Tile shape" },
-        { d: "Grid Ratio",          s: "Tile ratio",        a: "AllGames Tile Ratio",    label: "Tile ratio" },
-        { d: "Number of columns",   s: "Tiles per row",     a: "AllGames Items per row", label: "Tiles per row" },
-        { d: "Grid art",            s: "Tile art",          a: "AllGames Tile Art",      label: "Tile art" },
-        { d: "Grid Game Logo",      s: "Show logo on tile", a: "AllGames Tile Logo",     label: "Logo on tile" },
-        { d: "Systems Tile titles", s: "Game tile titles",  a: "AllGames Tile titles",   label: "Tile titles" }
+        { d: "Grid Thumbnail",      s: "Tile shape",        label: "Layout",       opts: "Square,Tall,Wide,Box Art", style: "drop" },
+        { d: "Grid Tile size",      s: "Tile size",         label: "Tile size",    opts: "Small,Medium,Large",       style: "drop" },
+        { d: "",                    s: "Box ratio",         label: "Box ratio",    opts: libBoxRatios,               style: "" },     // stepped: 31 values
+        { d: "Grid art",            s: "Tile art",          label: "Tile art",     opts: "Fanart,Screenshot,Boxfront", style: "drop" },
+        { d: "Grid Game Logo",      s: "Show logo on tile", label: "Logo on tile", opts: "Yes,No",                   style: "check" },
+        { d: "Systems Tile titles", s: "Game tile titles",  label: "Tile titles",  opts: "On focus,Always,Never",    style: "drop" }
     ]
-    function libFlagKey(e) { return e === "*" ? "All Games - Use theme settings" : e + " - Use theme settings"; }
+    // Box ratio (height / width) for a system on Box Art: Auto is its box shape.
+    readonly property string libBoxRatios: { var a = ["Auto"]; for (var i = 50; i <= 200; i += 5) a.push((i / 100).toFixed(2)); return a.join(","); }
+    function libFlagKey(e) { return e + " - Use theme settings"; }
     function libOwnOf(e) { var s = settingsEpoch; return settingsStore.get(libFlagKey(e), "Yes") === "No"; }
-    function libKeyOf(e, r) { return e === "*" ? r.a : e + " - " + r.s; }
+    function libKeyOf(e, r) { return e + " - " + r.s; }
     function libRowOf(c) { for (var i = 0; i < libOvRows.length; i++) if (libOvRows[i].label === c.label) return libOvRows[i]; return null; }
-    // What the Default layout uses for a row (a saved 3D Box is Box Art).
-    function libDefault(r) { var v = String(settingsStore.get(r.d)); return v === "3D Box" ? "Box Art" : v; }
+    // What the Default layout uses for a row (the Default has no Box Art:
+    // a saved one is Poster).
+    function libDefault(r) {
+        if (r.d === "") return "Auto";
+        var v = String(settingsStore.get(r.d));
+        return r.d === "Grid Thumbnail" && (v === "3D Box" || v === "Box Art") ? "Tall" : v;
+    }
     function libEntryName(e) {
-        if (e === "*") return "All games";
         for (var i = 0; i < api.collections.count; i++) { var c = api.collections.get(i); if (c.shortName === e) return c.name || e; }
         return e;
     }
@@ -1050,13 +1053,8 @@ id: root
         var v = String(settingsStore.get(c.key, d));
         return v === "3D Box" ? "Box Art" : v;
     }
-    // A write. All games' keys also keep the Index Full library's Y panel
-    // writes (panelWrite); a system's keys have none.
-    function libWrite(e, r, v) {
-        var k = libKeyOf(e, r);
-        settingsStore.set(k, v);
-        if (e === "*") { var oi = optsOf(librarySettingsModel, r.d).split(",").indexOf(String(v)); if (oi >= 0) settingsStore.set(k + "Index", oi); }
-    }
+    // A write (a system's keys have no Index).
+    function libWrite(e, r, v) { settingsStore.set(libKeyOf(e, r), v); }
     // Gives an entry its own layout. fresh: from the Default values, as
     // makeSysOwn does (Add a system, or changing a row while on the
     // default). Otherwise ("Its own" on Layout) its last values come back;
@@ -1070,7 +1068,7 @@ id: root
     }
     // Box-front art already carries the name: the logo row turns off.
     function libBoxfront(e, r, v) {
-        if (r.s === "Tile art" && v === "Boxfront") libWrite(e, libOvRows[4], "No");
+        if (r.s === "Tile art" && v === "Boxfront") libWrite(e, libOvRows[4], "No");   // Logo on tile
     }
     // A row changed on an override page (a pick, or the grid's own step,
     // which has already written the key and an Index).
@@ -1083,7 +1081,7 @@ id: root
             var r = libRowOf(c);
             if (!libOwnOf(e)) libMakeOwn(e, true);
             libWrite(e, r, v);
-            if (e !== "*") settingsStore.unset(c.key + "Index");
+            settingsStore.unset(c.key + "Index");
             libBoxfront(e, r, v);
         }
         settingsEpoch++; libraryRev++; settingsGrid.rev++;
@@ -1091,16 +1089,14 @@ id: root
     // Same greying as the Default layout.
     function libOvDisabled(c) {
         if (c.flag) return false;
-        var shape = libOvRead({ label: "Tile shape", key: libKeyOf(libEntry, libOvRows[0]) });
+        var shape = libOvRead({ label: "Layout", key: libKeyOf(libEntry, libOvRows[0]) });
         if (c.label === "Tile art" || c.label === "Logo on tile") return shape === "Box Art";
-        if (c.label === "Tile ratio") return shape === "Square";
         return false;
     }
     // Add a system: every Library tab (sortedColl, the Library's order) on
-    // the default, All games first when it is.
+    // the default.
     function libAddable() {
         var e = libraryRev, out = [];
-        if (!libOwnOf("*")) out.push({ name: "All games", e: "*" });
         for (var i = 0; i < sortedColl.length; i++) {
             var c = api.collections.get(sortedColl[i]), sn = c ? (c.shortName || "") : "";
             if (sn && !libOwnOf(sn)) out.push({ name: c.name || sn, e: sn });
@@ -1133,7 +1129,7 @@ id: root
         var cs = settingsGrid.cells;
         for (var i = 0; i < cs.length; i++) {
             var c = cs[i];
-            if (own ? (e === "*" ? c.allOwn === true : c.sys === e) : c.addSys === true) { settingsGrid.wantCol = c.col; settingsGrid.current = i; break; }
+            if (own ? c.sys === e : c.addSys === true) { settingsGrid.wantCol = c.col; settingsGrid.current = i; break; }
         }
         rebuildHelpbar();
     }
@@ -1144,12 +1140,14 @@ id: root
                    show: { "Yes": "Use default", "No": "Its own" }, ov: true, flag: true, h: rh });
         out.push({ kind: "item", row: 2, col: 0, text: "Reset to default", libReset: true, h: rh });
         out.push({ kind: "colhead", row: 0, col: 2, text: "Tiles" });
-        var styles = ["drop", "", "drop", "drop", "check", "drop"];   // as the Default layout's rows
+        // (Build 488) Box ratio only while the system is on Box Art.
+        var boxArt = libOvRead({ label: "Layout", key: libKeyOf(e, libOvRows[0]) }) === "Box Art", row = 1;
         for (var i = 0; i < libOvRows.length; i++) {
             var r = libOvRows[i];
-            var c = { kind: "value", style: styles[i], row: 1 + i, col: 2, key: libKeyOf(e, r), label: r.label, opts: optsOf(m, r.d), ov: true, h: rh };
-            if (i === 0) c.show = { "Tall": "Poster", "3D Box": "Box Art" };
-            if (i === 4) c.show = onOff;
+            if (r.s === "Box ratio" && !boxArt) continue;
+            var c = { kind: "value", style: r.style, row: row++, col: 2, key: libKeyOf(e, r), label: r.label, opts: r.opts, ov: true, h: rh };
+            if (r.s === "Tile shape") c.show = { "Tall": "Poster", "3D Box": "Box Art" };
+            if (r.s === "Show logo on tile") c.show = onOff;
             out.push(c);
         }
         return out;
@@ -1171,12 +1169,11 @@ id: root
             out.push(c);
         }
         out.push({ kind: "colhead", row: 0, col: 0, text: "Default layout" });
-        v(1, 0, "Grid Thumbnail",      "Tile shape",    { show: { "Tall": "Poster", "3D Box": "Box Art" } });
-        v(2, 0, "Grid Ratio",          "Tile ratio",    { style: "" });   // stepped: 75 values, stored out of order
-        v(3, 0, "Number of columns",   "Tiles per row");
-        v(4, 0, "Grid art",            "Tile art");
-        v(5, 0, "Grid Game Logo",      "Logo on tile",  { style: "check", show: onOff });
-        v(6, 0, "Systems Tile titles", "Tile titles");
+        v(1, 0, "Grid Thumbnail",      "Layout",        { show: { "Tall": "Poster", "3D Box": "Poster", "Box Art": "Poster" } });
+        v(2, 0, "Grid Tile size",      "Tile size");
+        v(3, 0, "Grid art",            "Tile art");
+        v(4, 0, "Grid Game Logo",      "Logo on tile",  { style: "check", show: onOff });
+        v(5, 0, "Systems Tile titles", "Tile titles");
         out.push({ kind: "colhead", row: 0, col: 2, text: "While a preview plays" });
         v(1, 2, "AllGames Grid hide logo on video", "Hide the logo", { style: "check", show: onOff });
         out.push({ kind: "colhead", row: 0, col: 4, text: "Overrides" });
@@ -1185,7 +1182,7 @@ id: root
         out.push({ kind: "item", row: 1, col: 4, text: "Add a system", sub: none ? "Every system has its own" : "", addSys: true, h: rh });
         for (var i = 0; i < ov.length; i++) {
             var col = 4 + 2 * Math.floor((i + 1) / libRowsPerCol), row = 1 + (i + 1) % libRowsPerCol;
-            out.push({ kind: "item", row: row, col: col, text: ov[i].text, sub: ov[i].sub, sys: ov[i].sys, allOwn: ov[i].allOwn === true, h: rh });
+            out.push({ kind: "item", row: row, col: col, text: ov[i].text, sub: ov[i].sub, sys: ov[i].sys, h: rh });
         }
         if (ov.length === 0)
             out.push({ kind: "label", row: 2, col: 4, text: "None yet", h: rh });
@@ -1785,10 +1782,12 @@ id: root
             return "How many tiles fit across when viewing All Games. Fewer means bigger tiles";
         }
         if (name === "Grid Thumbnail") {
-            return "The shape of each tile, for All games and every system that uses the default";
+            return "The shape of each tile, for All games and every system that uses the default: square, poster or wide\n"
+                 + "A system with its own settings can also use its box art";
         }
-        if (name === "Grid Ratio") {
-            return "How wide or tall the tiles are, as a proportion, for All games and every system that uses the default";
+        if (name === "Grid Tile size") {
+            return "How big the tiles are, for All games and every system that uses the default\n"
+                 + "Smaller fits more across";
         }
         if (name === "Grid art") {
             return "The picture on the tiles, for All games and every system that uses the default";
@@ -1796,10 +1795,7 @@ id: root
         if (name === "Grid Game Logo") {
             return "Shows the game's logo on each tile, for All games and every system that uses the default";
         }
-        if (name === "Number of columns") {
-            return "How many tiles fit across, for All games and every system that uses the default\n"
-                 + "Fewer means bigger tiles";
-        }
+
         if (name === "Box Art") {
             return "How box art is drawn on the Game Card: flat, as a 3D box, or as a mix image";
         }
@@ -2056,11 +2052,6 @@ id: root
         // A collection set to None has no thumbnail to configure.
         var cm = settingName.match(/^(Collection \d) - Thumbnail$/);
         if (cm && mem(cm[1], "") === "None") return true;
-        // Ratio is inert only for Square; Box Art scales with it on both grids.
-        if (settingName === "Grid Ratio") {
-            var gth = settingsStore.get("Grid Thumbnail");
-            return gth === "Square";
-        }
         // Grid art / Grid Game Logo only apply to the Wide/Tall/Square
         // tile styles — Box Art tiles always show the box art itself,
         // so there's no art-source or logo-overlay choice to make.
@@ -2111,10 +2102,9 @@ id: root
             || name === "AllGames Tile Logo"
             || name === "AllGames Items per row"
             || name === "Grid Thumbnail"
-            || name === "Grid Ratio"
+            || name === "Grid Tile size"
             || name === "Grid art"
             || name === "Grid Game Logo"
-            || name === "Number of columns"
             || name === "Box Art"
             || name === "Game Background"
             || name === "Unrated games"
@@ -2701,7 +2691,6 @@ id: root
             // (Build 447) Library: an override opens its page; Add a system its
             // list; Reset to default sets the page's Layout to Use default.
             if (cell.sys) { playAccept(); libOpen(cell.sys); }
-            if (cell.allOwn) { playAccept(); libOpen("*"); }
             if (cell.addSys) { var acard = settingsGrid.cardAt(settingsGrid.current), apt = acard ? acard.mapToItem(null, 0, acard.height) : null;
                                libOpenAdd(apt ? apt.x : undefined, apt ? apt.y : undefined); }
             if (cell.libReset) { playToggle(); settingsStore.set(libFlagKey(libEntry), "Yes"); settingsEpoch++; libraryRev++; settingsGrid.rev++; }
