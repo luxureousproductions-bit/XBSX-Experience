@@ -6,7 +6,18 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 465) · version 1.0
+## Unreleased — main (build 466) · version 1.0
+
+- **Text size: Standard and Large.**
+  - **Two options instead of three:** Standard (the old Small, 1.08, the default) and Large (the old Medium, 1.25). The old Large (1.5) is gone. Nothing on screen changes size at either step.
+  - **Your choice carries over.** The saved key is still "UI Scale" (with its Index). A one-time migration (migrateTextSize2, its own done flag, run after migrateTextSize) turns Small into Standard, and Medium and the old Large into Large, and snaps anything else to the nearest step. Build 156's names still land correctly: Default becomes Standard, Largest becomes Large. migrateTextSize keeps its own three-step table, so it works as before.
+  - **New installs start on Standard.** Small screens no longer start on the bigger step. smallScreen is gone; screenInches and screenLine stay for the [screen] log line and the Display row.
+  - **Two steps throughout:** textStepIdx, fpxAt(n, standard, large) and the textCurves scales and mult arrays now have two entries, today's Small and Medium values. fpxLocked stays Standard's size.
+  - **The description is new:** "Makes the theme's text bigger and easier to read. Standard fits everything on screen. Large makes labels, prompts and descriptions easier to read; headings and tile names grow less, so nothing runs out of room."
+- **Search:** regenerated; unchanged (it doesn't hold the option names). Searching "Text size" still opens the row.
+- **Files:** theme.qml, Settings/SettingsScreen.qml.
+
+## build 465
 
 - **Home Box art rows sized to each system's box; group buttons closer together.**
   - **Box art rows on Home:**

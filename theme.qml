@@ -626,7 +626,7 @@ id: root
         "Showcase Background Art":                   "Yes",
         "Showcase Background Opacity":               "1.00",
         "System sort":                               "Release year (oldest)",
-        "UI Scale":                                  "Small",
+        "UI Scale":                                  "Standard",     // (build 466: was Small, the same size)
         "Video thumbnail audio":                     "Yes",
         "Xbox Logo":                                 "Logo1",
         // ── Added with SettingsStore: every remaining setting, same values as
@@ -719,7 +719,7 @@ id: root
             MouseHover:                    settingsStore.get("Enable mouse hover"),
             AlwaysShowTitles:              settingsStore.get("Always show titles"),
             LaunchScreenDelay:             settingsStore.get("Launch screen delay", "2.5"),
-            UiScale:                       settingsStore.get("UI Scale", "Small"),
+            UiScale:                       settingsStore.get("UI Scale", "Standard"),
             ShowcaseBackgroundArt:          settingsStore.get("Showcase Background Art", "Yes"),
             RandomizeSystemTileFanart:      settingsStore.get("Randomize System Tile Fanart", "No"),
             CustomBackground:               settingsStore.get("Custom Background", "Yes"),
@@ -1701,6 +1701,15 @@ id: root
     // settled on three (Small 1.0, Medium 1.25, Large 1.5). An older value,
     // number or step name, is rewritten as the nearest of the three, with
     // the row's index, once.
+    // (Build 466) It works on the three steps it was written for (Small
+    // 1.08, Medium 1.25, Large 1.5: its own table, threeSteps), since
+    // textSteps is now two; migrateTextSize2 below then makes them two.
+    readonly property var threeSteps: ({ "Small": 1.08, "Medium": 1.25, "Large": 1.5 })
+    function nearestThree(f) {
+        var best = "Small", d = 9;
+        for (var k in threeSteps) { var dd = Math.abs(threeSteps[k] - f); if (dd < d) { d = dd; best = k; } }
+        return best;
+    }
     function migrateTextSize() {
         var done = settingsStore.get("Text size steps3", "") === "1";
         if (!settingsStore.has("UI Scale")) { settingsStore.set("Text size steps3", "1"); return; }
@@ -1709,13 +1718,30 @@ id: root
         // Medium was 1.1, its Large 1.25): read them by their old values once.
         var old156 = { "Default": 1.0, "Medium": 1.1, "Large": 1.25, "Larger": 1.4, "Largest": 1.5 };
         var step;
-        if (!done && old156[v] !== undefined) step = textStepOf(String(old156[v]));
-        else if (textSteps[v] !== undefined) { if (!done) settingsStore.set("Text size steps3", "1"); return; }
-        else step = textStepOf(v);
+        if (!done && old156[v] !== undefined) step = nearestThree(old156[v]);
+        else if (threeSteps[v] !== undefined || textSteps[v] !== undefined) { if (!done) settingsStore.set("Text size steps3", "1"); return; }
+        else { var f = parseFloat(v); step = nearestThree(isNaN(f) ? 1.08 : f); }
         var steps = ["Small", "Medium", "Large"];
         settingsStore.set("UI Scale", step);
         settingsStore.set("UI ScaleIndex", steps.indexOf(step));
         settingsStore.set("Text size steps3", "1");
+    }
+    // (Build 466) Two steps: Standard (the old Small, 1.08) and Large (the
+    // old Medium, 1.25). Small becomes Standard; Medium and the old Large
+    // (1.5) become Large; anything else is snapped by textStepOf. Once, with
+    // its own done flag; after migrateTextSize, so build 156's names have
+    // already become steps (Default ends on Standard, Largest on Large).
+    function migrateTextSize2() {
+        if (settingsStore.get("Text size steps2", "") === "1") return;
+        if (settingsStore.has("UI Scale")) {
+            var v = String(settingsStore.get("UI Scale", "Standard"));
+            var map = { "Small": "Standard", "Medium": "Large", "Large": "Large", "Standard": "Standard" };
+            var step = map[v] !== undefined ? map[v] : textStepOf(v);
+            settingsStore.set("UI Scale", step);
+            settingsStore.set("UI ScaleIndex", ["Standard", "Large"].indexOf(step));
+            console.log("[text] text size " + v + " -> " + step);
+        }
+        settingsStore.set("Text size steps2", "1");
     }
     // (Build 431) High Quality Mode became Resolution: on = Ultra, off or
     // never set = High, so nobody's device gets heavier or softer. Once.
@@ -1826,23 +1852,18 @@ id: root
 
     // ── Screen size ──────────────────────────────────────────────────────
     // The panel's diagonal in inches from Qt's physical size (0 when the
-    // platform doesn't report one). Under 11 in is a handheld or tablet:
-    // those start on Medium text; a TV or monitor on Small. Only ever
-    // applied to a setting that was never saved.
+    // platform doesn't report one), for the [screen] log line and the
+    // Display row. (Build 466: every install starts on Standard text; a
+    // small screen no longer starts on the bigger step.)
     readonly property real screenInches: {
         var pd = Screen.pixelDensity;   // px per mm
         if (!(pd > 0)) return 0;
         var wmm = Screen.width / pd, hmm = Screen.height / pd;
         return Math.sqrt(wmm * wmm + hmm * hmm) / 25.4;
     }
-    readonly property bool smallScreen: screenInches > 0 && screenInches < 11
     readonly property string screenLine: Math.round(Screen.width) + "×" + Math.round(Screen.height) + (screenInches > 0 ? ", " + screenInches.toFixed(1) + " in" : "")
     function applyDeviceDefaults() {
         console.log("[screen] " + (screenInches > 0 ? screenInches.toFixed(1) + " in" : "size unknown") + " " + Math.round(Screen.width) + "x" + Math.round(Screen.height));
-        if (!settingsStore.has("UI Scale") && smallScreen) {
-            settingsStore.set("UI Scale", "Medium");
-            settingsStore.set("UI ScaleIndex", 1);
-        }
     }
     // System badges on Home's tiles (Jump back in, group and collection
     // rows). Off by default: the console's Home tiles carry none.
@@ -2596,20 +2617,21 @@ id: root
     // Resolves by bare name in child screens and Global/ components, like
     // vpx().
     //
-    // The setting is three steps (the console's text-size pattern), kept
-    // under the old "UI Scale" key: Small 1.0, Medium 1.25, Large 1.5. An
-    // older install's number, or a build-156 step name, is read as the
-    // nearest step. The multiplier applies in full to small text
+    // The setting is two steps (build 466; it was three), kept under the
+    // old "UI Scale" key: Standard 1.08, Large 1.25. An older install's
+    // number, or an older step name, is read as the nearest step. The multiplier applies in full to small text
     // (16 and under: labels, body, prompts), which is what a handheld
     // needs bigger, and tapers off for larger text — a heading of 36 gets
     // only a third of the extra — so titles don't balloon and bars, pills
     // and tiles keep their room at every step.
-    // Small is a touch over the console's size (build 171: 1.08, was 1.0), for
-    // a handheld's smaller screen. The setting stores the step's name, so the
-    // new value applies to a saved "Small" with no migration.
-    readonly property var textSteps: ({ "Small": 1.08, "Medium": 1.25, "Large": 1.5 })
-    // Build 156's five names, read as their old values (then snapped to a step).
-    readonly property var oldTextSteps: ({ "Default": 1.0, "Larger": 1.4, "Largest": 1.5 })
+    // Standard is a touch over the console's size (build 171: 1.08, was
+    // 1.0). The setting stores the step's name.
+    // (Build 466) Two steps: Standard (the old Small) and Large (the old
+    // Medium); the old Large (1.5) is gone.
+    readonly property var textSteps: ({ "Standard": 1.08, "Large": 1.25 })
+    // Older names, read as their old values (then snapped to a step):
+    // build 156's, and Small / Medium until migrateTextSize2 has run.
+    readonly property var oldTextSteps: ({ "Default": 1.0, "Larger": 1.4, "Largest": 1.5, "Small": 1.08, "Medium": 1.25 })
     function textScaleOf(v) {
         v = String(v === undefined || v === null ? "" : v);
         if (textSteps[v] !== undefined) return textSteps[v];
@@ -2626,7 +2648,7 @@ id: root
     }
     // The step an older value maps to (nearest).
     function textStepOf(v) {
-        var f = textScaleOf(v), best = "Small", d = 9;
+        var f = textScaleOf(v), best = "Standard", d = 9;
         for (var k in textSteps) { var dd = Math.abs(textSteps[k] - f); if (dd < d) { d = dd; best = k; } }
         return best;
     }
@@ -2639,7 +2661,7 @@ id: root
     // Settings follows Text size and Color Background LIVE (the rest of the
     // theme picks them up on reload): its text grows with the step, its rows
     // a little less, and its backdrop is your background color.
-    readonly property real settingsScale: { var e = settingsEpoch; return textScaleOf(settingsStore.get("UI Scale", "Small")); }
+    readonly property real settingsScale: { var e = settingsEpoch; return textScaleOf(settingsStore.get("UI Scale", "Standard")); }
     function spx(n) { return vpx(n) * textMult(n, settingsScale); }
     function srow(n) { return vpx(n) * (1 + (settingsScale - 1) * 0.6); }
     readonly property color settingsBg: { var e = settingsEpoch; return backgroundPalette(settingsStore.get("Color Background", "Dark")).background; }
@@ -2651,37 +2673,39 @@ id: root
     // Some of Home's text follows its own curve instead of the plain step,
     // set in one table so each can be retuned (or frozen, if the Text size
     // option goes) in one place. fpx's taper still applies to every curve.
-    //   scales: the text-size scale used at Small / Medium / Large, through
-    //           the same taper as fpx ([1.08, 1.25, 1.5] = plain fpx)
-    //   mult:   multipliers on the Small size (fpxLocked) at each step
-    readonly property int textStepIdx: uiScale >= 1.5 ? 2 : uiScale >= 1.25 ? 1 : 0
+    //   scales: the text-size scale used at Standard / Large, through the
+    //           same taper as fpx ([1.08, 1.25] = plain fpx)
+    //   mult:   multipliers on the Standard size (fpxLocked) at each step
+    // (Build 466: two steps, Standard and Large, the old Small and Medium
+    // values; the old Large's third entries are gone.)
+    readonly property int textStepIdx: uiScale >= 1.25 ? 1 : 0
     function fpxScaleAt(n, s) { return vpx(n) * textMult(n, s); }
-    // Always the size fpx gives at Small.
-    function fpxLocked(n) { return fpxScaleAt(n, textSteps["Small"]); }
-    // Per-step multipliers on the Small size.
-    function fpxAt(n, small, medium, large) { return fpxLocked(n) * [small, medium, large][textStepIdx]; }
+    // Always the size fpx gives at Standard.
+    function fpxLocked(n) { return fpxScaleAt(n, textSteps["Standard"]); }
+    // Per-step multipliers on the Standard size.
+    function fpxAt(n, standard, large) { return fpxLocked(n) * [standard, large][textStepIdx]; }
     readonly property var textCurves: ({
         // Jump back in's tile name: Small reads as Large did (build 179),
         // Medium / Large grow from there by the plain step's ratios (1.157,
         // 1.389). The tile caps it (topRow.nameCap) so two lines still fit.
-        topRowName:  { mult: [1.389, 1.608, 1.929] },
+        topRowName:  { mult: [1.389, 1.608] },
         // Promo tile labels (build 181): Large = what Medium was, Medium =
         // what Small was, Small 5 % under that.
-        promoLabel:  { mult: [0.95, 1.0, 1.157] },
+        promoLabel:  { mult: [0.95, 1.0] },
         // Promo pills (GAME PASS…) and Back to top: Small at every step.
-        promoPill:   { scales: [1.08, 1.08, 1.08] },
-        backToTop:   { scales: [1.08, 1.08, 1.08] },
+        promoPill:   { scales: [1.08, 1.08] },
+        backToTop:   { scales: [1.08, 1.08] },
         // The RA name and points in Home's header, and Home's status bar:
         // Large = what Medium was, Medium halfway between Small and that.
-        raHeader:    { scales: [1.08, 1.165, 1.25] },
-        homeStatus:  { scales: [1.08, 1.165, 1.25] },
+        raHeader:    { scales: [1.08, 1.165] },
+        homeStatus:  { scales: [1.08, 1.165] },
         // The Guide menu's status line and big clock: a slight bump only.
-        guideStatus: { mult: [1, 1.04, 1.08] }
+        guideStatus: { mult: [1, 1.04] }
     })
     function fpxCurve(n, name) {
         var c = textCurves[name];
         if (!c) return fpx(n);
-        return c.scales ? fpxScaleAt(n, c.scales[textStepIdx]) : fpxAt(n, c.mult[0], c.mult[1], c.mult[2]);
+        return c.scales ? fpxScaleAt(n, c.scales[textStepIdx]) : fpxAt(n, c.mult[0], c.mult[1]);
     }
     // Nothing is reserved for the button prompts any more: every screen's
     // content runs to the bottom of the screen and the prompt pill floats
@@ -3328,6 +3352,7 @@ id: root
             + " | " + platform.os + " " + width + "x" + height
             + " | resolution: " + qualityLevel + " | sharpen: " + (videoSharpen ? "on" : "off"));
         migrateTextSize();
+        migrateTextSize2();                                // (build 466) two steps
         migrateResolution();
         migrateHomeTiles();
         migrateBuiltinGroups();
@@ -3335,8 +3360,7 @@ id: root
         migrateHomeHides();
         migrateHomeRows();
         migrateMenuSounds();
-        // After the migrations: a fresh "Medium" must not be read as build
-        // 156's Medium (1.1) by migrateTextSize.
+        // The [screen] log line (build 466: it no longer sets Text size).
         applyDeviceDefaults();
         // "Gradient" is no longer a color option. Clear it if it was saved, so
         // Settings shows the default color instead of the last one in the list.

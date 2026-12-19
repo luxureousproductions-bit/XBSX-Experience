@@ -524,7 +524,7 @@ id: root
         ListElement {
             settingName: "UI Scale"
             label: "Text size"
-            setting: "Small,Medium,Large"
+            setting: "Standard,Large"                    // (build 466: was Small, Medium, Large)
         }
     }
 
@@ -1612,11 +1612,9 @@ id: root
                  + "Browser: xbox.com/play opens straight on the game. For a better experience, the Better xCloud userscript or extension (better-xcloud.github.io) adds controller and stream settings to it";
         }
         if (name === "UI Scale") {
-            return "Makes the theme's text bigger, for reading on a handheld\n"
+            return "Makes the theme's text bigger and easier to read\n"
                  + "\n"
-                 + "Small text (labels, prompts, descriptions) grows the most; headings and tile names grow less, so nothing runs out of room\n"
-                 + "\n"
-                 + "Small is the console's size. Try Medium on a 7-8 inch screen";
+                 + "Standard fits everything on screen. Large makes labels, prompts and descriptions easier to read; headings and tile names grow less, so nothing runs out of room";
         }
         if (name === "Resolution") {
             return "How sharp the art is drawn, and how much the theme does ahead of time\n"
