@@ -264,12 +264,18 @@ id: row
         // focused group, as the collection rows' More tile (388 left the
         // pencil on every group); an unfocused group shows no action tiles.
         // (Build 465) The two halves sit vpx(4) apart (they were a tile gap
-        // apart), each (tileW - btnGap) / 2 tall, so the pair still lines up
-        // with the tile.
+        // apart). (Build 479) The pair is as tall as a RESTING tile, edge to
+        // edge: a tile at rest is drawn at hqRestScale of its tileW slot,
+        // centred (DynamicGridItem's scale; 1 only when focused), so the
+        // pair starts restTop down and is restH tall. (It was the full
+        // tileW slot from y 0: the focused tile's size, so it stood out
+        // above and below the resting tiles.) Width as before.
         Column {
         id: sideCol
             readonly property real btnGap: vpx(4)
-            x: row.btnX; y: 0
+            readonly property real restH: Math.round(row.tileW * hqRestScale)
+            readonly property real restTop: Math.round((row.tileW - restH) / 2)
+            x: row.btnX; y: restTop
             spacing: btnGap
             z: 2
             visible: row.focus
@@ -278,7 +284,10 @@ id: row
                 delegate: Rectangle {
                 id: sideBtn
                     readonly property bool hot: row.focus && row.btn === index
-                    width: row.tileW; height: Math.floor((row.tileW - sideCol.btnGap) / 2)
+                    // (top half floored, the bottom one takes the rest: the pair is exactly restH)
+                    width: row.tileW
+                    height: index === 0 ? Math.floor((sideCol.restH - sideCol.btnGap) / 2)
+                                        : sideCol.restH - sideCol.btnGap - Math.floor((sideCol.restH - sideCol.btnGap) / 2)
                     radius: vpx(4)
                     color: showcaseWhiteBackground ? (hot ? "#FFFFFF" : "#A5A5A5")
                                                    : (hot ? "#3C3C3C" : "#2F2F2F")

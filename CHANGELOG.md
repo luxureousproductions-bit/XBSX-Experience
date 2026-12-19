@@ -6,7 +6,15 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 478) · version 1.0
+## Unreleased — main (build 479) · version 1.0
+
+- **Home group rows: the Edit and Go to group buttons are as tall as a resting tile** (prompt 478). Global/HomeGroupRow.qml.
+  - **Before:** each button was floor((tileW − 4) / 2) tall, and the pair started at y 0 of the row's grid. So the pair filled the whole tileW slot, the size of a focused tile. A resting tile is drawn at hqRestScale of that slot (0.95, or 0.92 in high-quality mode), centred (DynamicGridItem's scale). That left the pair sticking out above and below the resting tiles.
+  - **Now:** the pair starts at restTop = round((tileW − restH) / 2), where restH = round(tileW × hqRestScale). The top button is floor((restH − 4) / 2) tall and the bottom one takes the rest, so the pair is exactly restH, level with a resting tile's top and bottom edges. The gap is still 4 px and the width is unchanged.
+  - **Unchanged:** the buttons' own focus look, the row's spacing, scrolling and focus order, and Set to Home rows. Group rows on Home are always square tiles (homeSquare), so it's the same for every group row; no other row has these buttons.
+- **Files:** Global/HomeGroupRow.qml.
+
+## build 478
 
 - **Like items in a game's Watch tab** (prompt 477).
   - **The heart:** every Watch tile has one at its bottom right, inside the bottom gradient: heart.svg, or heart_filled.svg when liked, white, the same size as the Feed's. There's never a count: none of Watch's sources has one, so the heart filling is the only sign. The label is cut short before the heart.
