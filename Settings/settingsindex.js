@@ -35,7 +35,7 @@ var pages = [
 
 var rows = [
     {"t": "Top row tiles", "n": "Top row tiles", "w": "General › Personalization › Home", "when": ""},
-    {"t": "Apps in Jump back in", "n": "Show apps in Jump back in", "w": "General › Personalization › Home", "when": "", "a": "Hide system apps, Hide apps from Home, Hide emulators from Home"},
+    {"t": "Hide system apps", "n": "Show apps in Jump back in", "w": "General › Personalization › Home", "when": "", "a": "Apps in Jump back in, Hide apps from Home, Hide emulators from Home"},
     {"t": "Top row tile art", "n": "Hero box art", "w": "General › Personalization › Home", "when": ""},
     {"t": "System badges on Home tiles", "n": "System badges on Home", "w": "General › Personalization › Home", "when": ""},
     {"t": "First promo tile", "n": "Promo tile 1", "w": "General › Personalization › Home", "when": "", "a": "First tile, First tile (Browse your library)"},

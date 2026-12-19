@@ -162,7 +162,9 @@ id: root
         }
         ListElement {
             settingName: "Show apps in Jump back in"
-            label: "Apps in Jump back in"
+            // (Build 471) Named as on the Home page; ticked means "No"
+            // (checkOnValue), as there.
+            label: "Hide system apps"
             setting: "Yes,No"
         }
         ListElement {
@@ -1435,6 +1437,9 @@ id: root
     // Every row of every panel, by its label; the matches open as a page
     // of their own, each row carrying where it lives.
     property string searchText: ""
+    // (Build 471) A check row read the other way round, as its Home page cell
+    // (onValue): Hide system apps is ticked when Show apps in Jump back in is No.
+    function checkOnValue(name) { return name === "Show apps in Jump back in" ? "No" : "Yes"; }
     function searchFor(q) {
         q = (q || "").trim().toLowerCase();
         searchModel.clear();
@@ -2951,7 +2956,7 @@ id: root
                     return root.settingDisabled(settingName);
                 }
                 property bool isTextInput: model.inputType === "text"   // optional role: model.x is undefined, bare x throws
-                readonly property bool isOn: isCheck && settingList[savedIndex] === "Yes"
+                readonly property bool isOn: isCheck && settingList[savedIndex] === root.checkOnValue(settingName)
                 readonly property string shownValue: {
                     if (isPages) return root.pagesSummary(pagesItem);
                     var v = settingList[savedIndex];
@@ -2999,7 +3004,8 @@ id: root
                 }
                 function toggleCheck() {
                     if (!isCheck || rowDisabled) return;
-                    savedIndex = settingList.indexOf(isOn ? "No" : "Yes");
+                    var onV = root.checkOnValue(settingName);
+                    savedIndex = settingList.indexOf(isOn ? (onV === "Yes" ? "No" : "Yes") : onV);
                     playToggle();
                     saveSetting();
                 }

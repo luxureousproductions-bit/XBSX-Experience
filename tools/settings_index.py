@@ -142,7 +142,7 @@ OLD_NAMES = {
     ("row",  "Menu Volume"):                  "Menu sounds, Mute, Mute navigation sounds",
     ("row",  "Xbox: sign out"):               "Sign out, Sign out / clear",
     ("row",  "Twitch: sign out"):             "Sign out",
-    ("row",  "Show apps in Jump back in"):    "Hide system apps, Hide apps from Home, Hide emulators from Home",
+    ("row",  "Show apps in Jump back in"):    "Apps in Jump back in, Hide apps from Home, Hide emulators from Home",
     ("row",  "Start up chime"):               "Achievement/Welcome Toast",
     ("row",  "Promo tile 1"):                 "First tile, First tile (Browse your library)",
     ("row",  "Promo tile 2"):                 "Second tile, Second tile shows",

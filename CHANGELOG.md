@@ -6,7 +6,14 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 470) · version 1.0
+## Unreleased — main (build 471) · version 1.0
+
+- **Search shows Hide system apps by its name.** Home's switch (key "Show apps in Jump back in") was listed as "Apps in Jump back in" in Search and in Settings' search results, an old label. It now says Hide system apps, as on the Home page.
+  - **Its tick matches the Home page:** ticked when apps are hidden (the saved value is No). The new checkOnValue gives the value that means ticked for that one row; every other check row is unchanged.
+  - **Old names:** "Apps in Jump back in", "Hide apps from Home" and "Hide emulators from Home" still find it (OLD_NAMES).
+- **Files:** Settings/SettingsScreen.qml, tools/settings_index.py, Settings/settingsindex.js.
+
+## build 470
 
 - **Search finds old setting names** (prompt 469). Index entries can now carry "a", their old names (comma-separated), written by tools/settings_index.py from one table (OLD_NAMES). The script stops with an error if any entry in the table matches nothing. Search matches pages on their title or an old name, and rows on label, key, place or an old name. Results still show today's name and place.
   - **The table:**
