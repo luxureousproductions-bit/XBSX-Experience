@@ -6,7 +6,25 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 481) · version 1.0
+## Unreleased — main (build 482) · version 1.0
+
+- **A game's Welcome page: the top band at Xbox's sizes, with soft art** (prompt 481). Measured on the 1080p Xbox capture (A01) and checked against R18; vpx = px / 1.5, so it scales with every screen and both text sizes.
+  - **Tab strip:** 0–125 px, about 28% darker than the art, folded into the existing bottom gradient (no extra layer).
+  - **Band:** ends at 614 px (vpx(409)), about 57% of the screen; it was vpx(318), about 44%.
+  - **Box art:** 227 px tall (vpx(151)), its top at 240 px, its width still following the picture's shape. Its left edge stays in line with the content column below (vpx(100)); Xbox's column is 91 px in, ours 150, and the column wasn't moved.
+  - **Title:** fpx(41), capitals about 44 px like Xbox's 45, level with the box art's top.
+  - **Lines under the title:** fpx(15), capitals about 16 px.
+  - **Buttons:** top at 519 px, 66 px tall (Xbox's in A01; R18 suggested ~73), 12 px apart (vpx(8)), text fpx(16) with about 17 px capitals.
+  - **Headings:** Recent activity and About this game at fpx(23) (about 25 px capitals), starting about 34 px under the band.
+- **Soft art:** the fan art is decoded only 480 px wide and scaled up smoothly, which softens it for nothing (no blur effect). The 474 dimming stays.
+- **Speed:**
+  - The art and its two dimming layers are drawn once into one texture (layer.enabled) and reused, so each frame paints the band once.
+  - The accent band under it isn't drawn once the art is up.
+  - The art decode is smaller than before.
+- **Unchanged:** the lower area's colours (480), the buttons' actions and focus, scrolling and the pill.
+- **Files:** RetroAchievements/RAGameWelcome.qml.
+
+## build 481
 
 - **A game's Welcome page: the lower area follows light and dark, never the accent** (prompt 480).
   - **Before:** the area behind Recent activity and About this game was the accent mixed with near-black, so it came out green with a green accent.

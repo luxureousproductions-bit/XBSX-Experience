@@ -64,7 +64,11 @@ id: page
     readonly property color lowInk3: Qt.rgba(lowInkRgb.r, lowInkRgb.g, lowInkRgb.b, 0.6)
     readonly property color lowInkRgb: theme.text
     readonly property color rowColor: whiteBackground ? "#ffffff" : "#2e2e2e"
-    readonly property real bandH: vpx(318)
+    // (Build 482) Xbox's proportions, measured at 1080p (vpx = px / 1.5):
+    // the band ends at 614 px (about 57% of the screen), under a tab strip
+    // 0-125 px a little darker than the art.
+    readonly property real bandH: vpx(409)
+    readonly property real stripH: vpx(83)
 
     // ── What's shown ─────────────────────────────────────────────────────
     readonly property string sourceName: isSteam ? "Steam" : isXbox ? "Xbox" : "RetroAchievements"
@@ -220,6 +224,9 @@ id: page
     Rectangle {
         anchors { left: parent.left; right: parent.right; top: parent.top }
         height: page.bandH
+        // (Build 482) Not drawn under art that's up: the band is bigger now,
+        // and a hidden layer still costs a full band's fill each frame.
+        visible: !(page.onArt && fanImg.status === Image.Ready)
         gradient: Gradient {
             GradientStop { position: 0.0; color: page.mixc(page.cAccent, Qt.rgba(0, 0, 0, 1), 0.10) }
             GradientStop { position: 1.0; color: page.cAccent }
@@ -235,6 +242,10 @@ id: page
         height: page.bandH
         clip: true
         visible: page.onArt
+        // (Build 482) The art and its dimming are drawn once into one
+        // texture and reused (redrawn only when the art loads or fades in),
+        // so each frame paints the band once instead of three times.
+        layer.enabled: visible
         Image {
         id: fanImg
             anchors.fill: parent
@@ -242,7 +253,10 @@ id: page
             fillMode: Image.PreserveAspectCrop
             verticalAlignment: Image.AlignTop
             asynchronous: true; smooth: true
-            sourceSize: Qt.size(decodePxFor(width), 0)
+            // (Build 482) Soft, as Xbox's backdrop: decoded only 480 px wide
+            // and scaled up smoothly, which blurs it for nothing (no effect,
+            // and a smaller decode than before).
+            sourceSize: Qt.size(480, 0)
             opacity: status === Image.Ready ? 1 : 0
             Behavior on opacity { enabled: fanImg.status === Image.Ready; NumberAnimation { duration: 200 } }
         }
@@ -259,7 +273,14 @@ id: page
         }
         Rectangle {
             anchors.fill: parent
+            // (Build 482) Its top stop is the tab strip: about 28% darker
+            // down to stripH, then clear (in this gradient: no extra layer).
+        id: vGrad
+            readonly property real s: page.stripH / Math.max(1, page.bandH)
             gradient: Gradient {
+                GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, 0.28) }
+                GradientStop { position: vGrad.s; color: Qt.rgba(0, 0, 0, 0.28) }
+                GradientStop { position: Math.min(0.99, vGrad.s + 0.004); color: Qt.rgba(0, 0, 0, 0.0) }
                 GradientStop { position: 0.5; color: Qt.rgba(0, 0, 0, 0.0) }
                 GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.55) }
             }
@@ -278,12 +299,14 @@ id: page
     // ── The game ─────────────────────────────────────────────────────────
     Item {
     id: art
-        x: vpx(100); y: vpx(104)
-        height: vpx(138)
+        // (Build 482) 227 px tall at 1080p, its top at 240 px, its left edge
+        // in line with the content column below (vpx(100)).
+        x: vpx(100); y: vpx(160)
+        height: vpx(151)
         // As wide as the picture's own shape makes it (a tall box, a square
         // tile, a wide header), within reason.
         width: artImg.status === Image.Ready && artImg.implicitHeight > 0
-               ? Math.max(vpx(92), Math.min(vpx(246), Math.round(height * artImg.implicitWidth / artImg.implicitHeight))) : vpx(138)
+               ? Math.max(vpx(101), Math.min(vpx(270), Math.round(height * artImg.implicitWidth / artImg.implicitHeight))) : vpx(151)
         Rectangle { anchors.fill: parent; radius: vpx(4); color: Qt.rgba(0, 0, 0, 0.22); visible: artImg.status !== Image.Ready }
         Image {
         id: artImg
@@ -291,17 +314,19 @@ id: page
             source: page.boxArt
             fillMode: Image.PreserveAspectFit
             asynchronous: true; smooth: true
-            sourceSize: Qt.size(decodePxFor(vpx(246)), decodePxFor(vpx(138)))
+            sourceSize: Qt.size(decodePxFor(vpx(270)), decodePxFor(vpx(151)))
         }
     }
     Column {
-        anchors { left: art.right; leftMargin: vpx(26); right: parent.right; rightMargin: vpx(100); top: art.top; topMargin: vpx(2) }
-        spacing: vpx(4)
+        // (Build 482) The title's capitals start level with the box art's top
+        // (the text box has its ascent above them, hence the pull up).
+        anchors { left: art.right; leftMargin: vpx(22); right: parent.right; rightMargin: vpx(100); top: art.top; topMargin: -vpx(13) }
+        spacing: vpx(6)
         Text {
             width: parent.width; elide: Text.ElideRight
             text: det.Title || (raDetailsGame ? raDetailsGame.title : "Loading…")      // from a details page while RA looks the game up: that game's own title
             color: page.ink
-            font.family: titleFont.name; font.pixelSize: fpx(38); font.bold: true
+            font.family: titleFont.name; font.pixelSize: fpx(41); font.bold: true      // (482: capitals ~45 px at 1080p, as Xbox's)
         }
         Row {
             spacing: vpx(8)
@@ -313,7 +338,7 @@ id: page
             Text {
                 text: page.platformLine
                 color: page.ink; opacity: 0.9
-                font.family: bodyFont.name; font.pixelSize: fpx(18)
+                font.family: bodyFont.name; font.pixelSize: fpx(15)          // (482: ~16 px capitals)
                 anchors.verticalCenter: parent.verticalCenter
             }
         }
@@ -321,14 +346,15 @@ id: page
             text: page.progressLine
             visible: text !== ""
             color: page.ink; opacity: 0.8
-            font.family: bodyFont.name; font.pixelSize: fpx(16)
+            font.family: bodyFont.name; font.pixelSize: fpx(15)
         }
     }
 
     Row {
     id: buttonRow
-        x: vpx(100); y: page.bandH - height - vpx(18)
-        spacing: vpx(10)
+        // (Build 482) Top at 519 px at 1080p, 66 px tall, 12 px apart.
+        x: vpx(100); y: vpx(346)
+        spacing: vpx(8)
         Repeater {
             model: page.buttons
             delegate: Rectangle {
@@ -351,7 +377,7 @@ id: page
                     }
                     Text {
                         text: modelData.label
-                        color: "white"; font.family: bodyFont.name; font.pixelSize: fpx(17)
+                        color: "white"; font.family: bodyFont.name; font.pixelSize: fpx(16)
                         anchors.verticalCenter: parent.verticalCenter
                     }
                 }
@@ -363,9 +389,10 @@ id: page
     // ── Recent activity ──────────────────────────────────────────────────
     Text {
     id: recentHead
-        x: vpx(100); y: page.bandH + vpx(24)
+        // (Build 482) Capitals ~25 px, starting ~34 px under the band, as Xbox's.
+        x: vpx(100); y: page.bandH + vpx(13)
         text: "Recent activity"
-        color: page.lowInk; font.family: titleFont.name; font.pixelSize: fpx(22)
+        color: page.lowInk; font.family: titleFont.name; font.pixelSize: fpx(23)
     }
     Column {
     id: recentCol
@@ -422,7 +449,7 @@ id: page
     id: aboutHead
         x: parent.width * 0.47; y: recentHead.y
         text: "About this game"
-        color: page.lowInk; font.family: titleFont.name; font.pixelSize: fpx(22)
+        color: page.lowInk; font.family: titleFont.name; font.pixelSize: fpx(23)
     }
     // (Build 476) One focusable block: the whole description and every fact.
     Column {
