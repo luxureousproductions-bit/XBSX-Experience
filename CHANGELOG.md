@@ -6,7 +6,18 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 474) · version 1.0
+## Unreleased — main (build 475) · version 1.0
+
+- **A game's Welcome page shows its fan art** (prompt 474).
+  - **Which games:** a game in your library with fan art now has it across the whole top band, behind the box art, title and buttons. It uses theme.qml's fanartFor, the same as the Showcase, so with Screenshot Fallback on a game with only screenshots shows one. The art fills the band's width, cropped, aligned to the top and clipped to the band. The band keeps its height.
+  - **Dimming:** a gradient darkens the art from the left (about 64% black behind the box art and title, about 35% over the rest), and a second gradient darkens it toward the bottom edge, where it meets the step under the band. Two layers in all.
+  - **Text colour:** over the art the band's text is always white, whatever your accent colour. Only the accent band still turns its text black on a light accent. The buttons keep their dark fill and focus frame.
+- **No fan art, or not in your library** (Xbox, Steam or RetroAchievements games you don't own): the accent band exactly as before. Nothing is fetched from the web.
+- **Speed:** the art loads in the background, decoded at the band's width (decodePxFor, as the Feed's pictures), and fades in over 200 ms once ready, so the band shows first and nothing jumps. A new game's art starts hidden, so the last game's never shows. No timers, nothing running while the page is idle.
+- **Light mode:** the band looks the same as in dark mode; the area below follows light mode as before.
+- **Files:** RetroAchievements/RAGameWelcome.qml.
+
+## build 474
 
 - **Like posts in a game's Feed** (prompt 473).
   - **The heart:** every Feed card has one at its bottom right: heart.svg, or heart_filled.svg when you've liked it. It's white over a picture, and the page's text colour on a card without one.

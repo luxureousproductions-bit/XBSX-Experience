@@ -3,7 +3,9 @@
 // place of your own Welcome while a game is open (its Progress page is the
 // third tab), for a RetroAchievements, Steam or Xbox game alike.
 //
-//   top     your accent, as a band: the game's box art, its title, where
+//   top     the game's fan art (build 475: in your library, with fan art or,
+//           with Screenshot Fallback, a screenshot: theme.qml fanartFor),
+//           dimmed; else your accent, as a band: the game's box art, its title, where
 //           it's from and how far you are; then a row of buttons:
 //             Add to Home / Remove from Home   (the game is in your library)
 //             Launch game                      (the game is in your library)
@@ -40,7 +42,12 @@ id: page
     readonly property color cAccent: theme.accent
     function mixc(a, b, t) { return Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, 1); }
     readonly property bool accentIsLight: (0.299 * cAccent.r + 0.587 * cAccent.g + 0.114 * cAccent.b) > 0.62
-    readonly property color ink: accentIsLight ? "#111111" : "#ffffff"
+    // (Build 475) The game's fan art fills the band when it's in your library
+    // and has some (fanartFor: Screenshot Fallback too); nothing is fetched.
+    // Over the art (and its dimming, drawn at once) the ink is always white.
+    readonly property string fanart: localGame ? fanartFor(localGame) : ""
+    readonly property bool onArt: fanart !== ""
+    readonly property color ink: !onArt && accentIsLight ? "#111111" : "#ffffff"
     readonly property color lower: mixc(cAccent, Qt.rgba(0.05, 0.05, 0.06, 1), 0.74)
     readonly property real bandH: vpx(318)
 
@@ -151,6 +158,46 @@ id: page
         gradient: Gradient {
             GradientStop { position: 0.0; color: page.mixc(page.cAccent, Qt.rgba(0, 0, 0, 1), 0.10) }
             GradientStop { position: 1.0; color: page.cAccent }
+        }
+    }
+    // (Build 475) The fan art over the accent band: decoded at the band's
+    // width (decodePxFor, as the Feed's pictures), top-aligned and cropped
+    // to the band, faded in over 200 ms once ready. A new game's art starts
+    // hidden (no fade out: the last game's never shows), and with none the
+    // band is the accent's alone. No timer, nothing running while idle.
+    Item {
+        anchors { left: parent.left; right: parent.right; top: parent.top }
+        height: page.bandH
+        clip: true
+        visible: page.onArt
+        Image {
+        id: fanImg
+            anchors.fill: parent
+            source: page.fanart
+            fillMode: Image.PreserveAspectCrop
+            verticalAlignment: Image.AlignTop
+            asynchronous: true; smooth: true
+            sourceSize: Qt.size(decodePxFor(width), 0)
+            opacity: status === Image.Ready ? 1 : 0
+            Behavior on opacity { enabled: fanImg.status === Image.Ready; NumberAnimation { duration: 200 } }
+        }
+        // Dimmed so white text reads: about 35% black all over, darker to the
+        // left (behind the box art and title) and to the bottom edge.
+        // (The 35% is folded into the left-hand gradient: one layer fewer.)
+        Rectangle {
+            anchors.fill: parent
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0.0;  color: Qt.rgba(0, 0, 0, 0.64) }
+                GradientStop { position: 0.55; color: Qt.rgba(0, 0, 0, 0.35) }
+            }
+        }
+        Rectangle {
+            anchors.fill: parent
+            gradient: Gradient {
+                GradientStop { position: 0.5; color: Qt.rgba(0, 0, 0, 0.0) }
+                GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.55) }
+            }
         }
     }
     // A soft step under the band, so it sits on the lower area.
