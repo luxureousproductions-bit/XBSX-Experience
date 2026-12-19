@@ -3148,15 +3148,13 @@ id: root
         : (sheetTile && sheetTile.genre) ? (genreName !== "" ? genreLabel : "Random genre")
         : (sheetTile && sheetTile.feed) ? (sheetTile.feed.current ? sheetTile.feed.current.title : (sheetTile.feed.mode === "gamepass" ? "New on Game Pass" : "Xbox news")) : "Home"
     readonly property var homeSheetItems: {
-        var e = homeEpoch, se = shelfEpoch, sp = sheetPage, g = sheetGame, t = sheetTile, a = [], i;
+        var e = homeEpoch, sp = sheetPage, g = sheetGame, t = sheetTile, a = [], i;
         if (sp === "groups") {
             if (!g) return a;
             // (Build 373: Favorites is no longer a group; it became a group
             // of yours, listed below with the rest. Go-to games stays: it is
             // My games & apps' Games page.)
             a.push({ group: "list:goto", text: "Go-to games", icon: controllerIcon,  on: groupKeyHas("list:goto", g) });
-            var shelfIcons = { playing: "play_circle.svg", next: "bookmark.svg", done: "trophy.svg" }, st = ["playing", "next", "done"];
-            for (i = 0; i < st.length; i++) a.push({ group: "shelf:" + st[i], text: shelfNames[st[i]], icon: fluentDir + shelfIcons[st[i]], on: groupKeyHas("shelf:" + st[i], g) });
             var own = ownGroupNamesAll();
             for (i = 0; i < own.length; i++) a.push({ group: "own:" + own[i], text: own[i], icon: fluentDir + "groups.svg", on: groupKeyHas("own:" + own[i], g) });
             return a;

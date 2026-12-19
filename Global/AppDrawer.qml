@@ -4535,7 +4535,7 @@ ListView {
 
     // ── Add to a group ────────────────────────────────────────────────────
     // Beside More options: the groups the library's Add to a group lists
-    // (Go-to games, Pins, the shelf, your own), a check on the ones the
+    // (Go-to games and your own), a check on the ones the
     // item is in. A adds or takes it out (theme.qml toggleGroupKey); B or
     // Left goes back to the menu.
     property bool groupPickOpen: false
@@ -4543,7 +4543,7 @@ ListView {
     readonly property var groupPickKeys: {
         // (Build 373: Pins is no longer a group; it became a group of yours,
         // listed with the rest. Go-to games stays: it is the Games page.)
-        var e = homeEpoch, l = ["list:goto", "shelf:playing", "shelf:next", "shelf:done"];
+        var e = homeEpoch, l = ["list:goto"];         // (build 477: the shelf's three are gone)
         var own = ownGroupNamesAll();
         for (var i = 0; i < own.length; i++) l.push("own:" + own[i]);
         return l;

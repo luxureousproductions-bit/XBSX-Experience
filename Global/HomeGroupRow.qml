@@ -46,7 +46,7 @@ id: row
     // stay in its row (the option still hides them everywhere it did).
     // (Build 445) That's Hide system apps now, and emulators stay too.
     readonly property var rows: {
-        var e = homeEpoch, se = shelfEpoch;
+        var e = homeEpoch;
         if (!hasKey || !idRowsReady) return [];
         var ids = homeGroupIds(key), m = idRowMap, hr = homeHideRows, lib = libraryHideRows, out = [];
         for (var i = 0; i < ids.length && out.length < groupItemCap; i++) {

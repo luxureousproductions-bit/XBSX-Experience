@@ -102,7 +102,7 @@ id: root
     readonly property real stripArt: stripShown ? Math.max(artInset, vpx(2) + Math.round(stripW * SysBadges.stripReach(stripSpec)) - artRadius) : artInset
     readonly property real stripLeft: (stripShown && !stripAcross) ? stripEnd : 0
     readonly property real stripTop: (stripShown && stripAcross) ? stripEnd : 0
-    // The game's shelf list (Full library): a small chip, top right.
+    // A small chip, top right: "In <group>" while picking games for a group.
     property string shelfLabel: ""
 
 
@@ -495,7 +495,7 @@ id: root
                     Rectangle {
                         anchors { left: parent.left; leftMargin: vpx(8); verticalCenter: parent.verticalCenter }
                         width: vpx(7); height: width; radius: width / 2
-                        color: root.shelfLabel === "Progressing" ? theme.accent : root.shelfLabel === "Completed" ? "#f5c400" : "white"
+                        color: "white"          // (build 477: "In <group>" only; the shelf's colours are gone)
                     }
                     Text {
                     id: chipLbl

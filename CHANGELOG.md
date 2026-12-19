@@ -6,7 +6,22 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 476) · version 1.0
+## Unreleased — main (build 477) · version 1.0
+
+- **Progressing, Backlogged and Completed are gone** (prompt 476). Putting a game in one did nothing useful (the Groups page never listed them), so they're removed everywhere:
+  - **Add to a group sheets:** the Full library's, a Home tile's More options and the Game Card's.
+  - **The Guide:** its group picker.
+  - **Tiles:** the tile chip's colours.
+  - **Launching:** a Backlogged game no longer moves to Progressing.
+  - **theme.qml:** shelfMap, shelfEpoch, setShelf, shelfStatus, shelfCount and shelfNames, and every "shelf:" branch: group name, Home group ids, groupKeyHas and toggleGroupKey.
+  - **AllGamesMenu:** shelfTabs, shelfRows and groupsBuiltShelf, plus its own "shelf:" branches.
+  - **Bindings:** shelfEpoch is gone from every binding that read it.
+- **Kept:** shelfId (game ids for pins, groups and Home), the sheet itself (shelfPage, shelfSheet, openShelfSheet, closeShelfSheet, pickShelf, shelfPick, shelfOpen, shelfEmpty), the "In <group>" chip (shelfLabel) and the empty card.
+- **Saved data isn't wiped.** The "Shelf" memory key is no longer read or written and stays where it was. A "shelf:" key saved in HomeGroups is skipped as Home's group list is read, so no empty or misnamed row appears; the list isn't rewritten to remove it. GroupOrder already kept only your own groups.
+- **Icons:** fluent/bookmark.svg is now unused (left in place). play_circle.svg and trophy.svg are still used elsewhere.
+- **Files:** theme.qml, ShowcaseView/AllGamesMenu.qml, ShowcaseView/ShowcaseViewMenu.qml, GameDetails/GameView.qml, Global/AppDrawer.qml, Global/DynamicGridItem.qml, Global/CollectionMorePage.qml, Global/HomeGroupRow.qml.
+
+## build 476
 
 - **A game's Welcome page scrolls down** (prompt 475).
   - **Layout:** the band, buttons, Recent activity and About are now in one vertical Flickable. The tabs (AchievementsView's header) stay put and are drawn on top. Nothing changes while focus is on the buttons with the page at the top.

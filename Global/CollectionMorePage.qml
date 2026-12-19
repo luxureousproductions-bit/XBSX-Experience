@@ -1101,7 +1101,7 @@ id: page
     function openQuick() { if (!cur) return; playAccept(); quickGame = cur; quickGroups = false; quickPick = 0; quickOpen = true; quick.forceActiveFocus(); }
     function closeQuick() { playBack(); quickOpen = false; quickGroups = false; grid.forceActiveFocus(); }
     readonly property var quickRows: {
-        var e = homeEpoch, se = shelfEpoch, g = quickGame, a = [], i;
+        var e = homeEpoch, g = quickGame, a = [], i;
         if (!g) return a;
         var id = shelfId(g);
         if (quickGroups) {

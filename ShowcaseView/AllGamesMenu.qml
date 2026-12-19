@@ -321,9 +321,6 @@ id: root
 
     // ── Tabs: All games, then one per system in Home's order ──────────────
     readonly property var tabColls: [-1].concat(sortedColl)
-    // The shelf is three groups now (Groups page: Progressing, Backlogged,
-    // Completed), still kept in the "Shelf" memory key.
-    readonly property var shelfTabs: ["playing", "next", "done"]
     // Play history's tabs: when you last played, newest first.
     readonly property var historyTabs: ["today", "week", "month", "earlier"]
     readonly property var historyNames: ({ today: "Today", week: "This week", month: "This month", earlier: "Earlier" })
@@ -687,8 +684,7 @@ id: root
     // ── Go-to games and Pins ─────────────────────────────────────────────
     // Two lists you fill yourself, 20 games at most each, kept as game ids
     // (shelfId, in the order added) in memory: "GoTo" is the Games page
-    // (and a group), "Pins" a group for now (Home's pins later). Shelf data
-    // is left as it is.
+    // (and a group), "Pins" a group for now (Home's pins later).
     readonly property int listCap: goToCap               // (build 392: 40, was 20)
     readonly property var listInfo: ({ goto: { mem: "GoTo", name: "Go-to games" }, pins: { mem: "HomePins", name: "Pins" } })
     function loadList(mem) {
@@ -765,30 +761,26 @@ id: root
         if (key === "never") return !(g.playCount > 0);
         if (key.indexOf("decade:") === 0) return decadeOf(g) === parseInt(key.substring(7));
         if (key.indexOf("own:") === 0) return inOwnGroup(key.substring(4), g);
-        if (key.indexOf("shelf:") === 0) return shelfStatus(g) === key.substring(6);
         if (key.indexOf("list:") === 0) return inList(key.substring(5), g);
         return false;
     }
-    // The groups you fill yourself: yours, and the three shelf groups.
-    function groupEditable(key) { return key === "fav" || key.indexOf("own:") === 0 || key.indexOf("shelf:") === 0 || key.indexOf("list:") === 0; }
+    // The groups you fill yourself.
+    function groupEditable(key) { return key === "fav" || key.indexOf("own:") === 0 || key.indexOf("list:") === 0; }
     // -> false when nothing changed (a full list or group, which says so).
     function toggleGroup(key, g) {
         if (!g) return false;
         if (key === "fav") { g.favorite = !g.favorite; return true; }
         if (key.indexOf("list:") === 0) return toggleList(key.substring(5), g);
         if (key.indexOf("own:") === 0) return toggleOwnGroup(key.substring(4), g);
-        if (key.indexOf("shelf:") === 0) { var st = key.substring(6); setShelf(g, shelfStatus(g) === st ? "" : st); return true; }
         return false;
     }
     // The Groups page, as on the console: a row per group, its first ten
     // games, "See all" past ten, then "+" to add more.
     // Build 347: the rows are theme.qml's group list (groupListKeys), the
     // one the Guide's My games & apps shows: Favorites, Go-to games, Pins
-    // and your own groups, in the saved order. The shelf's three groups and
-    // the automatic ones stay in memory and in More options › Add to a
-    // group; they aren't rows here.
+    // and your own groups, in the saved order. The automatic ones aren't
+    // rows here. (Build 477: the shelf's three groups are gone.)
     property var groupSecs: []
-    property int groupsBuiltShelf: -1
     property int groupsBuiltLists: -1
     readonly property int groupMax: groupItemCap           // (build 392: every game shows, wrapping; was ten)
     // Favorites, in C++ (a role filter): no pass over the library.
@@ -819,7 +811,7 @@ id: root
                 out.push({ key: key, name: on, count: oa.length, rows: oa.slice(0, groupMax), canAdd: oids.length < groupItemCap, more: oa.length > groupMax });
             }
         }
-        groupsBuiltAt = groupsEpoch; groupsBuiltShelf = shelfEpoch; groupsBuiltLists = listsEpoch; groupsFresh = true;
+        groupsBuiltAt = groupsEpoch; groupsBuiltLists = listsEpoch; groupsFresh = true;
         groupSecs = out;
         groupCount = out.length;
         if (groupGrid.currentIndex < 0 || groupGrid.currentIndex > out.length) groupGrid.currentIndex = 0;
@@ -1063,13 +1055,12 @@ id: root
            { v: "app", text: "App" }, { v: "tool", text: "Tool" }]
         : [{ v: "game", text: "Game" }, { v: "emulator", text: "Emulator" }, { v: "system", text: "System" },
            { v: "other", text: "Other" }]
-    // PC games added to the drawer stay games here: shelf and groups, not
-    // the app sheet.
+    // PC games added to the drawer stay games here: groups, not the app sheet.
     function appKeyOf(g) { return appLib.packageOf(g) || drawerKeyOf(g); }
     function isPcGameEntry(g) { return onDesktop && !!g && g.collections && g.collections.count > 0 && isPcGamesCollection(g.collections.get(0)); }
     readonly property bool sheetIsApp: currentGame ? (appCatOf(currentGame) !== undefined && !isPcGameEntry(currentGame)) : false
     // Xbox's More options: the game's name, then Game card, Add to a group,
-    // Add to Home, our shelf, Remove, and (under a rule) Customize games &
+    // Add to Home, Remove, and (under a rule) Customize games &
     // apps. "Add to a group" and an app's Category open a page of their own
     // in the same pop-up (sheetPage); B steps back out of it.
     property string sheetPage: ""          // "" (main) | "groups" | "category" | "gmove"
@@ -1106,7 +1097,7 @@ id: root
     }
     readonly property string fluentDir: "../assets/images/fluent/"
     readonly property var shelfSheetItems: {
-        var e = shelfEpoch, ge = groupsEpoch, ae = appEpoch, he = hiddenEpoch, le = listsEpoch, sp = sheetPage;
+        var ge = groupsEpoch, ae = appEpoch, he = hiddenEpoch, le = listsEpoch, sp = sheetPage;
         var a = [], i;
         if (sheetGroup !== "") {                 // a group's sheet (build 347)
             if (sp === "gmove") {
@@ -1128,8 +1119,6 @@ id: root
             // yours, listed below with the rest. Go-to games stays: it is
             // the Games page.)
             a.push({ group: "list:goto", text: listInfo.goto.name, icon: "../assets/images/icon_games.svg" });
-            var shelfIcons = { playing: "play_circle.svg", next: "bookmark.svg", done: "trophy.svg" };
-            for (i = 0; i < shelfTabs.length; i++) a.push({ group: "shelf:" + shelfTabs[i], text: shelfNames[shelfTabs[i]], icon: fluentDir + shelfIcons[shelfTabs[i]] });
             var own = ownGroupNames();
             for (i = 0; i < own.length; i++) a.push({ group: "own:" + own[i], text: own[i], icon: fluentDir + "groups.svg" });
             a.push({ group: "__new", text: "New group\u2026", icon: fluentDir + "add.svg" });
@@ -1177,8 +1166,7 @@ id: root
         if (!currentGame || !it) return false;
         if (it.group) return it.group !== "__new" && groupHas(it.group, currentGame);
         if (it.cat) return it.cat !== "__auto" && appCatOf(currentGame) === it.cat;
-        if (it.act) return false;
-        return it.v !== "" && shelfStatus(currentGame) === it.v;
+        return false;
     }
     // A real tile is focused (not the "Add games" cell, not an empty tab):
     // it has More options, so Start is the theme's.
@@ -1227,7 +1215,7 @@ id: root
     function closeShelfSheet() {
         playBack(); shelfOpen = false; sheetPage = "";
         if (sheetGroup !== "") { sheetGroup = ""; gMovePicked = false; if (groupsGrid) buildGroups(); focusGames(); return; }
-        if (groupsGrid && (groupsBuiltAt !== groupsEpoch || groupsBuiltShelf !== shelfEpoch || groupsBuiltLists !== listsEpoch)) buildGroups();
+        if (groupsGrid && (groupsBuiltAt !== groupsEpoch || groupsBuiltLists !== listsEpoch)) buildGroups();
         focusGames();
     }
     function pickShelf(i) {
@@ -1403,7 +1391,7 @@ id: root
     Timer { id: toastTimer; interval: 2200; onTriggered: root.toastText = "" }
     // The tile's chip: only while picking games for a group, on the ones in
     // it. (The shelf's status chips went with the shelf: Xbox has none.)
-    function shelfLabelOf(g) { var e = shelfEpoch, ge = groupsEpoch, le = listsEpoch, k = pickGroup; if (k === "" || !g) return ""; return groupHas(k, g) ? "In " + pickName : ""; }
+    function shelfLabelOf(g) { var ge = groupsEpoch, le = listsEpoch, k = pickGroup; if (k === "" || !g) return ""; return groupHas(k, g) ? "In " + pickName : ""; }
 
     // ── Rail, tabs and toolbar focus ─────────────────────────────────────
     // zone: where the cursor is. "grid" is the tiles (gamegrid has focus);
@@ -1831,7 +1819,6 @@ id: root
         else if (appsPage) { var ae = appEpoch; rows = appRows[appTab] || {}; inAll = appsSource; }
         else if (groupsPage && groupKey.indexOf("list:") === 0) rows = listRows(groupKey.substring(5), listsEpoch);
         else if (groupsPage && groupKey.indexOf("own:") === 0) rows = ownGroupRows(groupKey.substring(4), groupsEpoch);
-        else if (groupsPage && groupKey.indexOf("shelf:") === 0) rows = shelfRows(groupKey.substring(6), shelfEpoch);
         else if (groupsPage && groupKey.indexOf("genre:") === 0) rows = genreRows(groupKey.substring(6));
         else return null;
         var lc = listAllGames.games.count, he = hiddenEpoch;
@@ -1849,11 +1836,6 @@ id: root
         var tl = Object.keys(titles), pat = "";
         if (n > 0 && tl.length <= 400) pat = "^(" + tl.map(reEscape).join("|") + ")$";
         return { rows: out, n: n, pattern: pat };
-    }
-    function shelfRows(tab, epoch) {
-        var ids = idRows(), m = shelfMap, out = {};
-        for (var id in m) if (m[id] === tab && ids[id] !== undefined) out[ids[id]] = true;
-        return out;
     }
     function ownGroupRows(name, epoch) {
         var ids = idRows(), l = ownGroups[name] || [], out = {};

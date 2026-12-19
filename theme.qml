@@ -1437,8 +1437,6 @@ id: root
     function launchGame(game) {
         if (askDisc(game, "game")) return;
         launchingGame = (game !== null) ? game : currentGame;
-        // Starting an Up next game moves it to Playing.
-        if (shelfStatus(launchingGame) === "next") setShelf(launchingGame, "playing");
         launchGameScreen();
         saveCurrentState(launchingGame);
         launchDelay.restart();          // hold the splash, then launch (see launchDelay)
@@ -1474,28 +1472,12 @@ id: root
         return { c: c, p: p, t: g.title || "" };
     }
 
-    // ── The shelf (My games & apps › Games) ───────────────────────────────
-    // Your own three lists: Playing, Up next, Finished. Kept by the theme in
-    // one memory key, "Shelf" { game id: "playing" | "next" | "done" }, so
-    // Pegasus' metadata is never touched. The id is the game's identity
-    // (system | ROM path | title), the same identity Resume uses.
-    property var shelfMap: api.memory.has("Shelf") ? api.memory.get("Shelf") : ({})
-    property int shelfEpoch: 0
+    // ── A game's id ───────────────────────────────────────────────────────
+    // The game's identity (system | ROM path | title), the same identity
+    // Resume uses; pins, groups and Home keep games by it. (The name is the
+    // old shelf's. Build 477: Progressing, Backlogged and Completed are
+    // gone; their "Shelf" memory key is left where it was, unread.)
     function shelfId(g) { var k = gameKey(g); return k ? (k.c + "|" + k.p + "|" + k.t) : ""; }
-    function shelfStatus(g) { var e = shelfEpoch; var id = shelfId(g); return id && shelfMap[id] ? shelfMap[id] : ""; }
-    function setShelf(g, status) {
-        var id = shelfId(g); if (!id) return;
-        var m = {}; for (var k in shelfMap) m[k] = shelfMap[k];
-        if (status) m[id] = status; else delete m[id];
-        shelfMap = m; shelfEpoch++;
-        api.memory.set("Shelf", m);
-    }
-    function shelfCount(status) {
-        var e = shelfEpoch, n = 0;
-        for (var k in shelfMap) if (shelfMap[k] === status) n++;
-        return n;
-    }
-    readonly property var shelfNames: ({ playing: "Progressing", next: "Backlogged", done: "Completed" })
 
     // ── Home: pins, group rows, Jump back in ──────────────────────────────
     // What the Home page keeps, all in memory, read here so Home (rebuilt on
@@ -1504,7 +1486,8 @@ id: root
     //              id (shelfId) or "sys:<shortName>" for a system tile. The
     //              Groups page's "Pins" group is these games.
     //   HomeGroups the group keys shown as rows under the promo tiles
-    //              ("fav", "list:goto", "own:<name>", "shelf:<status>").
+    //              ("fav", "list:goto", "own:<name>"; a saved "shelf:" key
+    //              from before build 477 is skipped as it's read).
     //   HomeHidden game ids taken off Jump back in ("Remove from this list").
     readonly property int homePinCap: 4
     // Build 376: ten groups on Home (the console's limit; the eleventh asks
@@ -1526,7 +1509,8 @@ id: root
         if (!api.memory.has("HomePins") && api.memory.has("Pins")) { var l = loadIdList("Pins", homePinCap); api.memory.set("HomePins", l); return l; }
         return loadIdList("HomePins", homePinCap);
     }
-    property var homeGroups: loadIdList("HomeGroups", homeGroupCap)
+    // (Build 477: the old shelf's "shelf:" keys are skipped, not rewritten.)
+    property var homeGroups: loadIdList("HomeGroups", homeGroupCap + 3).filter(function(k) { return String(k).indexOf("shelf:") !== 0; }).slice(0, homeGroupCap)
     property var homeHidden: loadIdList("HomeHidden", 500)
     property int homeEpoch: 0
     function homePinned(key) { var e = homeEpoch; return !!key && homePins.indexOf(key) >= 0; }
@@ -1682,16 +1666,14 @@ id: root
         if (key === "list:goto") return "Go-to games";
         if (key === "list:pins") return "Pins";
         if (key.indexOf("own:") === 0) return key.substring(4);
-        if (key.indexOf("shelf:") === 0) return shelfNames[key.substring(6)] || key;
         return key;
     }
     // A group's game ids, for a Home row (the auto groups aren't pinnable).
     function homeGroupIds(key) {
-        var e = homeEpoch, se = shelfEpoch;
+        var e = homeEpoch;
         if (key === "list:goto") return loadIdList("GoTo", goToCap);
         if (key === "list:pins") return homePinGames();
         if (key.indexOf("own:") === 0) { var g = api.memory.has("Groups") ? api.memory.get("Groups") : {}; return (g[key.substring(4)] || []).slice(0, groupItemCap); }
-        if (key.indexOf("shelf:") === 0) { var st = key.substring(6), out = []; for (var k in shelfMap) if (shelfMap[k] === st) out.push(k); return out.slice(0, 20); }
         return [];
     }
     // Home's own options, live (Settings bumps settingsEpoch on every save).
@@ -2015,12 +1997,11 @@ id: root
     // Group membership, from memory, for Home's More options (My games &
     // apps keeps its own live copies and re-reads memory when it's rebuilt).
     function groupKeyHas(key, g) {
-        var e = homeEpoch, se = shelfEpoch, id = shelfId(g);
+        var e = homeEpoch, id = shelfId(g);
         if (!g || !id) return false;
         if (key === "fav") return !!g.favorite;
         if (key === "list:goto") return loadIdList("GoTo", goToCap).indexOf(id) >= 0;
         if (key === "list:pins") return homePinned(id);
-        if (key.indexOf("shelf:") === 0) return shelfStatus(g) === key.substring(6);
         if (key.indexOf("own:") === 0) { var m = api.memory.has("Groups") ? api.memory.get("Groups") : {}; var l = m[key.substring(4)]; return !!l && l.indexOf(id) >= 0; }
         return false;
     }
@@ -2035,7 +2016,6 @@ id: root
             return i >= 0 ? "removed" : "added";
         }
         if (key === "list:pins") return toggleHomePin(id);
-        if (key.indexOf("shelf:") === 0) { var st = key.substring(6), was = shelfStatus(g) === st; setShelf(g, was ? "" : st); return was ? "removed" : "added"; }
         if (key.indexOf("own:") === 0) {
             var name = key.substring(4), m0 = api.memory.has("Groups") ? api.memory.get("Groups") : {}, m = {};
             for (var k in m0) m[k] = m0[k].slice();
@@ -2055,8 +2035,7 @@ id: root
     // apps: Favorites, Go-to games, Pins, then your own groups ("Groups"),
     // in the order Move groups saves in "GroupOrder" (either screen). A key
     // the saved order doesn't have (nothing saved yet, a new group) follows
-    // it: the three, then your own A-Z. A gone group's key is skipped. The
-    // shelf's three lists stay out of it, as on the Groups page before.
+    // it: the three, then your own A-Z. A gone group's key is skipped.
     // The groups themselves stay where they were (favorite flags, GoTo,
     // HomePins, Groups); HomeGroups (Add to Home) is separate.
     // Build 373: no built-in groups. Every group is one you made (as the
@@ -2157,7 +2136,7 @@ id: root
         api.memory.set("Groups", m);
         api.memory.set("GroupOrder", newOrder);
         api.memory.set("HomeGroups", nh);
-        homeGroups = nh;
+        homeGroups = nh.filter(function(k) { return k.indexOf("shelf:") !== 0; });     // (build 477)
         api.memory.set("GroupsBuiltinDone", "1");
         homeEpoch++; groupListEpoch++;
         console.log("[groups] built-in groups made yours: " + JSON.stringify(made));
