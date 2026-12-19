@@ -22,9 +22,9 @@ eq("gfn on Shield", S.serviceOf(SHIELD), "gfn");
 eq("package case", S.serviceOf({ pkg: "COM.NVIDIA.GEFORCENOW", title: "" }), "gfn");
 eq("another app", S.serviceOf(OTHER), "");
 eq("nothing", S.serviceOf(null), "");
-eq("found: indexes", all, { bxc: 2, xbox: 1, gfn: 3 });
+eq("found: indexes", all, { bxc: 2, xbox: 1, gfn: 3, slink: -1, steam: -1 });
 eq("found: the first of two", S.found([PASS, XBOX]).xbox, 0);
-eq("found: none", none, { bxc: -1, xbox: -1, gfn: -1 });
+eq("found: none", none, { bxc: -1, xbox: -1, gfn: -1, slink: -1, steam: -1 });
 eq("any", [S.any(all), S.any(none), S.any(S.found([])), S.any(null), S.any(S.found([GFN]))], [true, false, false, false, true]);
 
 // ── The cloud list ──
@@ -57,6 +57,19 @@ eq("only the Xbox app", T(S.rows({ source: "xbox", title: "Forza Horizon 5", pro
 eq("only GeForce NOW", T(S.rows({ source: "steam", title: "Night Signal" }, S.found([GFN]))), ["gfn:app:Open GeForce NOW / Find Night Signal there"]);
 eq("nothing installed", S.rows({ source: "xbox", title: "Forza Horizon 5", productId: FH5, inCloud: true }, none), []);
 eq("no title", S.rows({ source: "steam", title: "  " }, S.found([GFN]))[0].sub, "Find this game there");
+
+// ── Steam Link and Steam (build 486): Steam games only ──
+const SLINK = { pkg: "com.valvesoftware.steamlink", title: "Steam Link" }, STEAM = { pkg: "com.valvesoftware.android.steam.community", title: "Steam" };
+eq("steam link", S.serviceOf(SLINK), "slink");
+eq("steam", S.serviceOf(STEAM), "steam");
+const withSteam = S.found([OTHER, STEAM, GFN, SLINK]);
+eq("found: steam apps", [withSteam.slink, withSteam.steam, withSteam.gfn], [3, 1, 2]);
+eq("steam game: Steam Link and Steam first", T(S.rows({ source: "steam", title: "Night Signal" }, withSteam)),
+   ["slink:app:Open Steam Link / Find Night Signal there", "steam:app:Open Steam / Find Night Signal there", "gfn:app:Open GeForce NOW / Find Night Signal there"]);
+eq("xbox game: no Steam rows", T(S.rows({ source: "xbox", title: "Halo 3", inCloud: false }, withSteam)), ["gfn:app:Open GeForce NOW / Find Halo 3 there"]);
+eq("xbox game with only Steam apps: none", S.rows({ source: "xbox", title: "Halo 3" }, S.found([SLINK, STEAM])), []);
+eq("anyFor", [S.anyFor("steam", S.found([SLINK])), S.anyFor("xbox", S.found([SLINK])), S.anyFor("xbox", S.found([GFN])), S.anyFor("steam", none)], [true, false, true, false]);
+eq("plan: steam link's home", S.plan({ service: "slink", kind: "app" }, { source: "steam" }, true), [{ app: "slink" }]);
 
 // ── What a row opens ──
 const game = { source: "xbox", title: "Forza Horizon 5", productId: FH5, inCloud: true }, gameRow = S.rows(game, all)[0], appRow = S.rows(game, all)[1];

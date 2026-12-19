@@ -6,7 +6,24 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 485) · version 1.0
+## Unreleased — main (build 486) · version 1.0
+
+- **Launch game for Xbox and Steam games you have no copy of** (prompt 484). A game's Welcome page now has Launch game (the play icon) after Pin to Home and before See on …, for an Xbox or Steam game too.
+  - **In your library** (a Steam import, an app tile or a Pegasus game): launches it as A on its tile does, as before (Progress launchOwnGame).
+  - **Otherwise:** it hands the game to an app on this device that plays it. With one such app, that app opens at once. With more, a small menu lists them (RAStreamMenu, the More options look; B closes it and focus goes back to the button). With none, there's no button.
+- **Reused, not rebuilt:**
+  - the single achievement view's "Play with streaming": streamplan.js's rows, theme.qml's streamApps (the apps Pegasus imported, read with the app list, not on this page) and launchStream (which opens the app as Pegasus launches any app tile, on stock Pegasus and Pegasus X alike);
+  - XboxData.cloudCheck, asked once per game when the button is pressed.
+- **The apps:**
+  - **Xbox games:** Better xCloud, the Xbox app (com.gamepass and the Xbox app packages) and GeForce NOW.
+  - **Steam games:** Steam Link and Steam, both new to streamplan.js (com.valvesoftware.steamlink and com.valvesoftware.android.steam.community, Steam games only), then GeForce NOW and the other two, as before.
+- **Links:** only Better xCloud's existing bxc://play link opens one Xbox Cloud Gaming game directly. Every other app opens on its home, because none documents a link for one game.
+- **Where it shows:** Android only, where Pegasus imports the apps; elsewhere nothing changes.
+- **Unchanged:** the single achievement view's pop-up still uses the three cloud apps it had (streamAny unchanged).
+- **Tests:** tools/harness/test_streamplan.js covers the Steam apps (51 checks). tools/harness/androidrun.sh can import them (CLOUDAPPS=slink,steam).
+- **Files:** RetroAchievements/RAGameWelcome.qml, RetroAchievements/streamplan.js, tools/harness/test_streamplan.js, tools/harness/androidrun.sh.
+
+## build 485
 
 - **No drop shadows on the Welcome and Feed bands.** Two dark strips sat under the tabs: the compact header's own 25% bar (0–120 px) and the band's darker tab strip from 481 (0–125 px), with their edges 5 px apart. There was also the soft step under the band.
   - All three are gone from a game's Welcome and Feed.

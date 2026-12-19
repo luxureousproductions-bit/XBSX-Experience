@@ -93,7 +93,8 @@ fi
 sed -i '/^# cloudapps>/,/^# <cloudapps/d' $AF/import/metadata.pegasus.txt
 # CLOUDAPPS=<list> (build 256, "Play with streaming"): only those of
 # xbox, bxc (Better xCloud under its real package, com.redphx.betterxc), gfn
-# (GeForce NOW), e.g. CLOUDAPPS=xbox,gfn. CLOUDAPPS=1 is as before.
+# (GeForce NOW), slink (Steam Link), steam (Steam; build 486), e.g.
+# CLOUDAPPS=xbox,gfn. CLOUDAPPS=1 is as before.
 if [ -n "$CLOUDAPPS" ]; then
   if [ "$CLOUDAPPS" = "1" ]; then
     printf '# cloudapps>\n\ngame: Xbox\nfile: android:com.microsoft.xboxone.smartglass\n\ngame: Better xCloud\nfile: android:better.xcloud.harness\n# <cloudapps\n' >> $AF/import/metadata.pegasus.txt
@@ -102,6 +103,8 @@ if [ -n "$CLOUDAPPS" ]; then
       case ",$CLOUDAPPS," in *,xbox,*) printf '\ngame: Xbox\nfile: android:com.microsoft.xboxone.smartglass\n';; esac
       case ",$CLOUDAPPS," in *,bxc,*) printf '\ngame: Better xCloud\nfile: android:com.redphx.betterxc\n';; esac
       case ",$CLOUDAPPS," in *,gfn,*) printf '\ngame: GeForce NOW\nfile: android:com.nvidia.geforcenow\n';; esac
+      case ",$CLOUDAPPS," in *,slink,*) printf '\ngame: Steam Link\nfile: android:com.valvesoftware.steamlink\n';; esac
+      case ",$CLOUDAPPS," in *,steam,*) printf '\ngame: Steam\nfile: android:com.valvesoftware.android.steam.community\n';; esac
       printf '# <cloudapps\n'; } >> $AF/import/metadata.pegasus.txt
   fi
 fi

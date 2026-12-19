@@ -29,6 +29,7 @@
 
 import QtQuick 2.15
 import "../Global"
+import "streamplan.js" as StreamPlan
 
 FocusScope {
 id: page
@@ -148,6 +149,9 @@ id: page
         var out = [];
         if (localGame) out.push({ act: "pin", label: pinNote !== "" ? pinNote : pinned ? "Unpin from Home" : "Pin to Home", icon: "home_add" });   // (build 378: the pins' own words)
         if (localGame) out.push({ act: "launch", label: "Launch game", icon: "play_circle" });
+        // (Build 486) An Xbox or Steam game you have no copy of: Launch game
+        // hands it to an app on this device that plays it (streamRows).
+        else if (streamRows.length > 0) out.push({ act: "stream", label: "Launch game", icon: "play_circle" });
         if (webUrl !== "") out.push({ act: "web", label: isSteam ? "See in Steam Store" : isXbox ? "See on xbox.com" : "See on RetroAchievements", icon: "link" });
         out.push({ act: "refresh", label: "Refresh", icon: "arrow_clockwise" });
         return out;
@@ -164,6 +168,8 @@ id: page
             pinNoteTimer.restart();
         } else if (b.act === "launch") {
             if (progress) progress.launchOwnGame();
+        } else if (b.act === "stream") {
+            openStream();
         } else if (b.act === "web") {
             playAccept();
             console.log("[welcome] opening " + webUrl);
@@ -171,6 +177,47 @@ id: page
         } else if (b.act === "refresh") {
             if (progress) progress.refresh();
         }
+    }
+
+    // ── Launch game for a game you have no copy of (build 486) ──────────
+    // The single achievement view's "Play with streaming", reused: the apps
+    // Pegasus imported that play it (theme.qml streamApps, read with the
+    // app list, not here; streamplan.js rows: Xbox: Better xCloud, the Xbox
+    // app, GeForce NOW; Steam: Steam Link, Steam, then those three), opened
+    // by theme.qml launchStream: Better xCloud straight to an Xbox Cloud
+    // Gaming game (its bxc://play link, when the game is in the cloud list),
+    // every other app on its home (no other app has a documented link). One
+    // app: it opens at once; more: RAStreamMenu, the More options look. On
+    // Android only: elsewhere there are no such apps (streamAny's rule).
+    readonly property bool isExt: isSteam || isXbox
+    property string streamFor: ""
+    property string streamPid: ""
+    property var streamInCloud: null
+    readonly property var streamGame: ({ source: isXbox ? "xbox" : "steam", title: String(det.Title || ""), productId: streamPid,
+                                         inCloud: !isXbox ? false : streamFor === cheevosData.pageKey ? streamInCloud : null })
+    readonly property var streamRows: platform.isAndroid && isExt && !localGame && StreamPlan.anyFor(isXbox ? "xbox" : "steam", streamApps)
+                                      ? StreamPlan.rows(streamGame, streamApps) : []
+    function openStream() {
+        var rows = streamRows;
+        if (rows.length === 0) return;
+        playAccept();
+        // Is it in Xbox Cloud Gaming (for Better xCloud's game link)? Asked
+        // once per game, as the pop-up does (XboxData.cloudCheck).
+        if (isXbox && streamApps.bxc >= 0 && streamFor !== cheevosData.pageKey) {
+            var key = cheevosData.pageKey;
+            streamFor = key; streamPid = ""; streamInCloud = null;
+            xboxData.cloudCheck(parseInt(det.TitleID) || 0, function(pid, yes) { if (page.streamFor !== key) return; page.streamPid = pid; page.streamInCloud = yes; });
+        }
+        if (rows.length === 1) { launchStream(rows[0], streamGame); return; }
+        streamMenu.show();
+    }
+    RAStreamMenu {
+    id: streamMenu
+        parent: page.parent
+        title: page.streamGame.title
+        rows: open ? page.streamRows : []
+        onPicked: { streamMenu.open = false; streamMenu.focus = false; page.forceActiveFocus(); launchStream(row, page.streamGame); }
+        onClosed: { streamMenu.open = false; streamMenu.focus = false; playBack(); page.forceActiveFocus(); }
     }
 
     // ── Background ───────────────────────────────────────────────────────
