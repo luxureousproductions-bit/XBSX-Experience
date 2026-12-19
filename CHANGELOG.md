@@ -6,7 +6,14 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 472) · version 1.0
+## Unreleased — main (build 473) · version 1.0
+
+- **No Guide prompt on the Achievements pages** (prompt 472). The pill no longer shows its first prompt, "Guide" with the View icon, anywhere on Achievements. That covers your own tabs, a game's tabs, achievement details, filters and pop-ups opened from there. The pill only shows what the focused thing does, as the console does. Done by adding the achievementsscreen state to the list in theme.qml's leftPromptText.
+- **Unchanged:** View still opens the Guide from these pages, every other prompt there stays, and every other screen keeps its Guide prompt.
+- **No page draws a Guide prompt of its own.** The pages' own help lists (AchievementsView, RAProgressTab) have only "Select" (A) and their page prompts.
+- **Files:** theme.qml.
+
+## build 472
 
 - **Guide People says which friends it's showing** (prompt 470). When Xbox is signed in with OpenXBL but Profile shown on Home isn't Xbox, People follows that other profile. It now says so: the Friends row's second line and the Friends pop-out's message show "Showing RetroAchievements friends. Change in My profile" (or Steam). With no list at all it says "Xbox friends are off. Change in My profile".
   - **A on the row or the note, or a tap or click,** opens Settings › General › Personalization › My profile with Profile shown on Home focused. B there reopens the Guide on People. If the Guide was opened over Settings, B first puts Settings back as it was, then reopens the Guide.

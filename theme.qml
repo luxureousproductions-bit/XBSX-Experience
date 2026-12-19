@@ -3865,7 +3865,10 @@ id: root
         // Settings shows only Y Search, as the console does.
         // Discover's pill has all four of its own prompts instead.
         // (Home's collection rows, build 383: their own prompts only, as the console.)
+        // (Build 473) Achievements (every tab, a game's pages, details, filters
+        // and pop-ups) shows none either, as the console; View still opens the Guide.
         leftPromptText: (drawerOpen || hideAppsPrompt || homeEditOpen || root.state === "settingsscreen" || root.state === "discoverscreen" || root.state === "gameviewscreen"
+                         || root.state === "achievementsscreen"
                          || (root.state === "showcasescreen" && !!showcaseLoader.item && showcaseLoader.item.collectionHint !== "")) ? "" : "Guide"
         // Path is relative to ButtonHelpBar.qml, NOT this file: the string is
         // converted to a url by the `source:` binding inside that component, so
