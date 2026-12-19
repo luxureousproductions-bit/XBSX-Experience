@@ -1617,9 +1617,11 @@ id: root
         var h;
         if      (tileStyle === "Tall")    h = w * 1.5;          // Poster, 2:3
         else if (tileStyle === "Square")  h = w;
-        // Box Art: the system's box shape, or the Box ratio picked (h / w).
+        // Box Art: Auto is the system's box shape (height / width). A picked
+        // ratio is the old Tile ratio, kept as it was (build 490): a typical
+        // box (1.4 tall) scaled by it, 0.66 the neutral value.
         else if (gridBoxArt)              h = w * (tileBoxRatio === "Auto" ? SysBadges.boxRatio(sysKey)
-                                                                         : SysBadges.clampRatio(parseFloat(tileBoxRatio)));
+                                                                         : 1.4 * ((parseFloat(tileBoxRatio) || 0.66) / 0.66));
         else                              h = w * 9 / 16;       // Wide, 16:9
         return h + gridTitleMargin;
     }
@@ -3878,7 +3880,8 @@ id: root
     readonly property var tileShapes: ["Square","Tall","Wide"]
     readonly property var sysShapes:  ["Square","Tall","Wide","Box Art"]
     readonly property var tileSizes:  ["Small","Medium","Large"]
-    readonly property var boxRatios:  { var a = ["Auto"]; for (var i = 50; i <= 200; i += 5) a.push((i / 100).toFixed(2)); return a; }
+    // (Build 490) Box ratio: Auto, then the existing ratio choices (0.25-0.99).
+    readonly property var boxRatios:  { var a = ["Auto"]; for (var i = 25; i <= 99; i++) a.push("0." + i); return a; }
     // Games, Apps and Play history write their own keys ("<page> page - <row>"),
     // which have no Settings row (order null); Full library writes the
     // Default layout's keys, with the Index Settings draws them from.

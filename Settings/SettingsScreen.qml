@@ -1022,13 +1022,14 @@ id: root
     readonly property var libOvRows: [
         { d: "Grid Thumbnail",      s: "Tile shape",        label: "Layout",       opts: "Square,Tall,Wide,Box Art", style: "drop" },
         { d: "Grid Tile size",      s: "Tile size",         label: "Tile size",    opts: "Small,Medium,Large",       style: "drop" },
-        { d: "",                    s: "Box ratio",         label: "Box ratio",    opts: libBoxRatios,               style: "" },     // stepped: 31 values
+        { d: "",                    s: "Box ratio",         label: "Box ratio",    opts: libBoxRatios,               style: "" },     // stepped: 76 values
         { d: "Grid art",            s: "Tile art",          label: "Tile art",     opts: "Fanart,Screenshot,Boxfront", style: "drop" },
         { d: "Grid Game Logo",      s: "Show logo on tile", label: "Logo on tile", opts: "Yes,No",                   style: "check" },
         { d: "Systems Tile titles", s: "Game tile titles",  label: "Tile titles",  opts: "On focus,Always,Never",    style: "drop" }
     ]
-    // Box ratio (height / width) for a system on Box Art: Auto is its box shape.
-    readonly property string libBoxRatios: { var a = ["Auto"]; for (var i = 50; i <= 200; i += 5) a.push((i / 100).toFixed(2)); return a.join(","); }
+    // Box ratio for a system on Box Art: Auto is its box shape; then the
+    // existing ratio choices, 0.25-0.99 (build 490; the old Tile ratio's).
+    readonly property string libBoxRatios: { var a = ["Auto"]; for (var i = 25; i <= 99; i++) a.push("0." + i); return a.join(","); }
     function libFlagKey(e) { return e + " - Use theme settings"; }
     function libOwnOf(e) { var s = settingsEpoch; return settingsStore.get(libFlagKey(e), "Yes") === "No"; }
     function libKeyOf(e, r) { return e + " - " + r.s; }

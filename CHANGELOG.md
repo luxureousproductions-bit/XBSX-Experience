@@ -6,7 +6,17 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 489) · version 1.0
+## Unreleased — main (build 490) · version 1.0
+
+- **Box ratio keeps the existing ratio control** (updated prompt 488, item 4). It's still shown only for a system on Box Art.
+  - **Choices:** Auto, which is the system's box shape (the default), then the existing 0.25-0.99 ratio choices. They replace build 488's new 0.50-2.00 list.
+  - **Same formula as before:** a typical box shape (1.4 tall) scaled by the ratio, with 0.66 neutral. A saved ratio looks exactly as it did.
+- **A system already on Box Art keeps its saved ratio** (theme.qml migrateBoxRatio, once, with one lastrun.log line).
+  - A system with its own settings on Box Art takes its saved Tile ratio as its Box ratio.
+  - A Box ratio of 1.00 or more, saved by builds 488-489 as height / width, is converted back to the old scale.
+- **Files:** ShowcaseView/AllGamesMenu.qml, Settings/SettingsScreen.qml, theme.qml.
+
+## build 489
 
 - **The Default layout moved to General > Personalization > Games & apps**, now a page of columns like Personalization > Home: a description card over each column's controls. Left and right move across the columns (the page pans like Home's), up and down move within one, and B goes back.
   - "Choose a tile size for My games & apps.": Tile size.

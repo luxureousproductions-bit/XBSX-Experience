@@ -1814,6 +1814,37 @@ id: root
         console.log("[library] Tile size: Default " + st.get("Grid Thumbnail") + " " + st.get("Grid Tile size")
                     + (copied ? " (from All games' own settings)" : "") + ", " + n + " system(s) moved");
     }
+    // (Build 490) Once: Box ratio keeps the existing ratio choices. A system
+    // with its own settings on Box Art keeps its saved Tile ratio as its Box
+    // ratio (same formula, so its tiles look the same); a Box ratio of 1.00
+    // or more, saved by build 488-489 as height / width, goes back to that scale.
+    function migrateBoxRatio() {
+        var st = settingsStore;
+        if (st.get("Box ratio migrated", "") === "1") return;
+        st.set("Box ratio migrated", "1");
+        var n = 0;
+        for (var c = 0; c < api.collections.count; c++) {
+            var sn = api.collections.get(c).shortName || "";
+            if (!sn) continue;
+            var k = sn + " - Box ratio";
+            if (st.has(k) && st.get(k) !== "Auto") {
+                var v = parseFloat(st.get(k));
+                // 1.00 or more can only be 488's h / w (the old choices end at
+                // 0.99): back to the old scale (h = w x 1.4 x r / 0.66).
+                if (v >= 1.0) {
+                    var r = Math.max(0.25, Math.min(0.99, Math.round(v * 0.66 / 1.4 * 100) / 100));
+                    st.set(k, r.toFixed(2)); n++;
+                }
+                continue;
+            }
+            var shape = String(st.get(sn + " - Tile shape", ""));
+            if (st.get(sn + " - Use theme settings", "Yes") === "No" && (shape === "Box Art" || shape === "3D Box")
+                && st.has(sn + " - Tile ratio")) {
+                st.set(k, String(st.get(sn + " - Tile ratio"))); n++;
+            }
+        }
+        console.log("[library] Box ratio: " + n + " system(s) kept their ratio");
+    }
     // (Build 445) Once: Hide apps from Home or Hide emulators from Home on
     // turns on Hide system apps, which now does both.
     function migrateHomeHides() {
@@ -3435,6 +3466,7 @@ id: root
         // (Build 446) After V2, which can still set the Systems keys from All Games'.
         migrateAllGamesOverride();
         migrateTileSize();             // (build 488) after it: it reads the All games flag
+        migrateBoxRatio();             // (build 490)
         migrateAccent();
         migrateBackground();
         // Rows removed in build 36 (the Xbox frame is the only frame; no
