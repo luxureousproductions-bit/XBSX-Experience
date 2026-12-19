@@ -6,7 +6,16 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 468) · version 1.0
+## Unreleased — main (build 469) · version 1.0
+
+- **The Startup chime switch is gone** (prompt 468). General › Volume & audio output › Startup & pop-ups now has Welcome & achievement toasts on row 1 and Friend sign-in pop-ups on row 2, with no gap.
+- **The chime itself stays on.** It plays when the theme starts and as the toast sound, as before. The navigation volume is now its only control (sfxStartupVol = sfxVolume), so 0% still silences it. "Sound: startup chime" is out of settingDefaults, and the log lines now say "the navigation volume is 0%".
+- **Once, on start:** a saved "Sound: startup chime" (and its Index) is cleared, and the log says "[sound] startup chime switch removed (was <value>)". If you had it off, the chime plays again.
+- **Unchanged:** the Welcome & achievement toasts switch and its default, Friend sign-in pop-ups, when the chime plays, every other sound, and assets/sfx/startup.wav.
+- **Search:** regenerated without "Startup chime sound". "chime" still finds the toasts row (its key is "Start up chime"). It is now listed as "Welcome & achievement toasts", the name shown on the page; it used to be "Achievement/Welcome Toast".
+- **Files:** theme.qml, Settings/SettingsScreen.qml, Settings/settingsindex.js.
+
+## build 468
 
 - **Harness: the guideswitch tour follows today's Settings.** It still walked to Devices & connections and opened that page's first tile, which build 467 turned from Apps & App drawer into Controller & mouse, so it ended on the wrong page. The Guide Menu switch it was written for has been gone since build 429. It now goes to General › Personalization › Guide instead. It opens Customize the guide and closes it with B, opens it again and closes it with A on Close, opens and closes the Guide with the Guide button, then opens Customize once more from the tile. It checks for one sound per press throughout. No theme change.
 - **Files:** tools/harness/clicktours/guideswitch.txt.

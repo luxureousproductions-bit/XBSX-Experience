@@ -671,7 +671,6 @@ id: root
         "Sound: toggle":                             "Yes",
         "Sound: tab left":                           "Yes",
         "Sound: tab right":                          "Yes",
-        "Sound: startup chime":                      "Yes",
         "Miximage":                                  "Yes",
         "Video previews":                            "Yes",
         "Media viewer video audio":                  "Yes",
@@ -1762,6 +1761,16 @@ id: root
         settingsStore.set("Menu sounds", "Yes");
         settingsStore.set("Menu soundsIndex", 0);
         console.log("[sound] Mute navigation sounds was on: navigation volume set to 0%");
+    }
+    // (Build 469) Once: the Startup chime switch is gone, so a saved value is
+    // dropped. The chime plays for everyone; the navigation volume is its
+    // only control (0% silences it).
+    function migrateStartupChimeSwitch() {
+        if (!settingsStore.has("Sound: startup chime")) return;
+        var was = settingsStore.get("Sound: startup chime", "");
+        settingsStore.unset("Sound: startup chime");
+        settingsStore.unset("Sound: startup chimeIndex");
+        console.log("[sound] startup chime switch removed (was " + was + ")");
     }
     // (Build 446) Once: All games becomes an override of the Library's
     // Default layout (the Systems keys). If its six values match the
@@ -3361,6 +3370,7 @@ id: root
         migrateHomeHides();
         migrateHomeRows();
         migrateMenuSounds();
+        migrateStartupChimeSwitch();                       // (build 469)
         // The [screen] log line (build 466: it no longer sets Text size).
         applyDeviceDefaults();
         // "Gradient" is no longer a color option. Clear it if it was saved, so
@@ -4610,11 +4620,12 @@ id: root
             navigator.go("achievementsscreen");
         } else friendPopupAsk = c;
     }
-    // The theme's toast chime. (Build 437) Only the Startup chime switch (and
-    // the master at 0%) silences it; the toast setting only shows or hides toasts.
+    // The theme's toast chime. (Build 437; build 469: the Startup chime switch
+    // is gone) Only the navigation volume at 0% silences it; the toast setting
+    // only shows or hides toasts.
     function popupSound() {
         if (sfxStartupVol > 0) { sfxStartup.stop(); sfxStartup.play(); console.log("[popups] chime played"); }
-        else console.log("[popups] no chime (the Startup chime sound is off or the navigation volume is 0%)");
+        else console.log("[popups] no chime (the navigation volume is 0%)");
     }
     RAFriendPopups {
     id: friendPopups
@@ -4683,7 +4694,8 @@ id: root
     readonly property real sfxToggleVol:   sfxVolume * sfxLevel("toggle")
     readonly property real sfxTabLeftVol:  sfxVolume * sfxLevel("tab left")
     readonly property real sfxTabRightVol: sfxVolume * sfxLevel("tab right")
-    readonly property real sfxStartupVol:  sfxVolume * sfxLevel("startup chime")
+    // (Build 469) No switch of its own: the navigation volume only.
+    readonly property real sfxStartupVol:  sfxVolume
 
     // Startup chime — plays shortly after the theme loads (delay lets the audio
     // engine come up so the first play isn't dropped). Respects the menu volume.
@@ -4705,10 +4717,10 @@ id: root
     function playStartupChime() {
         if (startupChimeDone) return;
         startupChimeDone = true;
-        // (Build 437) The chime follows only its own switch (and the master
-        // volume), whatever the toast setting says.
+        // (Build 437) The chime follows only the master volume (build 469: its
+        // own switch is gone), whatever the toast setting says.
         if (sfxStartupVol > 0) { sfxStartup.stop(); sfxStartup.play(); console.log("[popups] startup chime played"); }
-        else console.log("[popups] no startup chime (the Startup chime sound is off or the navigation volume is 0%)");
+        else console.log("[popups] no startup chime (the navigation volume is 0%)");
         // The welcome toast: a cold start only (not on the way back from a
         // game), with "Welcome & achievement toasts" on; silent when the
         // chime is off.

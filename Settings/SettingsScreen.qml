@@ -548,7 +548,7 @@ id: root
         ListElement { settingName: "Discover video audio"; label: "Sound"; setting: "No,Yes" }
         // (Build 437) "Menu sounds" (Mute) is gone: the navigation volume is
         // the one master (theme.qml migrateMenuSounds).
-        ListElement { settingName: "Start up chime"; label: "Achievement/Welcome Toast"; setting: "Yes,No" }
+        ListElement { settingName: "Start up chime"; label: "Welcome & achievement toasts"; setting: "Yes,No" }
         ListElement { settingName: "Friend pop-ups"; label: "Friend sign-in pop-ups"; setting: "Yes,No" }
         // (Build 432) The master slider and each menu sound's switch
         // (theme.qml sfxLevel). The slider row found by Search opens the page
@@ -560,7 +560,6 @@ id: root
         ListElement { settingName: "Sound: toggle"; label: "Toggle sound"; setting: "Yes,No" }
         ListElement { settingName: "Sound: tab left"; label: "Tab left sound"; setting: "Yes,No" }
         ListElement { settingName: "Sound: tab right"; label: "Tab right sound"; setting: "Yes,No" }
-        ListElement { settingName: "Sound: startup chime"; label: "Startup chime sound"; setting: "Yes,No" }
     }
     ListModel {
     id: librarySettingsModel
@@ -753,11 +752,13 @@ id: root
             check(1 + si, 1, "Sound: " + sounds[si][0], sounds[si][1], { opts: "Yes,No" });
 
         head(2, "Startup & pop-ups");
-        check(1, 2, "Sound: startup chime", "Startup chime", { opts: "Yes,No" });
-        check(2, 2, "Start up chime", "Welcome & achievement toasts");
+        // (Build 469) The Startup chime switch is gone (theme.qml
+        // migrateStartupChimeSwitch); the chime always plays, at the
+        // navigation volume.
+        check(1, 2, "Start up chime", "Welcome & achievement toasts");
         // A pop-up when an Xbox or Steam friend signs in (RAFriendPopups.qml):
         // off stops its checks and its pop-ups. (The key is build 244's.)
-        check(3, 2, "Friend pop-ups", "Friend sign-in pop-ups");
+        check(2, 2, "Friend pop-ups", "Friend sign-in pop-ups");
 
         head(3, "Video previews");
         check(1, 3, "Video previews", "Video previews");
