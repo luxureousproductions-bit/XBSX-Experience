@@ -67,8 +67,15 @@ id: root
         }
     }
     // ── General › Personalization › Games & apps (tiles) ──
+    // (Build 489) A grid page like Home's (tilesCells). The Default layout
+    // moved here from Preferences › Library; keys and values unchanged.
     ListModel {
     id: tilesModel
+        ListElement { settingName: "Grid Tile size"; label: "Tile size"; setting: "Small,Medium,Large" }
+        ListElement { settingName: "Grid Thumbnail"; label: "Layout"; setting: "Square,Tall,Wide" }
+        ListElement { settingName: "Grid art"; label: "Tile art"; setting: "Fanart,Screenshot,Boxfront" }
+        ListElement { settingName: "Grid Game Logo"; label: "Logo on tile"; setting: "Yes,No" }
+        ListElement { settingName: "Systems Tile titles"; label: "Tile titles"; setting: "On focus,Always,Never" }
         ListElement {
             settingName: "Tile Halo"
             label: "Frame glow"
@@ -565,16 +572,8 @@ id: root
     }
     ListModel {
     id: librarySettingsModel
-        // (Build 446) One Default layout (the Systems keys) for every system and
-        // All games. (Build 488) All games IS the Default, with no settings of
-        // its own; Layout (Box Art on a system only) and Tile size replace Tile
-        // shape, Tile ratio and Tiles per row.
-        ListElement { settingName: "Default layout"; setting: ""; header: true }
-        ListElement { settingName: "Grid Thumbnail"; label: "Layout"; setting: "Square,Tall,Wide" }
-        ListElement { settingName: "Grid Tile size"; label: "Tile size"; setting: "Small,Medium,Large" }
-        ListElement { settingName: "Grid art"; label: "Tile art"; setting: "Fanart,Screenshot,Boxfront" }
-        ListElement { settingName: "Grid Game Logo"; label: "Logo on tile"; setting: "Yes,No" }
-        ListElement { settingName: "Systems Tile titles"; label: "Tile titles"; setting: "On focus,Always,Never" }
+        // (Build 489) The Default layout is on Personalization › Games & apps
+        // (tilesModel); here: the preview row and the overrides.
         ListElement { settingName: "While a preview plays"; setting: ""; header: true }
         ListElement { settingName: "AllGames Grid hide logo on video"; label: "Grid: hide logo"; setting: "Yes,No" }
     }
@@ -598,7 +597,8 @@ id: root
             { title: "Personalization",       icon: "personalization", page: { pageName: "Personalization", hub: [
                 // (Build 422) The console's Home page: columns (homeCells), panned sideways.
                 { title: "Home",              page: { pageName: "Home",              grid: "home",                       lead: "The top row, the four promo tiles under it and the rows." } },
-                { title: "Games & apps",      page: { pageName: "Games & apps",      listmodel: tilesModel,              lead: "How tiles are drawn, and the order of the system row." } },
+                // (Build 489) The console's Games & apps page: columns (tilesCells).
+                { title: "Games & apps",      page: { pageName: "Games & apps",      listmodel: tilesModel, grid: "tiles", lead: "Tile size and style for My games & apps, what tiles show, and the order of the system row." } },
                 { title: "Home rows",         page: { pageName: "Home rows",         listmodel: collectionsSettingsModel, lead: "What each Home row shows and how its tiles look." } },
                 { title: "My profile",        page: { pageName: "My profile",        listmodel: profileModel,            lead: "What the top-left corner of Home shows." } },
                 { title: "My color & theme",  page: { pageName: "My color & theme",  listmodel: colorThemeModel,         lead: "Your color and the theme." } },
@@ -642,7 +642,7 @@ id: root
             { title: "Controller & mouse",    icon: "../assets/images/icon_games.svg", iconScale: 0.88, page: { pageName: "Controller & mouse",    listmodel: inputModel,           lead: "Mouse hover and the button prompts." } }
         ] },
         { name: "Preferences", panels: [
-            { title: "Library",               icon: "library",         page: { pageName: "Library",               grid: "library",                 lead: "One default layout for All games and every system. Y on a system's tab gives it its own." } },
+            { title: "Library",               icon: "library",         page: { pageName: "Library",               grid: "library",                 lead: "Hide the logo while a preview plays, and give a system its own layout. Every other system uses Personalization › Games & apps." } },
             // (Build 448) Shown as Game Card; pageName stays "Game details"
             // (settingsStartPage, openPageNamed).
             { title: "Game Card",             icon: "../assets/images/icon_games.svg", iconScale: 0.88, page: { pageName: "Game details", heading: "Game Card", listmodel: gameSettingsModel, lead: "The Game Card page: art, background and the More section." } },
@@ -1138,7 +1138,8 @@ id: root
         out.push({ kind: "colhead", row: 0, col: 0, text: "Layout" });
         out.push({ kind: "value", style: "drop", row: 1, col: 0, key: libFlagKey(e), label: "Layout", opts: "Yes,No",
                    show: { "Yes": "Use default", "No": "Its own" }, ov: true, flag: true, h: rh });
-        out.push({ kind: "item", row: 2, col: 0, text: "Reset to default", libReset: true, h: rh });
+        // (Build 489) The default lives on Personalization › Games & apps.
+        out.push({ kind: "item", row: 2, col: 0, text: "Reset to default", sub: "Use Personalization › Games & apps", libReset: true, h: rh });
         out.push({ kind: "colhead", row: 0, col: 2, text: "Tiles" });
         // (Build 488) Box ratio only while the system is on Box Art.
         var boxArt = libOvRead({ label: "Layout", key: libKeyOf(e, libOvRows[0]) }) === "Box Art", row = 1;
@@ -1155,7 +1156,7 @@ id: root
     readonly property var libraryCols: {
         if (libEntry !== "") { var w0 = Math.max(1, settingsGrid.width); return [vpx(306) / w0, vpx(37) / w0, vpx(306) / w0]; }
         var n = Math.max(1, Math.ceil((libraryOverrides().length + 1) / libRowsPerCol)), w = Math.max(1, settingsGrid.width);
-        var out = [vpx(306) / w, vpx(37) / w, vpx(306) / w];
+        var out = [vpx(306) / w];
         for (var i = 0; i < n; i++) out.push(vpx(37) / w, vpx(306) / w);
         return out;
     }
@@ -1168,24 +1169,19 @@ id: root
             for (var k in extra) c[k] = extra[k];
             out.push(c);
         }
-        out.push({ kind: "colhead", row: 0, col: 0, text: "Default layout" });
-        v(1, 0, "Grid Thumbnail",      "Layout",        { show: { "Tall": "Poster", "3D Box": "Poster", "Box Art": "Poster" } });
-        v(2, 0, "Grid Tile size",      "Tile size");
-        v(3, 0, "Grid art",            "Tile art");
-        v(4, 0, "Grid Game Logo",      "Logo on tile",  { style: "check", show: onOff });
-        v(5, 0, "Systems Tile titles", "Tile titles");
-        out.push({ kind: "colhead", row: 0, col: 2, text: "While a preview plays" });
-        v(1, 2, "AllGames Grid hide logo on video", "Hide the logo", { style: "check", show: onOff });
-        out.push({ kind: "colhead", row: 0, col: 4, text: "Overrides" });
+        // (Build 489) The Default layout is on Personalization › Games & apps.
+        out.push({ kind: "colhead", row: 0, col: 0, text: "While a preview plays" });
+        v(1, 0, "AllGames Grid hide logo on video", "Hide the logo", { style: "check", show: onOff });
+        out.push({ kind: "colhead", row: 0, col: 2, text: "Overrides" });
         // (Build 447) Add a system first; A on an override opens its page.
         var ov = libraryOverrides(), none = libAddable().length === 0;
-        out.push({ kind: "item", row: 1, col: 4, text: "Add a system", sub: none ? "Every system has its own" : "", addSys: true, h: rh });
+        out.push({ kind: "item", row: 1, col: 2, text: "Add a system", sub: none ? "Every system has its own" : "", addSys: true, h: rh });
         for (var i = 0; i < ov.length; i++) {
-            var col = 4 + 2 * Math.floor((i + 1) / libRowsPerCol), row = 1 + (i + 1) % libRowsPerCol;
+            var col = 2 + 2 * Math.floor((i + 1) / libRowsPerCol), row = 1 + (i + 1) % libRowsPerCol;
             out.push({ kind: "item", row: row, col: col, text: ov[i].text, sub: ov[i].sub, sys: ov[i].sys, h: rh });
         }
         if (ov.length === 0)
-            out.push({ kind: "label", row: 2, col: 4, text: "None yet", h: rh });
+            out.push({ kind: "label", row: 2, col: 2, text: "None yet", h: rh });
         return out;
     }
 
@@ -1244,6 +1240,33 @@ id: root
         drop(1, "Showcase Collections Art", "Row tile art");
         drop(2, "System tile titles", "System row titles");
         drop(3, "Always show titles", "Collection row titles");
+        return out;
+    }
+
+    // (Build 489) General › Personalization › Games & apps, as the console's
+    // (G03, G12): Home's columns, a description card over each column's
+    // controls. The Default layout (All games and every system on Use
+    // default), then Frame glow and System row order.
+    function tilesCells() {
+        var m = tilesModel, out = [], e = settingsEpoch, colN = -1;
+        function desc(text) { colN++; out.push({ kind: "desc", row: 0, col: colN, text: text, h: vpx(214) }); }
+        function val(row, style, key, label, extra) {
+            var c = { kind: "value", style: style, row: row, col: colN, key: key, label: label, opts: optsOf(m, key), h: vpx(67) };
+            if (style === "check") c.show = onOff;
+            for (var k in extra) c[k] = extra[k];
+            out.push(c);
+        }
+        desc("Choose a tile size for My games & apps.");
+        val(1, "drop", "Grid Tile size", "Tile size");
+        desc("Choose a tile style for My games & apps.");
+        val(1, "drop", "Grid Thumbnail", "Layout", { show: { "Tall": "Poster", "3D Box": "Poster", "Box Art": "Poster" } });
+        desc("Choose what game tiles show.");
+        val(1, "drop", "Grid art", "Tile art");
+        val(2, "check", "Grid Game Logo", "Logo on tile");
+        val(3, "drop", "Systems Tile titles", "Tile titles");
+        desc("Choose how tiles look and how systems are ordered.");
+        val(1, "check", "Tile Halo", "Frame glow");
+        val(2, "drop", "System sort", "System row order");
         return out;
     }
 
@@ -2616,14 +2639,14 @@ id: root
     id: settingsGrid
         visible: subOpen && gridPage !== ""
         anchors { top: content.top; left: content.left; right: content.right; bottom: content.bottom }
-        cells: gridPage === "previews" ? previewsCells() : gridPage === "library" ? libraryCells() : gridPage === "home" ? homeCells()
+        cells: gridPage === "previews" ? previewsCells() : gridPage === "library" ? libraryCells() : gridPage === "home" ? homeCells() : gridPage === "tiles" ? tilesCells()
              : gridPage === "background" ? backgroundCells() : gridPage === "linked" ? linkedCells()
              : isServiceGrid(gridPage) ? serviceCells(serviceSpec(gridPage)) : []
         // (Build 422) Home: nine columns, panned sideways.
         // (Build 436) Volume & audio output: six columns of C08's 295 x 66
         // rows on a 343 pitch (vw, then a vs spacer: 48 between columns,
         // 11 between rows), panned like Home.
-        colWidths: gridPage === "previews" ? [vw, vs, vw, vs, vw, vs, vw, vs, vw, vs, vw] : gridPage === "home" ? [hw, hw, hw, hw, hw, hw, hw, hw, hw]
+        colWidths: gridPage === "previews" ? [vw, vs, vw, vs, vw, vs, vw, vs, vw, vs, vw] : gridPage === "home" ? [hw, hw, hw, hw, hw, hw, hw, hw, hw] : gridPage === "tiles" ? [hw, hw, hw, hw]
                  : gridPage === "background" ? [bt, bs, bt, bs, bd, bs, bt] : gridPage === "linked" ? linkedCols
                  : isServiceGrid(gridPage) ? [vw, vs, vw, vs, vw] : gridPage === "library" ? libraryCols : [0.5, 0.5]
         // (Build 426) My background: 294 tiles, 48 apart (a 38 spacer + the 10 gap); the description 250.
@@ -2634,7 +2657,7 @@ id: root
         readonly property real vs: vpx(37) / Math.max(1, width)
         // (Build 434) Home: C02's columns, 440 x 1080p-px on a 457 pitch.
         readonly property real hw: vpx(305) / Math.max(1, width)
-        gap: gridPage === "home" || gridPage === "previews" || gridPage === "library" || isServiceGrid(gridPage) ? vpx(11) : gridPage === "linked" ? vpx(12) : vpx(8)
+        gap: gridPage === "home" || gridPage === "tiles" || gridPage === "previews" || gridPage === "library" || isServiceGrid(gridPage) ? vpx(11) : gridPage === "linked" ? vpx(12) : vpx(8)
         // (Build 436) Volume: the column headings' row, so the first rows
         // sit at C08's y 175 vpx.
         colHeadH: gridPage === "previews" || gridPage === "library" || isServiceGrid(gridPage) ? vpx(34) : gridPage === "linked" ? vpx(28) : srow(24)
@@ -2646,7 +2669,7 @@ id: root
         // (Build 439) A service page pans too: it fits, so it never moves, but
         // Left/Right then go to the next column's nearest row and Up/Down
         // stay in the column.
-        panX: gridPage === "home" || gridPage === "background" || gridPage === "previews" || gridPage === "linked" || gridPage === "library" || isServiceGrid(gridPage)
+        panX: gridPage === "home" || gridPage === "tiles" || gridPage === "background" || gridPage === "previews" || gridPage === "linked" || gridPage === "library" || isServiceGrid(gridPage)
         onPickRequested: {
             var opts = cell.opts.split(",");
             // (Build 447) An override page: its values and saving are its own (libOvSet).

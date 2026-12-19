@@ -6,7 +6,20 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 488) · version 1.0
+## Unreleased — main (build 489) · version 1.0
+
+- **The Default layout moved to General > Personalization > Games & apps**, now a page of columns like Personalization > Home: a description card over each column's controls. Left and right move across the columns (the page pans like Home's), up and down move within one, and B goes back.
+  - "Choose a tile size for My games & apps.": Tile size.
+  - "Choose a tile style for My games & apps.": Layout.
+  - "Choose what game tiles show.": Tile art, Logo on tile, Tile titles.
+  - "Choose how tiles look and how systems are ordered.": Frame glow, System row order.
+  - The keys and saved values are unchanged; no new keys.
+- **Preferences > Library** keeps only "While a preview plays" (Hide the logo) and Overrides (Add a system and each override's page). Its lead text points to Personalization > Games & apps. An override's "Reset to default" now says "Use Personalization > Games & apps".
+- **The Customize panel** (All games, and a system on Use default) says the Default layout is set in Personalization > Games & apps.
+- **Search:** the moved rows are listed under General > Personalization > Games & apps. "Tile style" also finds Layout.
+- **Files:** Settings/SettingsScreen.qml, Settings/settingsindex.js (regenerated), ShowcaseView/AllGamesMenu.qml (panel note text), tools/settings_index.py ("Tile style" added to Layout's old names).
+
+## build 488
 
 - **Full library tiles: Layout and Tile size replace Tile shape, Tile ratio and Tiles per row.**
   - **Layout:** Square (1:1), Poster (2:3) or Wide (16:9). Box Art is for a system with its own settings only.

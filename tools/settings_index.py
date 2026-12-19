@@ -137,7 +137,7 @@ OLD_NAMES = {
     ("page", "Game details"):                 "Game details",
     ("page", "Text size"):                    "UI scale, Small, Medium",
     ("row",  "UI Scale"):                     "UI scale, Small, Medium",
-    ("row",  "Grid Thumbnail"):               "Tile shape",                      # (build 488)
+    ("row",  "Grid Thumbnail"):               "Tile shape, Tile style",          # (build 488, 489)
     ("row",  "Grid Tile size"):               "Tiles per row, Tile ratio",       # (build 488)
     ("row",  "App drawer blur"):              "App drawer blur",
     ("row",  "Resolution"):                   "High quality mode",

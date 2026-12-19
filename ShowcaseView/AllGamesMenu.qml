@@ -4034,9 +4034,9 @@ id: root
                     width: parent.width
                     text: { var e = listEpoch;
                             return scoped ? (sysOwn() ? "These change " + (scopedColl ? scopedColl.name : "this system") + " only."
-                                                      : "Showing the Default layout. Change any row to give " + (scopedColl ? scopedColl.name : "this system") + " its own settings.")
+                                                      : "Showing the Default layout, set in Personalization › Games & apps. Change any row to give " + (scopedColl ? scopedColl.name : "this system") + " its own settings.")
                                           : pageOwn ? "These change " + root.pageName + " only. It starts out like Full library."
-                                          : "These are the Default layout: Full library and every system that uses the default."; }
+                                          : "These are the Default layout, also in Personalization › Games & apps: Full library and every system that uses the default."; }
                     color: menuPal.dim; font.family: subtitleFont.name; font.pixelSize: vpx(13.5)
                     wrapMode: Text.WordWrap
                 }
