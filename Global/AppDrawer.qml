@@ -2200,9 +2200,11 @@ ListView {
                 scale: 1
                 artInset: 0
                 artRadius: root.recentRadius
-                systemName: (homeBadges && gameData) ? systemShortOf(gameData) : ""
-                systemBadge: (homeBadges && gameData) ? systemBadgeSource(gameData) : ""
-                systemLogo: (homeBadges && gameData) ? tileSystemLogo(gameData) : ""
+                // (Build 464) No system badge or strip in the Guide menu,
+                // whatever Home's badge setting.
+                systemName: ""
+                systemBadge: ""
+                systemLogo: ""
                 enabled: false               // the row takes the clicks
             }
         }
@@ -3124,9 +3126,10 @@ ListView {
                         showLogo: false
                         titleMode: "Never"           // no name bar, even on focus (build 348)
                         playVideo: false
-                        systemName: (homeBadges && gameData) ? systemShortOf(gameData) : ""
-                        systemBadge: (homeBadges && gameData) ? systemBadgeSource(gameData) : ""
-                        systemLogo: (homeBadges && gameData) ? tileSystemLogo(gameData) : ""
+                        // (Build 464) No system badge or strip in the Guide menu.
+                        systemName: ""
+                        systemBadge: ""
+                        systemLogo: ""
                         // Hover / a click: the tile plays its own click.
                         onHighlighted: if (!root.moveOpen && !root.quickOpen && !root.createOpen) { root.popIndex = tileRow.rowIndex; root.popCol = index; }
                         onActivated: {

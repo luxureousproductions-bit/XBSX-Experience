@@ -51,6 +51,11 @@ id: badge
     // (build 335): the Xbox spines sit flush with the art, rounded like it.
     property real artInset: 0
     property real artRadius: 0
+    // (Build 464) Round the cover strip's foot too. Off where the strip
+    // stops at a title box (MoreCard, the Game Card's More from), so only
+    // the card's outer corners are round. A strip across the top (a tile
+    // taller than wide) has outer corners at both ends: both stay round.
+    property bool roundFoot: true
     // The tile's short side to decode a cover strip for (build 395). 0: the
     // badge's own. A tile that grows on focus (Home's top row) passes its
     // big size, so the strip is decoded once, not on every animation frame.
@@ -353,6 +358,7 @@ id: badge
                     property variant source: saImg
                     property size itemSize: Qt.size(Math.max(1, width), Math.max(1, height))
                     property real r: Math.max(0, Math.min(badge.artRadius, width / 2, height / 2))
+                    property real foot: (badge.roundFoot || sa.across) ? 1 : 0     // (build 464)
                     // the share of the file shown on each axis (it covers the box)
                     property size frac: {
                         var iw = Math.max(1, saImg.implicitWidth), ih = Math.max(1, saImg.implicitHeight);
@@ -368,6 +374,7 @@ id: badge
                         uniform lowp float qt_Opacity;
                         uniform highp vec2 itemSize;
                         uniform highp float r;
+                        uniform highp float foot;
                         uniform highp vec2 frac;
                         varying highp vec2 qt_TexCoord0;
                         void main() {
@@ -377,7 +384,8 @@ id: badge
                             // distance to the outer edge's two rounded corners;
                             // the inner edge stays square, under the art's edge
                             highp vec2 p = qt_TexCoord0 * itemSize;
-                            highp vec2 q = vec2(r - p.x, max(r - p.y, p.y - (itemSize.y - r)));
+                            // (foot 0: the foot's corner stays square, build 464)
+                            highp vec2 q = vec2(r - p.x, foot > 0.5 ? max(r - p.y, p.y - (itemSize.y - r)) : r - p.y);
                             highp float d = length(max(q, vec2(0.0))) + min(max(q.x, q.y), 0.0) - r;
                             lowp float a = 1.0 - smoothstep(-0.5, 0.5, d);
                             gl_FragColor = c * (a * qt_Opacity);

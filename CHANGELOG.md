@@ -6,7 +6,20 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 463) · version 1.0
+## Unreleased — main (build 464) · version 1.0
+
+- **Tile corners, and no strips in the Guide.**
+  - **More pages and search (MoreCard):** only the card's four outer corners are round (vpx(6)). The cover strip's foot is now square where it meets the title box, through SystemBadge's new roundFoot (default true, so Home and library tiles don't change; a strip across the top keeps both ends round, since both are outer corners). The art tucks under the strip by the corner radius, as on the tiles, so its corner on the strip's side is hidden. With no strip, the art's top-left stays round.
+  - **The Game Card's More from (devCard)** now matches:
+    - Round outer corners, with the art's backdrop rounded on top.
+    - The fanart through RoundedArt (its shader, no layer; plain Image if the shader can't run).
+    - The strip with the card's radius and a square foot.
+    - The title box's foot rounded, and the focus frame's corners to match (targetRadius).
+    - The 75% Game Pass and EA Play badge rule is unchanged.
+  - **The Guide menu shows no system badge or strip on any tile,** whatever Home's badge setting: the recent tiles and the pop-up group tiles pass no system name, badge or logo. Those two are the Guide's only tiles that take a system badge. Home, library, More pages and Game Cards keep theirs.
+- **Files:** Global/MoreCard.qml, Global/SystemBadge.qml, GameDetails/GameView.qml, Global/AppDrawer.qml.
+
+## build 463
 
 - **Cleanup: unused assets removed.** Nothing in any .qml, .js, qmldir or theme.cfg names these, and no path the code builds can reach them. The files: 
   - assets/images: scanlines_v3.png, background.jpg, and icon_apps, icon_heart, icon_hidden, icon_launchers, icon_other, icon_reset, icon_system, icon_tools (.svg).

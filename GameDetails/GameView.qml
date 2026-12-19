@@ -2555,12 +2555,22 @@ id: root
                 readonly property string sampled: art !== "" ? (cardArtColors.version, cardArtColors.colorOf(art, false)) : ""
                 readonly property bool selected: index === devGrid.currentIndex && devGrid.activeFocus
                 width: devCardW; height: devGrid.height
-                CardFocus { active: devCard.selected; targetRadius: 0 }
-                Rectangle {
+                // (Build 464) Like the More page's cards (Global/MoreCard.qml):
+                // only the card's four outer corners are round (cr), the art
+                // through RoundedArt (its shader, no layer), the strip's foot
+                // square where it meets the title box, the focus frame to match.
+                readonly property real cr: vpx(6)
+                CardFocus { active: devCard.selected; targetRadius: devCard.cr }
+                Item {
                 id: devCardArt
                     width: parent.width; height: devArtH
-                    color: devCard.sampled !== "" ? devCard.sampled : Qt.rgba(0, 0, 0, 0.35)
                     clip: true
+                    // the art's backdrop: rounded on top (its foot falls under the clip)
+                    Rectangle {
+                        width: parent.width; height: parent.height + devCard.cr
+                        radius: devCard.cr
+                        color: devCard.sampled !== "" ? devCard.sampled : Qt.rgba(0, 0, 0, 0.35)
+                    }
                     // Build 395: a cover strip (sysbadges.js) is part of the
                     // box, as on the tiles: the art starts beside it (below it
                     // when the card is taller than wide), at the strip's reach
@@ -2570,14 +2580,37 @@ id: root
                     readonly property real stripW: SysBadges.stripThick(stripSpec, Math.max(1, Math.min(width, height)), vpx(12))
                     readonly property bool stripAcross: height > width
                     readonly property real stripArt: Math.round(stripW * SysBadges.stripReach(stripSpec))
-                    Image {
+                    // (Build 464) Tucked under the strip by the corner radius,
+                    // as on the tiles, so its corner on that side is hidden.
+                    readonly property real tuck: stripArt > 0 ? Math.max(0, stripArt - devCard.cr) : 0
+                    Item {
+                    id: devArtArea
                         anchors.fill: parent
-                        anchors.leftMargin: devCardArt.stripAcross ? 0 : devCardArt.stripArt
-                        anchors.topMargin: devCardArt.stripAcross ? devCardArt.stripArt : 0
-                        source: devCard.fan !== "" ? devCard.fan : devCard.art
-                        sourceSize { width: hrpx(devCard.fan !== "" ? 900 : 512); height: hrpx(512) }
-                        fillMode: devCard.fan !== "" ? Image.PreserveAspectCrop : Image.PreserveAspectFit
-                        asynchronous: true; smooth: true
+                        anchors.leftMargin: devCardArt.stripAcross ? 0 : devCardArt.tuck
+                        anchors.topMargin: devCardArt.stripAcross ? devCardArt.tuck : 0
+                        // The fanart, cropped to fill: rounded by RoundedArt
+                        // (plain Image if its shader can't run).
+                        Image {
+                        id: devFanImg
+                            width: parent.width; height: parent.height + devCard.cr   // (the rounding below falls under the clip)
+                            visible: devCard.fan !== "" && devFanFx.failed
+                            source: devCard.fan
+                            sourceSize { width: hrpx(900); height: hrpx(512) }
+                            fillMode: Image.PreserveAspectCrop
+                            asynchronous: true; smooth: true
+                        }
+                        RoundedArt { id: devFanFx; anchors.fill: devFanImg; source: devFanImg; crop: true; radius: devCard.cr
+                                     visible: devCard.fan !== "" && !failed && devFanImg.status === Image.Ready }
+                        // No fanart: the box front fitted on its sampled colour
+                        // (the rounded backdrop gives the corners).
+                        Image {
+                            anchors.fill: parent
+                            visible: devCard.fan === ""
+                            source: devCard.fan === "" ? devCard.art : ""
+                            sourceSize { width: hrpx(512); height: hrpx(512) }
+                            fillMode: Image.PreserveAspectFit
+                            asynchronous: true; smooth: true
+                        }
                     }
                     Image {
                         visible: devCard.fan !== "" && status === Image.Ready
@@ -2605,13 +2638,20 @@ id: root
                         height: small ? Math.round(parent.height * 0.75) : parent.height
                         system: devCard.g ? systemShortOf(devCard.g) : ""
                         source: devCard.g ? systemBadgeSource(devCard.g) : ""
+                        artRadius: small ? 0 : devCard.cr                   // (build 464; the 75% looks as before)
+                        roundFoot: false                                    // the strip stops at the title box
                     }
                 }
-                Rectangle {
+                // The title box: its foot rounded (its top falls under the clip).
+                Item {
                     anchors { top: devCardArt.bottom; left: parent.left; right: parent.right; bottom: parent.bottom }
+                    clip: true
+                Rectangle {
+                    y: -devCard.cr; width: parent.width; height: parent.height + devCard.cr
+                    radius: devCard.cr
                     color: devCard.selected ? (whiteBackground ? "#3a3a3a" : "#2b2b2b") : (whiteBackground ? Qt.rgba(0, 0, 0, 0.5) : Qt.rgba(0.2, 0.2, 0.2, 0.85))
                     Text {
-                        anchors { left: parent.left; leftMargin: c1080(18); right: parent.right; rightMargin: c1080(18); top: parent.top; topMargin: c1080(23) }
+                        anchors { left: parent.left; leftMargin: c1080(18); right: parent.right; rightMargin: c1080(18); top: parent.top; topMargin: c1080(23) + devCard.cr }
                         text: devCard.g ? devCard.g.title : ""
                         color: "white"; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
                         lineHeight: c1080(36); lineHeightMode: Text.FixedHeight
@@ -2623,6 +2663,7 @@ id: root
                         color: "white"; elide: Text.ElideRight
                         font.family: subtitleFont.name; font.pixelSize: f1080(20)
                     }
+                }
                 }
                 // Pointer: moving onto a card highlights it; a tap on the
                 // highlighted card opens it.

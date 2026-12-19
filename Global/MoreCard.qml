@@ -63,11 +63,16 @@ id: card
         readonly property real stripW: SysBadges.stripThick(stripSpec, Math.max(1, Math.min(width, height)), vpx(12))
         readonly property bool stripAcross: height > width
         readonly property real stripArt: Math.round(stripW * SysBadges.stripReach(stripSpec))
+        // (Build 464) The art tucks under the strip by the corner radius, as
+        // on the tiles (DynamicGridItem), so its rounded corner on the
+        // strip's side is under the strip: only the card's own four corners
+        // are round. No strip: the art starts at the edge, corner round.
+        readonly property real tuck: stripArt > 0 ? Math.max(0, stripArt - card.radius) : 0
         Item {
         id: artArea
             anchors.fill: parent
-            anchors.leftMargin: artBox.stripAcross ? 0 : artBox.stripArt
-            anchors.topMargin: artBox.stripAcross ? artBox.stripArt : 0
+            anchors.leftMargin: artBox.stripAcross ? 0 : artBox.tuck
+            anchors.topMargin: artBox.stripAcross ? artBox.tuck : 0
             Image {
             id: boxArt
                 width: parent.width; height: parent.height + card.radius   // (the rounding below falls under the clip)
@@ -116,6 +121,7 @@ id: card
             system: card.system
             source: card.badgeSource
             artRadius: card.radius
+            roundFoot: false        // (build 464) the strip stops at the title box: square foot
             outlined: true          // (build 412) a thin dark edge on the Game Pass look
         }
     }
