@@ -20,6 +20,11 @@
 // raGameCheevos) and uses that page's own actions (`progress`: launch,
 // refresh, back), so the two always agree. Left / Right move along the
 // buttons, Up goes to the tabs, B goes back to the list as from Progress.
+// (Build 476) The page scrolls under the tabs (they stay put, drawn on top):
+// Down from the buttons goes to Recent activity (or About), Down / Up along
+// its rows, Right to About, Left back to the same row, Up from the first
+// row back to the same button. The view follows focus; a long About scrolls
+// by a third of the screen at a time. Wheel and drag scroll it too.
 
 import QtQuick 2.15
 import "../Global"
@@ -78,7 +83,8 @@ id: page
     function recentSoon() { Qt.callLater(refreshRecent); }
     Connections { target: cheevosData.raGameCheevos; onCountChanged: page.recentSoon() }
     Connections { target: cheevosData; onCurrentGameDetailsChanged: page.recentSoon() }
-    onVisibleChanged: if (visible) recentSoon()
+    // (and, build 476, back at the top, on the buttons)
+    onVisibleChanged: if (visible) { recentSoon(); zone = "buttons"; scrollAnim.stop(); flick.contentY = 0; }
     Component.onCompleted: recentSoon()
     function badgeOf(a) {
         if (a.Source === "steam" || a.Source === "xbox") return a.Icon || "";
@@ -152,6 +158,55 @@ id: page
 
     // ── Background ───────────────────────────────────────────────────────
     Rectangle { anchors.fill: parent; color: page.lower }
+
+    // ── Focus and scrolling (build 476) ──────────────────────────────────
+    // zone: "buttons", "recent" (row recentIdx) or "about". Everything below
+    // scrolls in one Flickable; the tabs (AchievementsView's header, about
+    // vpx(80)) and the pill (helpPad) sit over it, so "shown" means between
+    // those, with a vpx(24) margin.
+    property string zone: "buttons"
+    property int recentIdx: 0
+    onRecentChanged: if (recentIdx >= recent.length) recentIdx = Math.max(0, recent.length - 1)
+    readonly property real topInset: vpx(80)
+    readonly property real edge: vpx(24)
+    function maxY() { return Math.max(0, flick.contentHeight - flick.height); }
+    function scrollTo(y) {
+        y = Math.max(0, Math.min(maxY(), y));
+        scrollAnim.stop();
+        if (Math.abs(y - flick.contentY) < 1) return;
+        scrollAnim.from = flick.contentY; scrollAnim.to = y; scrollAnim.start();
+    }
+    // Just enough to show all of it (its top first when it's taller than the view).
+    function ensureShown(it) {
+        if (!it) return;
+        var y = it.mapToItem(content, 0, 0).y;
+        var top = y - edge - topInset, bottom = y + it.height + edge + helpPad - flick.height;
+        if (top < flick.contentY) scrollTo(top);
+        else if (bottom > flick.contentY) scrollTo(Math.min(bottom, top));
+    }
+    function focusZone(z, sound) {
+        zone = z;
+        if (sound) playNav();
+        if (z === "buttons") ensureShown(buttonRow);
+        else if (z === "about") ensureShown(aboutBlock);
+        else ensureShown(recentRep.itemAt(recentIdx));
+    }
+    // A new game (or back on the page): its top, on the buttons.
+    Connections { target: cheevosData; onPageKeyChanged: { page.zone = "buttons"; scrollAnim.stop(); flick.contentY = 0; } }
+
+    Flickable {
+    id: flick
+        anchors.fill: parent
+        contentWidth: width
+        contentHeight: content.height
+        boundsBehavior: Flickable.StopAtBounds
+        flickableDirection: Flickable.VerticalFlick
+        clip: true
+        NumberAnimation { id: scrollAnim; target: flick; property: "contentY"; duration: 200; easing.type: Easing.OutQuad }
+    Item {
+    id: content
+        width: flick.width
+        height: Math.max(flick.height, Math.max(recentCol.y + recentCol.height, aboutBlock.y + aboutBlock.height) + edge + helpPad)
     Rectangle {
         anchors { left: parent.left; right: parent.right; top: parent.top }
         height: page.bandH
@@ -267,7 +322,7 @@ id: page
         Repeater {
             model: page.buttons
             delegate: Rectangle {
-                readonly property bool hot: page.button === index && page.activeFocus
+                readonly property bool hot: page.zone === "buttons" && page.button === index && page.activeFocus
                 width: bRow.implicitWidth + vpx(36); height: vpx(44)
                 radius: vpx(3)
                 // The focused one: a white frame (the theme's focus frame is
@@ -290,7 +345,7 @@ id: page
                         anchors.verticalCenter: parent.verticalCenter
                     }
                 }
-                TapHandler { onTapped: { page.button = index; page.forceActiveFocus(); page.press(index); } }
+                TapHandler { onTapped: { page.button = index; page.zone = "buttons"; page.forceActiveFocus(); page.press(index); } }
             }
         }
     }
@@ -308,10 +363,14 @@ id: page
         width: parent.width * 0.36
         spacing: vpx(8)
         Repeater {
+        id: recentRep
             model: page.recent
             delegate: Rectangle {
                 width: recentCol.width; height: vpx(62)
                 radius: vpx(4); color: Qt.rgba(1, 1, 1, 0.07)
+                // (Build 476) Focusable, framed as the Feed's cards; a tap focuses it.
+                RAFocus { on: page.zone === "recent" && page.recentIdx === index && page.activeFocus }
+                TapHandler { onTapped: { page.forceActiveFocus(); page.recentIdx = index; page.focusZone("recent", true); } }
                 Image {
                 id: rIcon
                     x: vpx(6); anchors.verticalCenter: parent.verticalCenter
@@ -355,12 +414,15 @@ id: page
         text: "About this game"
         color: "#f2f2f2"; font.family: titleFont.name; font.pixelSize: fpx(22)
     }
+    // (Build 476) One focusable block: the whole description and every fact.
     Column {
+    id: aboutBlock
         anchors { left: aboutHead.left; top: aboutHead.bottom; topMargin: vpx(12); right: parent.right; rightMargin: vpx(100) }
         spacing: vpx(14)
+        TapHandler { onTapped: { page.forceActiveFocus(); page.focusZone("about", true); } }
         Text {
             width: parent.width
-            wrapMode: Text.WordWrap; maximumLineCount: 6; elide: Text.ElideRight
+            wrapMode: Text.WordWrap
             lineHeight: 1.12
             text: page.aboutText !== "" ? page.aboutText : "No description for this game."
             color: page.aboutText !== "" ? "#e8eaec" : "#c4c8cc"
@@ -383,13 +445,46 @@ id: page
         }
     }
 
+    RAFocus { anchors.fill: aboutBlock; anchors.margins: -vpx(10); on: page.zone === "about" && page.activeFocus }
+    }   // content
+    }   // flick
+
     // ── Keys ─────────────────────────────────────────────────────────────
-    Keys.onLeftPressed:  { event.accepted = true; if (button > 0) { button--; playNav(); } }
-    Keys.onRightPressed: { event.accepted = true; if (button < buttons.length - 1) { button++; playNav(); } }
-    Keys.onUpPressed:    { event.accepted = true; page.exitUp(); }
-    Keys.onDownPressed:  event.accepted = true
+    Keys.onLeftPressed: {
+        event.accepted = true;
+        if (zone === "buttons") { if (button > 0) { button--; playNav(); } }
+        else if (zone === "about" && recent.length > 0) focusZone("recent", true);       // the row you left
+    }
+    Keys.onRightPressed: {
+        event.accepted = true;
+        if (zone === "buttons") { if (button < buttons.length - 1) { button++; playNav(); } }
+        else if (zone === "recent") focusZone("about", true);
+    }
+    Keys.onUpPressed: {
+        event.accepted = true;
+        if (zone === "buttons") { scrollTo(0); page.exitUp(); return; }
+        if (zone === "recent") {
+            if (recentIdx > 0) { recentIdx--; focusZone("recent", true); }
+            else focusZone("buttons", true);                                              // the button you left
+            return;
+        }
+        // About: back up through it first, then out to the buttons.
+        var top = aboutBlock.mapToItem(content, 0, 0).y - edge - topInset;
+        if (top < flick.contentY - 1) scrollTo(Math.max(top, flick.contentY - flick.height / 3));
+        else focusZone("buttons", true);
+    }
+    Keys.onDownPressed: {
+        event.accepted = true;
+        if (zone === "buttons") { if (recent.length > 0) { recentIdx = 0; focusZone("recent", true); } else focusZone("about", true); return; }
+        if (zone === "recent") { if (recentIdx < recent.length - 1) { recentIdx++; focusZone("recent", true); } return; }
+        // About taller than the view: down through it a third of the screen at a time.
+        var bottom = aboutBlock.mapToItem(content, 0, 0).y + aboutBlock.height + edge + helpPad - flick.height;
+        if (bottom > flick.contentY + 1) scrollTo(Math.min(bottom, flick.contentY + flick.height / 3));
+    }
     Keys.onPressed: {
         if (appDrawerKeys.indexOf(event.key) !== -1) return;
-        if (api.keys.isAccept(event) && !event.isAutoRepeat) { event.accepted = true; press(button); }
+        // A: the focused button. (A Recent activity row: nothing; the Progress
+        // page has no call to open a given achievement's details.)
+        if (api.keys.isAccept(event) && !event.isAutoRepeat) { event.accepted = true; if (zone === "buttons") press(button); }
     }
 }

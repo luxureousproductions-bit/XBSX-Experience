@@ -6,7 +6,24 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 475) · version 1.0
+## Unreleased — main (build 476) · version 1.0
+
+- **A game's Welcome page scrolls down** (prompt 475).
+  - **Layout:** the band, buttons, Recent activity and About are now in one vertical Flickable. The tabs (AchievementsView's header) stay put and are drawn on top. Nothing changes while focus is on the buttons with the page at the top.
+  - **Moving around:**
+    - Down from the buttons goes to the first Recent activity row, or to About when there are none.
+    - Down and Up move through the rows. Right from a row goes to About, and Left comes back to the row you left.
+    - Up from the first row goes back to the button you left. Up from About goes back to the buttons.
+    - Up from the buttons goes to the tabs, as before, and the page goes back to the top.
+  - **Focus:** rows and About get the Feed cards' focus frame. About is one block with the full description (no 6-line limit) and all its facts.
+  - **Scrolling:** the view follows focus, scrolling just enough to show all of it with a vpx(24) margin, clear of the tabs and the pill. It's animated over 200 ms (OutQuad). When About is taller than the view, Down scrolls by a third of the screen and Up scrolls back; once its top is showing, Up leaves it.
+  - **Mouse and touch:** the mouse wheel and touch drag scroll the page, with no bounce past the ends. Tapping a row or About focuses it. Tapping a button works as before.
+  - **On a new game, or coming back to the page:** it starts at the top, on the buttons.
+- **A on a Recent activity row does nothing.** The Progress page has no call to open a given achievement's details: its openDetail opens the row selected on its own list. X stays Refresh, B goes back as before, and the pill is unchanged.
+- **Speed:** no timers and no bindings that run while idle. The scroll animation runs only on a move.
+- **Files:** RetroAchievements/RAGameWelcome.qml.
+
+## build 475
 
 - **A game's Welcome page shows its fan art** (prompt 474).
   - **Which games:** a game in your library with fan art now has it across the whole top band, behind the box art, title and buttons. It uses theme.qml's fanartFor, the same as the Showcase, so with Screenshot Fallback on a game with only screenshots shows one. The art fills the band's width, cropped, aligned to the top and clipped to the band. The band keeps its height.
