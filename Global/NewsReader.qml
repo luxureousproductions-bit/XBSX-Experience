@@ -257,8 +257,6 @@ id: reader
                     asynchronous: true; cache: false; smooth: true
                     opacity: status === Image.Ready ? 1 : 0
                     Behavior on opacity { NumberAnimation { duration: 300 } }
-                    onStatusChanged: if (status === Image.Ready || status === Image.Error)
-                        console.log("[reader] hero " + (status === Image.Ready ? implicitWidth + "x" + implicitHeight + (width * implicitHeight / implicitWidth > hero.capH ? " capped at 60%, bottom cut" : " whole") : "failed " + source))
                 }
                 Rectangle {
                     anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom

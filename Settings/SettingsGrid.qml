@@ -560,8 +560,13 @@ id: grid
                     anchors.horizontalCenter: c.dim ? parent.horizontalCenter : undefined
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: vpx(2)
-                    Text { text: c.text || ""; color: c.dim ? (menuPal.light ? "#9a9a9a" : "#5c5c5c") : menuPal.ink; font { family: subtitleFont.name; pixelSize: spx(17) } }
-                    Text { visible: !!c.sub; text: c.sub || ""; color: menuPal.dim; font { family: subtitleFont.name; pixelSize: spx(12) } }
+                    // (Build 492) A card marked fit (Library's overrides) keeps its
+                    // title and subtitle inside it: the card's width less its padding, "…" at the end.
+                    readonly property real fitW: c.fit ? parent.width - vpx(32) : -1
+                    Text { width: parent.fitW > 0 ? parent.fitW : implicitWidth; elide: parent.fitW > 0 ? Text.ElideRight : Text.ElideNone
+                           text: c.text || ""; color: c.dim ? (menuPal.light ? "#9a9a9a" : "#5c5c5c") : menuPal.ink; font { family: subtitleFont.name; pixelSize: spx(17) } }
+                    Text { visible: !!c.sub; width: parent.fitW > 0 ? parent.fitW : implicitWidth; elide: parent.fitW > 0 ? Text.ElideRight : Text.ElideNone
+                           text: c.sub || ""; color: menuPal.dim; font { family: subtitleFont.name; pixelSize: spx(12) } }
                 }
                 // Item action prompt (e.g. "X  Back to Systems")
                 Row {

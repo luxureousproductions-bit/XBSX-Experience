@@ -6,7 +6,23 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 491) · version 1.0
+## Unreleased — main (build 492) · version 1.0
+
+- **Version 1.0.** buildinfo.js gains `var version = "1.0"`, which tools/bump_build.py leaves alone. Settings > Diagnostics (Theme build), the diagnostics text and the first lastrun.log line now read "Version 1.0 (build N, branch, date)".
+- **lastrun.log is shorter.** These repeating lines are gone; the startup line, errors and one-time summaries stay.
+  - [appcolors], one per app icon (AppColors)
+  - [artcolors], one per picture (ArtColors)
+  - [feed] rotate, [feed] og:image and [feed] picture (XboxFeed)
+  - [home] focus re-seated, twice, and [promo] fade, twice (ShowcaseViewMenu)
+  - [popups] words in, closed and closing after (RAFriendPopups)
+  - [reader] hero (NewsReader)
+- **theme.qml:** the temporary collection dump and the key-code log are removed, along with the logKeys and logCollections switches, which were both off. Ctrl+F still toggles the frame counter.
+- **Social's full-screen screenshot** is decoded no bigger than the screen (RASocialTab sourceSize).
+- **The 19 emblem PNGs are recompressed losslessly,** with identical pixels: 1,444,312 bytes down to 1,175,660.
+- **Preferences > Library > Overrides:** a long system name and its subtitle now stay inside the card, ending in "…", focused or not. A card marked fit gets the card's width less its padding (SettingsGrid). An override with no saved shape or size now shows the Default's in its subtitle (was " · Medium").
+- **Files:** Global/AppColors.qml, RetroAchievements/ArtColors.qml, Global/XboxFeed.qml, ShowcaseView/ShowcaseViewMenu.qml, RetroAchievements/RAFriendPopups.qml, Global/NewsReader.qml, theme.qml, RetroAchievements/RASocialTab.qml, Settings/SettingsScreen.qml, Settings/SettingsGrid.qml (agreed), assets/images/emblems/*/*.png.
+
+## build 491
 
 - **1.0 cleanup: removed six unused components and one icon.** Before deleting each, the whole repo was searched: the file name with and without extension, the type name as a whole word, path pieces and string-built paths. There is no qmldir, and theme.cfg doesn't name them. Nothing live used any of them.
   - Global/FavoriteFrame.qml, Global/ScrollingText.qml, Global/ShadowText.qml

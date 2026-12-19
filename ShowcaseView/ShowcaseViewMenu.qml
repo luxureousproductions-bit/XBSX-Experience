@@ -2519,14 +2519,13 @@ id: root
     }
     function reseatFocus() {
         if (carouselOpen) { if (carouselLoader.item) carouselLoader.item.forceActiveFocus(); return; }
-        if (moreOpen) { if (moreLoader.item) moreLoader.item.restoreFocus(); console.log("[home] focus re-seated on the More page"); return; }
+        if (moreOpen) { if (moreLoader.item) moreLoader.item.restoreFocus(); return; }
         // Index 0 is the spacer above the top row: nothing to focus there.
         if (mainList.currentIndex <= 0 || !mainList.currentItem)
             mainList.currentIndex = mainList.savedRow > 0 ? mainList.savedRow : 1;
         mainList.navJump = false;
         mainList.forceActiveFocus();                              // the grid itself, not just the screen
         if (mainList.currentItem) mainList.currentItem.forceActiveFocus();
-        console.log("[home] focus re-seated on row " + mainList.currentIndex);
     }
     Timer {
     id: focusCheck
@@ -2751,7 +2750,6 @@ id: root
             best.go();
             promoLastFade = now;
             due[best.n] = now + best.p;
-            console.log("[promo] fade " + best.n + " t=" + now + (now - promoDue[best.n] > 600 ? " (waited " + (now - promoDue[best.n]) + " ms for its turn)" : ""));
         }
         promoDue = due;
     }
@@ -2994,7 +2992,7 @@ id: root
                 if ((flipG ? gB : gA) === want) return;
                 if (flipG) gA = want; else gB = want;
                 flipG = !flipG;
-                if (gA !== "" && gB !== "") { root.promoLastFade = Date.now(); console.log("[promo] fade genre t=" + root.promoLastFade); }
+                if (gA !== "" && gB !== "") { root.promoLastFade = Date.now(); }
             }
             Component.onCompleted: {
                 gA = want;

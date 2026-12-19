@@ -92,7 +92,7 @@ id: root
 
     // What the Diagnostics page shows and "Write diagnostics to log" writes.
     function diagnosticsText() {
-        return "XBSX|Experience build " + BuildInfo.build + " (" + BuildInfo.branch + ", " + BuildInfo.date + ")"
+        return "XBSX|Experience Version " + BuildInfo.version + " (build " + BuildInfo.build + ", " + BuildInfo.branch + ", " + BuildInfo.date + ")"
             + "\nFrontend: " + platform.frontendLine
             + "\nFeatures: " + platform.featureLine
             + "\nPDF manuals: " + (platform.hasPdf ? "yes" : "no") + "  |  Manual lookup: " + (platform.hasFindManual ? "native" : "theme")
@@ -3436,7 +3436,7 @@ id: root
         fromGame = fromGame;      // (build 455) keep the first value: see fromGame
         // First line in lastrun.log from the theme: which build, and which
         // Pegasus features it found. Stock Pegasus shows "stock".
-        console.log("[XBSX-Experience] build " + BuildInfo.build + " (" + BuildInfo.branch + ", " + BuildInfo.date + ")"
+        console.log("[XBSX-Experience] " + "Version " + BuildInfo.version + " (build " + BuildInfo.build + ", " + BuildInfo.branch + ", " + BuildInfo.date + ")"
             + " | frontend: " + platform.frontendLine
             + " | pdf: " + (platform.hasPdf ? "yes" : "no")
             + " | findManual: " + (platform.hasFindManual ? "yes" : "no")
@@ -3505,46 +3505,6 @@ id: root
         // system that actually has a tile, without resetting on re-sorts.
         if (sortedColl.length > 0)
             currentCollectionIndex = sortedColl[0];
-
-        // Temporary, paired with logKeys: dumps every collection so the apps
-        // one can be identified by its exact name. Several collections here
-        // contain "android" (the ROM folders as well as the system apps
-        // provider), so the drawer's loose name match can land on the wrong
-        // one. Remove once the drawer is pointed at the right collection.
-        if (logCollections) {
-            for (var i = 0; i < api.collections.count; i++) {
-                var c = api.collections.get(i);
-                console.log("[theme] collection", i, "name:", c.name,
-                            "| shortName:", c.shortName,
-                            "| games:", c.games.count);
-            }
-
-            // What the apps provider actually gives us per app. Deciding how to
-            // split them into tabs (system / games / emulators) depends on which
-            // of these fields is populated — package names would be ideal, genre
-            // is patchy given how many store lookups fail. First 15 is enough to
-            // see the shape without flooding the log.
-            for (var ai = 0; ai < api.collections.count; ai++) {
-                var ac = api.collections.get(ai);
-                if (!isDrawerCollection(ac)) continue;
-                var agl = ac.games;
-                var lim = Math.min(agl.count, 15);
-                console.log("[apps] dumping", lim, "of", agl.count, "from", ac.name);
-                for (var aj = 0; aj < lim; aj++) {
-                    var ag = agl.get(aj);
-                    var nfiles = ag.files ? ag.files.count : 0;
-                    var af = nfiles > 0 ? ag.files.get(0) : null;
-                    console.log("[apps]", aj,
-                                "| title:", ag.title,
-                                "| genre:", ag.genre,
-                                "| dev:", ag.developer,
-                                "| pub:", ag.publisher,
-                                "| files:", nfiles,
-                                "| path:", af ? af.path : "-",
-                                "| name:", af ? af.name : "-");
-                }
-            }
-        }
     }
 
     // Background
@@ -4720,17 +4680,8 @@ id: root
         blocked: introLoader.active || root.state === "launchgamescreen" || launchSuspended
     }
 
-    // Diagnostics, both off-switchable. Key logging is done — Select was
-    // caught — but the collection dump is worth one more run to confirm which
-    // collection the Android apps provider creates once it's enabled.
-    property bool logKeys: false
-    property bool logCollections: false
-
     Keys.onPressed: {
         if (event.isAutoRepeat) return;
-
-        if (logKeys)
-            console.log("[theme] key code:", event.key, "text:", event.text);
 
         // Ctrl+F (keyboard): frame rate counter on/off — the same switch as
         // Settings › System › Frame rate counter, for quick desktop checks.

@@ -65,7 +65,6 @@ id: feed
     function next() {
         if (items.length < 2) return;
         prevIndex = index; index = (index + 1) % items.length; flip = !flip;
-        console.log("[feed] rotate " + index + " at " + Date.now());
     }
     Timer { interval: feed.rotateMs; repeat: true; running: feed.live && !feed.hostRotates && feed.items.length > 1; onTriggered: feed.next() }
 
@@ -292,7 +291,6 @@ id: feed
         var fx = "page_" + String(link).replace(/\/+$/, "").split("/").pop() + ".html";
         get(url(link, fx), function(text, reason) {
             var img = text ? ogImage(text, link) : "";
-            console.log("[feed] og:image " + link + " -> " + (img !== "" ? img : "none (" + (reason || "no tag") + ")"));
             var list = newsItems.slice(), changed = false;
             for (var k = 0; k < list.length; k++) if (list[k].link === link) {
                 var it = Object.assign({}, list[k]);
@@ -324,8 +322,6 @@ id: feed
             newsItems = list; index = 0; prevIndex = -1;
             api.memory.set("Xbox news cache", { t: Date.now(), items: list, source: src.name });
             console.log("[feed] news: " + list.length + " items from " + src.name + (src.kind === "json" ? " (rss2json)" : ""));
-            for (var q = 0; q < list.length; q++)
-                console.log("[feed] picture " + q + " " + (list[q].image || "none") + (list[q].page ? " (+ page)" : ""));
             newsLoaded();
             lookUpPages();
         });

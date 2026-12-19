@@ -169,15 +169,12 @@ id: pops
     function wordsIn() {
         if (current === null) return;
         hideTimer.interval = holdFor(current); hideTimer.restart(); heldAt = Date.now();
-        console.log("[popups] words in: holding " + hideTimer.interval + " ms" + stamp());
     }
     function closed() {
-        console.log("[popups] closed" + (queue.length > 0 ? " (" + queue.length + " waiting)" : "") + stamp());
         if (current === null) gap.restart();
     }
     function dismiss() {
         hideTimer.stop();
-        if (current !== null && heldAt > 0) console.log("[popups] closing after " + (Date.now() - heldAt) + " ms fully open" + stamp());
         heldAt = 0; current = null;
         // (it closes, then says so: closed. Not on screen, behind a game: nothing to wait for.)
         if (!card.visible) gap.restart();

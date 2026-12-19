@@ -672,7 +672,7 @@ id: root
     // Diagnostics on the System page: the panel's lines (name, value).
     function diagLines() {
         return [
-            ["Theme build", BuildInfo.build + " (" + BuildInfo.branch + ", " + BuildInfo.date + ")"],
+            ["Theme build", "Version " + BuildInfo.version + " (build " + BuildInfo.build + ", " + BuildInfo.branch + ", " + BuildInfo.date + ")"],
             ["Frontend",    platform.frontendLine],
             ["Features",    platform.featureLine],
             ["Display",     platform.os + ", " + screenLine + ", text size " + settings.UiScale + ", resolution " + qualityLevel + (videoSharpen ? ", sharpen on" : "")],
@@ -703,7 +703,7 @@ id: root
     // Long-form labels (diagnosticsText and older callers).
     function diagLabel(name) {
         switch (name) {
-        case "Theme build":  return "Theme build " + BuildInfo.build + " (" + BuildInfo.branch + ", " + BuildInfo.date + ")";
+        case "Theme build":  return "Theme build: " + "Version " + BuildInfo.version + " (build " + BuildInfo.build + ", " + BuildInfo.branch + ", " + BuildInfo.date + ")";
         case "Frontend":     return "Frontend: " + platform.frontendLine;
         case "Features":     return "Features: " + platform.featureLine;
         case "Display":      return "Display: " + platform.os + ", " + screenLine + ", text size " + settings.UiScale + ", resolution " + qualityLevel + (videoSharpen ? ", sharpen on" : "");
@@ -1006,7 +1006,7 @@ id: root
             var coll = api.collections.get(c), sn = coll.shortName || "";
             if (!sn || settingsStore.get(sn + " - Use theme settings", "Yes") !== "No") continue;
             out.push({ text: coll.name, sys: sn,
-                       sub: shownOption("", String(settingsStore.get(sn + " - Tile shape", ""))) + " · " + settingsStore.get(sn + " - Tile size", "Medium") });
+                       sub: shownOption("", String(settingsStore.get(sn + " - Tile shape", libDefault(libOvRows[0])))) + " · " + settingsStore.get(sn + " - Tile size", libDefault(libOvRows[1])) });
         }
         return out;
     }
@@ -1179,7 +1179,7 @@ id: root
         out.push({ kind: "item", row: 1, col: 2, text: "Add a system", sub: none ? "Every system has its own" : "", addSys: true, h: rh });
         for (var i = 0; i < ov.length; i++) {
             var col = 2 + 2 * Math.floor((i + 1) / libRowsPerCol), row = 1 + (i + 1) % libRowsPerCol;
-            out.push({ kind: "item", row: row, col: col, text: ov[i].text, sub: ov[i].sub, sys: ov[i].sys, h: rh });
+            out.push({ kind: "item", row: row, col: col, text: ov[i].text, sub: ov[i].sub, sys: ov[i].sys, fit: true, h: rh });
         }
         if (ov.length === 0)
             out.push({ kind: "label", row: 2, col: 2, text: "None yet", h: rh });

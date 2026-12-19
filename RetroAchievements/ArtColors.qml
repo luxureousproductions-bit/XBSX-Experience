@@ -106,7 +106,6 @@ id: svc
         c[src] = hex;
         cache = c;
         kept++;
-        console.log("[artcolors] " + src + " -> " + (hex === "" ? "none" : hex));
         current = "";
         version++;
         if (grab !== "") { if (cv.isImageLoaded(grab)) cv.unloadImage(grab); grab = ""; }

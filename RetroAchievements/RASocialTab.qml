@@ -1016,6 +1016,8 @@ id: tab
             anchors.fill: parent
             want: tab.viewItem ? (tab.viewItem.kind === "screenshot" && tab.viewItem.full ? tab.viewItem.full : tab.viewItem.pic) : ""
             fillMode: Image.PreserveAspectFit; smooth: true
+            // (Build 492) Decoded no bigger than the screen it fills (aspect kept).
+            sourceSize: Qt.size(Math.max(1, Math.round(width)), Math.max(1, Math.round(height)))
         }
         Rectangle {
             anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: vpx(22) }

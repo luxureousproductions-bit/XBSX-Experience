@@ -151,9 +151,7 @@ id: svc
         watchdog.stop();
         var c = cache;
         var e = res || { c: "#2b2b2b", u: false, light: false };
-        var measured = e.rim || e.c;
         c[src] = settle(src, e);
-        console.log("[appcolors] " + src + " rim " + measured + (c[src].rim !== measured ? " -> override " + c[src].rim : ""));
         cache = c;
         current = "";
         version++;
