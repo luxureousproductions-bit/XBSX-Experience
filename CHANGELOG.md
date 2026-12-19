@@ -6,7 +6,26 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 483) · version 1.0
+## Unreleased — main (build 484) · version 1.0
+
+- **Xbox, Steam and RetroAchievements games all get band art on Welcome and Feed** (prompt 483).
+  - **Before:** the band used only fan art from your Pegasus library, so Xbox and Steam games (and RA games you don't have) got the plain accent band.
+  - **Now:** RAArtBand tries a list in order, and a picture that fails to load moves on to the next.
+  - **Feed only:** the newest post's picture comes first (482).
+  - **Every game:** the game's fan art in your library (fanartFor).
+  - **Xbox:** the title's hero or wide art from the Store and title data the game page already loads (det.Hero, not when it's only the box art), else the Store's first screenshot (xboxData.gameAbout, the Watch tab's fallback).
+  - **Steam:** the library hero (det.Hero), else the header (det.Header). SteamData already builds both from the app id; no key is needed.
+  - **RetroAchievements:** RA's in-game picture, else its title screen (the ones Watch uses).
+  - **None:** the plain band, as before.
+- **Nothing new is asked for.** These are URLs the game page already has. Which one loaded is remembered per game for the session, so reopening a game goes straight to it, and the picture comes back from the image cache.
+  - The page shows at once with the plain band, and the art fades in over 200 ms once ready.
+  - A slow or failed download never holds up the page or its buttons, and a new game never shows the last game's art.
+- **The same look for every game:** Xbox, Steam and RA games use the same Welcome and Feed code, so 480's page colour below and 481/482's sizes apply to all of them.
+  - Text on the band is white whenever there's art. It's black only on a light accent band with no art at all.
+- **Unchanged:** achievements data, the buttons and what they do, likes, the Start menu and scrolling.
+- **Files:** RetroAchievements/RAArtBand.qml, RetroAchievements/RAGameWelcome.qml, RetroAchievements/RAGameFeed.qml.
+
+## build 483
 
 - **A game's Feed: art at the top, no accent colour, Xbox sizes** (prompt 482). Measured on R19 (x 1.52, vpx = px / 1.5).
   - **The band** reaches from the top of the screen (behind the tabs) to 403 px (vpx(269)), with a darker tab strip to 125 px. Its art is the newest post's picture or clip thumbnail, else the game's fan art (fanartFor), else the accent band as today. It's soft and dimmed as the Welcome band (481), evenly here since the text is centred.

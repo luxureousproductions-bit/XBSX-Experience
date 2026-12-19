@@ -178,7 +178,8 @@ id: page
     readonly property real gridTop: vpx(365)
     readonly property var lead: shown.length > 0 ? shown[0] : null
     readonly property string leadPic: lead && lead.pic && lead.badge !== true ? lead.pic : ""
-    readonly property string bandArt: leadPic !== "" ? leadPic : (localGame ? fanartFor(localGame) : "")
+    // (Build 484) The band's art: the newest post's picture first, then the
+    // game's (RAArtBand: fan art, else the Xbox, Steam or RA picture).
     readonly property bool leadClip: !!lead && lead.label === "Clip"
     function canOpenAt(i) { return i >= 0 && i < shown.length && (!!shown[i].url || !!shown[i].un); }
     // The button: there whenever there's a post; focus starts there. It
@@ -380,7 +381,9 @@ id: page
         y: -page.topOff - (grid.contentY - grid.originY)
         z: -1                                                 // (cards scroll over it, never under the tabs)
         height: page.bandH
-        art: page.bandArt
+        lead: page.leadPic
+        game: page.localGame
+        details: page.det
         centred: true
         // The post's words and button fade as the band scrolls under the
         // tabs, so they never sit behind the tab names.

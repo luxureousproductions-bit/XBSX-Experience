@@ -12,13 +12,52 @@
 //   - with no picture: the accent band (hidden once a picture is up);
 //   - a soft step under it, so it sits on the page below.
 // Nothing runs while idle. Pages put their own content over it.
+//
+// (Build 484) The art, first that loads (`arts`, tried in order; a picture
+// that fails to load moves on to the next):
+//   `lead`  a page's own first choice (the Feed's newest post picture);
+//   the game's fan art in your library (fanartFor, as 474);
+//   Xbox    the title's hero or wide art from the Store data the game page
+//           already loads (det.Hero, not when it's only the box art), else
+//           the Store's first screenshot (xboxData.gameAbout);
+//   Steam   the library hero (det.Hero), else the header (det.Header);
+//   RA      RetroAchievements' in-game picture, else its title screen.
+// Nothing new is asked for: these are the URLs the game page already has.
+// Which one loaded is remembered for the session (per list), so a game
+// opened again goes straight to it, and the picture itself comes from
+// Qt's image cache.
 
 import QtQuick 2.15
 
 Item {
 id: band
 
-    property string art: ""
+    property string lead: ""
+    property var game: null                // the game in your library, or null
+    property var details: null             // cheevosData.currentGameDetails
+    readonly property var arts: {
+        var out = [], d = details || {}, src = String(d.Source || "ra"), base = "https://media.retroachievements.org";
+        function add(u) { u = String(u || ""); if (u !== "" && out.indexOf(u) < 0) out.push(u); }
+        add(band.lead);
+        if (band.game) add(fanartFor(band.game));
+        if (src === "xbox") {
+            if (d.HeroIsBox !== true) add(d.Hero);
+            var ab = xboxData.gameAbout, sh = ab && ab.shots ? ab.shots : [];
+            if (sh.length > 0) add(sh[0]);
+        } else if (src === "steam") {
+            add(d.Hero); add(d.Header);
+        } else if (d.Loaded) {
+            if (d.ImageIngame) add(base + d.ImageIngame);
+            if (d.ImageTitle) add(base + d.ImageTitle);
+        }
+        return out;
+    }
+    property var _won: ({})                // arts list -> the index that loaded (this session)
+    property int artIdx: 0
+    onArtsChanged: { var w = band._won[band.arts.join("|")]; band.artIdx = w !== undefined ? w : 0; }
+    readonly property string art: artIdx < arts.length ? arts[artIdx] : ""
+    // Every candidate failed (or there were none): the plain band.
+    readonly property bool failed: art === ""
     property real stripH: vpx(83)
     property bool centred: false
     readonly property bool hasArt: band.art !== ""
@@ -50,13 +89,13 @@ id: band
             fillMode: Image.PreserveAspectCrop
             verticalAlignment: band.centred ? Image.AlignVCenter : Image.AlignTop
             asynchronous: true; smooth: true
-            // Its own small decode (Welcome and the Feed can ask for the same
-            // picture at the same moment; a shared pending load left one of
-            // them waiting).
-            cache: false
             sourceSize: Qt.size(480, 0)
             opacity: status === Image.Ready ? 1 : 0
             Behavior on opacity { enabled: pic.status === Image.Ready; NumberAnimation { duration: 200 } }
+            onStatusChanged: {
+                if (status === Image.Ready) { var m = band._won; m[band.arts.join("|")] = band.artIdx; }
+                else if (status === Image.Error && band.artIdx < band.arts.length) band.artIdx++;     // the next one
+            }
         }
         // About 35% black all over, darker to the left behind a page's box
         // art and title (or 45% evenly when the content is centred).

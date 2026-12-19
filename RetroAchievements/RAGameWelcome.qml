@@ -4,7 +4,8 @@
 // third tab), for a RetroAchievements, Steam or Xbox game alike.
 //
 //   top     the game's fan art (build 475: in your library, with fan art or,
-//           with Screenshot Fallback, a screenshot: theme.qml fanartFor),
+//           with Screenshot Fallback, a screenshot: theme.qml fanartFor;
+//           build 484: else the Xbox, Steam or RA picture, RAArtBand),
 //           dimmed; else your accent, as a band: the game's box art, its title, where
 //           it's from and how far you are; then a row of buttons:
 //             Add to Home / Remove from Home   (the game is in your library)
@@ -48,11 +49,14 @@ id: page
     function mixc(a, b, t) { return Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, 1); }
     readonly property bool accentIsLight: (0.299 * cAccent.r + 0.587 * cAccent.g + 0.114 * cAccent.b) > 0.62
     // (Build 475) The game's fan art fills the band when it's in your library
-    // and has some (fanartFor: Screenshot Fallback too); nothing is fetched.
+    // and has some (fanartFor: Screenshot Fallback too).
     // Over the art (and its dimming, drawn at once) the ink is always white.
-    readonly property string fanart: localGame ? fanartFor(localGame) : ""
-    readonly property bool onArt: fanart !== ""
-    readonly property color ink: !onArt && accentIsLight ? "#111111" : "#ffffff"
+    // (Build 484) For every game: the band's art (RAArtBand: fan art in your
+    // library, else the Xbox, Steam or RetroAchievements picture the game
+    // page already has). White ink over it; black only on a light accent
+    // band with no art at all.
+    readonly property bool withArt: !artBand.failed
+    readonly property color ink: !withArt && accentIsLight ? "#111111" : "#ffffff"
     // (Build 481) The lower area is the page's own background (theme.main,
     // as Progress and the rest of the Achievements pages), dark or light,
     // never the accent; its text is the page's ink (theme.text) and its
@@ -224,9 +228,11 @@ id: page
     // (Build 483) The band: RAArtBand.qml, shared with the Feed (the fan
     // art soft and dimmed, the tab strip, the accent band with no art).
     RAArtBand {
+    id: artBand
         anchors { left: parent.left; right: parent.right; top: parent.top }
         height: page.bandH
-        art: page.fanart
+        game: page.localGame
+        details: page.det
         stripH: page.stripH
     }
 
