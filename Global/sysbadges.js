@@ -133,10 +133,13 @@ addRatio(["n64", "nintendo64", "snes", "sfc", "superfamicom", "snes_widescreen"]
 addRatio(["genesis", "megadrive", "megadrivejp", "md"],               1.38);   // 180 x 130 mm, without the hanging tab
 addRatio(["psx", "ps1", "playstation", "ps"],                         0.88);   // jewel case 125 x 142 mm
 var defaultBoxRatio = 388 / 277;
+// (Build 480) Every ratio is held to 0.5 - 2.0, so a bad value can't make a
+// box huge or a sliver.
+function clampRatio(r) { r = Number(r); return isFinite(r) && r > 0 ? Math.max(0.5, Math.min(2.0, r)) : defaultBoxRatio; }
 function boxRatio(shortName) {
     var k = String(shortName || "").trim().toLowerCase();
-    if (k === "") return defaultBoxRatio;
-    if (boxRatios[k] !== undefined) return boxRatios[k];
+    if (k === "") return clampRatio(defaultBoxRatio);
+    if (boxRatios[k] !== undefined) return clampRatio(boxRatios[k]);
     var squashed = k.replace(/[\s\-_.]/g, "");
-    return boxRatios[squashed] !== undefined ? boxRatios[squashed] : defaultBoxRatio;
+    return clampRatio(boxRatios[squashed] !== undefined ? boxRatios[squashed] : defaultBoxRatio);
 }

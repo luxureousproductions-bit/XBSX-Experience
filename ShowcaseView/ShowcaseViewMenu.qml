@@ -176,7 +176,9 @@ id: root
                 break;
             case "Box Art":
             case "3D Box":
-                collection.itemWidth = c(277);
+                // (Build 480) Never wider than the Square tile (homeSquare):
+                // HorizontalCollection's boxW caps each box at this width.
+                collection.itemWidth = homeSquare;
                 collection.itemHeight = c(388);
                 collection.boxArt = true;
                 collection.boxStyle = "Box Art";

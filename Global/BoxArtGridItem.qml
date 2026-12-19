@@ -368,7 +368,11 @@ id: root
         Loader {
             active: !root.is3d && root.titleShown && !root.isImportedApp
             anchors.centerIn: screenshot
-            width: screenshot.paintedWidth; height: screenshot.paintedHeight
+            // (Build 480) A filled box (Home's Box art rows) is cropped to the
+            // image's own box, so the bar is too: the painted size is the
+            // whole scaled picture, wider than the box (the caption ran past it).
+            width: root.fillArt ? screenshot.width : screenshot.paintedWidth
+            height: root.fillArt ? screenshot.height : screenshot.paintedHeight
             sourceComponent: boxTitleBar
             // As a child of the image it inherited the HQ dissolve-in; keep that.
             opacity: (active ? 1 : 0) * screenshot.opacity

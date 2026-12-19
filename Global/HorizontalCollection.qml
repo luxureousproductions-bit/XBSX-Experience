@@ -69,6 +69,26 @@ id: root
     // 13 px gap and 290 px pitch.
     readonly property real boxPad: (limited && boxArt) ? vpx(6) + vpx(2) : 0
     readonly property real moreW: cx(277)            // always a poster's width; the row's height
+    // ── Home's Box art rows (build 480): width-led, never scrolling ──────
+    // A box is never wider than the row's Square tile (itemWidth: Home's
+    // homeSquare): width = min(itemWidth, itemHeight / ratio), height =
+    // width * ratio (the ratio from sysbadges.js, held to 0.5 - 2.0). That
+    // per-box cap IS the fit check: six boxes are never wider than six
+    // Square tiles, so the row holds what a Square row holds, plus the More
+    // tile, and only the same slight slide reaches More. Nothing comes from
+    // the image's own size (the art is cropped to the box). A box shorter
+    // than the row sits at its top; the row's height doesn't change.
+    readonly property bool boxRow: limited && boxArt
+    function boxW(g) {
+        var r = SysBadges.boxRatio(g ? systemShortOf(g) : "");
+        return Math.max(1, Math.round(Math.min(itemWidth, itemHeight / r)));
+    }
+    function boxH(g) {
+        var r = SysBadges.boxRatio(g ? systemShortOf(g) : "");
+        return Math.max(1, Math.min(itemHeight, Math.round(boxW(g) * r)));
+    }
+    // The More tile: the boxes' height (a System row's boxes are one system's).
+    readonly property real moreH: boxRow && srcCount > 0 && search ? boxH(search.currentGame(0)) : itemHeight
     property real moreFromX: 0                       // where the row was before it slid to the More tile
     // Leaving the row from the More tile (Up / Down): it slides back.
     onFocusChanged: if (!focus && onMore) { onMore = false; slideList(moreFromX); tileFocus(); }
@@ -300,12 +320,12 @@ id: root
                 // without it the art has no game to draw (the title still showed,
                 // as it reads modelData directly).
                 gameData: root.limited ? (root.search ? root.search.currentGame(index) : null) : modelData
-                // (Build 465) On Home every box is the row's height and its
-                // system's box shape wide (sysbadges.js boxRatio), the art
-                // filling it; a row that mixes systems keeps the height, each
-                // tile its own width. The More tile keeps the art's height.
-                width: (root.limited ? Math.round(itemHeight / SysBadges.boxRatio(gameData ? systemShortOf(gameData) : "")) : itemWidth) + 2 * root.boxPad
-                height: itemHeight + 2 * root.boxPad
+                // (Build 465) On Home each box is its system's box shape
+                // (sysbadges.js boxRatio), the art filling it. (Build 480)
+                // Width-led: never wider than a Square tile, the height
+                // following (boxW / boxH), top-aligned in the row.
+                width: (root.boxRow ? root.boxW(gameData) : itemWidth) + 2 * root.boxPad
+                height: (root.boxRow ? root.boxH(gameData) : itemHeight) + 2 * root.boxPad
                 fillArt: root.limited
                 scale: root.limited ? 1 : (selected ? 1.1 : 1)   // (build 383: Home's rows don't grow)
                 artStyle: root.boxStyle
@@ -382,7 +402,7 @@ id: root
                 Rectangle {
                 id: morePlate
                     x: root.homeGap - root.boxPad; y: root.boxPad
-                    width: root.moreW; height: root.itemHeight
+                    width: root.moreW; height: root.moreH          // (build 480: the boxes' height on a Box art row)
                     radius: vpx(6)                                   // the game tiles' artRadius
                     color: more.lightBg ? "#A5A5A5" : "#2F2F2F"
                     readonly property color ink: more.lightBg ? "#1A1A1A" : "#FFFFFF"

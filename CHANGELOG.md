@@ -6,7 +6,19 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 479) · version 1.0
+## Unreleased — main (build 480) · version 1.0
+
+- **Home Box art rows never scroll** (prompt 479). Build 465 made every box the row's full height with its width from the box shape, so nearly square boxes (DS, 3DS, Game Boy family, PlayStation) came out wider than a Square tile: fewer fit, and the row scrolled.
+  - **Sizing is now width-led** (HorizontalCollection boxW / boxH): width = min(Square tile width, row height / ratio) and height = width × ratio. A Box art row's itemWidth is now Home's Square tile width itself (homeSquare). No box is ever wider than a Square tile, and that per-box cap is the fit check: six boxes are never wider than six Square tiles. So a Box art row holds what a Square row holds, plus the More tile, and reaching More is the same slight slide.
+  - **The size never comes from the image** (the art is cropped to the box).
+- **Ratios:** a system missing from the table uses the default (1.40). Every ratio is held to 0.5–2.0 (sysbadges.js clampRatio).
+- **Layout:** a box shorter than the row sits at the row's top. The row's height and the rows below don't move, and the gaps are the row's normal gap. The art still fills its box (cropped, centred, rounded).
+- **The More tile** is the boxes' height (a System row's boxes are one system's), at its usual narrow width.
+- **The focused title bar** on a filled box is now the box's own size, not the whole scaled picture's, so it stays inside the box (BoxArtGridItem).
+- **Unchanged:** Square, Poster, Wide, Set to Home rows, group rows, More pages and the library.
+- **Files:** Global/HorizontalCollection.qml, Global/BoxArtGridItem.qml, Global/sysbadges.js, ShowcaseView/ShowcaseViewMenu.qml.
+
+## build 479
 
 - **Home group rows: the Edit and Go to group buttons are as tall as a resting tile** (prompt 478). Global/HomeGroupRow.qml.
   - **Before:** each button was floor((tileW − 4) / 2) tall, and the pair started at y 0 of the row's grid. So the pair filled the whole tileW slot, the size of a focused tile. A resting tile is drawn at hqRestScale of that slot (0.95, or 0.92 in high-quality mode), centred (DynamicGridItem's scale). That left the pair sticking out above and below the resting tiles.
