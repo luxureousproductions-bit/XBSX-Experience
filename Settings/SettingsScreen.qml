@@ -137,6 +137,13 @@ id: root
             label: "Video sharpen"
             setting: "No,Yes"
         }
+        // (Build 442) Shown as Guide menu blur; the key stays, so saved values
+        // carry over. (Build 467: here from Devices & connections › Apps & App drawer.)
+        ListElement {
+            settingName: "App drawer blur"
+            label: "Guide menu blur"
+            setting: "No,Yes"
+        }
         ListElement {
             settingName: "Frame counter"
             label: "Frame rate counter"
@@ -435,20 +442,15 @@ id: root
         }
     }
 
-    // ── Devices & connections › Apps & App drawer ──
+    // ── Devices & connections › Apps & App drawer (Windows / Linux only) ──
+    // (Build 467) Guide menu blur moved to General › TV & display options;
+    // on Android the tile and its page are gone (desktopOnly, catsFor).
     // (Build 442) Added app launch and the two Hide … system tile rows are
     // gone, fixed at their old defaults (theme.qml): added apps launch
     // straight away, the Android apps / PC Apps tile stays off the system
     // row and the Android games tile on it.
     ListModel {
     id: appsModel
-        // (Build 442) Shown as Guide menu blur; the key stays, so saved values carry over.
-        ListElement {
-            settingName: "App drawer blur"
-            label: "Guide menu blur"
-            setting: "No,Yes"
-        }
-
         // Windows / Linux only: the rows aren't in the Android list at all, so
         // nothing about them (navigation, the explanation) exists there.
         Component.onCompleted: {
@@ -461,7 +463,7 @@ id: root
                 if (nm !== "" && nm.indexOf(",") < 0) names.push(nm);
             }
             names.sort(function(a, b) { return a.toLowerCase() < b.toLowerCase() ? -1 : 1; });
-            // Before the blur row, in the order they had: source, then PC games.
+            // In the order they had: source, then PC games.
             insert(0, { settingName: "PC games in App Drawer", label: "PC games in the App Drawer",
                         setting: "No,Yes" });
             insert(0, { settingName: "App drawer source", label: "App drawer source", setting: ["Auto"].concat(names).join(",") });
@@ -582,7 +584,14 @@ id: root
 
     // ── The categories and their panels ───────────────────────────────────
     // page: { pageName, listmodel } or { pageName, grid: "previews"|"library"|"home"|"background" }.
-    readonly property var categories: [
+    // (Build 467) A panel with desktopOnly: true is left out on Android.
+    function catsFor(cats) {
+        if (onDesktop) return cats;
+        return cats.map(function(c) {
+            return { name: c.name, panels: c.panels.filter(function(p) { return !p.desktopOnly; }) };
+        });
+    }
+    readonly property var categories: catsFor([
         { name: "General", panels: [
             // The console's Personalisation: a page of plain panels, each its own sub page.
             { title: "Personalization",       icon: "personalization", page: { pageName: "Personalization", hub: [
@@ -626,7 +635,8 @@ id: root
             { title: "Status bar",            icon: "status_bar",      page: { pageName: "Status bar",            listmodel: statusBarModel,       lead: platform.onPegasusX ? "The clock, Wi-Fi, battery and headset in the top corner, and which pages show them." : "The clock, Wi-Fi and battery in the top corner, and which pages show them." } }
         ] },
         { name: "Devices & connections", panels: [
-            { title: "Apps & App drawer",     icon: "apps",            page: { pageName: "Apps & App drawer",     listmodel: appsModel,            lead: onDesktop ? "The Guide menu's blur, and the App Drawer's PC games and source." : "The Guide menu's blur." } },
+            // (Build 467) Windows / Linux only (desktopOnly: catsFor drops it on Android).
+            { title: "Apps & App drawer",     icon: "apps",            desktopOnly: true, page: { pageName: "Apps & App drawer",     listmodel: appsModel,            lead: "The App Drawer's PC games and source." } },
             // (Build 443) The Guide's controller (icon_games.svg), as a full path, at 0.88 (tile icon).
             { title: "Controller & mouse",    icon: "../assets/images/icon_games.svg", iconScale: 0.88, page: { pageName: "Controller & mouse",    listmodel: inputModel,           lead: "Mouse hover and the button prompts." } }
         ] },
@@ -642,7 +652,7 @@ id: root
             { title: "Text size",             icon: "text_size",       page: { pageName: "Text size",             listmodel: textSizeModel,        lead: "Bigger text for reading on a handheld." } },
             { title: "Magnifier",             icon: "search",          page: { pageName: "Magnifier",             listmodel: magnifierModel,       lead: "Zoom in on any screen to read it.\n\nTurn it on here, or from the Guide: Profile & system \u203A Magnifier.\nRT zooms in, LT zooms out. The D-pad and left stick move around.\nB turns it off. Nothing underneath moves while it's on." } }
         ] }
-    ]
+    ])
 
     // Where we are: a category on the rail; a panel open (its page) or not.
     property int  catIndex: 0

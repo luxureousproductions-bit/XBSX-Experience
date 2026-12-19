@@ -980,8 +980,9 @@ id: root
     readonly property real hqAppTileScrim:  0.30                  // dark wash over it (was 0.42)
 
     // Phase C
-    // Blurred screen behind the app drawer: its own setting now (Settings ›
-    // General › App drawer blur; build 442: shown as Guide menu blur, same key), off by default — the Xbox guide doesn't
+    // Blurred screen behind the app drawer: its own setting (key "App drawer
+    // blur", shown as Guide menu blur; build 467: Settings › General › TV &
+    // display options, after Video sharpen), off by default — the Xbox guide doesn't
     // blur. Base mode blurs a half-size snapshot, High Quality a full one.
     readonly property bool hqDrawerBlur: { var e = settingsEpoch; return settingsStore.get("App drawer blur", "No") === "Yes"; }
     readonly property real drawerBlurRes: hqMode ? 1 : 0.5
@@ -3932,7 +3933,8 @@ id: root
         z: 499
         active: hqDrawerBlur && !deviceHot
         sourceComponent: Item {
-            visible: drawerSlide > 0.001
+            // (Build 467: not under Customize the guide opened from Settings.)
+            visible: drawerSlide > 0.001 && !(appDrawerLoader.item && appDrawerLoader.item.custOnly)
             opacity: drawerSlide
             ShaderEffectSource {
             id: drawerSnap
@@ -4062,17 +4064,16 @@ id: root
     function closeAppDrawer() {
         if (appDrawerLoader.item) appDrawerLoader.item.closeDrawer();
     }
-    // (Build 421) Settings › Personalization › Guide (P09): the Guide on
-    // Profile & system with Customize the guide open over it. B backs out
-    // as from the Guide's own row; closing the Guide gives focus back to
-    // what had it (the Guide tile).
+    // (Build 421) Settings › Personalization › Guide (P09): Customize the
+    // guide. Build 467: straight away, in place: the Guide opens already at
+    // rest and undrawn (AppDrawer.openCustOnly), no slide; B (or A on Close)
+    // shuts both at once and focus goes back to the Guide tile.
     function openGuideCustomize() {
-        openAppDrawer();
+        appDrawerLoader.asynchronous = false;
+        if (!appDrawerLoader.active) appDrawerLoader.active = true;
         var d = appDrawerLoader.item;
         if (!d) return;
-        d.switchGuide(d.guideProfile);
-        d.profRow = 4;                       // the Customize the guide row
-        d.openCust();
+        d.openCustOnly();
     }
 
     Loader {
@@ -4423,7 +4424,8 @@ id: root
         // was landing on top of that accept.
         onClosed: {
             if (byUser) playBack();
-            drawerCloseChime.restart();
+            // (Build 467: no slide, so no slide sound, from Settings' Customize.)
+            if (!appDrawerLoader.item || !appDrawerLoader.item.custOnly) drawerCloseChime.restart();
             if (homeHidePending) homeHideAfterDrawer.restart();
         }
 

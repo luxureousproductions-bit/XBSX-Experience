@@ -337,6 +337,20 @@ id: root
         open = true;
         forceActiveFocus();
     }
+    // (Build 467) Settings › Personalization › Guide: Customize the guide
+    // straight away, in place. The Guide opens already at rest (no slide)
+    // and stays undrawn (panel, scrim, status, hints) under Customize; closing
+    // Customize closes it too, with no slide, and focus goes back to what had
+    // it (the Guide tile).
+    property bool custOnly: false
+    function openCustOnly() {
+        custOnly = true;
+        previousFocusItem = Window.activeFocusItem;
+        resetLayers();
+        open = true;
+        openCust();
+        forceActiveFocus();
+    }
     // Everything stacked over the Guide (build 346), shut at once with no
     // animation: the drawer opens clean, whatever was up when it closed.
     function resetLayers() {
@@ -415,6 +429,7 @@ id: root
         }
         previousFocusItem = null;
         closed(byUser);
+        custOnly = false;                 // after the slide jumped to 0 (build 467)
     }
     // Launching suspends Pegasus; close now so returning doesn't land back
     // in a half-open drawer. Deliberately NOT restoring focus here: the
@@ -1397,6 +1412,9 @@ id: root
         custPicked = false;
         custOpen = false;
         guideOrder = guideOrderFix(custOrder.join(","));
+        // Opened from Settings: the hidden Guide goes with it (the back
+        // sound is custBack's / Close's own, so no dismissal sound here).
+        if (custOnly && open) closeDrawer(false);
     }
     function custSave() { api.memory.set("guideTabOrder", custOrder.join(",")); }
     function custSwap(dir) {
@@ -1745,6 +1763,7 @@ id: root
     // out of step.
     property real slide: open ? 1 : 0
     Behavior on slide {
+        enabled: !root.custOnly          // build 467: in place from Settings
         // HQ: a longer, softer settle.
         NumberAnimation { duration: hqDrawerSlideMs
                           easing.type: hqMode ? Easing.OutQuint : Easing.OutCubic }
@@ -1756,6 +1775,7 @@ id: root
         anchors.fill: parent
         color: "#000000"
         opacity: 0.55 * root.slide
+        visible: !root.custOnly
         // hoverEnabled + onWheel: nothing behind the open drawer lights up
         // or scrolls under the pointer.
         MouseArea {
@@ -1778,12 +1798,13 @@ id: root
         topInset: vpx(66) - smallPx * 1.25 / 2
         rightInset: vpx(80)
         opacity: root.slide
-        visible: root.slide > 0.001
+        visible: root.slide > 0.001 && !root.custOnly
     }
 
     // ── Panel ─────────────────────────────────────────────────────────────
     Rectangle {
     id: panel
+        visible: !root.custOnly           // build 467: undrawn under Customize from Settings
 
         width: root.panelWidth
         // Inset from the screen edges so the panel floats as a card rather
@@ -4323,6 +4344,7 @@ ListView {
         spacing: vpx(12)
         // Fades in with the panel rather than popping.
         opacity: root.slide
+        visible: !root.custOnly
 
         Repeater {
         id: hintRep

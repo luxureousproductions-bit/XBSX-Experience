@@ -372,6 +372,7 @@ id: page
         var first = [], later = [], rows = [], i, e;
         for (i = 0; i < SettingsIndex.pages.length; i++) {
             e = SettingsIndex.pages[i];
+            if (!settingShown(e.when)) continue;   // (build 467) desktop-only pages
             var at = e.t.toLowerCase().indexOf(q);
             if (at < 0) continue;
             (at === 0 ? first : later).push({ set: true, t: e.t, w: e.w, go: "page:" + e.p });

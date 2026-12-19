@@ -6,7 +6,21 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 466) · version 1.0
+## Unreleased — main (build 467) · version 1.0
+
+- **Personalization › Guide opens Customize the guide straight away.**
+  - **No Guide slides out first.** The Guide now opens already at rest and hidden, with Customize the guide shown at once. Its panel, dimming, status corner, hints and blur aren't drawn underneath (AppDrawer.openCustOnly; custOnly turns off the slide animation).
+  - **B, or A on Close, shuts both at once**, with no slide and no slide sound. Focus goes back to the Guide tile in Personalization.
+  - **Opening the Guide normally is unchanged.** The Guide button and Home still slide it out, and it still opens on Home.
+- **Guide menu blur moved to General › TV & display options**, the row after Video sharpen. Same description. The saved key ("App drawer blur") is unchanged, so your setting carries over.
+- **Devices & connections starts with Controller & mouse on Android.** The Apps & App drawer tile and its page are gone there. A panel marked desktopOnly is dropped by SettingsScreen's catsFor. On Windows and Linux the tile stays, with only its two rows (App drawer source, PC games in the App Drawer) and a new lead: "The App Drawer's PC games and source."
+- **Search:** regenerated.
+  - Guide menu blur is now under General › TV & display options.
+  - The Apps & App drawer page is marked desktop-only (tools/settings_index.py reads desktopOnly). Search skips it on Android (XboxSearchPage checks pages the same way it checks rows).
+- **theme.qml:** the Guide menu blur comment now names its new place.
+- **Files:** theme.qml, Global/AppDrawer.qml, Settings/SettingsScreen.qml, Settings/settingsindex.js, tools/settings_index.py, Global/XboxSearchPage.qml.
+
+## build 466
 
 - **Text size: Standard and Large.**
   - **Two options instead of three:** Standard (the old Small, 1.08, the default) and Large (the old Medium, 1.25). The old Large (1.5) is gone. Nothing on screen changes size at either step.
