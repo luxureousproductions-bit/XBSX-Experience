@@ -6,7 +6,10 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 493) · version 1.0
+## 1.0 · released 2026-12-19 · build 493
+
+The first official release. From here, each release gets its own heading with its version number (theme.cfg `version` is raised to match), and changes after it are listed above this one.
+
 
 - **New fresh-install defaults (D01).** They apply only where nothing is saved: no migration runs, nothing is written at startup, and saved setups look the same.
   - **Library:** Layout is Poster (Grid Thumbnail Tall). The Apps page is Poster at Small, and Play history is Square. The Games page still follows the Default.
