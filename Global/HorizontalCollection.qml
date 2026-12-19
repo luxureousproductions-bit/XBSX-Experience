@@ -18,6 +18,7 @@ import QtQuick 2.15
 import QtQuick.Layouts 1.15
 import QtGraphicalEffects 1.15
 import "../Lists"
+import "sysbadges.js" as SysBadges
 
 FocusScope {
 id: root
@@ -299,8 +300,13 @@ id: root
                 // without it the art has no game to draw (the title still showed,
                 // as it reads modelData directly).
                 gameData: root.limited ? (root.search ? root.search.currentGame(index) : null) : modelData
-                width: itemWidth + 2 * root.boxPad
+                // (Build 465) On Home every box is the row's height and its
+                // system's box shape wide (sysbadges.js boxRatio), the art
+                // filling it; a row that mixes systems keeps the height, each
+                // tile its own width. The More tile keeps the art's height.
+                width: (root.limited ? Math.round(itemHeight / SysBadges.boxRatio(gameData ? systemShortOf(gameData) : "")) : itemWidth) + 2 * root.boxPad
                 height: itemHeight + 2 * root.boxPad
+                fillArt: root.limited
                 scale: root.limited ? 1 : (selected ? 1.1 : 1)   // (build 383: Home's rows don't grow)
                 artStyle: root.boxStyle
 

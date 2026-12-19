@@ -116,6 +116,10 @@ id: root
     property var gameData
     property int columns: 6
     property string artStyle: "Box Art"
+    // (Build 465) Home's Box art rows size each tile to its system's box,
+    // so the art fills the tile (cropped, centred) instead of being fitted
+    // inside a fixed slot with an empty band.
+    property bool fillArt: false
     // Fast scrolling: the host sets this while the cursor is racing, and every
     // animation on the tile is skipped — a pop, fade or slide the user has
     // already scrolled past is pure cost. Nothing changes at rest.
@@ -207,9 +211,9 @@ id: root
     id: artBounds
 
         readonly property bool ready: screenshot.status === Image.Ready
-                                      && screenshot.paintedWidth > 0
-        width:  ready ? (root.wide3d ? screenshot.paintedHeight : screenshot.paintedWidth)  : container.width
-        height: ready ? (root.wide3d ? screenshot.paintedWidth  : screenshot.paintedHeight) : container.height
+                                      && screenshot.paintedWidth > 0 && !root.fillArt
+        width:  ready ? (root.wide3d ? screenshot.paintedHeight : screenshot.paintedWidth)  : (root.fillArt ? screenshot.width : container.width)
+        height: ready ? (root.wide3d ? screenshot.paintedWidth  : screenshot.paintedHeight) : (root.fillArt ? screenshot.height : container.height)
         anchors.centerIn: container
     }
 
@@ -239,7 +243,7 @@ id: root
             source: (artGame && !root.isImportedApp) ? boxArt(artGame) : ""
             sourceSize { width: root.width; height: root.height }
             smooth: true
-            fillMode: Image.PreserveAspectFit
+            fillMode: root.fillArt ? Image.PreserveAspectCrop : Image.PreserveAspectFit
 
             // Rounded corners on the painted box, same radius as the dynamic
             // tile, so the art's corners don't poke past the halo's rounded
@@ -311,10 +315,11 @@ id: root
         RoundedArt {
         id: artFx
             anchors.centerIn: screenshot
-            width: screenshot.paintedWidth
-            height: screenshot.paintedHeight
+            // (build 465: filling, the whole tile, cropped to it)
+            width: root.fillArt ? screenshot.width : screenshot.paintedWidth
+            height: root.fillArt ? screenshot.height : screenshot.paintedHeight
             source: screenshot
-            crop: false
+            crop: root.fillArt
             radius: root.artRadius
             opacity: screenshot.opacity
             // Only once the image is decoded: with no texture yet, GL samples

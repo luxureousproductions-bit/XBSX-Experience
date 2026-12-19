@@ -118,3 +118,25 @@ function badgeFor(shortName) {
     if (table[squashed]) return table[squashed];
     return { f: "gold", t: raw.toUpperCase() };
 }
+
+// ── Box shapes (build 465) ────────────────────────────────────────────────
+// Home's Box art rows: each system's front cover, height / width, so a tile
+// is the row's height and this share of it wide. From the cases' sizes;
+// anything not listed keeps the old 388 / 277 (1.40). Same short names and
+// aliases as the badges above.
+var boxRatios = {};
+function addRatio(keys, r) { for (var i = 0; i < keys.length; i++) boxRatios[keys[i]] = r; }
+addRatio(["switch", "nswitch", "ns", "switch2", "nswitch2", "ns2"], 1.62);   // case 170 x 105 mm
+addRatio(["3ds", "n3ds", "nds", "ds"],                                1.10);   // 136 x 124 mm
+addRatio(["gb", "gameboy", "gbc", "gameboycolor", "gba", "gameboyadvance"], 1.00);   // 125 x 125 mm
+addRatio(["n64", "nintendo64", "snes", "sfc", "superfamicom", "snes_widescreen"], 0.71);   // 127 x 178 mm, the wide box
+addRatio(["genesis", "megadrive", "megadrivejp", "md"],               1.38);   // 180 x 130 mm, without the hanging tab
+addRatio(["psx", "ps1", "playstation", "ps"],                         0.88);   // jewel case 125 x 142 mm
+var defaultBoxRatio = 388 / 277;
+function boxRatio(shortName) {
+    var k = String(shortName || "").trim().toLowerCase();
+    if (k === "") return defaultBoxRatio;
+    if (boxRatios[k] !== undefined) return boxRatios[k];
+    var squashed = k.replace(/[\s\-_.]/g, "");
+    return boxRatios[squashed] !== undefined ? boxRatios[squashed] : defaultBoxRatio;
+}

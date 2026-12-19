@@ -6,7 +6,17 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 464) · version 1.0
+## Unreleased — main (build 465) · version 1.0
+
+- **Home Box art rows sized to each system's box; group buttons closer together.**
+  - **Box art rows on Home:**
+    - Every tile is the row's full height (the same height as before, so the row and Home don't move). Its width comes from its system's box shape (front cover height / width, the new boxRatio in Global/sysbadges.js, same short names and aliases as the badges): Switch 1.62; 3DS and DS 1.10; Game Boy, Game Boy Color and Game Boy Advance 1.00; N64 and SNES 0.71; Genesis / Mega Drive 1.38; PlayStation 0.88. Anything else keeps the old 1.40.
+    - The art fills the tile (cropped, centred) instead of being fitted inside a fixed slot, so there's no empty band, and the More tile is now the same height as the boxes. A row that mixes systems keeps the height, and each tile takes its own width.
+    - Only Home's Box art rows change. Set to Home rows, group rows, Poster, Square, Wide, the More pages and the library are as before.
+  - **Group rows on Home:** Edit and Go to group sit vpx(4) apart (they were a whole tile gap apart), each (tile − gap) / 2 tall, so the pair still lines up with the tile. The Set to Home rows' buttons are unchanged.
+- **Files:** Global/sysbadges.js, Global/HorizontalCollection.qml, Global/BoxArtGridItem.qml, Global/HomeGroupRow.qml.
+
+## build 464
 
 - **Tile corners, and no strips in the Guide.**
   - **More pages and search (MoreCard):** only the card's four outer corners are round (vpx(6)). The cover strip's foot is now square where it meets the title box, through SystemBadge's new roundFoot (default true, so Home and library tiles don't change; a strip across the top keeps both ends round, since both are outer corners). The art tucks under the strip by the corner radius, as on the tiles, so its corner on the strip's side is hidden. With no strip, the art's top-left stays round.

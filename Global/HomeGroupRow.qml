@@ -263,9 +263,14 @@ id: row
         // their 18 px icon (HomeGameRow.qml). Build 389: both only on the
         // focused group, as the collection rows' More tile (388 left the
         // pencil on every group); an unfocused group shows no action tiles.
+        // (Build 465) The two halves sit vpx(4) apart (they were a tile gap
+        // apart), each (tileW - btnGap) / 2 tall, so the pair still lines up
+        // with the tile.
         Column {
+        id: sideCol
+            readonly property real btnGap: vpx(4)
             x: row.btnX; y: 0
-            spacing: row.gap
+            spacing: btnGap
             z: 2
             visible: row.focus
             Repeater {
@@ -273,7 +278,7 @@ id: row
                 delegate: Rectangle {
                 id: sideBtn
                     readonly property bool hot: row.focus && row.btn === index
-                    width: row.tileW; height: Math.floor((row.tileW - row.gap) / 2)
+                    width: row.tileW; height: Math.floor((row.tileW - sideCol.btnGap) / 2)
                     radius: vpx(4)
                     color: showcaseWhiteBackground ? (hot ? "#FFFFFF" : "#A5A5A5")
                                                    : (hot ? "#3C3C3C" : "#2F2F2F")
