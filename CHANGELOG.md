@@ -6,7 +6,25 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 473) · version 1.0
+## Unreleased — main (build 474) · version 1.0
+
+- **Like posts in a game's Feed** (prompt 473).
+  - **The heart:** every Feed card has one at its bottom right: heart.svg, or heart_filled.svg when you've liked it. It's white over a picture, and the page's text colour on a card without one.
+  - **The count:** an Xbox post shows its own like count from Xbox beside the heart, in the card's small text, when it has any. It moved out of the post's text ("· N likes"). Your like never changes it.
+  - **Steam, RetroAchievements and other items** (Xbox Wire, Store pictures) show the heart alone.
+- **X likes or unlikes** the focused card, with the accept sound. Tapping or clicking the heart does the same without opening the post. A, or a tap anywhere else on the card, works as before.
+- **Likes stay on this device; nothing is sent.** OpenXBL's docs list no like call, Steam news and RetroAchievements comments have none, and XboxData has no like request.
+  - **Storage:** one memory key, "Feed likes" { postKey: true }, written only when a like changes. The newest 500 are kept.
+  - **postKey** = source, who, time and the first 40 characters of the title (or text).
+  - **Helpers:** likeKey, isLiked and toggleLike are in AchievementsView, which hands them to the Feed (likeStore), so other tabs can reuse them.
+- **Refresh moved to Start.** Start on a game's Feed opens More options with one item, Refresh (the shared OptionsSheet, set up like Social's). Refresh closes it and reloads; B or Start closes it.
+  - **Where there's nothing to reload** (an Xbox game with the Microsoft sign-in), Start stays as before.
+  - **Y is unchanged.**
+- **Pill:** More options (Start), Select, Like (X), Back. More options is left out where Refresh isn't offered; Select and Like are left out on an empty Feed. With the sheet open it shows Select and Close. Each prompt does what its button does when clicked.
+- **New icons:** assets/images/fluent/heart.svg and heart_filled.svg, Fluent Heart 24, recoloured white. The Fluent credit in THIRD_PARTY_NOTICES.md already covers them.
+- **Files:** RetroAchievements/RAGameFeed.qml, RetroAchievements/AchievementsView.qml, the two icons.
+
+## build 473
 
 - **No Guide prompt on the Achievements pages** (prompt 472). The pill no longer shows its first prompt, "Guide" with the View icon, anywhere on Achievements. That covers your own tabs, a game's tabs, achievement details, filters and pop-ups opened from there. The pill only shows what the focused thing does, as the console does. Done by adding the achievementsscreen state to the list in theme.qml's leftPromptText.
 - **Unchanged:** View still opens the Guide from these pages, every other prompt there stays, and every other screen keeps its Guide prompt.

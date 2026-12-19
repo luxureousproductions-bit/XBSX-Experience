@@ -16,8 +16,13 @@
 //           game's page already makes). No request of its own.
 //
 // With nothing to show the tab isn't there (AchievementsView asks `shown`).
-// No likes, no polls: there's nothing to like or vote on. A opens a story or
-// the Store page in the browser; X reads the feed again.
+// No polls. A opens a story or the Store page in the browser. (Build 474) X
+// likes or unlikes the focused card (a tap on its heart too): the like stays
+// on this device (AchievementsView's "Feed likes"; nothing is sent, and no
+// service has a call for it), so an Xbox post's count is only its own from
+// Xbox, never changed by yours. Steam and RA items have no count: the heart
+// alone. Start opens More options (Refresh) where there's something to read
+// again; Y isn't the page's.
 
 import QtQuick 2.15
 import "../Global"
@@ -121,7 +126,8 @@ id: page
             if (xa[q].titleId !== gameId) continue;
             out.push({ source: "xbox", label: xa[q].kind === "achievement" ? "Unlocked" : xa[q].kind === "screenshot" ? "Screenshot" : xa[q].kind === "clip" ? "Clip" : "Post",
                        who: xa[q].user, avatar: xa[q].avatar, title: xa[q].kind === "screenshot" ? "" : xa[q].title,
-                       text: (xa[q].caption ? "\u201C" + xa[q].caption + "\u201D  " : "") + (xa[q].kind === "achievement" ? xa[q].text : "") + (xa[q].likes > 0 ? "  \u00B7  " + xa[q].likes + (xa[q].likes === 1 ? " like" : " likes") : ""), ms: xa[q].ms, pic: xa[q].pic, url: "",
+                       text: (xa[q].caption ? "\u201C" + xa[q].caption + "\u201D  " : "") + (xa[q].kind === "achievement" ? xa[q].text : ""), ms: xa[q].ms, pic: xa[q].pic, url: "",
+                       likes: xa[q].likes || 0,          // (build 474: by the heart, not in the text)
                        un: xa[q].kind === "achievement" ? xa[q] : null });
         }
         var fromFeed = out.length, wire = [];
@@ -165,6 +171,34 @@ id: page
     }
     readonly property bool canOpen: index < shown.length && (!!shown[index].url || !!shown[index].un)
     function refresh() { playAccept(); load(true); }
+
+    // ── Likes (build 474): AchievementsView's helpers, kept on this device ──
+    property var likeStore: null
+    readonly property bool hasItems: shown.length > 0
+    function toggleLike(i) {
+        if (!likeStore || i < 0 || i >= shown.length) return;
+        playAccept();
+        likeStore.toggleLike(likeStore.likeKey(shown[i]));
+    }
+
+    // ── More options (Start): Refresh ────────────────────────────────────
+    // Not where there's nothing to read again (an Xbox game with the
+    // Microsoft sign-in: the feed is made of what's already here).
+    readonly property bool canRefresh: pageKey !== "" && (kind !== "xbox" || xboxData.socialOn)
+    readonly property alias sheetOpen: sheet.open
+    function openSheet() { if (!canRefresh || sheet.open) return; playAccept(); sheet.show(); }
+    function closeSheet() { sheet.open = false; playBack(); page.forceActiveFocus(); }
+    function pickSheet() { var it = sheet.current(); if (it) sheet.picked(it, sheet.pick); }
+    OptionsSheet {
+    id: sheet
+        parent: page.parent
+        z: 130
+        title: "More options"
+        items: [{ act: "refresh", text: "Refresh", icon: "arrow_clockwise" }]
+        onPicked: { sheet.open = false; page.forceActiveFocus(); page.refresh(); }
+        onBack: page.closeSheet()
+        onClosed: page.closeSheet()
+    }
 
     GridView {
     id: grid
@@ -243,7 +277,8 @@ id: page
                 // Over a picture the text sits at the bottom; a card with no
                 // picture (a comment) reads from the top.
                 Column {
-                    anchors { left: parent.left; leftMargin: vpx(14); right: parent.right; rightMargin: vpx(14) }
+                    // (clear of the heart when the text sits at the bottom)
+                    anchors { left: parent.left; leftMargin: vpx(14); right: parent.right; rightMargin: cell.hasPic ? likeBox.width + vpx(22) : vpx(14) }
                     y: cell.hasPic ? card.height - height - vpx(12) : vpx(48)
                     spacing: vpx(4)
                     Text {
@@ -260,6 +295,32 @@ id: page
                         color: card.ink; opacity: 0.85; font.family: bodyFont.name; font.pixelSize: fpx(14)
                     }
                 }
+            }
+            // The heart and, for an Xbox post, its own count from Xbox (build 474).
+            readonly property string likeKey: page.likeStore ? page.likeStore.likeKey(modelData) : ""
+            readonly property bool liked: page.likeStore !== null && page.likeStore.likesRev >= 0 && page.likeStore.isLiked(likeKey)
+            Row {
+            id: likeBox
+                anchors { right: card.right; rightMargin: vpx(12); bottom: card.bottom; bottomMargin: vpx(12) }
+                spacing: vpx(6)
+                RAIcon {
+                    anchors.verticalCenter: parent.verticalCenter
+                    size: vpx(18)
+                    source: "../assets/images/fluent/" + (cell.liked ? "heart_filled" : "heart") + ".svg"
+                    layer.enabled: whiteBackground && !cell.hasPic        // white over a picture
+                }
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: (modelData.likes || 0) > 0
+                    text: visible ? String(modelData.likes) : ""
+                    color: card.ink; opacity: 0.85; font.family: bodyFont.name; font.pixelSize: fpx(13)
+                }
+            }
+            // A tap on the heart likes without opening the post.
+            MouseArea {
+                x: card.width - width; y: card.height - height
+                width: likeBox.width + vpx(24); height: likeBox.height + vpx(24)
+                onClicked: { page.forceActiveFocus(); page.index = index; page.toggleLike(index); }
             }
             RAFocus { anchors.fill: card; on: cell.hot }
             TapHandler { onTapped: { page.forceActiveFocus(); if (page.index === index) page.openItem(); else page.index = index; } }
@@ -284,6 +345,6 @@ id: page
     Keys.onPressed: {
         if (event.isAutoRepeat) return;
         if (api.keys.isAccept(event)) { event.accepted = true; openItem(); }
-        else if (api.keys.isDetails(event)) { event.accepted = true; refresh(); }
+        else if (api.keys.isDetails(event)) { event.accepted = true; toggleLike(index); }    // (build 474: Refresh is Start's)
     }
 }

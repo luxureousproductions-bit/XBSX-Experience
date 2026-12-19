@@ -251,14 +251,50 @@ id: root
         onExitUp: root.focusTabs()
     }
 
+    // ── Likes (build 474): kept on this device only ──────────────────────
+    // No service takes a like (OpenXBL's docs list no call; Steam news and
+    // RA comments have none), so a like is ours alone: one memory key,
+    // "Feed likes" { postKey: true }, read once and written only when a like
+    // changes, the newest 500 kept (insertion order: a re-like moves to the
+    // end). For the Feed now and other tabs later.
+    property var feedLikes: {
+        var m = api.memory.has("Feed likes") ? api.memory.get("Feed likes") : null;
+        return (m && typeof m === "object") ? m : ({});
+    }
+    property int likesRev: 0
+    function likesMap() { return feedLikes; }
+    // source + who + ms + the first 40 characters of the title (or text).
+    function likeKey(it) {
+        if (!it) return "";
+        return String(it.source || "") + "|" + String(it.who || "") + "|" + String(it.ms || 0) + "|"
+             + String(it.title || it.text || "").slice(0, 40);
+    }
+    function isLiked(key) { return key !== "" && likesMap()[key] === true; }
+    function toggleLike(key) {
+        if (key === "") return;
+        var m = likesMap(), out = {}, ks = Object.keys(m), i;
+        var was = m[key] === true;
+        for (i = 0; i < ks.length; i++) if (ks[i] !== key) out[ks[i]] = true;
+        if (!was) out[key] = true;
+        ks = Object.keys(out);
+        if (ks.length > 500) { var n = {}; for (i = ks.length - 500; i < ks.length; i++) n[ks[i]] = true; out = n; }
+        feedLikes = out;
+        api.memory.set("Feed likes", out);
+        likesRev++;
+    }
+
     // ── Feed inside a game: what's new about it (RAGameFeed.qml) ─────────
     RAGameFeed {
     id: feedTab
         anchors { top: achievementsHeader.bottom; left: parent.left; right: parent.right; bottom: parent.bottom }
         visible: raGameOpen && root.anyOn && tabName === "Feed"
         focus: visible && !root.tabsFocused
+        likeStore: root
         onExitUp: root.focusTabs()
         onCanOpenChanged: root.updateHelp()
+        onHasItemsChanged: root.updateHelp()
+        onCanRefreshChanged: root.updateHelp()
+        onSheetOpenChanged: root.updateHelp()
         onUnlockOpened: root.openFriendUnlock(item, "feed")
     }
 
@@ -559,12 +595,20 @@ id: root
             localHelpModel.append({ name: "Back", button: "cancel" });
             return;
         }
-        // Feed: A opens a story in the browser; X reads it again (an Xbox
-        // game's with the Microsoft sign-in is made of what's already here:
-        // nothing to read again; with OpenXBL, X reads your activity feed).
+        // Feed: A opens a story in the browser; X likes (build 474); Start's
+        // More options reads it again (an Xbox game's with the Microsoft
+        // sign-in is made of what's already here: nothing to read again).
         if (raGameOpen && tabName === "Feed") {
-            localHelpModel.append({ name: "Select", button: "accept" });
-            if (feedTab.kind !== "xbox" || xboxData.socialOn) localHelpModel.append({ name: "Refresh", button: "details" });
+            if (feedTab.sheetOpen) {
+                localHelpModel.append({ name: "Select", button: "accept" });
+                localHelpModel.append({ name: "Close", button: "cancel" });
+                return;
+            }
+            if (feedTab.canRefresh) localHelpModel.append({ name: "More options", button: "menu" });
+            if (feedTab.hasItems) {
+                localHelpModel.append({ name: "Select", button: "accept" });
+                localHelpModel.append({ name: "Like", button: "details" });
+            }
             localHelpModel.append({ name: "Back", button: "cancel" });
             return;
         }
@@ -628,9 +672,16 @@ id: root
     function helpAction(button) {
         if (onProgress) return progressLoader.item ? progressLoader.item.helpAction(button) : false;
         if (raGameOpen && tabName === "Feed") {
+            if (feedTab.sheetOpen) {
+                if (button === "cancel" || button === "menu") feedTab.closeSheet();
+                else if (button === "accept") feedTab.pickSheet();
+                else return false;
+                return true;
+            }
             if (button === "cancel") back();
             else if (button === "accept") feedTab.openItem();
-            else if (button === "details") feedTab.refresh();
+            else if (button === "details") feedTab.toggleLike(feedTab.index);
+            else if (button === "menu") feedTab.openSheet();
             else return false;
             return true;
         }
@@ -685,6 +736,14 @@ id: root
         // Start on Social (wherever the focus is on it): its More options.
         // On every other tab Start isn't taken, so Pegasus gets it.
         if ((event.key === 1048587 || event.key === Qt.Key_F1) && !event.isAutoRepeat && tabName === "Social" && !raGameOpen && socialTab.visible) { event.accepted = true; socialTab.openSheet(); return; }
+        // (Build 474) Start on a game's Feed: its More options (Refresh), or
+        // closes it (F1 from the open sheet comes here). Not where there's
+        // nothing to read again: Pegasus gets Start there, as before.
+        if ((event.key === 1048587 || event.key === Qt.Key_F1) && !event.isAutoRepeat && raGameOpen && tabName === "Feed" && feedTab.visible && feedTab.canRefresh) {
+            event.accepted = true;
+            if (feedTab.sheetOpen) feedTab.closeSheet(); else feedTab.openSheet();
+            return;
+        }
         // LB / RB — tabs, as on the Xbox
         if (api.keys.isPrevPage(event) && !event.isAutoRepeat) { event.accepted = true; stepTab(-1); return; }
         if (api.keys.isNextPage(event) && !event.isAutoRepeat) { event.accepted = true; stepTab(1);  return; }
