@@ -187,9 +187,15 @@ id: root
     // (Build 488) Full library (All games) IS the Default layout: it has no
     // settings of its own any more (the AllGames keys are left as they were,
     // unread). Games, Apps and Play history fall back to the Default.
+    // (Build 493) Unsaved, the Apps page is Poster at Small and Play history
+    // Square; anything else on a page follows the Default.
+    readonly property var pageDefaults: ({ "Apps page - Tile shape": "Tall", "Apps page - Tile size": "Small",
+                                           "History page - Tile shape": "Square" })
     function pv(label, defaultValue) {
         var e = listEpoch;
-        return pagePrefix !== "" ? settingsStore.get(pagePrefix + label, defaultValue) : defaultValue;
+        if (pagePrefix === "") return defaultValue;
+        var k = pagePrefix + label;
+        return settingsStore.get(k, pageDefaults[k] !== undefined ? pageDefaults[k] : defaultValue);
     }
     readonly property string allStyle:    pv("Tile shape",    sysStyle)
     readonly property string allSize:     pv("Tile size",     sysSize)

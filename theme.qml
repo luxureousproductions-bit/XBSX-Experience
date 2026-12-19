@@ -564,9 +564,9 @@ id: root
         "Top row tiles":                             "9",
         "Show apps in Jump back in":                 "Yes",
         "Home tile 4":                               "Xbox news",
-        "Home background color":                     "Default",   // (build 425) Solid colors: "Default", "#RRGGBB" or "Custom"
-        "Home tile 3":                               "Retro Game Pass",
-        "Home tile 2":                               "RetroAchievements",
+        "Home background color":                     "#3A3A3A",   // (build 425) Solid colors: "Default", "#RRGGBB" or "Custom"
+        "Home tile 3":                               "Game Pass",
+        "Home tile 2":                               "Random genre",
         "Browse your games: background":             "Game art",
         "News tile: show Xbox Wire label":           "No",
         "Retro Game Pass: games from":               "All games",
@@ -584,24 +584,24 @@ id: root
         "Systems List hide on video":                "None",
         "3D Box":                                    "Yes",
         "All games menu video audio":                "Yes",
-        "Allow video thumbnails":                    previewDefault,
+        "Allow video thumbnails":                    "No",
         "RA game art":                               "Fanart + logo",
         "Progress header":                           "Game art",
         "Discord: post achievements":                "No",
         "Discord: post what you play":               "No",
-        "Box Art":                                   "3D",
+        "Box Art":                                   "2D",
         "Collection 1":                              "Recommended",
         "Collection 1 - Ratio":                      "0.66",
-        "Collection 1 - Thumbnail":                  "Wide",
-        "Collection 2":                              "Recently Played",
+        "Collection 1 - Thumbnail":                  "Tall",
+        "Collection 2":                              "Top by Publisher",
         "Collection 2 - Ratio":                      "0.55",
-        "Collection 2 - Thumbnail":                  "Tall",
+        "Collection 2 - Thumbnail":                  "Square",
         "Collection 3":                              "Top by Genre",
-        "Collection 3 - Thumbnail":                  "Square",
-        "Collection 4":                              "Top by Publisher",
+        "Collection 3 - Thumbnail":                  "Wide",
+        "Collection 4":                              "Top by Developer",
         "Collection 5":                              "System",          // (build 452: was Top by Genre 2)
         "Collection 5 - Ratio":                      "0.55",
-        "Collection 6":                              "Top by Developer",
+        "Collection 6":                              "None",
         "Collection 6 - Thumbnail":                  "Square",
         "Color Background":                          "Dark",
         "Color Layout":                              "Xbox Green",
@@ -611,8 +611,8 @@ id: root
         "Game Background":                           "Fanart",
         "Unrated games":                             "Not rated block",
         "More section":                              "Developer",
-        "More fallback":                             "Publisher",
-        "Grid Thumbnail":                            "Square",
+        "More fallback":                             "Main Genre",
+        "Grid Thumbnail":                            "Tall",
         "PC games in App Drawer":                    "No",
         "App drawer source":                         "Auto",
         "Hide logo when thumbnail video plays":      "Yes",
@@ -640,15 +640,15 @@ id: root
         "AllGames Tile Logo":                        "Yes",
         "AllGames Tile Ratio":                       "0.66",
         "AllGames Tile Style":                       "Wide",
-        "AllGames Video preview":                    previewDefault,
+        "AllGames Video preview":                    "No",
         "Always show titles":                        "On focus",
         "Back Box":                                  "Yes",
-        "Blur Background":                           "No",
+        "Blur Background":                           "Yes",
         "Cartridge":                                 "Yes",
         "Collection 3 - Ratio":                      "0.66",
         "Collection 4 - Ratio":                      "0.66",
         "Collection 4 - Thumbnail":                  "Tall",
-        "Collection 5 - Thumbnail":                  "Wide",
+        "Collection 5 - Thumbnail":                  "Box Art",
         "Collection 6 - Ratio":                      "0.66",
         "Enable mouse hover":                        hoverDefault,
         "Fanart":                                    "Yes",
@@ -673,9 +673,9 @@ id: root
         "Sound: tab left":                           "Yes",
         "Sound: tab right":                          "Yes",
         "Miximage":                                  "Yes",
-        "Video previews":                            "Yes",
+        "Video previews":                            "No",
         "Media viewer video audio":                  "Yes",
-        "Preview sound":                             "Yes",
+        "Preview sound":                             "No",
         "Banner":                                    "Yes",
         "Screenshots":                               "Yes",
         "Show Battery Percentage":                   "Battery Only",
@@ -701,15 +701,15 @@ id: root
 
     property var settings: {
         return {
-            GridThumbnail:                 settingsStore.get("Grid Thumbnail", "Square"),
+            GridThumbnail:                 settingsStore.get("Grid Thumbnail", "Tall"),
             GridArt:                       settingsStore.get("Grid art", "Fanart"),
             GridGameLogo:                  settingsStore.get("Grid Game Logo", "Yes"),
             GridColumns:                   settingsStore.get("Number of columns", "3"),
             GameBackground:                settingsStore.get("Game Background", "Fanart"),
-            GameBlurBackground:            settingsStore.get("Blur Background", "No"),
+            GameBlurBackground:            settingsStore.get("Blur Background", "Yes"),
             UnratedGames:                  settingsStore.get("Unrated games", "Not rated block"),
             MoreSection:                   settingsStore.get("More section", "Developer"),
-            MoreFallback:                  settingsStore.get("More fallback", "Publisher"),
+            MoreFallback:                  settingsStore.get("More fallback", "Main Genre"),
             AllowThumbVideo:               gatePreview(settingsStore.get("Allow video thumbnails")),
             AllowThumbVideoAudio:          gateSound(settingsStore.get("Video thumbnail audio", "Yes")),
             HideLogo:                      settingsStore.get("Hide logo when thumbnail video plays", "Yes"),
@@ -728,28 +728,28 @@ id: root
             HeroBoxArt:                    settingsStore.get("Hero box art", "Fanart"),
             SystemSort:                    settingsStore.get("System sort", "Release year (oldest)"),
             ShowcaseCollection1:           settingsStore.get("Collection 1", "Recommended"),
-            ShowcaseCollection1_Thumbnail: settingsStore.get("Collection 1 - Thumbnail", "Wide"),
+            ShowcaseCollection1_Thumbnail: settingsStore.get("Collection 1 - Thumbnail", "Tall"),
             ShowcaseCollection1_Ratio:     settingsStore.get("Collection 1 - Ratio", "0.66"),
-            ShowcaseCollection2:           settingsStore.get("Collection 2", "Recently Played"),
-            ShowcaseCollection2_Thumbnail: settingsStore.get("Collection 2 - Thumbnail", "Tall"),
+            ShowcaseCollection2:           settingsStore.get("Collection 2", "Top by Publisher"),
+            ShowcaseCollection2_Thumbnail: settingsStore.get("Collection 2 - Thumbnail", "Square"),
             ShowcaseCollection2_Ratio:     settingsStore.get("Collection 2 - Ratio", "0.55"),
             ShowcaseCollection3:           settingsStore.get("Collection 3", "Top by Genre"),
-            ShowcaseCollection3_Thumbnail: settingsStore.get("Collection 3 - Thumbnail", "Square"),
+            ShowcaseCollection3_Thumbnail: settingsStore.get("Collection 3 - Thumbnail", "Wide"),
             ShowcaseCollection3_Ratio:     settingsStore.get("Collection 3 - Ratio", "0.66"),
-            ShowcaseCollection4:           settingsStore.get("Collection 4", "Top by Publisher"),
+            ShowcaseCollection4:           settingsStore.get("Collection 4", "Top by Developer"),
             ShowcaseCollection4_Thumbnail: settingsStore.get("Collection 4 - Thumbnail", "Tall"),
             ShowcaseCollection4_Ratio:     settingsStore.get("Collection 4 - Ratio", "0.66"),
             ShowcaseCollection5:           settingsStore.get("Collection 5", "System"),
-            ShowcaseCollection5_Thumbnail: settingsStore.get("Collection 5 - Thumbnail", "Wide"),
+            ShowcaseCollection5_Thumbnail: settingsStore.get("Collection 5 - Thumbnail", "Box Art"),
             ShowcaseCollection5_Ratio:     settingsStore.get("Collection 5 - Ratio", "0.55"),
-            ShowcaseCollection6:           settingsStore.get("Collection 6", "Top by Developer"),
+            ShowcaseCollection6:           settingsStore.get("Collection 6", "None"),
             ShowcaseCollection6_Thumbnail: settingsStore.get("Collection 6 - Thumbnail", "Square"),
             ShowcaseCollection6_Ratio:     settingsStore.get("Collection 6 - Ratio", "0.66"),
             GridRatio:                     settingsStore.get("Grid Ratio", "0.66"),
             ColorBackground:               (api.memory.has("Color Background") && api.memory.get("Color Background") !== "Gradient") ? api.memory.get("Color Background") : "Dark",
             XboxLogo:                      settingsStore.get("Xbox Logo", "Logo1"),
             LogoColorMatch:                settingsStore.get("Logo Color Match", "No"),
-            BoxArtStyle:                   settingsStore.get("Box Art", "3D"),
+            BoxArtStyle:                   settingsStore.get("Box Art", "2D"),
             CarouselVideo:                 settingsStore.get("Video", "Yes"),
             CarouselScreenshots:           settingsStore.get("Screenshots", "Yes"),
             CarouselTitleScreen:           settingsStore.get("Title Screen", "Yes"),
@@ -1793,12 +1793,13 @@ id: root
         var copied = false;
         if (st.get("All Games - Use theme settings", "Yes") === "No") {
             copied = true;
-            // What All games showed (a value never changed is its default).
-            st.set("Grid Thumbnail", st.get("AllGames Tile Style"));
-            st.set("Number of columns", st.get("AllGames Items per row"));
-            put("Grid art", st.get("AllGames Tile Art"), "Fanart,Screenshot,Boxfront");
-            put("Grid Game Logo", st.get("AllGames Tile Logo"), "Yes,No");
-            put("Systems Tile titles", st.get("AllGames Tile titles"), "On focus,Always,Never");
+            // What All games saved (build 493: only saved values, so a fresh
+            // install writes nothing and keeps the Default's own defaults).
+            if (st.has("AllGames Tile Style"))    st.set("Grid Thumbnail", st.get("AllGames Tile Style"));
+            if (st.has("AllGames Items per row")) st.set("Number of columns", st.get("AllGames Items per row"));
+            if (st.has("AllGames Tile Art"))      put("Grid art", st.get("AllGames Tile Art"), "Fanart,Screenshot,Boxfront");
+            if (st.has("AllGames Tile Logo"))     put("Grid Game Logo", st.get("AllGames Tile Logo"), "Yes,No");
+            if (st.has("AllGames Tile titles"))   put("Systems Tile titles", st.get("AllGames Tile titles"), "On focus,Always,Never");
         }
         if (st.has("Grid Thumbnail")) put("Grid Thumbnail", shapeOf(st.get("Grid Thumbnail")), "Square,Tall,Wide");
         if (st.has("Number of columns")) put("Grid Tile size", sizeOf(st.get("Number of columns")), "Small,Medium,Large");
@@ -1944,8 +1945,8 @@ id: root
     // 178's "News tile: show headline" is no longer read: the headline
     // always shows.
     readonly property bool newsWireLabel: { var e = settingsEpoch; return settingsStore.get("News tile: show Xbox Wire label", "No") === "Yes"; }
-    readonly property string homeTile2: { var e = settingsEpoch; return settingsStore.get("Home tile 2", "RetroAchievements") === "Random genre" ? "Random genre" : "RetroAchievements"; }
-    readonly property string homeTile3: { var e = settingsEpoch; return settingsStore.get("Home tile 3", "Retro Game Pass") === "Game Pass" ? "Game Pass" : "Retro Game Pass"; }
+    readonly property string homeTile2: { var e = settingsEpoch; return settingsStore.get("Home tile 2", "Random genre") === "Random genre" ? "Random genre" : "RetroAchievements"; }
+    readonly property string homeTile3: { var e = settingsEpoch; return settingsStore.get("Home tile 3", "Game Pass") === "Game Pass" ? "Game Pass" : "Retro Game Pass"; }
     readonly property string retroFrom: { var e = settingsEpoch; return settingsStore.get("Retro Game Pass: games from", "All games"); }
     readonly property int retroEveryMs: { var e = settingsEpoch; var v = parseInt(settingsStore.get("Retro Game Pass: change every", "20 s"), 10); return (isNaN(v) ? 20 : v) * 1000; }
     // Build 172: "New on Game Pass" moved from the fourth tile to the third.
@@ -2010,7 +2011,9 @@ id: root
     }
     readonly property string cloudPlayWith: {
         var e = settingsEpoch, o = cloudPlayOptions, v = settingsStore.get("Play cloud games with", "");
-        return o.indexOf(v) >= 0 ? v : o[0];
+        if (o.indexOf(v) >= 0) return v;
+        // (Build 493) Never chosen: Browser when it's offered, else the first.
+        return !settingsStore.has("Play cloud games with") && o.indexOf("Browser") >= 0 ? "Browser" : o[0];
     }
     // Opens a Game Pass game ({ title, id, link }) the chosen way.
     function playCloud(it) {
@@ -2062,8 +2065,18 @@ id: root
                 settingsStore.get("Home box: Play something new", "Yes") === "Yes"];
     }
     // The status bar's items per page (Settings › Status bar): "Clock on
-    // Home" and so on, all on by default.
-    function statusItemOn(page, item) { var e = settingsEpoch; return page === "" || settingsStore.get(item + " on " + page, "Yes") === "Yes"; }
+    // Home" and so on. (Build 493) Unsaved, statusDefault decides: the clock,
+    // battery and headset on Home and the Guide, Wi-Fi on Home, controllers
+    // in the Guide; everything else off. Settings reads the same default.
+    readonly property var statusOnByDefault: ({
+        "Clock": ["Home", "Guide menu"], "Battery": ["Home", "Guide menu"], "Headset": ["Home", "Guide menu"],
+        "Wi-Fi": ["Home"], "Controllers": ["Guide menu"], "Bluetooth": []
+    })
+    function statusDefault(item, page) {
+        var l = statusOnByDefault[item];
+        return l === undefined || l.indexOf(page) >= 0 ? "Yes" : "No";
+    }
+    function statusItemOn(page, item) { var e = settingsEpoch; return page === "" || settingsStore.get(item + " on " + page, statusDefault(item, page)) === "Yes"; }
     // The page Settings opens on next (Customise Home, the RA box).
     property string settingsStartPage: ""
     // Group membership, from memory, for Home's More options (My games &

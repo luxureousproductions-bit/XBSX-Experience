@@ -1096,7 +1096,7 @@ id: page
     // Kept in Pegasus's theme memory, both off until turned on.
     readonly property string videoKey: "More page auto-play video"
     readonly property string soundKey: "More page sound"
-    property bool moreVideo: api.memory.has(videoKey) ? api.memory.get(videoKey) === true : false
+    property bool moreVideo: api.memory.has(videoKey) ? api.memory.get(videoKey) === true : true   // (build 493) on until turned off
     property bool moreSound: api.memory.has(soundKey) ? api.memory.get(soundKey) === true : false
     function openQuick() { if (!cur) return; playAccept(); quickGame = cur; quickGroups = false; quickPick = 0; quickOpen = true; quick.forceActiveFocus(); }
     function closeQuick() { playBack(); quickOpen = false; quickGroups = false; grid.forceActiveFocus(); }

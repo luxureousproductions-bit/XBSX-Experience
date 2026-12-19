@@ -6,7 +6,31 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 492) · version 1.0
+## Unreleased — main (build 493) · version 1.0
+
+- **New fresh-install defaults (D01).** They apply only where nothing is saved: no migration runs, nothing is written at startup, and saved setups look the same.
+  - **Library:** Layout is Poster (Grid Thumbnail Tall). The Apps page is Poster at Small, and Play history is Square. The Games page still follows the Default.
+  - **Home:** the background is #3A3A3A. Restore default still writes "Default". The promo tiles are Random genre and Game Pass. Play cloud games with uses Browser when it's offered, else the first app offered.
+  - **Home rows:**
+    - Row 1: Poster
+    - Row 2: Top by Publisher, Square
+    - Row 3: Wide
+    - Row 4: Top by Developer
+    - Row 5: Box Art (row 5 is System)
+    - Row 6: None
+  - **Video previews:** all off, with no preview sound, including Home rows and Library.
+  - **Game Card:** 2D box art, blurred background, and Main Genre as the fallback for More. The More page auto-plays video.
+  - **Status bar:**
+    - Clock, battery and headset on Home and in the Guide.
+    - Wi-Fi on Home.
+    - Controllers in the Guide.
+    - Bluetooth nowhere.
+    - Nothing else on other pages.
+    - One shared default (theme.qml statusDefault) is read by the theme and by Settings.
+- **First run no longer saves All games' old defaults over the Default layout.** migrateTileSize copies only values All games actually saved.
+- **Files:** theme.qml, Settings/SettingsScreen.qml, ShowcaseView/AllGamesMenu.qml, ShowcaseView/ShowcaseViewMenu.qml, Global/CollectionMorePage.qml.
+
+## build 492
 
 - **Version 1.0.** buildinfo.js gains `var version = "1.0"`, which tools/bump_build.py leaves alone. Settings > Diagnostics (Theme build), the diagnostics text and the first lastrun.log line now read "Version 1.0 (build N, branch, date)".
 - **lastrun.log is shorter.** These repeating lines are gone; the startup line, errors and one-time summaries stay.

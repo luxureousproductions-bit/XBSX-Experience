@@ -1280,7 +1280,7 @@ id: root
     // backgroundModel stays the source of the keys and options (and Search's).
     readonly property bool bgIsDefault: {
         var e = settingsEpoch;
-        return String(settingsStore.get("Home background color", "Default")) === "Default"
+        return String(settingsStore.get("Home background color", "#3A3A3A")) === "Default"
             && homeValue({ key: "Custom Background", opts: optsOf(backgroundModel, "Custom Background") }) === "No";
     }
     function backgroundCells() {
@@ -1348,7 +1348,7 @@ id: root
     readonly property var statusPageNames: ["Home", "Guide menu", "My games & apps", "Game Card", "Settings", "RetroAchievements"]
     function pagesSummary(item) {
         var e = settingsList.settingsVersion, on = [];
-        for (var i = 0; i < statusPages.length; i++) if (settingsStore.get(item + " on " + statusPages[i], "Yes") === "Yes") on.push(statusPageNames[i]);
+        for (var i = 0; i < statusPages.length; i++) if (settingsStore.get(item + " on " + statusPages[i], statusDefault(item, statusPages[i])) === "Yes") on.push(statusPageNames[i]);
         if (on.length === statusPages.length) return "All pages";
         if (on.length === 0) return "No pages";
         return on.length === 1 ? on[0] : on[0] + " +" + (on.length - 1);
@@ -1961,7 +1961,7 @@ id: root
     function actionText(name) {
         if (name === "Magnifier: turn on") return "Or: Guide \u203A Profile & system \u203A Magnifier";
         if (name === "Home background color") {                                     // (build 425)
-            var ep = settingsEpoch, hb = String(settingsStore.get("Home background color", "Default"));
+            var ep = settingsEpoch, hb = String(settingsStore.get("Home background color", "#3A3A3A"));
             return hb === "Custom" ? "Custom (" + (normalizeHex(settingsStore.get("Home background custom", "")) || "not set") + ")" : hb;
         }
         if (name === "RA: get key") return "retroachievements.org \u203A Settings \u203A Keys";
@@ -2007,9 +2007,9 @@ id: root
         // Retro Game Pass' rows only matter while the third tile shows it;
         // the cloud-play row only while it shows Game Pass.
         if (settingName === "Retro Game Pass: games from" || settingName === "Retro Game Pass: change every")
-            return settingsStore.get("Home tile 3", "Retro Game Pass") === "Game Pass";
+            return settingsStore.get("Home tile 3", "Game Pass") === "Game Pass";
         if (settingName === "Play cloud games with")
-            return settingsStore.get("Home tile 3", "Retro Game Pass") !== "Game Pass";
+            return settingsStore.get("Home tile 3", "Game Pass") !== "Game Pass";
         if (settingName === "News tile: show Xbox Wire label")
             return settingsStore.get("Home tile 4", "Xbox news") === "Play something new";
         // All games' tile rows: Box Art greys art + logo; Square greys ratio.
@@ -2054,10 +2054,10 @@ id: root
         var hideKeys = ["Hide logo when thumbnail video plays", "AllGames Grid hide logo on video",
                         "AllGames List hide on video", "Systems Grid hide logo on video",
                         "Systems List hide on video"];
-        var previewsOff = mem("Video previews", "Yes") === "No";
+        var previewsOff = mem("Video previews", "No") === "No";
         if (previewsOff && (previewKeys.indexOf(settingName) !== -1 || hideKeys.indexOf(settingName) !== -1)) return true;
         if (soundKeys.indexOf(settingName) !== -1) {
-            if (mem("Preview sound", "Yes") === "No") return true;
+            if (mem("Preview sound", "No") === "No") return true;
             if (previewsOff && settingName !== "Discover video audio") return true;   // Discover always plays
         }
         // Previews & sound: each screen's Sound and "while it plays"
@@ -2945,7 +2945,7 @@ id: root
                     if (root.promoBox(settingName) !== "") return Math.max(0, settingList.indexOf(root.promoValue(settingName)));
                     // (by name: Publisher was added to these lists in build 329)
                     if (settingName === "More section" || settingName === "More fallback") {
-                        var mi = settingList.indexOf(String(settingsStore.get(settingName, settingName === "More section" ? "Developer" : "Publisher")));
+                        var mi = settingList.indexOf(String(settingsStore.get(settingName, settingName === "More section" ? "Developer" : "Main Genre")));
                         return mi >= 0 ? mi : 0;
                     }
                     // (Build 452) Home rows by name: their lists lost Top by Genre 2,
@@ -3016,7 +3016,7 @@ id: root
                         var htk = settingName + " - Thumbnail", hsh = String(settingsStore.get(htk));
                         if (hsh === "Box Art" || hsh === "3D Box") setOther(htk, "Tall", root.optsOf(collectionsSettingsModel, htk).split(","));
                     }
-                    if (settingName === "More section" && String(settingsStore.get("More fallback", "Publisher")) === settingList[savedIndex])
+                    if (settingName === "More section" && String(settingsStore.get("More fallback", "Main Genre")) === settingList[savedIndex])
                         setOther("More fallback", settingList[savedIndex] === "Developer" ? "Publisher" : "Developer", settingList);
                     // Any row another row depends on refreshes the locks when saved.
                     var parents = ["Showcase Background Art", "Custom Background", "Home tile 3", "Home tile 4",
@@ -3472,7 +3472,7 @@ id: root
         property int rev: 0
         function open(it) { item = it; cur = 0; visible = true; forceActiveFocus(); rebuildHelpbar(); }
         function close() { visible = false; settingsList.settingsVersion++; focusContent(); }
-        function isOn(i) { var e = rev; return settingsStore.get(item + " on " + root.statusPages[i], "Yes") === "Yes"; }
+        function isOn(i) { var e = rev; return settingsStore.get(item + " on " + root.statusPages[i], statusDefault(item, root.statusPages[i])) === "Yes"; }
         function toggle(i) { settingsStore.set(item + " on " + root.statusPages[i], isOn(i) ? "No" : "Yes"); rev++; }
         Rectangle { anchors.fill: parent; color: "#000000"; opacity: 0.55
             MouseArea { anchors.fill: parent; hoverEnabled: true; onWheel: wheel.accepted = true; onClicked: pagesPicker.close() } }
@@ -3568,7 +3568,7 @@ id: root
     }
     function openSolidColors() {
         tileMode = "homebg";
-        colorGrid.open(solidColorOrder.indexOf(String(settingsStore.get("Home background color", "Default"))));   // Default: -1, no check
+        colorGrid.open(solidColorOrder.indexOf(String(settingsStore.get("Home background color", "#3A3A3A"))));   // Default: -1, no check
         rebuildHelpbar();
     }
     function closeMyColor() {

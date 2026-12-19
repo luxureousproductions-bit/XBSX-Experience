@@ -472,7 +472,7 @@ id: root
     // (they cover it as they cover the theme colour). "Default", or Custom
     // with no colour saved, draws nothing: Home as before. The More page and
     // every other screen keep the theme background.
-    readonly property string homeBgPick: { var e = settingsEpoch; return String(settingsStore.get("Home background color", "Default")); }
+    readonly property string homeBgPick: { var e = settingsEpoch; return String(settingsStore.get("Home background color", "#3A3A3A")); }
     readonly property string homeBgHex: {
         var e = settingsEpoch;
         if (homeBgPick === "Default") return "";
