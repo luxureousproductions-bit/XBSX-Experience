@@ -342,6 +342,7 @@ id: root
         // own) has the short header: the game's icon and title, and the tabs.
         mode: tabName === "Welcome" || raGameOpen ? "compact" : (tabName === "Social" ? "band" : "stats")
         gameMarkAlways: raGameOpen && tabName !== "Welcome"
+        bar: !(raGameOpen && (tabName === "Welcome" || tabName === "Feed"))     // (build 485: their art band has no strip)
         // Gaming with RetroAchievements picked: your RA profile top left,
         // whatever "Profile shown on Home" says (build 359).
         raPicked: tabName === "Gaming" && !raGameOpen && gamingTab.source === "ra"

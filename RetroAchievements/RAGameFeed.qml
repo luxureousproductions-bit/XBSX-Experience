@@ -104,7 +104,7 @@ id: page
                 if (!r[i].User) continue;
                 out.push({ source: "ra", label: "Mastered", who: String(r[i].User), avatar: userPic(r[i].User),
                            title: r[i].User + " mastered the game", text: (parseInt(r[i].NumAchievements) || 0) + " achievements  ·  " + cheevosData.raFmt(parseInt(r[i].TotalScore) || 0) + " points",
-                           ms: cheevosData.raDateMs(r[i].LastAward), pic: icon, url: "" });
+                           ms: cheevosData.raDateMs(r[i].LastAward), pic: icon, url: "", iconPic: true });
             }
             done();
         }, done);
@@ -177,7 +177,9 @@ id: page
     readonly property real bandH: vpx(269)
     readonly property real gridTop: vpx(365)
     readonly property var lead: shown.length > 0 ? shown[0] : null
-    readonly property string leadPic: lead && lead.pic && lead.badge !== true ? lead.pic : ""
+    // (Not a badge or the game's small icon (RA's masters): those are too
+    // small to fill the band; the game's own art does.)
+    readonly property string leadPic: lead && lead.pic && lead.badge !== true && lead.iconPic !== true ? lead.pic : ""
     // (Build 484) The band's art: the newest post's picture first, then the
     // game's (RAArtBand: fan art, else the Xbox, Steam or RA picture).
     readonly property bool leadClip: !!lead && lead.label === "Clip"
@@ -185,10 +187,14 @@ id: page
     // The button: there whenever there's a post; focus starts there. It
     // does what A on that post does (a post with nothing to open: nothing).
     readonly property bool hasButton: shown.length > 0
-    property bool onBand: true
-    function toBand() { onBand = hasButton; }
+    // (Build 485) Focus is on the band's button unless you moved into the
+    // cards (inGrid). It was a flag set as the posts arrived, and a load
+    // that emptied the list first (a Refresh, a slow RA read) left it off:
+    // the first card showed focus instead of the button.
+    property bool inGrid: false
+    readonly property bool onBand: hasButton && !inGrid
+    function toBand() { inGrid = false; }
     onVisibleChanged: if (visible) { toBand(); scrollTop(); }
-    onHasButtonChanged: if (!hasButton) onBand = false; else if (index === 0 && !grid.moving && grid.contentY <= grid.originY + 1) onBand = true
     function scrollTop() { grid.positionViewAtBeginning(); }
 
     // ── Cards ────────────────────────────────────────────────────────────
@@ -369,7 +375,7 @@ id: page
                 onClicked: { page.forceActiveFocus(); page.index = index; page.toggleLike(index); }
             }
             RAFocus { anchors.fill: card; on: cell.hot }
-            TapHandler { onTapped: { page.forceActiveFocus(); var was = !page.onBand && page.index === index; page.onBand = false; if (was) page.openItem(); else page.index = index; } }
+            TapHandler { onTapped: { page.forceActiveFocus(); var was = !page.onBand && page.index === index; page.inGrid = true; if (was) page.openItem(); else page.index = index; } }
         }
     }
     readonly property real cellW: cardW + gap
@@ -438,7 +444,7 @@ id: page
                     anchors.verticalCenter: parent.verticalCenter
                 }
             }
-            TapHandler { onTapped: { page.forceActiveFocus(); page.onBand = true; page.openAt(0); } }
+            TapHandler { onTapped: { page.forceActiveFocus(); page.inGrid = false; page.openAt(0); } }
         }
     }
     Text {
@@ -453,12 +459,12 @@ id: page
         event.accepted = true;
         if (onBand) { scrollTop(); exitUp(); return; }
         if (index - cols >= 0) { index -= cols; playNav(); }
-        else if (hasButton) { onBand = true; scrollTop(); playNav(); }
+        else if (hasButton) { inGrid = false; scrollTop(); playNav(); }
         else { scrollTop(); exitUp(); }
     }
     Keys.onDownPressed: {
         event.accepted = true;
-        if (onBand) { if (shown.length > 0) { onBand = false; index = 0; grid.positionViewAtIndex(0, GridView.Contain); playNav(); } return; }
+        if (onBand) { if (shown.length > 0) { inGrid = true; index = 0; grid.positionViewAtIndex(0, GridView.Contain); playNav(); } return; }
         if (index + cols < shown.length) { index += cols; playNav(); }
         else if (Math.floor(index / cols) < Math.floor((shown.length - 1) / cols)) { index = shown.length - 1; playNav(); }
     }

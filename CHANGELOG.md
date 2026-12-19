@@ -6,7 +6,17 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
-## Unreleased — main (build 484) · version 1.0
+## Unreleased — main (build 485) · version 1.0
+
+- **No drop shadows on the Welcome and Feed bands.** Two dark strips sat under the tabs: the compact header's own 25% bar (0–120 px) and the band's darker tab strip from 481 (0–125 px), with their edges 5 px apart. There was also the soft step under the band.
+  - All three are gone from a game's Welcome and Feed.
+  - The header keeps its bar on the other tabs that use it (RAHeader's new `bar`, off for a game's Welcome and Feed in AchievementsView).
+  - The art's dimming (darker to the left or evenly, and to the bottom) is unchanged.
+- **The Feed's focus starts on the band's button again, and stays there.** It was a flag set as the posts arrived. A load that emptied the list first (Start › Refresh, or a slow read) switched it off, so the first card showed the accent focus frame instead of the button. Focus is now on the button unless you've moved into the cards.
+- **The band no longer uses the game's small icon as its picture.** RetroAchievements' "mastered the game" posts carry the game's small icon; the band now skips it and shows the game's own art instead, as Welcome does.
+- **Files:** RetroAchievements/RAArtBand.qml, RetroAchievements/RAGameFeed.qml, RetroAchievements/RAGameWelcome.qml, RetroAchievements/RAHeader.qml, RetroAchievements/AchievementsView.qml.
+
+## build 484
 
 - **Xbox, Steam and RetroAchievements games all get band art on Welcome and Feed** (prompt 483).
   - **Before:** the band used only fan art from your Pegasus library, so Xbox and Steam games (and RA games you don't have) got the plain accent band.

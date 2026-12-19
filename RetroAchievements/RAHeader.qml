@@ -42,6 +42,7 @@ id: header
     property string gameIcon: ""
     property string gameLine: ""
     readonly property bool gameShown: gameTitle !== ""
+    property bool bar: true                     // (build 485) the compact header's dark bar
     property bool gameMarkAlways: false         // also over a compact header (a game's Watch)
     // Gaming folds the band up to the slim strip while you search or scroll
     // its list, as on the console, and unfolds it back at the top. fold
@@ -235,7 +236,9 @@ id: header
     Rectangle {
     id: bandRect
         anchors.fill: parent
-        color: header.mode === "compact" ? Qt.rgba(0, 0, 0, 0.25) : header.fill
+        // (Build 485) No bar where the page's art band runs behind the tabs
+        // (a game's Welcome and Feed): it read as a drop shadow.
+        color: header.mode === "compact" ? (header.bar ? Qt.rgba(0, 0, 0, 0.25) : "transparent") : header.fill
         // Social only: the band eases to the next featured picture's colour.
         Behavior on color { enabled: header.mode === "band"; ColorAnimation { duration: 200 } }
     }

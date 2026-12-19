@@ -69,10 +69,9 @@ id: page
     readonly property color lowInkRgb: theme.text
     readonly property color rowColor: whiteBackground ? "#ffffff" : "#2e2e2e"
     // (Build 482) Xbox's proportions, measured at 1080p (vpx = px / 1.5):
-    // the band ends at 614 px (about 57% of the screen), under a tab strip
-    // 0-125 px a little darker than the art.
+    // the band ends at 614 px (about 57% of the screen). (Build 485: no
+    // darker strip under the tabs.)
     readonly property real bandH: vpx(409)
-    readonly property real stripH: vpx(83)
 
     // ── What's shown ─────────────────────────────────────────────────────
     readonly property string sourceName: isSteam ? "Steam" : isXbox ? "Xbox" : "RetroAchievements"
@@ -226,14 +225,13 @@ id: page
         width: flick.width
         height: Math.max(flick.height, Math.max(recentCol.y + recentCol.height, aboutBlock.y + aboutBlock.height) + edge + helpPad)
     // (Build 483) The band: RAArtBand.qml, shared with the Feed (the fan
-    // art soft and dimmed, the tab strip, the accent band with no art).
+    // art soft and dimmed, the accent band with no art).
     RAArtBand {
     id: artBand
         anchors { left: parent.left; right: parent.right; top: parent.top }
         height: page.bandH
         game: page.localGame
         details: page.det
-        stripH: page.stripH
     }
 
     // ── The game ─────────────────────────────────────────────────────────

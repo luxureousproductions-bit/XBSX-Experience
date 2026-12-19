@@ -5,12 +5,12 @@
 //   - the picture is decoded only 480 px wide and scaled up smoothly, which
 //     softens it at no cost (no blur effect), and fades in over 200 ms once
 //     ready; a new picture starts hidden, so the last one never shows;
-//   - dimmed: darker to the left (or evenly, `centred`), a darker strip
-//     under the tabs (stripH) and darker to the bottom edge;
+//   - dimmed: darker to the left (or evenly, `centred`) and darker to the
+//     bottom edge (build 485: no strip under the tabs, no step under the
+//     band: they read as drop shadows);
 //   - the picture and its dimming are drawn once into one texture
 //     (layer.enabled) and reused, so a frame paints the band once;
-//   - with no picture: the accent band (hidden once a picture is up);
-//   - a soft step under it, so it sits on the page below.
+//   - with no picture: the accent band (hidden once a picture is up).
 // Nothing runs while idle. Pages put their own content over it.
 //
 // (Build 484) The art, first that loads (`arts`, tried in order; a picture
@@ -58,7 +58,6 @@ id: band
     readonly property string art: artIdx < arts.length ? arts[artIdx] : ""
     // Every candidate failed (or there were none): the plain band.
     readonly property bool failed: art === ""
-    property real stripH: vpx(83)
     property bool centred: false
     readonly property bool hasArt: band.art !== ""
     readonly property bool artUp: band.hasArt && pic.status === Image.Ready
@@ -107,28 +106,13 @@ id: band
                 GradientStop { position: 0.55; color: Qt.rgba(0, 0, 0, band.centred ? 0.45 : 0.35) }
             }
         }
-        // The tab strip (about 28% darker down to stripH), then clear, then
-        // darker to the bottom edge: one gradient, no extra layer.
+        // Darker to the bottom edge.
         Rectangle {
-        id: vGrad
             anchors.fill: parent
-            readonly property real s: band.stripH / Math.max(1, band.height)
             gradient: Gradient {
-                GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, 0.28) }
-                GradientStop { position: vGrad.s; color: Qt.rgba(0, 0, 0, 0.28) }
-                GradientStop { position: Math.min(0.99, vGrad.s + 0.004); color: Qt.rgba(0, 0, 0, 0.0) }
                 GradientStop { position: 0.5; color: Qt.rgba(0, 0, 0, 0.0) }
                 GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.55) }
             }
-        }
-    }
-    // A soft step under the band.
-    Rectangle {
-        anchors { left: parent.left; right: parent.right; top: parent.bottom }
-        height: vpx(12)
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, 0.30) }
-            GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.0) }
         }
     }
 }
