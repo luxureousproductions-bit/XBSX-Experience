@@ -1,6 +1,6 @@
 # XBSX|Experience (main): adopt the recent Pegasus X app changes (Pegasus X build 2210+)
 
-> Notes from the Pegasus X chat (Pegasus X build 2210+). Not implemented yet; everything here must stay behind the pgx checks so stock Pegasus keeps working.
+> Notes from the Pegasus X chat (Pegasus X build 2210+). The status of each item is listed below. Everything here must stay behind the Pegasus X checks so stock Pegasus keeps working.
 
 **Status:**
 
@@ -10,11 +10,22 @@
   - Console info shows the device, storage with bars, and the Bluetooth devices.
   - One difference from 3b: on stock Pegasus the Wi-Fi symbol stays as it was (the theme's own reachability check, dimmed when offline), because the ground rule says stock must look as before.
 - 1, 2, 5 and 6: not started.
-- **Android's Home button (build 182)**: needs a Pegasus X build that adds `api.device.homePressed()`, fired when Android's Home is pressed while Pegasus X, as the default launcher, is already on screen. The Pegasus side is handled in a separate chat.
-  - The theme connects only when `pgxHome` (`typeof api.device.homePressed === "function"`) is true, with an old-style `onHomePressed` handler on a null target otherwise, so stock Pegasus shows no warning.
-  - On Home with nothing open over it, Home opens the Guide, or closes it if it's open.
-  - Anywhere else, or with a More options sheet, the news reader, search or the Guide over another page, it closes them and lands on Home from the top: Jump back in's first tile, with the library's "where you were" forgotten.
-  - It's logged as `[home] pressed -> guide|home from <screen>`.
+- **The device's Home button (builds 379 and 404), the power menu and the other Pegasus X-only features** are done. See "What the theme does now" below.
+
+**What the theme does now**
+
+Each Pegasus X feature is checked once in theme.qml (lines 479 to 492) with `typeof ... !== "undefined"` (or `=== "function"`), and everything that uses it sits behind that check.
+
+- **Home button.** The check is `pgxHomeButton` (theme.qml, line 491): `api.device.homeButtonSupported` exists. Older Pegasus X builds and stock Pegasus don't have it, so nothing listens. The hookup is the `Connections` block at theme.qml, lines 2894 to 2901, with `target: pgxHomeButton ? api.device : null`:
+  - `onHomeButtonPressed` calls `guideHomeButton()` (line 2888). The Home button opens the Guide, or closes it if it's open. It does nothing while search's keyboard is up, as with the Guide button.
+  - `onHomeButtonClosedMenu` calls `homeClosedMenu()` (line 2867). Pegasus X sends this instead of `homeButtonPressed` when Home closes Pegasus X's own menu: it closes its menu and gives the theme focus back. The theme then closes everything over Home (the Guide, search, Edit groups, the make-room dialog, the More page and its panels, Add to a group, the carousel, the news reader, More options) and lands on Home from the top with focus.
+  - Both are logged with a `[home]` line. The old `homePressed` signal is not used any more: no Pegasus X build sends it.
+- **Power menu.** The check is `pgxPower` (theme.qml, line 486): `api.device.openPowerMenu` is a function. It exists in Pegasus X, and in stock Pegasus FE with upstream PR #1198. The Guide's Power row (Global/AppDrawer.qml, line 1394) calls it only then; without it the row says "Coming soon" and A does nothing.
+- **Other Pegasus X-only features.** Each has its own check (theme.qml, lines 479 and 480): `pgx` is `api.device.wifiLevel` exists, and `pgxBt` is `api.device.bluetoothEnabled` exists. On stock Pegasus FE the feature is hidden or falls back (Global/StatusCluster.qml):
+  - **Clock:** Android's own, `api.device.clockText`, when `pgx`. Otherwise the theme's own clock on a timer.
+  - **Wi-Fi:** bars, no internet and airplane mode from Android when `pgx`. Otherwise the theme's own internet check, with the icon dimmed when offline.
+  - **Bluetooth:** the Bluetooth icon and a headset's battery, only when `pgxBt`.
+  - **External controllers** (with battery), **mute** and the **heat warning** (`thermalStatus` 3 or higher, which also turns off the heavy effects): only when `pgx`.
 
 ```text
 GROUND RULE: the theme must keep working on stock Pegasus FE. Every Pegasus X-only
@@ -88,7 +99,7 @@ api.device now also has:
                    "wireless","dock", "" on battery), batteryHealth ("good","overheat",...)
                    (batteryPercent / batteryCharging unchanged)
   Heat:            thermalStatus (0 normal, 1 light, 2 moderate, 3 severe ... 6 shutdown)
-  System:          darkMode (Android's dark theme), deviceModel (e.g. "Retroid Pocket Classic")
+  System:          darkMode (Android's dark theme), deviceModel (the device's model name)
   Controllers:     gamepads = [{ name, builtIn, battery (0-100, -1 unknown), charging }]
                    (battery on Android 12+)
   Storage:         storage = [{ name ("Internal storage"/"SD card"), path, free, total

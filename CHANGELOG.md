@@ -6,6 +6,10 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
+## build 494
+
+- **docs/PEGASUS_X.md brought up to date.** The Home button section now describes `homeButtonSupported`, `homeButtonPressed` and `homeButtonClosedMenu` and where theme.qml hooks them up. New notes cover the power menu (`openPowerMenu`) and each other Pegasus X-only feature and what stock Pegasus FE does without it. Docs only; no code, artwork or settings changed.
+
 ## 1.0 · released 2026-12-19 · build 493
 
 The first official release. From here, each release gets its own heading with its version number (theme.cfg `version` is raised to match), and changes after it are listed above this one.
