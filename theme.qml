@@ -2093,7 +2093,7 @@ id: root
     // -> "added" | "removed" | "full"
     function toggleGroupKey(key, g) {
         var id = shelfId(g); if (!g || !id) return "";
-        if (key === "fav") { g.favorite = !g.favorite; homeEpoch++; return g.favorite ? "added" : "removed"; }
+        if (key === "fav") return toggleGameFavorite(g);
         if (key === "list:goto") {
             var l = loadIdList("GoTo", goToCap), i = l.indexOf(id);
             if (i >= 0) l.splice(i, 1); else { if (l.length >= goToCap) return "full"; l.push(id); }
@@ -2106,13 +2106,54 @@ id: root
             for (var k in m0) m[k] = m0[k].slice();
             if (!m[name]) m[name] = [];
             var j = m[name].indexOf(id);
-            if (j >= 0) m[name].splice(j, 1);
-            else { if (m[name].length >= groupItemCap) return "full"; m[name].push(id); }
+            if (j < 0 && m[name].length >= groupItemCap) return "full";
+            // The Favorites group (build 495): ticking it is favoriting.
+            if (isFavGroupName(name)) return setGameFavorite(g, j < 0);
+            if (j >= 0) m[name].splice(j, 1); else m[name].push(id);
             api.memory.set("Groups", m); homeEpoch++;
             return j >= 0 ? "removed" : "added";
         }
         return "";
     }
+    // ── Favorites is a group (build 495) ─────────────────────────────────
+    // Favoriting a game also puts it in your group named "Favorites" (any
+    // case), made the first time it's needed and never twice; unfavoriting
+    // takes it out. Same storage as every group of yours ("Groups"). Every
+    // favorite toggle in the theme comes here. A full group says so; the
+    // game is still a favorite.
+    function isFavGroupName(n) { return String(n || "").trim().toLowerCase() === "favorites"; }
+    function favGroupName() {
+        var own = ownGroupNamesAll();
+        for (var i = 0; i < own.length; i++) if (isFavGroupName(own[i])) return own[i];
+        return "";
+    }
+    // -> "added" | "removed" | ""
+    function setGameFavorite(g, on) {
+        if (!g || typeof g.favorite === "undefined") return "";
+        on = on === true;
+        if (g.favorite !== on) g.favorite = on;
+        var id = shelfId(g);
+        if (id) {
+            var m0 = api.memory.has("Groups") ? api.memory.get("Groups") : {}, m = {}, k;
+            for (k in m0) m[k] = (m0[k] && m0[k].slice) ? m0[k].slice() : [];
+            var name = favGroupName(), changed = false;
+            if (on) {
+                if (name === "") { name = "Favorites"; m[name] = []; changed = true; }
+                if (m[name].indexOf(id) < 0) {
+                    if (m[name].length >= groupItemCap) showNote(groupFullText);
+                    else { m[name].push(id); changed = true; }
+                }
+            } else if (name !== "") {
+                var j = m[name].indexOf(id);
+                if (j >= 0) { m[name].splice(j, 1); changed = true; }
+            }
+            if (changed) { api.memory.set("Groups", m); groupListEpoch++; }
+        }
+        homeEpoch++;
+        console.log("[favorites] " + (on ? "added " : "removed ") + id);
+        return on ? "added" : "removed";
+    }
+    function toggleGameFavorite(g) { return g ? setGameFavorite(g, !g.favorite) : ""; }
     function ownGroupNamesAll() { var e = homeEpoch, m = api.memory.has("Groups") ? api.memory.get("Groups") : {}, a = []; for (var k in m) a.push(k); a.sort(); return a; }
 
     // ── The group list (build 347) ────────────────────────────────────────

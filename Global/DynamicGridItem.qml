@@ -315,7 +315,7 @@ id: root
                 anchors {
                     left: parent.left; leftMargin: vpx(8)
                     right: parent.right
-                    rightMargin: (gameData && gameData.favorite) ? (favicon.width + vpx(14)) : vpx(6)
+                    rightMargin: vpx(6)
                     verticalCenter: parent.verticalCenter
                 }
                 id: nameBarText
@@ -328,26 +328,7 @@ id: root
                 horizontalAlignment: Text.AlignLeft
             }
 
-            // Favorite heart — lives inside the title bar, bottom-right corner.
-            // Fades in/out with the bar itself (child of titleBar => inherits
-            // its opacity), so it only ever shows alongside the title.
-            Item {
-            id: favicon
-
-                anchors {
-                    right: parent.right; rightMargin: vpx(8)
-                    bottom: parent.bottom; bottomMargin: vpx(8)
-                }
-                width: Math.min(titleBar.height * 0.55, vpx(26))
-                height: width
-                visible: gameData && gameData.favorite
-                Image {
-                    source: "../assets/images/favicon.svg"
-                    asynchronous: true
-                    anchors.fill: parent
-                    anchors.margins: parent.width / 6   // matches the glyph size from the old circle-badge version
-                }
-            }
+            // (Build 495: the favorite pin in the title bar is gone.)
         }
 
         // ── Imported apps ──

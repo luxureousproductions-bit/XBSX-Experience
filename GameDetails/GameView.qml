@@ -2209,7 +2209,7 @@ id: root
     // Clickable prompts (theme.qml helpClick). Buttons, media and tiles take
     // A themselves; this is the page's own keys. B is left to mouseBack().
     function helpAction(button) {
-        if (button === "details") { if (game) { playAccept(); game.favorite = !game.favorite; } return true; }
+        if (button === "details") { if (game) { playAccept(); toggleGameFavorite(game); } return true; }
         if (button === "filters") { settingsScreen(); return true; }
         return false;
     }
@@ -2716,6 +2716,9 @@ id: root
         var pinned = homePinned(shelfId(g)), full = !pinned && homePins.length >= homePinCap;
         a.push({ act: "pin", text: pinned ? "Unpin from Home" : full ? "Pin to Home (Home has " + homePinCap + " pins)" : "Pin to Home",
                  icon: "../assets/images/fluent/pin.svg" });
+        // Favorites (build 495): toggles, and keeps the Favorites group in step.
+        if (typeof g.favorite !== "undefined")
+            a.push({ act: "fav", text: g.favorite ? "Remove from favorites" : "Add to favorites", icon: "../assets/images/fluent/heart_add.svg" });
         a.push({ act: "groups", text: "Move to a group", icon: "../assets/images/fluent/add.svg", sub: true });
         // Set to Home (build 378): the game's own row on Home, apart from the pins.
         var setOn = homeGameOn(shelfId(g));
@@ -2739,6 +2742,7 @@ id: root
             return;                                            // stays open: tick more
         }
         if (it.act === "groups") { playAccept(); managePage = "groups"; manageSheet.pick = 0; return; }
+        if (it.act === "fav") { toggleGameFavorite(game); playToggle(); return; }   // stays open: the row says what changed
         if (it.act === "pin") {
             var res = toggleHomePin(shelfId(game));
             if (res === "full") playBack(); else playToggle();
@@ -2758,7 +2762,7 @@ id: root
         title: root.managePage === "groups" ? "Move to a group" : (game ? game.title : "")
         subtitle: root.managePage !== "" && game ? game.title : ""
         onPicked: root.pickManage(item)
-        onBack: { if (root.managePage !== "") { playBack(); root.managePage = ""; pick = 1; } else root.closeManage(); }
+        onBack: { if (root.managePage !== "") { playBack(); root.managePage = ""; pick = (game && typeof game.favorite !== "undefined") ? 2 : 1; } else root.closeManage(); }
         onClosed: root.closeManage()
     }
 

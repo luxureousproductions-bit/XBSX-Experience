@@ -379,37 +379,8 @@ id: root
             Behavior on opacity { enabled: !reduceMotion; NumberAnimation { duration: animMs(120) } }
         }
 
-        // Favorite heart — bottom-right corner of the tile. No title bar exists
-        // on box-art tiles to tie it to, so (unlike DynamicGridItem) this stays
-        // persistently visible whenever the game is favorited, matching the
-        // always-on border/glow treatment.
-        Item {
-        id: favicon
-
-            // Corner of the CELL, as it originally was. Anchoring to the painted
-            // art put it outside the visible box on 3D renders, whose painted
-            // bounds include a transparent margin.
-            anchors {
-                right: parent.right; rightMargin: vpx(9)
-                bottom: parent.bottom; bottomMargin: vpx(9)
-            }
-            z: 40
-            width: Math.min(root.width * 0.075, vpx(20))
-            height: width
-            // 2D boxes carry the pin inside their title bar; this one is for 3D
-            // renders only, and like the bar it shows only when the title does.
-            opacity: (gameData && gameData.favorite && is3d && titleShown) ? 1 : 0
-            visible: opacity > 0
-            scale: (gameData && gameData.favorite) ? 1 : 0.4
-            Behavior on opacity { enabled: !reduceMotion; NumberAnimation { duration: animMs(180); easing.type: Easing.OutCubic } }
-            Behavior on scale { enabled: !reduceMotion; NumberAnimation { duration: animMs(220); easing.type: Easing.OutBack; easing.overshoot: 3 } }
-            Image {
-                source: "../assets/images/favicon.svg"
-                asynchronous: true
-                anchors.fill: parent
-                anchors.margins: vpx(4)   // matches the glyph size from the old circle-badge version
-            }
-        }
+        // (Build 495: the favorite pin on the tile is gone; favorites are
+        // a group now.)
 
         Rectangle {
         id: regborder
@@ -469,27 +440,13 @@ id: root
                     anchors {
                         left: parent.left; leftMargin: vpx(8)
                         right: parent.right
-                        rightMargin: (gameData && gameData.favorite) ? (barPin.width + vpx(14)) : vpx(6)
+                        rightMargin: vpx(6)
                         verticalCenter: parent.verticalCenter
                     }
                     text: gameData ? gameData.title : ""
                     color: "white"; font.family: subtitleFont.name
                     font.pixelSize: Math.max(fpx(13), parent.parent.height * 0.05, parent.parent.width * 0.05); font.bold: true
                     wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
-                }
-                Image {
-                id: barPin
-                    anchors { right: parent.right; rightMargin: vpx(8); bottom: parent.bottom; bottomMargin: vpx(8) }
-                    // Sized against the BOX's width, not the bar's height. Every
-                    // tile hit the same 26px cap, but a box is narrower than a
-                    // wide/square tile, so the identical pin covered more of it
-                    // and read as oversized. 0.075 matches the proportion the
-                    // dynamic tile's pin has to its own width.
-                    width: Math.min(parent.width * 0.075, vpx(26)); height: width
-                    source: "../assets/images/favicon.svg"
-                    sourceSize { width: Math.round(width * 2); height: Math.round(height * 2) }
-                    visible: gameData && gameData.favorite
-                    smooth: true
                 }
             }
         }

@@ -6,6 +6,12 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
+## build 495
+
+- **Favorites are a group.** Adding a game or app to favorites also puts it in your group named "Favorites", made the first time it's needed and never twice; removing it from favorites takes it out of that group. Ticking or unticking that group in Move to a group / Add to a group does the same as favoriting. Games that were favorites before this build aren't added until they're favorited again.
+- **No favorite pin on tiles.** The pin on favorited tiles' title bars (and the one on 3D box art) is gone everywhere. Home's pins are unchanged.
+- **Add to favorites / Remove from favorites** in Manage on the Game Card and in My games & apps, with a new heart+ icon (assets/images/fluent/heart_add.svg). A collection's More page uses the same icon for its favorites row.
+
 ## build 494
 
 - **docs/PEGASUS_X.md brought up to date.** The Home button section now describes `homeButtonSupported`, `homeButtonPressed` and `homeButtonClosedMenu` and where theme.qml hooks them up. New notes cover the power menu (`openPowerMenu`) and each other Pegasus X-only feature and what stock Pegasus FE does without it. Docs only; no code, artwork or settings changed.

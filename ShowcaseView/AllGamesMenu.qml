@@ -743,6 +743,13 @@ id: root
     // -> false when the group was full (build 376: 40, groupItemCap; it says so).
     function toggleOwnGroup(name, g) {
         var id = shelfId(g); if (!id) return false;
+        // The Favorites group is the favorite flag too (build 495, theme.qml).
+        if (isFavGroupName(name)) {
+            var fr = toggleGroupKey("own:" + name, g);
+            if (fr === "full") { showToast(groupFullText); return false; }
+            reloadOwnGroups();
+            return true;
+        }
         var m = {}; for (var k in ownGroups) m[k] = ownGroups[k].slice();
         if (!m[name]) m[name] = [];
         var i = m[name].indexOf(id);
@@ -779,7 +786,7 @@ id: root
     // -> false when nothing changed (a full list or group, which says so).
     function toggleGroup(key, g) {
         if (!g) return false;
-        if (key === "fav") { g.favorite = !g.favorite; return true; }
+        if (key === "fav") { toggleGameFavorite(g); reloadOwnGroups(); return true; }
         if (key.indexOf("list:") === 0) return toggleList(key.substring(5), g);
         if (key.indexOf("own:") === 0) return toggleOwnGroup(key.substring(4), g);
         return false;
@@ -1146,6 +1153,9 @@ id: root
         a.push({ act: "card",   text: "Game card",      icon: "../assets/images/icon_games.svg" });
         a.push({ act: "goto", text: inList("goto", currentGame) ? "Remove from Go-to games" : "Add to Go-to games",
                  icon: inList("goto", currentGame) ? fluentDir + "subtract_circle.svg" : "../assets/images/icon_games.svg" });
+        // Favorites (build 495): toggles, and keeps the Favorites group in step.
+        if (typeof currentGame.favorite !== "undefined")
+            a.push({ act: "fav", text: currentGame.favorite ? "Remove from favorites" : "Add to favorites", icon: fluentDir + "heart_add.svg" });
         a.push({ act: "groups", text: "Add to a group", icon: fluentDir + "add.svg", sub: true });
         // Inside one of your groups: take the game out of it (build 347).
         var ogk = ownGroupKeyHere();
@@ -1288,6 +1298,12 @@ id: root
         if (it.act === "goto") {
             var adding = !inList("goto", currentGame);
             if (toggleList("goto", currentGame)) { playToggle(); showToast(adding ? "Added to Go-to games" : "Removed from Go-to games"); }
+            return;
+        }
+        if (it.act === "fav") {                              // stays open: the row says what changed
+            var fv = toggleGameFavorite(currentGame);
+            reloadOwnGroups();
+            playToggle(); showToast(fv === "added" ? "Added to favorites" : "Removed from favorites");
             return;
         }
         if (it.act === "remove") { shelfOpen = false; openRemove(currentGame); return; }

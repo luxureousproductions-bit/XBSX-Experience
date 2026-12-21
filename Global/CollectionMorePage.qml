@@ -1110,10 +1110,10 @@ id: page
             for (i = 0; i < own.length; i++) a.push({ group: "own:" + own[i], t: own[i], on: groupKeyHas("own:" + own[i], g) });
             return a;
         }
-        // (build 388: Add to wishlist removed; Add to favorites takes the
-        // console's heart+ icon, an empty slot until its art comes)
+        // (build 388: Add to wishlist removed. Build 495: Add to favorites
+        // has its heart+ icon, and keeps the Favorites group in step)
         a.push({ act: "groups", t: "ADD TO A GROUP", icon: "../assets/images/fluent/add.svg" });
-        a.push({ act: "fav",   t: g.favorite ? "REMOVE FROM FAVORITES" : "ADD TO FAVORITES", icon: "" });
+        a.push({ act: "fav",   t: g.favorite ? "REMOVE FROM FAVORITES" : "ADD TO FAVORITES", icon: "../assets/images/fluent/heart_add.svg" });
         a.push({ act: "pin",   t: homePinned(id) ? "UNPIN FROM HOME" : "PIN TO HOME", icon: "../assets/images/fluent/pin.svg" });
         a.push({ act: "set",   t: homeGameOn(id) ? "REMOVE FROM HOME" : "SET TO HOME", icon: "../assets/images/fluent/home_add.svg" });
         a.push({ act: "video", t: "AUTOPLAY VIDEO", toggle: true, on: moreVideo, icon: "../assets/images/fluent/settings.svg", rule: true });
@@ -1127,7 +1127,7 @@ id: page
         if (r.act === "groups") { playAccept(); quickGroups = true; quickPick = 0; return; }
         if (r.act === "video") { moreVideo = !moreVideo; api.memory.set(videoKey, moreVideo); playToggle(); return; }
         if (r.act === "sound") { moreSound = !moreSound; api.memory.set(soundKey, moreSound); playToggle(); return; }
-        if (r.act === "fav") { g.favorite = !g.favorite; homeEpoch++; playToggle(); return; }
+        if (r.act === "fav") { toggleGameFavorite(g); playToggle(); return; }
         if (r.act === "pin") { var p = toggleHomePin(shelfId(g)); if (p === "full") playBack(); else playToggle(); return; }
         if (r.act === "set") {
             // An eleventh: the make-room dialog takes over (and gives focus
