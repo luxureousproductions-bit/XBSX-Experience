@@ -670,6 +670,7 @@ id: page
                     fanSrc: page.fanOf(tile.g)
                     logoSrc: page.logoOf(tile.g)
                     systemName: tile.g ? systemOf(tile.g) : ""
+                    badgePlace: "more"                  // (build 496) smaller badges here
                     year: page.yearOf(tile.g)
                     color: page.cardBg
                     ink: page.ink

@@ -6,6 +6,10 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
+## build 496
+
+- **System badges: one size, a little smaller.** The painted badges (the Game Pass, EA Play, Gold and X|S looks, and an app's category plate) are sized from one shared value in Global/sysbadges.js (`badgeScale`, `badgeScaleMore`), as a share of the tile's short side, everywhere they're drawn: Home's top row and rows, My games & apps, search, a collection's More page and a Game Card's More from. They're 17% smaller than before (0.83). On a More page and a Game Card's More from they're noticeably smaller (0.62); the More from page no longer has its own 75% box for Game Pass and EA Play. Corner margin, outlines (Gold too), placement, badge art and cover strips are unchanged. The category plate is decoded at its drawn size. Nothing shows in the Guide, as before.
+
 ## build 495
 
 - **Favorites are a group.** Adding a game or app to favorites also puts it in your group named "Favorites", made the first time it's needed and never twice; removing it from favorites takes it out of that group. Ticking or unticking that group in Move to a group / Add to a group does the same as favoriting. Games that were favorites before this build aren't added until they're favorited again.

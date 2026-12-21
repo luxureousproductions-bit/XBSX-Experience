@@ -65,6 +65,13 @@ id: badge
     // The tile's short side: every size below is a share of it.
     readonly property real s: Math.max(1, Math.min(width, height))
     readonly property real m: Math.round(s * 0.05)              // the corner margin
+    // (Build 496) Where the badge is: "more" on a collection's More page and
+    // a Game Card's More from (smaller), "" everywhere else. The painted
+    // looks and the category plate are sized from bs: the tile's short side
+    // times sysbadges.js's badge scale for that place, the one shared value.
+    // The corner margin (m) and cover strips stay shares of the tile itself.
+    property string place: ""
+    readonly property real bs: s * SysBadges.badgeScaleFor(place)
     function px(v) { return Math.max(vpx(7), Math.round(v)); }   // a font size, never tiny
 
     readonly property bool isStrip: !!spec && spec.f === "spine"
@@ -89,7 +96,7 @@ id: badge
         Canvas {
         id: cv
             readonly property var sp: badge.spec
-            readonly property real s: badge.s
+            readonly property real s: badge.bs                 // (build 496: the scaled size)
             // The painted area: the bottom-left of the tile, tall enough for
             // the look (the art above stays untouched).
             readonly property real bandH: Math.ceil(s * (sp.f === "pass" ? 0.25 : sp.f === "ea" ? 0.2 : 0.18))
@@ -442,12 +449,12 @@ id: badge
     Image {
         visible: !badge.spec && badge.source !== "" && status === Image.Ready
         anchors { left: parent.left; leftMargin: badge.m; bottom: parent.bottom; bottomMargin: badge.m }
-        height: Math.round(badge.s * 0.14)
+        height: Math.round(badge.bs * 0.14)
         width: Math.min(parent.width * 0.6, height * (implicitHeight > 0 ? implicitWidth / implicitHeight : 1.25))
         source: !badge.spec ? badge.source : ""
         fillMode: Image.PreserveAspectFit
         horizontalAlignment: Image.AlignLeft
-        sourceSize.height: Math.round(height * 2)
+        sourceSize.height: Math.max(1, Math.round(height))  // (build 496) decoded at the drawn size
         asynchronous: true; cache: true; smooth: true
     }
 }

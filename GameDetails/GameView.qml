@@ -2622,23 +2622,17 @@ id: root
                         fillMode: Image.PreserveAspectFit
                         asynchronous: true; smooth: true
                     }
-                    // Build 410: on this page the Game Pass ("pass") and EA
-                    // Play ("ea") looks fill a 75% box in the bottom-left
-                    // corner, so they're drawn at 75%, with the corner margin
-                    // of the full art (5% of its short side) kept. Cover
-                    // strips, Gold and X|S keep the whole art.
+                    // Build 496: every look fills the whole art, sized from
+                    // sysbadges.js's More scale (place "more"), as on a
+                    // collection's More page (was build 410's 75% box for
+                    // Game Pass and EA Play only).
                     SystemBadge {
                     id: devBadge
-                        readonly property bool small: !!spec && (spec.f === "pass" || spec.f === "ea")
-                        readonly property real artS: Math.max(1, Math.min(devCardArt.width, devCardArt.height))
-                        anchors.left: parent.left; anchors.bottom: parent.bottom
-                        anchors.leftMargin: small ? Math.max(0, Math.round(artS * 0.05) - m) : 0
-                        anchors.bottomMargin: anchors.leftMargin
-                        width: small ? Math.round(parent.width * 0.75) : parent.width
-                        height: small ? Math.round(parent.height * 0.75) : parent.height
+                        anchors.fill: parent
+                        place: "more"
                         system: devCard.g ? systemShortOf(devCard.g) : ""
                         source: devCard.g ? systemBadgeSource(devCard.g) : ""
-                        artRadius: small ? 0 : devCard.cr                   // (build 464; the 75% looks as before)
+                        artRadius: devCard.cr
                         roundFoot: false                                    // the strip stops at the title box
                     }
                 }

@@ -35,6 +35,9 @@ id: card
     property string systemName: ""       // the caption's top line
     property string system: game ? systemShortOf(game) : ""   // the badge
     property string badgeSource: game ? systemBadgeSource(game) : ""   // (an app's category plate)
+    // (Build 496) "more" on a collection's More page (sysbadges.js
+    // badgeScaleMore); search leaves it "", the size used everywhere else.
+    property string badgePlace: ""
     property string year: ""
     property real artH: 258
     property real capH: 142
@@ -123,6 +126,7 @@ id: card
             artRadius: card.radius
             roundFoot: false        // (build 464) the strip stops at the title box: square foot
             outlined: true          // (build 412) a thin dark edge on the Game Pass look
+            place: card.badgePlace  // (build 496) "more" on a More page: smaller
         }
     }
 

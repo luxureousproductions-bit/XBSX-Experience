@@ -109,6 +109,19 @@ function stripReach(spec) { return (spec && spec.reach) ? spec.reach : 1; }
 
 // The badge for a shortName (any case; spaces, dashes and dots ignored for
 // the lookup, so "Master System", "master-system" and "mastersystem" match).
+// ── Badge size (build 496) ─────────────────────────────────────────────
+// THE one place for how big the painted badges (Game Pass, EA Play, Gold,
+// X|S, an app's category plate) are against their tile. Every badge is a
+// share of its tile's short side (SystemBadge.qml), times one of these.
+// The corner margin, outlines and cover strips don't change with them.
+//   badgeScale     Home, My games & apps, search: 0.83 (17% under the
+//                  sizes of builds 333-495)
+//   badgeScaleMore a collection's More page and a Game Card's More from:
+//                  noticeably smaller (0.62)
+var badgeScale = 0.83;
+var badgeScaleMore = 0.62;
+function badgeScaleFor(place) { return place === "more" ? badgeScaleMore : badgeScale; }
+
 function badgeFor(shortName) {
     var raw = String(shortName || "").trim();
     if (raw === "") return null;
