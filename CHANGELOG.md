@@ -6,6 +6,10 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
+## build 498
+
+- **Hotfix: long system names in a system's view settings.** The title of the panel opened from Customize <system> (or the view button) now wraps to two lines and then ends in "…", inside the panel. Before, it had no width limit, so a long name such as "Nintendo Entertainment System" ran under the FOLLOWS SYSTEMS / OWN SETTINGS tag and past the panel's edge. The tag now lines up with the title's first line.
+
 ## build 497
 
 - **Old favorite pin removed.** assets/images/favicon.svg (the pin favorited tiles showed until build 495) is deleted; nothing uses it. Home's pin icon (assets/images/fluent/pin.svg) is unchanged.

@@ -4033,16 +4033,25 @@ id: root
             id: headBlock
                 anchors { left: parent.left; right: parent.right; top: parent.top; margins: vpx(28) }
                 spacing: vpx(5)
+                // (Build 498) A long system name wraps to two lines and then
+                // ends in "…", inside the panel: the title had no width, so it
+                // ran under the tag and past the panel's edge.
                 Row {
+                    width: parent.width
                     spacing: vpx(12)
                     Text {
+                    id: sheetTitle
+                        width: Math.min(implicitWidth, parent.width - (sheetTag.visible ? sheetTag.width + parent.spacing : 0))
                         text: scopedColl ? scopedColl.name : root.pageName; color: menuPal.ink
                         font.family: titleFont.name; font.pixelSize: vpx(26); font.bold: true
+                        wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
                     }
                     // A system: does it follow Systems or have its own?
+                    // (Build 498: it lines up with the title's first line.)
                     Rectangle {
+                    id: sheetTag
                         visible: scoped
-                        anchors.verticalCenter: parent.verticalCenter
+                        y: Math.max(0, Math.round(sheetTitle.contentHeight / Math.max(1, sheetTitle.lineCount) / 2 - height / 2))
                         readonly property bool own: { var e = listEpoch; return scoped && sysOwn(); }
                         width: tagText.width + vpx(14); height: vpx(19); radius: vpx(3)
                         color: own ? accentA(0.16) : menuPal.card
