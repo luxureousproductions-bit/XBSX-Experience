@@ -6,6 +6,10 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
+## 1.1 · draft · build 498
+
+From 1.0: favorites are a group, smaller and even system badges, a fix for long system names, and updated Pegasus X notes. The heading gets its release date when 1.1 is published.
+
 ## build 498
 
 - **Hotfix: long system names in a system's view settings.** The title of the panel opened from Customize <system> (or the view button) now wraps to two lines and then ends in "…", inside the panel. Before, it had no width limit, so a long name such as "Nintendo Entertainment System" ran under the FOLLOWS SYSTEMS / OWN SETTINGS tag and past the panel's edge. The tag now lines up with the title's first line.
