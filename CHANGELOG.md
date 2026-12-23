@@ -6,6 +6,10 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
+## build 500
+
+- **Download cleanup.** assets/images/icon_emulator.svg (source art for the system badge tool, not used by the theme) stays in the repo but is left out of the ZIP, through .gitattributes. Two dead lines there for files removed in build 499 are gone. No theme code changed.
+
 ## build 499
 
 - **Repo cleanup: dev-only notes removed.** docs/ (CONSOLE_AUDIT.md, HUB_PLAN.md, PEGASUS_X.md, STEAM_SIGNIN.md, XBOX_PROFILE.md), ROADMAP.md and TESTING-windows.txt are deleted. None of them was in the theme you download (all were already left out of the ZIP), and no theme code changed.

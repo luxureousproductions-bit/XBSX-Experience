@@ -5,7 +5,7 @@
 /tools               export-ignore
 /docs                export-ignore
 /.github             export-ignore
-/ROADMAP.md          export-ignore
-/TESTING-windows.txt export-ignore
+# Source art for tools/make_sysbadges.py; the theme itself doesn't use it (build 500).
+/assets/images/icon_emulator.svg export-ignore
 /.gitattributes      export-ignore
 /.gitignore          export-ignore
