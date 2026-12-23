@@ -6,6 +6,10 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
+## build 499
+
+- **Repo cleanup: dev-only notes removed.** docs/ (CONSOLE_AUDIT.md, HUB_PLAN.md, PEGASUS_X.md, STEAM_SIGNIN.md, XBOX_PROFILE.md), ROADMAP.md and TESTING-windows.txt are deleted. None of them was in the theme you download (all were already left out of the ZIP), and no theme code changed.
+
 ## 1.1 · draft · build 498
 
 From 1.0: favorites are a group, smaller and even system badges, a fix for long system names, and updated Pegasus X notes. The heading gets its release date when 1.1 is published.
