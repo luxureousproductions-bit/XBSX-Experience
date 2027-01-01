@@ -6,6 +6,10 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
+## build 509 · 2027-01-01
+
+- **Favorites and Steam trophies on the game page's button bar.** **Steam trophies** (Steam icon) sits next to RetroAchievements for a Steam-matched game and opens its Steam trophies, as the Manage sheet's row does. **Add to favorites / Remove from favorites** (the heart+ icon) sits after Manage; it toggles in place, its label follows, and it keeps the Favorites group in step. Both stay in the Manage sheet too. Each is hidden (and skipped by left and right) when it doesn't apply, as the Manual button is. The bar still fits at 4:3. File: GameDetails/GameView.qml.
+
 ## build 508 · 2027-01-01
 
 - **The Xbox action pop-up (part 2: the Guide and Make room for a game).** The three prompts left on the old full-width dialog now use `Global/ActionPopup.qml`: the Guide's **Delete group** (Delete group tile; CANCEL first), **Link your account to Discord** (Go to settings tile, focused first; B, CANCEL or a tap outside closes it and the pop-out) and **Make room for a game** (Manage games tile; CANCEL first), which opens over the library, Home's More options or Game details. The Guide keeps focus and drives the pop-up with its own keys (new `takeFocus: false`), so its key handling stays as it was; Make room still puts focus back on whatever asked. The pop-up's help-bar prompts work when clicked or tapped. Icons are existing ones (dismiss, settings, home). Files: Global/ActionPopup.qml, Global/AppDrawer.qml, theme.qml.

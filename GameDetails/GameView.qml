@@ -1361,6 +1361,30 @@ id: root
         }
 
         Button {
+        id: buttonSteam
+
+            // (Build 509) Steam trophies, next to RetroAchievements, for a
+            // Steam-matched game (the Manage sheet keeps it too). Hidden the
+            // same way as the Manual button otherwise.
+            visible: steamAppId > 0
+            width: visible ? height : -menu.spacing
+            icon: "../assets/images/fluent/steam.svg"
+            label: "Steam trophies"
+            iconPadding: iconPad
+            height: parent.height
+            selected: ListView.isCurrentItem && menu.activeFocus
+            onHighlighted: { menu.currentIndex = ObjectModel.index; content.currentIndex = 0; content.focus = true; }
+            onActivated:
+                if (selected) {
+                    playAccept();
+                    steamEntryScreen(steamAppId);
+                } else {
+                    playNav();
+                    menu.currentIndex = ObjectModel.index;
+                }
+        }
+
+        Button {
         id: buttonManual
 
             // Only when this game has a manual. Hidden, a negative width
@@ -1398,6 +1422,31 @@ id: root
             onActivated:
                 if (selected) {
                     openManage();
+                } else {
+                    playNav();
+                    menu.currentIndex = ObjectModel.index;
+                }
+        }
+
+        Button {
+        id: buttonFav
+
+            // (Build 509) Add to / Remove from favorites, after Manage (the
+            // Manage sheet keeps it too). It toggles in place, and keeps the
+            // Favorites group in step (theme.qml toggleGameFavorite). Hidden
+            // for anything that can't be a favorite.
+            visible: !!game && typeof game.favorite !== "undefined"
+            width: visible ? height : -menu.spacing
+            icon: "../assets/images/fluent/heart_add.svg"
+            label: game && game.favorite ? "Remove from favorites" : "Add to favorites"
+            iconPadding: iconPad
+            height: parent.height
+            selected: ListView.isCurrentItem && menu.activeFocus
+            onHighlighted: { menu.currentIndex = ObjectModel.index; content.currentIndex = 0; content.focus = true; }
+            onActivated:
+                if (selected) {
+                    playToggle();
+                    toggleGameFavorite(game);
                 } else {
                     playNav();
                     menu.currentIndex = ObjectModel.index;
