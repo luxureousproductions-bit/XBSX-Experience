@@ -198,7 +198,19 @@ id: root
         anchors.fill: parent
         hoverEnabled: settings.MouseHover == "Yes"
         // (a tap "enters" as it presses: its own sound follows, no nav click)
-        onEntered: { playNavHover(buttonMouse); highlighted(); }
+        // (Build 503) With hover on, only a pointer that really moved: Qt also
+        // "enters" when the bar shifts under a pointer sitting still (Play's
+        // text changing, a launch redrawing the page), and that took the
+        // focus off the button you pressed (often onto Manage). With hover
+        // off, "entered" only comes from a press, so taps are as before.
+        function hoverPick() {
+            if (hoverEnabled && (!pointerMoved() || root.selected)) return;
+            playNavHover(buttonMouse); highlighted();
+        }
+        onEntered: hoverPick()
+        // entered can arrive before the pointer tracker updates (theme.qml
+        // pointerMoved); the next nudge counts, as in MediaItem.qml
+        onPositionChanged: if (hoverEnabled) hoverPick()
         onExited: {}
         onClicked: activated();
     }

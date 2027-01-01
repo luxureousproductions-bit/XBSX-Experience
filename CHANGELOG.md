@@ -6,6 +6,10 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
+## build 503 · 2027-01-01
+
+- **Game page: A on Play no longer jumps to Manage.** Root cause: with mouse hover on, the game page's buttons and middle-row cards took focus on any "entered" from Qt, and Qt also sends one when the layout moves under a pointer that is sitting still (Play's text changing, a launch redrawing the page). A press could land on Manage instead. Now, with hover on, only a pointer that really moved takes focus (the theme's `pointerMoved()`, as other screens use), checked again as the pointer moves because "entered" can arrive before the pointer tracker updates. With hover off, "entered" only comes from a press, so taps and clicks behave exactly as before. Keyboard and controller unchanged. Files: GameDetails/Button.qml, GameDetails/GameView.qml.
+
 ## build 502 · 2027-01-01
 
 - **Two more QML syntax checks in CI.** `tools/qml_semicolon.py` finds a `;` straight after the `}` of a QML object or grouped property (such as `anchors { fill: parent };`), and `tools/qml_trailcomma.py` finds a comma before `]`, or an empty `[ ]`, in a `property list<...>`. QML refuses both when the file loads, so until now they only showed on the device. Both run in `.github/workflows/checks.yml` (new "QML syntax" step) over every QML file; the theme passes both today. `tools/qmlsyntax_common.py` holds the part they share. No theme code changed.

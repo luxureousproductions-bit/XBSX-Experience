@@ -1540,6 +1540,7 @@ id: root
             id: cardBoxMouse
                 anchors.fill: parent; hoverEnabled: settings.MouseHover == "Yes"
                 onEntered: cardRow.hoverTo(cardBox.ObjectModel.index, cardBoxMouse)
+                onPositionChanged: if (hoverEnabled) cardRow.hoverTo(cardBox.ObjectModel.index, cardBoxMouse)   // (build 503) the next nudge counts (pointerMoved)
                 onClicked: cardRow.tapTo(cardBox.ObjectModel.index)
             }
         }
@@ -1696,6 +1697,7 @@ id: root
             id: cardStatsMouse
                 anchors.fill: parent; hoverEnabled: settings.MouseHover == "Yes"
                 onEntered: cardRow.hoverTo(cardStats.ObjectModel.index, cardStatsMouse)
+                onPositionChanged: if (hoverEnabled) cardRow.hoverTo(cardStats.ObjectModel.index, cardStatsMouse)   // (build 503) the next nudge counts (pointerMoved)
                 onClicked: cardRow.tapTo(cardStats.ObjectModel.index)
             }
         }
@@ -1814,6 +1816,7 @@ id: root
             id: cardDevMouse
                 anchors.fill: parent; hoverEnabled: settings.MouseHover == "Yes"
                 onEntered: cardRow.hoverTo(cardDevPanel.ObjectModel.index, cardDevMouse)
+                onPositionChanged: if (hoverEnabled) cardRow.hoverTo(cardDevPanel.ObjectModel.index, cardDevMouse)   // (build 503) the next nudge counts (pointerMoved)
                 onClicked: {
                     // Show all opens the page straight away (one sound: the accept).
                     if (devShowAll.visible && mouse.y >= devShowAll.y) { cardRow.currentIndex = cardDevPanel.ObjectModel.index; cardRow.focus = true; openDevGrid(); }
@@ -1876,6 +1879,7 @@ id: root
             id: cardArtsMouse
                 anchors.fill: parent; hoverEnabled: settings.MouseHover == "Yes"
                 onEntered: cardRow.hoverTo(cardArtsPanel.ObjectModel.index, cardArtsMouse)
+                onPositionChanged: if (hoverEnabled) cardRow.hoverTo(cardArtsPanel.ObjectModel.index, cardArtsMouse)   // (build 503) the next nudge counts (pointerMoved)
                 onClicked: cardRow.tapTo(cardArtsPanel.ObjectModel.index)
             }
         }
@@ -1918,6 +1922,7 @@ id: root
             id: cardTrailerMouse
                 anchors.fill: parent; hoverEnabled: settings.MouseHover == "Yes"
                 onEntered: cardRow.hoverTo(cardTrailer.ObjectModel.index, cardTrailerMouse)
+                onPositionChanged: if (hoverEnabled) cardRow.hoverTo(cardTrailer.ObjectModel.index, cardTrailerMouse)   // (build 503) the next nudge counts (pointerMoved)
                 onClicked: cardRow.tapTo(cardTrailer.ObjectModel.index)
             }
         }
@@ -1972,6 +1977,7 @@ id: root
             id: cardDescMouse
                 anchors.fill: parent; hoverEnabled: settings.MouseHover == "Yes"
                 onEntered: cardRow.hoverTo(cardDesc.ObjectModel.index, cardDescMouse)
+                onPositionChanged: if (hoverEnabled) cardRow.hoverTo(cardDesc.ObjectModel.index, cardDescMouse)   // (build 503) the next nudge counts (pointerMoved)
                 onClicked: cardRow.tapTo(cardDesc.ObjectModel.index)
             }
         }
@@ -2026,6 +2032,7 @@ id: root
                     id: shotMouse
                         anchors.fill: parent; hoverEnabled: settings.MouseHover == "Yes"
                         onEntered: cardRow.hoverTo(cardGrid.ObjectModel.index, shotMouse, index)
+                        onPositionChanged: if (hoverEnabled) cardRow.hoverTo(cardGrid.ObjectModel.index, shotMouse, index)   // (build 503) the next nudge counts (pointerMoved)
                         onClicked: cardRow.tapTo(cardGrid.ObjectModel.index, index)
                     }
                 }
@@ -2115,6 +2122,7 @@ id: root
         // Pointer: moving onto an item highlights it (one click, as on the
         // bar); a tap or click on the highlighted item is A on it.
         function hoverTo(i, area, cell) {
+            if (area && area.hoverEnabled && !pointerMoved()) return;   // (build 503) the row moved under a still pointer: not a hover
             var was = activeFocus && currentIndex === i && (cell === undefined || cardGrid.cell === cell);
             if (!was) playNavHover(area);
             currentIndex = i; if (cell !== undefined) cardGrid.cell = cell;
