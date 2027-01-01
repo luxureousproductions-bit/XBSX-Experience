@@ -68,7 +68,17 @@ id: page
     readonly property color lowInk2: Qt.rgba(lowInkRgb.r, lowInkRgb.g, lowInkRgb.b, 0.72)
     readonly property color lowInk3: Qt.rgba(lowInkRgb.r, lowInkRgb.g, lowInkRgb.b, 0.6)
     readonly property color lowInkRgb: theme.text
-    readonly property color rowColor: whiteBackground ? "#ffffff" : "#2e2e2e"
+    // (Build 506) Rows take the menus' card colour (theme.qml menuPal): white
+    // on the light page, #2B2B2B on the dark one. The page stays theme.main,
+    // which is menuPal.panel's colour in both modes.
+    readonly property color rowColor: menuPal.card
+    // (Build 506) One corner radius for the page: buttons, box art, rows and
+    // their focus frames.
+    readonly property real corner: vpx(6)
+    // (Build 506) The buttons' focus ring: the accent over art; on the plain
+    // accent band (no art) an accent ring would vanish, so the band's ink
+    // (white, or near-black on a light accent) draws it there.
+    readonly property color ringColor: withArt ? theme.accent : ink
     // (Build 482) Xbox's proportions, measured at 1080p (vpx = px / 1.5):
     // the band ends at 614 px (about 57% of the screen). (Build 485: no
     // darker strip under the tabs.)
@@ -297,7 +307,7 @@ id: page
         // tile, a wide header), within reason.
         width: artImg.status === Image.Ready && artImg.implicitHeight > 0
                ? Math.max(vpx(101), Math.min(vpx(270), Math.round(height * artImg.implicitWidth / artImg.implicitHeight))) : vpx(151)
-        Rectangle { anchors.fill: parent; radius: vpx(4); color: Qt.rgba(0, 0, 0, 0.22); visible: artImg.status !== Image.Ready }
+        Rectangle { anchors.fill: parent; radius: page.corner; color: Qt.rgba(0, 0, 0, 0.22); visible: artImg.status !== Image.Ready }
         Image {
         id: artImg
             anchors.fill: parent
@@ -305,7 +315,10 @@ id: page
             fillMode: Image.PreserveAspectFit
             asynchronous: true; smooth: true
             sourceSize: Qt.size(decodePxFor(vpx(270)), decodePxFor(vpx(151)))
+            visible: artRound.failed                  // (build 506) drawn rounded below; square only if the shader can't run
         }
+        RoundedArt { id: artRound; anchors.fill: artImg; source: artImg; radius: page.corner
+                     visible: !failed && artImg.status === Image.Ready }
     }
     Column {
         // (Build 482) The title's capitals start level with the box art's top
@@ -350,12 +363,16 @@ id: page
             delegate: Rectangle {
                 readonly property bool hot: page.zone === "buttons" && page.button === index && page.activeFocus
                 width: bRow.implicitWidth + vpx(36); height: vpx(44)
-                radius: vpx(3)
-                // The focused one: a white frame (the theme's focus frame is
-                // the accent's color, which this band is).
+                radius: page.corner
+                // (Build 506) The focused one: the theme's focus frame (ring,
+                // gap, glow), in page.ringColor (was a square white border).
                 color: hot ? Qt.rgba(0, 0, 0, 0.46) : Qt.rgba(0, 0, 0, 0.30)
-                border.width: hot ? vpx(2) : 0
-                border.color: "white"
+                Loader {
+                    anchors.fill: parent; z: 5
+                    active: parent.hot
+                    // (the frame reaches outward from the Item it fills, as RAFocus)
+                    sourceComponent: Item { FocusFrame { anchors.fill: parent; artRadius: page.corner; accent: page.ringColor; glowStrength: tileHaloLive ? 0.45 : 0 } }
+                }
                 Row {
                 id: bRow
                     anchors.centerIn: parent
@@ -394,9 +411,9 @@ id: page
             model: page.recent
             delegate: Rectangle {
                 width: recentCol.width; height: vpx(62)
-                radius: vpx(4); color: page.rowColor
+                radius: page.corner; color: page.rowColor
                 // (Build 476) Focusable, framed as the Feed's cards; a tap focuses it.
-                RAFocus { on: page.zone === "recent" && page.recentIdx === index && page.activeFocus }
+                RAFocus { radius: page.corner; on: page.zone === "recent" && page.recentIdx === index && page.activeFocus }
                 TapHandler { onTapped: { page.forceActiveFocus(); page.recentIdx = index; page.focusZone("recent", true); } }
                 Image {
                 id: rIcon
@@ -472,7 +489,7 @@ id: page
         }
     }
 
-    RAFocus { anchors.fill: aboutBlock; anchors.margins: -vpx(10); on: page.zone === "about" && page.activeFocus }
+    RAFocus { anchors.fill: aboutBlock; anchors.margins: -vpx(10); radius: page.corner; on: page.zone === "about" && page.activeFocus }
     }   // content
     }   // flick
 

@@ -6,6 +6,10 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
+## build 506 · 2027-01-01
+
+- **A game's Welcome page: rounded corners and the accent focus frame.** Root cause: the page kept its own square look from before the shared frame existed: 3 px buttons with a square white border for focus, 4 px rows and square box art. Now one 6 px radius for the buttons, the box art (RoundedArt; square only if its shader can't run), the Recent activity rows and their frames, and the About block's frame. The focused button gets the theme's focus frame (ring, gap and glow, following Frame glow): in the accent over art, and in the band's ink (white, or near-black on a light accent) on the plain accent band with no art, where an accent ring would vanish. Rows use the menus' card colour (white on the light page, #2B2B2B on the dark one); the page colour is unchanged. File: RetroAchievements/RAGameWelcome.qml.
+
 ## build 505 · 2027-01-01
 
 - **Focus frames stay whole at the ends of lists.** Root cause: these lists scrolled to the focused row with `positionViewAtIndex(..., ListView.Contain)`, which fits only the row itself, while the accent frame is drawn up to ~12 px outside it; with 8 px margins, a row at the top or bottom of the clipped list lost part of its frame. Now one shared helper in theme.qml, `frameInView(list, index)`, keeps `framePad` (13 px) between the focused row and the list's edges, and the lists have that much room around their rows. The rows and names stay exactly where they were. Lists: the Guide's achievements, My games & apps › Jump to a group (top, bottom and left), the gamerscore board (ends and sides) and an achievement's tips (top and bottom). Keys, mouse, wheel and touch unchanged. Files: theme.qml, Global/GuideAchievementsPop.qml, ShowcaseView/AllGamesMenu.qml, RetroAchievements/RAGamerscoreBoard.qml, RetroAchievements/RAAchievementDetail.qml.
