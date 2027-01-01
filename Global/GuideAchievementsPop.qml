@@ -120,7 +120,7 @@ id: pop
     function ensure() {
         Qt.callLater(function() {
             if (pop.at < 0) list.positionViewAtBeginning();
-            else list.positionViewAtIndex(pop.at, ListView.Contain);
+            else frameInView(list, pop.at);          // (build 505) the row's ring and halo whole at the ends
         });
     }
 

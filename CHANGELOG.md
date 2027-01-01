@@ -6,6 +6,10 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
+## build 505 · 2027-01-01
+
+- **Focus frames stay whole at the ends of lists.** Root cause: these lists scrolled to the focused row with `positionViewAtIndex(..., ListView.Contain)`, which fits only the row itself, while the accent frame is drawn up to ~12 px outside it; with 8 px margins, a row at the top or bottom of the clipped list lost part of its frame. Now one shared helper in theme.qml, `frameInView(list, index)`, keeps `framePad` (13 px) between the focused row and the list's edges, and the lists have that much room around their rows. The rows and names stay exactly where they were. Lists: the Guide's achievements, My games & apps › Jump to a group (top, bottom and left), the gamerscore board (ends and sides) and an achievement's tips (top and bottom). Keys, mouse, wheel and touch unchanged. Files: theme.qml, Global/GuideAchievementsPop.qml, ShowcaseView/AllGamesMenu.qml, RetroAchievements/RAGamerscoreBoard.qml, RetroAchievements/RAAchievementDetail.qml.
+
 ## build 504 · 2027-01-01
 
 - **Go-to games names its Customize.** On My games & apps' Go-to games page, More options and the Manage rail now say **Customize Go-to games** (was "Customize games & apps"). It opens the same layout panel. Other pages are unchanged. File: ShowcaseView/AllGamesMenu.qml.

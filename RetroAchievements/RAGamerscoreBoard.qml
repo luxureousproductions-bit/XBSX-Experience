@@ -117,8 +117,11 @@ id: board
     ListView {
     id: list
         visible: board.listed
-        anchors { left: parent.left; right: parent.right; top: head.bottom; topMargin: vpx(4); bottom: parent.bottom }
-        leftMargin: vpx(8); rightMargin: vpx(8); topMargin: vpx(8); bottomMargin: vpx(8) + helpPad      // (the last row comes up clear of the prompt pill)
+        // (Build 505) framePad of room round the rows, so the one in focus keeps
+        // its whole frame at the ends and sides; the rows stay where they were.
+        anchors { left: parent.left; leftMargin: vpx(8) - framePad; right: parent.right; rightMargin: vpx(8) - framePad
+                  top: head.bottom; topMargin: vpx(12) - framePad; bottom: parent.bottom }
+        leftMargin: framePad; rightMargin: framePad; topMargin: framePad; bottomMargin: framePad + helpPad      // (the last row comes up clear of the prompt pill)
         clip: true
         model: board.listed ? board.rows : []
         spacing: vpx(5)
@@ -133,7 +136,7 @@ id: board
         onCurrentIndexChanged: if (currentIndex >= 0) keep = currentIndex
         // (the page's header folds and unfolds as you leave and reach the top,
         // which resizes the list mid-move: keep the focused row in sight)
-        onHeightChanged: if (currentIndex >= 0) positionViewAtIndex(currentIndex, ListView.Contain)
+        onHeightChanged: if (currentIndex >= 0) frameInView(list, currentIndex)
 
         delegate: Item {
             readonly property bool mine: modelData.me === true

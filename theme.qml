@@ -466,6 +466,31 @@ id: root
     // row and system-strip slides): with a mouse they read as lag. Android
     // keeps its timings exactly.
     function animMs(ms) { return onDesktop ? Math.round(ms / 2) : ms; }
+    // ── Focus frames kept whole in clipped lists (build 505) ─────────────
+    // positionViewAtIndex(i, ListView.Contain) scrolls until the ROW fits,
+    // but the accent frame is drawn up to ~12 px outside the row, so a row
+    // at the top or bottom of a clipped list lost part of its frame. The
+    // lists give their rows framePad of room (list margins), and scroll
+    // with frameInView, which keeps framePad between the row and the edge.
+    readonly property real framePad: vpx(13)
+    function frameInView(view, index, retried) {
+        if (!view || index < 0) return;
+        var row = (typeof view.itemAtIndex === "function") ? view.itemAtIndex(index) : null;
+        if (!row) {
+            // not made yet (off screen): bring it in the usual way, then fit
+            // the frame once it exists (older Qt without itemAtIndex: as before)
+            view.positionViewAtIndex(index, ListView.Contain);
+            if (!retried && typeof view.itemAtIndex === "function")
+                Qt.callLater(function() { frameInView(view, index, true); });
+            return;
+        }
+        var top = view.originY - view.topMargin;
+        var bottom = Math.max(top, view.originY + view.contentHeight + view.bottomMargin - view.height);
+        var y = view.contentY;
+        if (row.y - framePad < y) y = row.y - framePad;
+        else if (row.y + row.height + framePad > y + view.height) y = row.y + row.height + framePad - view.height;
+        view.contentY = Math.max(top, Math.min(bottom, y));
+    }
     // (Build 431) Ultra: the real screen, up to 4K (hiResScale 2); High: a
     // 1080p screen, as base mode did; Base: High's, about 2/3 (720p).
     function decodePxFor(displayPx) {

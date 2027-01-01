@@ -3608,7 +3608,7 @@ id: root
         playAccept();
         jumpShown = true; jumpOpen = true;                // (the model first: setting it resets the index)
         jumpList.currentIndex = Math.max(0, Math.min(groupGrid.currentIndex, groupSecs.length - 1));
-        jumpList.positionViewAtIndex(jumpList.currentIndex, ListView.Contain);
+        frameInView(jumpList, jumpList.currentIndex);     // (build 505) its frame whole
         jumpList.forceActiveFocus();
         refreshHelpbar();
     }
@@ -3630,8 +3630,10 @@ id: root
     ListView {
     id: jumpList
         visible: root.jumpShown
-        x: root.mainX - vpx(14) + (root.jumpOpen ? 0 : -vpx(60)); y: pageTitle.y + pageTitle.height + vpx(16)
-        width: vpx(520); height: parent.height - y - globalMargin - vpx(50)
+        // (Build 505) framePad of room round the rows' frames (top, bottom and
+        // left), so the one in focus isn't cut; the names stay where they were.
+        x: root.mainX - vpx(8) - framePad + (root.jumpOpen ? 0 : -vpx(60)); y: pageTitle.y + pageTitle.height + vpx(16) - (framePad - vpx(12))
+        width: vpx(514) + framePad; height: parent.height - y - globalMargin - vpx(50)
         opacity: root.jumpOpen ? 1 : 0
         Behavior on x { NumberAnimation { duration: animMs(180); easing.type: Easing.OutCubic } }
         Behavior on opacity { NumberAnimation { duration: animMs(180) } }
@@ -3641,7 +3643,7 @@ id: root
         interactive: false
         model: root.jumpShown ? root.groupSecs : []
         spacing: vpx(2)
-        topMargin: vpx(8); bottomMargin: vpx(8)
+        topMargin: framePad - vpx(4); bottomMargin: framePad - vpx(4)     // (the frame starts 4 px inside its row)
         highlightRangeMode: ListView.ApplyRange
         preferredHighlightBegin: vpx(60); preferredHighlightEnd: height - vpx(60)
         highlightMoveDuration: animMs(160)
@@ -3650,13 +3652,13 @@ id: root
             readonly property bool hot: index === jumpList.currentIndex && jumpList.activeFocus
             width: jumpList.width; height: vpx(48)
             Item {
-                x: vpx(14) - vpx(8); y: vpx(4)
+                x: framePad; y: vpx(4)
                 width: jumpName.implicitWidth + vpx(16); height: parent.height - vpx(8)
                 RAFocus { on: jumpRow.hot }
             }
             Text {
             id: jumpName
-                x: vpx(14); anchors.verticalCenter: parent.verticalCenter
+                x: framePad + vpx(8); anchors.verticalCenter: parent.verticalCenter
                 width: Math.min(implicitWidth, parent.width - x - vpx(14)); elide: Text.ElideRight
                 text: modelData.name
                 color: theme.text; font.family: titleFont.name; font.pixelSize: fpx(22)

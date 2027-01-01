@@ -620,15 +620,17 @@ id: pop
         ListView {
         id: tipList
             visible: pop.showTips
-            anchors { left: parent.left; right: parent.right; top: tipsHead.bottom; topMargin: vpx(10); bottom: parent.bottom; bottomMargin: vpx(14) }
-            leftMargin: vpx(14); rightMargin: vpx(14); topMargin: vpx(8); bottomMargin: vpx(8)
+            // (Build 505) framePad of room above and below the rows, so the tip in
+            // focus keeps its whole frame at the ends; the rows stay where they were.
+            anchors { left: parent.left; right: parent.right; top: tipsHead.bottom; topMargin: vpx(18) - framePad; bottom: parent.bottom; bottomMargin: vpx(22) - framePad }
+            leftMargin: vpx(14); rightMargin: vpx(14); topMargin: framePad; bottomMargin: framePad
             clip: true
             spacing: vpx(6)
             // the tips, then one last row for Load more while there are more
             model: pop.showTips ? pop.tipItems.length + (pop.tipsMore ? 1 : 0) : 0
             currentIndex: pop.tipIndex
             // (more tips arriving rebuilds the list: stay on the row you were on)
-            onCountChanged: positionViewAtIndex(Math.min(pop.tipIndex, count - 1), ListView.Contain)
+            onCountChanged: frameInView(tipList, Math.min(pop.tipIndex, count - 1))
             // room under the last row, so it clears the button prompts
             footer: Item { width: 1; height: vpx(44) }
             keyNavigationEnabled: false

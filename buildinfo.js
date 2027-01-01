@@ -6,5 +6,5 @@
 // tools/bump_build.py leaves it alone.
 var version = "1.1";
 var branch = "main";
-var build  = 504;
+var build  = 505;
 var date   = "2027-01-01";
