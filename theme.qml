@@ -4434,86 +4434,38 @@ id: root
     // reference for the games version), over whichever screen asked (the
     // library, Home's More options, Game details). CANCEL (focused) or B
     // closes it, nothing changed; MANAGE GAMES opens Edit games on Home.
-    property bool gameRoomOpen: false
+    // (Build 508) In the Xbox action pop-up (Global/ActionPopup.qml).
+    readonly property bool gameRoomOpen: gameRoomPop.shown
     property string gameRoomTitle: ""
-    property int gameRoomPick: 1
     property var gameRoomFocus: null
     function openGameRoom(title) {
         playAccept();
-        gameRoomTitle = title; gameRoomPick = 1;
+        gameRoomTitle = title;
         gameRoomFocus = root.Window.activeFocusItem;
-        gameRoomOpen = true;
-        gameRoomDlg.forceActiveFocus();
+        gameRoomPop.open();                                   // CANCEL, as on the console
     }
+    // B, CANCEL, a tap outside (quiet: Pegasus X's Home closing it, no sound).
     function closeGameRoom(quiet) {
-        if (quiet !== true) playBack();
-        gameRoomOpen = false;
+        if (gameRoomPop.shown) {
+            if (quiet === true) gameRoomPop.close();
+            else { gameRoomPop.cancel(); return; }             // -> onCanceled: back below
+        }
+        gameRoomBack();
+    }
+    // Focus back on what asked (the library's tile, Home's More options,
+    // Game details' button).
+    function gameRoomBack() {
         if (gameRoomFocus) { try { gameRoomFocus.forceActiveFocus(); } catch (e) {} }
         gameRoomFocus = null;
     }
-    function pickGameRoom(i) {
-        if (i === 1) { closeGameRoom(); return; }
-        gameRoomOpen = false; gameRoomFocus = null;
-        openHomeGamesEdit("");
-    }
-    Item {
-    id: gameRoomDlg
-        visible: root.gameRoomOpen; z: 460
-        anchors.fill: parent
-        Rectangle { anchors.fill: parent; color: "#000000"; opacity: 0.6
-            MouseArea { anchors.fill: parent; hoverEnabled: true; onWheel: wheel.accepted = true; onClicked: root.closeGameRoom() } }
-        Rectangle {
-            x: 0; width: parent.width
-            y: vpx(90); height: parent.height - vpx(180)
-            color: menuPal.light ? "#F2F2F2" : "#262626"
-            MouseArea { anchors.fill: parent; hoverEnabled: true; onWheel: wheel.accepted = true }
-            Text {
-            id: roomTitle
-                x: vpx(92); y: vpx(58); width: parent.width - vpx(184)
-                text: "You need to make room for this game"
-                elide: Text.ElideRight
-                color: menuPal.ink; font.family: bodyFont.name; font.pixelSize: fpx(36)
-            }
-            Text {
-                x: roomTitle.x; anchors { top: roomTitle.bottom; topMargin: vpx(14) }
-                width: roomTitle.width; wrapMode: Text.WordWrap
-                text: "You can add up to " + homeGameCap + " games to Home. Replace a game to make room for \u201C" + root.gameRoomTitle + ".\u201D"
-                color: menuPal.ink; opacity: 0.85; font.family: bodyFont.name; font.pixelSize: fpx(16)
-            }
-            Row {
-                x: roomTitle.x; anchors { bottom: parent.bottom; bottomMargin: vpx(52) }
-                spacing: vpx(8)
-                Repeater {
-                    model: ["MANAGE GAMES", "CANCEL"]
-                    delegate: Rectangle {
-                        readonly property bool cur: index === root.gameRoomPick && gameRoomDlg.activeFocus
-                        width: Math.max(vpx(200), roomBtn.implicitWidth + vpx(56)); height: vpx(62)
-                        color: cur ? (menuPal.light ? "#FFFFFF" : "#3C3C3C") : (menuPal.light ? "#E2E2E2" : "#333333")
-                        RAFocus { on: cur }
-                        Text {
-                        id: roomBtn
-                            anchors.centerIn: parent
-                            text: modelData
-                            color: menuPal.ink; font.family: bodyFont.name; font.pixelSize: fpx(15); font.bold: true
-                        }
-                        MouseArea { anchors.fill: parent; onClicked: { root.gameRoomPick = index; root.pickGameRoom(index); } }
-                    }
-                }
-            }
-        }
-        function helpAction(button) {
-            if (button === "accept") { root.pickGameRoom(root.gameRoomPick); return true; }
-            if (button === "cancel") { root.closeGameRoom(); return true; }
-            return false;
-        }
-        Keys.onLeftPressed:  if (root.gameRoomPick > 0) { root.gameRoomPick--; playNav(); }
-        Keys.onRightPressed: if (root.gameRoomPick < 1) { root.gameRoomPick++; playNav(); }
-        Keys.onPressed: {
-            if (event.isAutoRepeat) return;
-            if (api.keys.isAccept(event))      { event.accepted = true; root.pickGameRoom(root.gameRoomPick); }
-            else if (api.keys.isCancel(event)) { event.accepted = true; root.closeGameRoom(); }
-            else if (event.key !== Qt.Key_Left && event.key !== Qt.Key_Right) event.accepted = true;
-        }
+    ActionPopup {
+    id: gameRoomPop
+        z: 460
+        title: "You need to make room for this game"
+        details: "You can add up to " + homeGameCap + " games to Home. Replace a game to make room for \u201C" + root.gameRoomTitle + ".\u201D"
+        choices: [{ text: "Manage games", icon: "home" }]
+        onPicked: { root.gameRoomFocus = null; root.openHomeGamesEdit(""); }
+        onCanceled: root.gameRoomBack()
     }
 
     // A short note over every screen (build 376: a full group, from Game

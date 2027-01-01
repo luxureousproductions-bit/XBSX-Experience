@@ -30,7 +30,11 @@ id: pop
     property var choices: []                 // [{ text, icon }]
     property string cancelText: "CANCEL"
     property bool startOnCancel: true
+    // (Build 508) false: the screen keeps focus and drives it with move(),
+    // accept() and cancel() (the Guide, whose own key handling stays in charge).
+    property bool takeFocus: true
     property bool shown: false
+    readonly property bool live: shown && (takeFocus ? activeFocus : true)
     // pick: a tile's index, or choices.length for CANCEL
     property int pick: 0
     property int lastTile: 0
@@ -41,7 +45,7 @@ id: pop
     anchors.fill: parent
     visible: shown
     z: 36
-    focus: shown
+    focus: shown && takeFocus
 
     function open(start) {
         lastTile = 0;
@@ -49,7 +53,7 @@ id: pop
                                                        : Math.max(0, Math.min(start, choices.length));
         if (pick < choices.length) lastTile = pick;
         shown = true;
-        forceActiveFocus();
+        if (takeFocus) forceActiveFocus();
     }
     function close() { shown = false; }
     function move(dx, dy) {
@@ -114,7 +118,7 @@ id: pop
                 delegate: Rectangle {
                 id: tile
                     readonly property var c: pop.choices[index] || ({})
-                    readonly property bool cur: pop.pick === index && pop.activeFocus
+                    readonly property bool cur: pop.pick === index && pop.live
                     width: vpx(168); height: vpx(132)
                     radius: vpx(6)
                     color: cur ? menuPal.cardSel : menuPal.card
@@ -143,7 +147,7 @@ id: pop
         // CANCEL, bottom left.
         Rectangle {
         id: cancelBtn
-            readonly property bool cur: pop.onCancel && pop.activeFocus
+            readonly property bool cur: pop.onCancel && pop.live
             x: titleText.x
             anchors { bottom: parent.bottom; bottomMargin: vpx(40) }
             width: Math.max(vpx(160), cancelLabel.implicitWidth + vpx(56)); height: vpx(44)
@@ -160,6 +164,12 @@ id: pop
         }
     }
 
+    // The help bar's prompts, when they're clicked or tapped (as the old dialogs had).
+    function helpAction(button) {
+        if (button === "accept") { accept(); return true; }
+        if (button === "cancel") { cancel(); return true; }
+        return false;
+    }
     Keys.onLeftPressed:  { event.accepted = true; move(-1, 0); }
     Keys.onRightPressed: { event.accepted = true; move(1, 0); }
     Keys.onUpPressed:    { event.accepted = true; move(0, -1); }

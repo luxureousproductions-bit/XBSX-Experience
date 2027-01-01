@@ -6,6 +6,10 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
+## build 508 · 2027-01-01
+
+- **The Xbox action pop-up (part 2: the Guide and Make room for a game).** The three prompts left on the old full-width dialog now use `Global/ActionPopup.qml`: the Guide's **Delete group** (Delete group tile; CANCEL first), **Link your account to Discord** (Go to settings tile, focused first; B, CANCEL or a tap outside closes it and the pop-out) and **Make room for a game** (Manage games tile; CANCEL first), which opens over the library, Home's More options or Game details. The Guide keeps focus and drives the pop-up with its own keys (new `takeFocus: false`), so its key handling stays as it was; Make room still puts focus back on whatever asked. The pop-up's help-bar prompts work when clicked or tapped. Icons are existing ones (dismiss, settings, home). Files: Global/ActionPopup.qml, Global/AppDrawer.qml, theme.qml.
+
 ## build 507 · 2027-01-01
 
 - **The Xbox action pop-up (part 1: My games & apps).** New `Global/ActionPopup.qml`: a dimmed screen, a band with the title and a line of detail at the top left, the choices as large rounded tiles (icon over label, the focused one in the accent frame) and CANCEL at the bottom left. Left and right move between tiles, down goes to CANCEL and up comes back; A picks, B cancels, a click or tap on a tile picks it, on CANCEL cancels, and a tap on the dimmed screen counts as B. Light and dark from the menus' palette; icons turn dark on Light. It replaces My games & apps' old full-width confirmation for Remove (a game; an app: from library, from apps, from both), Delete group, Delete all groups and the room prompt for an eleventh Home group (Manage groups). Focus still starts on CANCEL and goes back where it did before (the grid, or the toolbar, empty page or Manage it came from). Icons are existing ones (dismiss, library, apps, groups). The Guide's Delete group, Link to Discord and Make room for a game come in part 2. Files: Global/ActionPopup.qml (new), ShowcaseView/AllGamesMenu.qml.

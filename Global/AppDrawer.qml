@@ -356,7 +356,7 @@ id: root
     function resetLayers() {
         closeCust();
         createOpen = false;
-        delOpen = false;
+        delPop.close();
         groupPickOpen = false;
         quickOpen = false; quickApp = null; quickMode = "item";
         moveOpen = false; movePicked = false;
@@ -381,7 +381,7 @@ id: root
         if (actDialog.visible) { playBack(); actDialog.back(); return; }
         if (actPop === "ach" && achPop.back()) { playBack(); return; }
         if (actPop !== "") { playBack(); closeAct(); return; }
-        if (delOpen)       { playBack(); closeDelete(); return; }
+        if (delOpen)       { delPop.cancel(); return; }          // (its own sound; onCanceled closes)
         if (createOpen)    { playBack(); closeCreate(); return; }
         if (groupPickOpen) { playBack(); closeGroupPick(); return; }
         if (quickOpen)     { playBack(); closeQuickMenu(); return; }
@@ -1129,8 +1129,9 @@ id: root
     property bool dscOpen: false
     property real dscT: 0
     property real dscDim: 0
-    property bool dscDlg: false
-    property int dscPick: 0                 // 0 GO TO SETTINGS, 1 CANCEL
+    // (Build 508) The dialog is the Xbox action pop-up (dscPop, below): Go to
+    // settings is its tile, focused first; the Guide drives it.
+    readonly property bool dscDlg: dscPop.shown
     ParallelAnimation {
     id: dscInAnim
         NumberAnimation { target: root; property: "dscT"; to: 1; duration: 280 }
@@ -1139,18 +1140,19 @@ id: root
     NumberAnimation { id: dscOutAnim; target: root; property: "dscDim"; to: 0; duration: 150 }
     function openDsc() {
         dscOutAnim.stop();
-        dscOpen = true; dscPick = 0; dscDlg = true;
+        dscOpen = true;
+        dscPop.open(0);
         dscInAnim.restart();
     }
     // CANCEL or B: the dialog and the pop-out together, back to the row.
     function closeDsc() {
         dscInAnim.stop();
-        dscOpen = false; dscDlg = false;
+        dscOpen = false; dscPop.close();
         dscT = 0;
         dscOutAnim.restart();
         prtRow = 1;
     }
-    function dscReset() { dscInAnim.stop(); dscOutAnim.stop(); dscOpen = false; dscDlg = false; dscT = 0; dscDim = 0; }
+    function dscReset() { dscInAnim.stop(); dscOutAnim.stop(); dscOpen = false; dscPop.close(); dscT = 0; dscDim = 0; }
     // GO TO SETTINGS: Settings › Account › Discord (its page, as My account
     // opens a service's).
     function dscSettings() {
@@ -1162,10 +1164,7 @@ id: root
     function prtKey(dir) {
         if (!onParties) return false;
         if (dscOpen) {
-            if (dscDlg && (dir === "left" || dir === "right")) {
-                var p = dir === "left" ? 0 : 1;
-                if (p !== dscPick) { dscPick = p; playNav(); }
-            }
+            if (dscDlg) dscPop.move(dir === "left" ? -1 : dir === "right" ? 1 : 0, dir === "up" ? -1 : dir === "down" ? 1 : 0);
             return true;
         }
         var moved = false;
@@ -1177,10 +1176,8 @@ id: root
     function prtPressed(event) {
         if (dscOpen) {
             event.accepted = true;
-            if (api.keys.isCancel(event)) { playBack(); closeDsc(); }
-            else if (api.keys.isAccept(event) && dscDlg) {
-                if (dscPick === 0) { playAccept(); dscSettings(); } else { playBack(); closeDsc(); }
-            }
+            if (api.keys.isCancel(event)) { if (dscDlg) dscPop.cancel(); else { playBack(); closeDsc(); } }
+            else if (api.keys.isAccept(event) && dscDlg) dscPop.accept();
             return true;                                  // LB / RB, triggers: nothing under the dialog
         }
         if (api.keys.isAccept(event)) {
@@ -1677,11 +1674,12 @@ id: root
     // The theme's Remove confirmation (the library's, full width): DELETE
     // GROUP / CANCEL, the cursor on CANCEL. The group goes (theme.qml
     // deleteOwnGroup: out of the order, off Home); its games stay.
-    property bool delOpen: false
+    // (Build 508) Asked in the Xbox action pop-up (delPop, below), which the
+    // Guide drives with its own keys; focus never leaves the Guide.
+    readonly property bool delOpen: delPop.shown
     property string delName: ""
-    property int delPick: 1
-    function openDelete(name) { delName = name; delPick = 1; delOpen = true; }
-    function closeDelete() { delOpen = false; delName = ""; }
+    function openDelete(name) { delName = name; delPop.open(); }
+    function closeDelete() { delPop.close(); delName = ""; }
     function confirmDelete() {
         var key = "own:" + delName;
         var openKey = (popOpenGroup >= 0 && popGroups[popOpenGroup]) ? popGroups[popOpenGroup].key : "";
@@ -4959,106 +4957,30 @@ ListView {
     }
 
     // ── Delete group: the confirmation (build 347) ────────────────────────
-    // The library's Remove confirmation, as it draws it (full width).
-    Item {
-    id: delLayer
-        anchors.fill: parent
-        visible: root.delOpen
-        Rectangle { anchors.fill: parent; color: "#000000"; opacity: 0.6
-            MouseArea { anchors.fill: parent; hoverEnabled: true; onWheel: wheel.accepted = true; onClicked: { playBack(); root.closeDelete(); } } }
-        Rectangle {
-            x: 0; width: parent.width
-            y: vpx(90); height: parent.height - vpx(180)
-            color: menuPal.light ? "#F2F2F2" : "#262626"
-            MouseArea { anchors.fill: parent; hoverEnabled: true; onWheel: wheel.accepted = true }
-            Text {
-            id: delTitle
-                x: vpx(92); y: vpx(58); width: parent.width - vpx(184)
-                text: "You're about to delete " + root.delName
-                elide: Text.ElideRight
-                color: menuPal.ink; font.family: bodyFont.name; font.pixelSize: fpx(36)
-            }
-            Text {
-                x: delTitle.x; anchors { top: delTitle.bottom; topMargin: vpx(14) }
-                width: delTitle.width; wrapMode: Text.WordWrap
-                text: "The group goes. Its games stay in your library."
-                color: menuPal.ink; opacity: 0.85; font.family: bodyFont.name; font.pixelSize: fpx(16)
-            }
-            Row {
-                x: delTitle.x; anchors { bottom: parent.bottom; bottomMargin: vpx(52) }
-                spacing: vpx(8)
-                Repeater {
-                    model: ["DELETE GROUP", "CANCEL"]
-                    delegate: Rectangle {
-                        readonly property bool cur: index === root.delPick
-                        width: Math.max(vpx(200), delBtnText.implicitWidth + vpx(56)); height: vpx(62)
-                        color: cur ? (menuPal.light ? "#FFFFFF" : "#3C3C3C") : (menuPal.light ? "#E2E2E2" : "#333333")
-                        // The frame RAFocus draws there (RetroAchievements/RAFocus.qml).
-                        Loader { anchors.fill: parent; active: parent.cur; z: 5
-                                 sourceComponent: Item { FocusFrame { anchors.fill: parent; artRadius: vpx(4); glowStrength: tileHaloLive ? 0.45 : 0 } } }
-                        Text {
-                        id: delBtnText
-                            anchors.centerIn: parent
-                            text: modelData
-                            color: menuPal.ink; font.family: bodyFont.name; font.pixelSize: fpx(15); font.bold: true
-                        }
-                        MouseArea { anchors.fill: parent; onClicked: { root.delPick = index; if (index === 0) { playAccept(); root.confirmDelete(); } else { playBack(); root.closeDelete(); } } }
-                    }
-                }
-            }
-        }
+    // (Build 508) The Xbox action pop-up; CANCEL first, as on the console.
+    ActionPopup {
+    id: delPop
+        takeFocus: false
+        title: "You're about to delete " + root.delName
+        details: "The group goes. Its games stay in your library."
+        choices: [{ text: "Delete group", icon: "dismiss" }]
+        onPicked: { playAccept(); root.confirmDelete(); }
+        onCanceled: root.closeDelete()
     }
 
     // ── Link your account to Discord (build 375) ──────────────────────────
-    // The console's dialog (PC17), drawn as Delete group's confirmation:
-    // GO TO SETTINGS (in your colour, focused) opens Settings › Account ›
-    // Discord; CANCEL or B closes it and the pop-out.
-    Item {
-        anchors.fill: parent
-        visible: root.dscDlg && root.dscOpen
-        Rectangle { anchors.fill: parent; color: "#000000"; opacity: 0.6
-            MouseArea { anchors.fill: parent; hoverEnabled: true; onWheel: wheel.accepted = true; onClicked: { playBack(); root.closeDsc(); } } }
-        Rectangle {
-            x: 0; width: parent.width
-            y: vpx(90); height: parent.height - vpx(180)
-            color: menuPal.light ? "#F2F2F2" : "#262626"
-            MouseArea { anchors.fill: parent; hoverEnabled: true; onWheel: wheel.accepted = true }
-            Text {
-            id: dscTitle
-                x: vpx(92); y: vpx(58); width: parent.width - vpx(184)
-                text: "Link your account to Discord"
-                elide: Text.ElideRight
-                color: menuPal.ink; font.family: bodyFont.name; font.pixelSize: fpx(36)
-            }
-            Text {
-                x: dscTitle.x; anchors { top: dscTitle.bottom; topMargin: vpx(14) }
-                width: dscTitle.width; wrapMode: Text.WordWrap
-                text: "You need to do this to hang out with Discord friends on this device. Go to your account settings to get started."
-                color: menuPal.ink; opacity: 0.85; font.family: bodyFont.name; font.pixelSize: fpx(16)
-            }
-            Row {
-                x: dscTitle.x; anchors { bottom: parent.bottom; bottomMargin: vpx(52) }
-                spacing: vpx(8)
-                Repeater {
-                    model: ["GO TO SETTINGS", "CANCEL"]
-                    delegate: Rectangle {
-                        readonly property bool cur: index === root.dscPick
-                        width: Math.max(vpx(200), dscBtnText.implicitWidth + vpx(56)); height: vpx(62)
-                        color: index === 0 ? theme.accent
-                             : cur ? (menuPal.light ? "#FFFFFF" : "#3C3C3C") : (menuPal.light ? "#E2E2E2" : "#333333")
-                        Loader { anchors.fill: parent; active: parent.cur; z: 5
-                                 sourceComponent: Item { FocusFrame { anchors.fill: parent; artRadius: vpx(4); glowStrength: tileHaloLive ? 0.45 : 0 } } }
-                        Text {
-                        id: dscBtnText
-                            anchors.centerIn: parent
-                            text: modelData
-                            color: index === 0 ? "#FFFFFF" : menuPal.ink; font.family: bodyFont.name; font.pixelSize: fpx(15); font.bold: true
-                        }
-                        MouseArea { anchors.fill: parent; onClicked: { root.dscPick = index; if (index === 0) { playAccept(); root.dscSettings(); } else { playBack(); root.closeDsc(); } } }
-                    }
-                }
-            }
-        }
+    // The console's dialog (PC17). (Build 508) The Xbox action pop-up: Go to
+    // settings (focused first) opens Settings › Account › Discord; CANCEL, B
+    // or a tap outside closes it and the pop-out, back to the row.
+    ActionPopup {
+    id: dscPop
+        takeFocus: false
+        visible: shown && root.dscOpen
+        title: "Link your account to Discord"
+        details: "You need to do this to hang out with Discord friends on this device. Go to your account settings to get started."
+        choices: [{ text: "Go to settings", icon: "settings" }]
+        onPicked: { playAccept(); root.dscSettings(); }
+        onCanceled: root.closeDsc()
     }
 
     // ── "Coming soon" (build 358) ─────────────────────────────────────────
@@ -5535,7 +5457,7 @@ ListView {
         if (pplKey("up")) return;
         if (prtKey("up")) return;
         if (createOpen) return;
-        if (delOpen) return;
+        if (delOpen) { delPop.move(0, -1); return; }
         if (quickOpen) {
             if (groupPickOpen) { if (groupPickIndex > 0) { groupPickIndex--; playNav(); } return; }
             if (quickIndex > 0) { quickIndex--; playNav(); }
@@ -5571,7 +5493,7 @@ ListView {
         if (pplKey("down")) return;
         if (prtKey("down")) return;
         if (createOpen) return;
-        if (delOpen) return;
+        if (delOpen) { delPop.move(0, 1); return; }
         if (quickOpen) {
             if (groupPickOpen) { if (groupPickIndex < groupPickKeys.length - 1) { groupPickIndex++; playNav(); } return; }
             if (quickIndex < quickActions.length - 1) { quickIndex++; playNav(); }
@@ -5607,7 +5529,7 @@ ListView {
         if (onPeople && pplPop === "requests") { pplKey("left"); return; }
         if (onParties && dscOpen) { prtKey("left"); return; }
         if (createOpen) return;
-        if (delOpen) { if (delPick > 0) { delPick--; playNav(); } return; }
+        if (delOpen) { delPop.move(-1, 0); return; }
         if (quickOpen) {
             if (groupPickOpen) { playBack(); closeGroupPick(); }      // back to the menu
             return;
@@ -5629,7 +5551,7 @@ ListView {
         if (onPeople && pplPop === "requests") { pplKey("right"); return; }
         if (onParties && dscOpen) { prtKey("right"); return; }
         if (createOpen) return;
-        if (delOpen) { if (delPick < 1) { delPick++; playNav(); } return; }
+        if (delOpen) { delPop.move(1, 0); return; }
         if (quickOpen) {
             var qa = quickActions[quickIndex];
             if (!groupPickOpen && qa && qa.sub === true) { playNav(); openGroupPick(); }
@@ -5688,8 +5610,8 @@ ListView {
         // Delete group's confirmation (build 347): A picks, B is Cancel.
         if (delOpen) {
             event.accepted = true;
-            if (api.keys.isAccept(event)) { if (delPick === 0) { playAccept(); confirmDelete(); } else { playBack(); closeDelete(); } }
-            else if (api.keys.isCancel(event)) { playBack(); closeDelete(); }
+            if (api.keys.isAccept(event)) delPop.accept();
+            else if (api.keys.isCancel(event)) delPop.cancel();
             return;
         }
 
