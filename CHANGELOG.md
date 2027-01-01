@@ -6,6 +6,10 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
+## build 504 · 2027-01-01
+
+- **Go-to games names its Customize.** On My games & apps' Go-to games page, More options and the Manage rail now say **Customize Go-to games** (was "Customize games & apps"). It opens the same layout panel. Other pages are unchanged. File: ShowcaseView/AllGamesMenu.qml.
+
 ## build 503 · 2027-01-01
 
 - **Game page: A on Play no longer jumps to Manage.** Root cause: with mouse hover on, the game page's buttons and middle-row cards took focus on any "entered" from Qt, and Qt also sends one when the layout moves under a pointer that is sitting still (Play's text changing, a launch redrawing the page). A press could land on Manage instead. Now, with hover on, only a pointer that really moved takes focus (the theme's `pointerMoved()`, as other screens use), checked again as the pointer moves because "entered" can arrive before the pointer tracker updates. With hover off, "entered" only comes from a press, so taps and clicks behave exactly as before. Keyboard and controller unchanged. Files: GameDetails/Button.qml, GameDetails/GameView.qml.

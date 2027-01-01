@@ -485,7 +485,9 @@ id: root
     readonly property var manageSecs: ["Manage"]
     // (Build 488) On a system: "Customize <system>"; anywhere else the
     // console's "Customize games & apps". Both open the layout panel.
-    readonly property string customizeName: scoped && scopedColl ? "Customize " + scopedColl.name : "Customize games & apps"
+    // (Build 504) The Go-to games page names itself: "Customize Go-to games".
+    readonly property string customizeName: scoped && scopedColl ? "Customize " + scopedColl.name
+                                          : shelfPage ? "Customize Go-to games" : "Customize games & apps"
     // A panel's place: its section, row and column (two columns), and its
     // row counted down the whole page, for Up / Down.
     function managePos(i) {
