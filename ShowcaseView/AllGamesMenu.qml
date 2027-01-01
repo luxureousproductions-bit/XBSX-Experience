@@ -1037,10 +1037,8 @@ id: root
     function openDeleteAll() {
         playAccept();
         removeGame = null; removeGroupName = ""; removeAllGroups = true;
-        removePick = removeOpts.length - 1;
-        removeOpen = true;
         currentHelpbarModel = null;
-        removeDlg.forceActiveFocus();
+        removePop.open();
     }
     // CREATE A GROUP (Groups page): the same box, an empty group.
     function openCreateGroup() { renameFrom = ""; openNameEntry(null); }
@@ -1335,68 +1333,75 @@ id: root
     }
 
     // ── Remove (Xbox's confirmation): the hide ───────────────────────────
-    // A game: REMOVE hides it from the library (Filter › Hidden brings it
+    // A game: Remove hides it from the library (Filter › Hidden brings it
     // back). An app: from the library, Apps (build 451), or both. CANCEL is
     // where the cursor starts, as on the console.
-    property bool removeOpen: false
+    // (Build 507) Asked in the Xbox action pop-up (Global/ActionPopup.qml):
+    // the choices are its tiles; CANCEL is its own button.
+    readonly property bool removeOpen: removePop.shown
     property var removeGame: null
-    property int removePick: 0
     // Build 347: the same confirmation deletes a group of yours (Delete
-    // group): DELETE GROUP / CANCEL; the group goes, its games stay.
+    // group): the group goes, its games stay.
     property string removeGroupName: ""
     readonly property bool removeIsApp: !!removeGame && appCatOf(removeGame) !== undefined && !isPcGameEntry(removeGame)
-    // (Build 373: DELETE ALL GROUPS asks here too: removeAllGroups.)
+    // (Build 373: Delete all groups asks here too: removeAllGroups.)
     property bool removeAllGroups: false
     // (Build 376: the room dialog: an eleventh group for Home. Build 377:
-    // MANAGE GROUPS opens Edit groups on Home.)
+    // Manage groups opens Edit groups on Home.)
     property string roomGroupName: ""
-    readonly property var removeOpts: roomGroupName !== "" ? [{ mode: "manage", text: "MANAGE GROUPS" }, { mode: "", text: "CANCEL" }]
-        : removeAllGroups ? [{ mode: "allgroups", text: "DELETE ALL GROUPS" }, { mode: "", text: "CANCEL" }]
-        : removeGroupName !== "" ? [{ mode: "group", text: "DELETE GROUP" }, { mode: "", text: "CANCEL" }]
+    readonly property var removeOpts: roomGroupName !== "" ? [{ mode: "manage", text: "Manage groups", icon: "groups" }]
+        : removeAllGroups ? [{ mode: "allgroups", text: "Delete all groups", icon: "dismiss" }]
+        : removeGroupName !== "" ? [{ mode: "group", text: "Delete group", icon: "dismiss" }]
         : removeIsApp
-        ? [{ mode: "library", text: "REMOVE FROM LIBRARY" }, { mode: "drawer", text: "REMOVE FROM APPS" },
-           { mode: "both", text: "REMOVE FROM BOTH" }, { mode: "", text: "CANCEL" }]
-        : [{ mode: "library", text: "REMOVE" }, { mode: "", text: "CANCEL" }]
+        ? [{ mode: "library", text: "Remove from library", icon: "library" }, { mode: "drawer", text: "Remove from apps", icon: "apps" },
+           { mode: "both", text: "Remove from both", icon: "dismiss" }]
+        : [{ mode: "library", text: "Remove", icon: "dismiss" }]
+    readonly property string removeTitle: roomGroupName !== "" ? "You need to make room for this group"
+        : removeAllGroups ? "You're about to delete all your groups"
+        : removeGroupName !== "" ? "You're about to delete " + removeGroupName
+        : "You're about to remove " + (removeGame ? removeGame.title : "")
+    readonly property string removeDetails: roomGroupName !== "" ? "You can add up to " + homeGroupCap + " groups to Home. Replace a group to make room for \u201C" + roomGroupName + ".\u201D"
+        : removeAllGroups ? "The groups go. Their games stay in your library."
+        : removeGroupName !== "" ? "The group goes. Its games stay in your library."
+        : removeIsApp ? "Choose where it goes. You can bring it back from Filter \u203A Hidden or Manage \u203A Hidden apps."
+                      : "It leaves your library. You can bring it back from Filter \u203A Hidden."
     function openRemove(g) {
         playAccept();
         removeGame = g;
-        removePick = removeOpts.length - 1;
-        removeOpen = true;
         currentHelpbarModel = null;
-        removeDlg.forceActiveFocus();
+        removePop.open();
     }
     function openGroupDelete(name) {
         playAccept();
         removeGame = null;
         removeGroupName = name;
-        removePick = removeOpts.length - 1;
-        removeOpen = true;
         currentHelpbarModel = null;
-        removeDlg.forceActiveFocus();
+        removePop.open();
     }
     function openRoom(name) {
         playAccept();
         removeGame = null; removeGroupName = ""; removeAllGroups = false;
         roomGroupName = name;
-        removePick = removeOpts.length - 1;              // CANCEL, as on the console
-        removeOpen = true;
         currentHelpbarModel = null;
-        removeDlg.forceActiveFocus();
+        removePop.open();                                 // CANCEL, as on the console
     }
-    function closeRemove() { playBack(); removeOpen = false; removeGame = null; removeGroupName = ""; removeAllGroups = false; roomGroupName = ""; focusGames(); }
+    // B, CANCEL, a tap outside: the pop-up says so (removePop.onCanceled).
+    function closeRemove() { if (removePop.shown) removePop.cancel(); else removeDone(); }
+    // Back to where you were: the grid (or the toolbar / empty page / Manage
+    // it came from, as focusGames decides).
+    function removeDone() { removeGame = null; removeGroupName = ""; removeAllGroups = false; roomGroupName = ""; focusGames(); }
     function pickRemove(i) {
-        var o = removeOpts[i]; if (!o) return;
-        if (o.mode === "") { closeRemove(); return; }
-        // MANAGE GROUPS (build 377): Edit groups on Home, from the top. The
-        // dialog closes first, so it isn't here when the library is next shown.
+        var o = removeOpts[i]; if (!o) { removeDone(); return; }
+        // Manage groups (build 377): Edit groups on Home, from the top. The
+        // pop-up is closed first, so it isn't here when the library is next shown.
         if (o.mode === "manage") {
-            removeOpen = false; roomGroupName = "";
+            roomGroupName = "";
             focusGames();
             openHomeGroupsEdit("");
             return;
         }
         if (o.mode === "allgroups") {
-            removeOpen = false; removeAllGroups = false;
+            removeAllGroups = false;
             deleteAllGroups();
             focusGames();
             return;
@@ -1405,14 +1410,14 @@ id: root
             playAccept();
             deleteOwnGroup(removeGroupName);
             reloadOwnGroups();
-            removeOpen = false; removeGroupName = "";
+            removeGroupName = "";
             if (groupsGrid) buildGroups();
             focusGames();
             return;
         }
         playAccept();
         appLib.setHideMode(drawerKeyOf(removeGame), o.mode);
-        removeOpen = false; removeGame = null;
+        removeGame = null;
         if (groupsGrid) buildGroups();
         focusGames();
         Qt.callLater(syncCurrentGame);
@@ -2949,68 +2954,14 @@ id: root
         }
     }
 
-    // ── Remove: Xbox's confirmation, full width ──────────────────────────
-    Item {
-    id: removeDlg
-        visible: removeOpen; z: 36
-        anchors.fill: parent
-        focus: removeOpen
-        Rectangle { anchors.fill: parent; color: "#000000"; opacity: 0.6
-            MouseArea { anchors.fill: parent; hoverEnabled: true; onWheel: wheel.accepted = true; onClicked: closeRemove() } }
-        Rectangle {
-            x: 0; width: parent.width
-            y: vpx(90); height: parent.height - vpx(180)
-            color: menuPal.light ? "#F2F2F2" : "#262626"
-            MouseArea { anchors.fill: parent; hoverEnabled: true; onWheel: wheel.accepted = true }
-            Text {
-            id: removeTitle
-                x: vpx(92); y: vpx(58); width: parent.width - vpx(184)
-                text: root.roomGroupName !== "" ? "You need to make room for this group"
-                    : root.removeAllGroups ? "You're about to delete all your groups"
-                    : root.removeGroupName !== "" ? "You're about to delete " + root.removeGroupName
-                    : "You're about to remove " + (removeGame ? removeGame.title : "")
-                elide: Text.ElideRight
-                color: menuPal.ink; font.family: bodyFont.name; font.pixelSize: fpx(36)
-            }
-            Text {
-                x: removeTitle.x; anchors { top: removeTitle.bottom; topMargin: vpx(14) }
-                width: removeTitle.width; wrapMode: Text.WordWrap
-                text: root.roomGroupName !== "" ? "You can add up to " + homeGroupCap + " groups to Home. Replace a group to make room for \u201C" + root.roomGroupName + ".\u201D"
-                    : root.removeAllGroups ? "The groups go. Their games stay in your library."
-                    : root.removeGroupName !== "" ? "The group goes. Its games stay in your library."
-                    : removeIsApp ? "Choose where it goes. You can bring it back from Filter \u203A Hidden or Manage \u203A Hidden apps."
-                                  : "It leaves your library. You can bring it back from Filter \u203A Hidden."
-                color: menuPal.ink; opacity: 0.85; font.family: bodyFont.name; font.pixelSize: fpx(16)
-            }
-            Row {
-                x: removeTitle.x; anchors { bottom: parent.bottom; bottomMargin: vpx(52) }
-                spacing: vpx(8)
-                Repeater {
-                    model: root.removeOpts.length
-                    delegate: Rectangle {
-                        readonly property bool cur: index === root.removePick && removeDlg.activeFocus
-                        width: Math.max(vpx(200), btnText.implicitWidth + vpx(56)); height: vpx(62)
-                        color: cur ? (menuPal.light ? "#FFFFFF" : "#3C3C3C") : (menuPal.light ? "#E2E2E2" : "#333333")
-                        RAFocus { on: cur }
-                        Text {
-                        id: btnText
-                            anchors.centerIn: parent
-                            text: root.removeOpts[index].text
-                            color: menuPal.ink; font.family: bodyFont.name; font.pixelSize: fpx(15); font.bold: true
-                        }
-                        MouseArea { anchors.fill: parent; onClicked: { root.removePick = index; root.pickRemove(index); } }
-                    }
-                }
-            }
-        }
-        Keys.onLeftPressed:  if (removePick > 0) { removePick--; playNav(); }
-        Keys.onRightPressed: if (removePick < removeOpts.length - 1) { removePick++; playNav(); }
-        Keys.onPressed: {
-            if (event.isAutoRepeat) return;
-            if (api.keys.isAccept(event))      { event.accepted = true; pickRemove(removePick); }
-            else if (api.keys.isCancel(event)) { event.accepted = true; closeRemove(); }
-            else if (event.key !== Qt.Key_Left && event.key !== Qt.Key_Right) event.accepted = true;
-        }
+    // ── Remove: the Xbox action pop-up (build 507) ───────────────────────
+    ActionPopup {
+    id: removePop
+        title: root.removeTitle
+        details: root.removeDetails
+        choices: root.removeOpts
+        onPicked: root.pickRemove(index)
+        onCanceled: root.removeDone()
     }
 
     // ── Toast ─────────────────────────────────────────────────────────────

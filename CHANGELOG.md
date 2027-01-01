@@ -6,6 +6,10 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
+## build 507 · 2027-01-01
+
+- **The Xbox action pop-up (part 1: My games & apps).** New `Global/ActionPopup.qml`: a dimmed screen, a band with the title and a line of detail at the top left, the choices as large rounded tiles (icon over label, the focused one in the accent frame) and CANCEL at the bottom left. Left and right move between tiles, down goes to CANCEL and up comes back; A picks, B cancels, a click or tap on a tile picks it, on CANCEL cancels, and a tap on the dimmed screen counts as B. Light and dark from the menus' palette; icons turn dark on Light. It replaces My games & apps' old full-width confirmation for Remove (a game; an app: from library, from apps, from both), Delete group, Delete all groups and the room prompt for an eleventh Home group (Manage groups). Focus still starts on CANCEL and goes back where it did before (the grid, or the toolbar, empty page or Manage it came from). Icons are existing ones (dismiss, library, apps, groups). The Guide's Delete group, Link to Discord and Make room for a game come in part 2. Files: Global/ActionPopup.qml (new), ShowcaseView/AllGamesMenu.qml.
+
 ## build 506 · 2027-01-01
 
 - **A game's Welcome page: rounded corners and the accent focus frame.** Root cause: the page kept its own square look from before the shared frame existed: 3 px buttons with a square white border for focus, 4 px rows and square box art. Now one 6 px radius for the buttons, the box art (RoundedArt; square only if its shader can't run), the Recent activity rows and their frames, and the About block's frame. The focused button gets the theme's focus frame (ring, gap and glow, following Frame glow): in the accent over art, and in the band's ink (white, or near-black on a light accent) on the plain accent band with no art, where an accent ring would vanish. Rows use the menus' card colour (white on the light page, #2B2B2B on the dark one); the page colour is unchanged. File: RetroAchievements/RAGameWelcome.qml.
