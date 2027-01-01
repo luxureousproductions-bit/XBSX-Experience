@@ -201,6 +201,9 @@ id: root
     readonly property string allSize:     pv("Tile size",     sysSize)
     readonly property string allArt:      pv("Tile art",      sysArt)
     readonly property string allLogo:     pv("Logo on tile",  sysTileLogo)
+    // (Build 501) System badges: on by default in Full library (the Default),
+    // followed by Games, Apps and Play history unless they set their own.
+    readonly property string allBadges:   pv("System badges", lv("Grid System badges", "Yes"))
     readonly property string allTitles:   pv("Tile titles",   sysTitles)
     readonly property string allPreview:  lv("AllGames Video preview")
     readonly property string allSound:    lv("All games menu video audio")
@@ -224,6 +227,9 @@ id: root
     readonly property string tileBoxRatio:scoped ? sysPref("Box ratio",         "Auto")     : "Auto"
     readonly property string tileArt:     scoped ? sysPref("Tile art",          sysArt)     : allArt
     readonly property string tileLogo:    scoped ? sysPref("Show logo on tile", sysTileLogo): allLogo
+    // (Build 501) A system's own badges are off unless that system turns them
+    // on; they don't follow the Default (systems showed none before).
+    readonly property string tileBadges:  scoped ? sysPref("System badges", "No") : allBadges
     readonly property string tileSize:    scoped ? sysPref("Tile size",         sysSize)    : allSize
     readonly property string tileTitles:  scoped ? sysPref("Game tile titles",  sysTitles)  : allTitles
     // Previews are one Library-wide choice (Settings › Previews & sound):
@@ -1590,14 +1596,15 @@ id: root
     }
     // The badge plate for that system (assets/images/sysbadge), if any.
     function tileSystemBadge(g) {
-        if (gridBoxArt || !g) return "";
+        if (gridBoxArt || !g || tileBadges === "No") return "";   // (build 501) the System badges row
         // An app the drawer knows: its category's badge (emulator, game, app).
         var cat = onDesktop ? undefined : appCatOf(g);
         if (cat !== undefined) {
             if (appsPage && appTab !== "all") return "";
             return "../assets/images/sysbadge/cat_" + (cat === "emulator" ? "emulator" : cat === "game" ? "game" : "app") + ".png";
         }
-        if (scoped || !g.collections || g.collections.count < 1) return "";
+        if (scoped) return sysKey !== "" ? "../assets/images/sysbadge/" + Utils.processPlatformName(sysKey) + ".png" : "";
+        if (!g.collections || g.collections.count < 1) return "";
         var c = g.collections.get(0);
         if (!c || !c.shortName) return "";
         return "../assets/images/sysbadge/" + Utils.processPlatformName(c.shortName) + ".png";
@@ -1606,7 +1613,7 @@ id: root
     // where the badge plate was (not in box-art grids, on a system's own
     // tab, or for apps, which keep their category plate).
     function tileSystemName(g) {
-        if (gridBoxArt || !g) return "";
+        if (gridBoxArt || !g || tileBadges === "No") return "";   // (build 501) the System badges row
         // An app the drawer knows: games and emulators get drawn badges
         // (build 334); other apps keep their category plate.
         var cat = onDesktop ? undefined : appCatOf(g);
@@ -1614,7 +1621,7 @@ id: root
             if (appsPage && appTab !== "all") return "";
             return cat === "emulator" ? "@emulators" : cat === "game" ? "@androidgames" : "@apps";   // (build 339: apps too)
         }
-        if (scoped) return "";
+        if (scoped) return sysKey;                              // (build 501) turned on for this system
         // (build 342: the filter's picked system wins, else the game's own; was get(0))
         var pick = [];
         for (var k = 0; k < systemsPick.length; k++) pick.push(api.collections.get(systemsPick[k]));
@@ -3914,6 +3921,7 @@ id: root
         { key: pageKey("Grid Tile size", "Tile size"),          label: "Tile size",    opts: tileSizes, order: pageOwn ? null : "Small,Medium,Large", dflt: allSize },
         { key: pageKey("Grid art", "Tile art"),                 label: "Tile art",     opts: ["Fanart","Screenshot","Boxfront"], order: pageOwn ? null : "Fanart,Screenshot,Boxfront", dflt: allArt },
         { key: pageKey("Grid Game Logo", "Logo on tile"),       label: "Logo on tile", opts: ["Yes","No"], order: pageOwn ? null : "Yes,No", dflt: allLogo },
+        { key: pageKey("Grid System badges", "System badges"),  label: "System badges", opts: ["Yes","No"], order: null, dflt: allBadges },   // (build 501) panel only
         { key: pageKey("Systems Tile titles", "Tile titles"),   label: "Tile titles",  opts: ["On focus","Always","Never"], order: pageOwn ? null : "On focus,Always,Never", dflt: allTitles }
     ]
     // A system. Row 0 says whether it follows the Default or has its own; the
@@ -3926,6 +3934,7 @@ id: root
         { key: sysKey + " - Box ratio",          sys: "Box ratio",         label: "Box ratio",     opts: boxRatios, order: null, base: "Auto" },
         { key: sysKey + " - Tile art",           sys: "Tile art",          label: "Tile art",      opts: ["Fanart","Screenshot","Boxfront"], order: null, base: sysArt },
         { key: sysKey + " - Show logo on tile",  sys: "Show logo on tile", label: "Logo on tile",  opts: ["Yes","No"], order: null, base: sysTileLogo },
+        { key: sysKey + " - System badges",      sys: "System badges",     label: "System badges", opts: ["Yes","No"], order: null, base: "No" },   // (build 501) off unless set
         { key: sysKey + " - Game tile titles",   sys: "Game tile titles",  label: "Tile titles",   opts: ["On focus","Always","Never"], order: null, base: sysTitles }
     ]
     function sysRow(name) { for (var i = 0; i < sysAllRows.length; i++) if (sysAllRows[i].sys === name) return sysAllRows[i]; return null; }
@@ -3934,8 +3943,8 @@ id: root
     // A system's panel: follow Systems or its own, then the tile rows.
     // (Build 488) Box ratio only while the system is on Box Art.
     readonly property var sysGridPanelRows: [sysOwnRow].concat(
-        (tileStyle === "Box Art" ? ["Tile shape","Tile size","Box ratio","Tile art","Show logo on tile","Game tile titles"]
-                                 : ["Tile shape","Tile size","Tile art","Show logo on tile","Game tile titles"]).map(sysRow))
+        (tileStyle === "Box Art" ? ["Tile shape","Tile size","Box ratio","Tile art","Show logo on tile","System badges","Game tile titles"]
+                                 : ["Tile shape","Tile size","Tile art","Show logo on tile","System badges","Game tile titles"]).map(sysRow))
     // (Build 488) Full library is the Default: its tile rows, no top row.
     readonly property var panelRows: scoped ? sysGridPanelRows : gridRows
     function listValue(row) {
@@ -3959,7 +3968,7 @@ id: root
             if (label === "Hide logo while it plays"
                 && rowValue(scoped ? sysKey + " - Show logo on tile" : pageKey("Grid Game Logo", "Logo on tile")) === "No") return true;
         }
-        if (label === "Tile art" || label === "Logo on tile") return tileStyle === "Box Art";
+        if (label === "Tile art" || label === "Logo on tile" || label === "System badges") return tileStyle === "Box Art";
         return false;
     }
     // Writes the value AND the index the Settings page draws its row from.

@@ -6,6 +6,10 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
+## build 501 · 2027-01-01
+
+- **System badges on/off in My games & apps.** A new **System badges** row, right after Logo on tile, in the layout panel (Customize games & apps). Full library: on by default, so nothing changes; Games, Apps and Play history follow it unless set on their own page. Each system: off by default, saved for that system only, and it doesn't follow Full library. Off hides the badge, the drawn badge and the cover strip (the art fills the tile); on a system's page, On shows that system's badge on its tiles. App category badges (emulator, game, app) follow the same row, so a system with Android apps or games now shows none until it's turned on there. Greyed out on Box Art, which has no badges. The row is in the panel only (not in Settings or its search). Home's "System badges on Home tiles" is unchanged.
+
 ## build 500
 
 - **Download cleanup.** assets/images/icon_emulator.svg (source art for the system badge tool, not used by the theme) stays in the repo but is left out of the ZIP, through .gitattributes. Two dead lines there for files removed in build 499 are gone. No theme code changed.
