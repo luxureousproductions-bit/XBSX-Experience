@@ -2,6 +2,8 @@
 # edit never reaches a tester:
 #   balance.py    braces/parens/brackets balance in every QML/JS file
 #   dupprops.py   no duplicate properties in one object
+#   qml_semicolon.py / qml_trailcomma.py  QML syntax QML refuses at load:
+#                 '};' after an object or group, a comma before ] in list<>
 #   scopecheck.py no bare identifiers that only resolve by luck (ReferenceError)
 #   assetcheck.py every asset path the code names exists
 #   settings_index.py --check  Search's list of Settings pages and rows
@@ -21,6 +23,10 @@ jobs:
         run: python3 tools/balance.py $(git ls-files '*.qml' '*.js')
       - name: Duplicate properties
         run: python3 tools/dupprops.py $(git ls-files '*.qml')
+      - name: QML syntax
+        run: |
+          python3 tools/qml_semicolon.py $(git ls-files '*.qml')
+          python3 tools/qml_trailcomma.py $(git ls-files '*.qml')
       - name: Scope
         run: |
           python3 tools/scopecheck.py . | tee scope.txt

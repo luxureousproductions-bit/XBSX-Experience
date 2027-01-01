@@ -6,6 +6,10 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
+## build 502 · 2027-01-01
+
+- **Two more QML syntax checks in CI.** `tools/qml_semicolon.py` finds a `;` straight after the `}` of a QML object or grouped property (such as `anchors { fill: parent };`), and `tools/qml_trailcomma.py` finds a comma before `]`, or an empty `[ ]`, in a `property list<...>`. QML refuses both when the file loads, so until now they only showed on the device. Both run in `.github/workflows/checks.yml` (new "QML syntax" step) over every QML file; the theme passes both today. `tools/qmlsyntax_common.py` holds the part they share. No theme code changed.
+
 ## build 501 · 2027-01-01
 
 - **System badges on/off in My games & apps.** A new **System badges** row, right after Logo on tile, in the layout panel (Customize games & apps). Full library: on by default, so nothing changes; Games, Apps and Play history follow it unless set on their own page. Each system: off by default, saved for that system only, and it doesn't follow Full library. Off hides the badge, the drawn badge and the cover strip (the art fills the tile); on a system's page, On shows that system's badge on its tiles. App category badges (emulator, game, app) follow the same row, so a system with Android apps or games now shows none until it's turned on there. Greyed out on Box Art, which has no badges. The row is in the panel only (not in Settings or its search). Home's "System badges on Home tiles" is unchanged.
