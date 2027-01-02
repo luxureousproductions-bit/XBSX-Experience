@@ -6,6 +6,10 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
+## build 512 · 2027-01-01
+
+- **Fix: Exit to desktop in the Guide's power menu (Windows / Linux) no longer opens Pegasus again.** Root cause: the tile launched the PC Apps entry like a game, so Pegasus put its theme away, ran the entry's `taskkill` / `pkill` (which couldn't end Pegasus while it was waiting on it) and brought the theme straight back when that finished, so it looked as if Pegasus closed and opened again. Now Exit to desktop asks Pegasus itself to quit, with the call its own Quit uses (`Internal.system.quit()`), only when the frontend has it; otherwise the entry launches as before. It's the tile whose title says exit, log out or sign out. Sleep, Restart and Shut down still launch their entries. Android is unchanged. File: Global/AppDrawer.qml.
+
 ## build 511 · 2027-01-01
 
 - **A power menu in the Guide (Windows / Linux).** Profile & system's Power row, which said Coming soon, now opens the console's power screen in the Xbox action pop-up: "What do you want to do?", wide tiles three to a row (an icon on the left, the label beside it; the first one focused), and CLOSE under them. The tiles are your PC Apps collection's Power entries, in the order Sleep, Restart, Shut down, then the rest (the starter files add Exit to desktop); picking one runs it. With no Power entries, the menu says how to add them and shows only CLOSE. The Guide keeps focus throughout, so CLOSE, Back or a tap outside leave you on the Power row. The Power tile at the end of the Guide's bottom bar, and its small pop-out list, are gone. Android is unchanged: the row still says Coming soon on stock Pegasus FE, and opens Android's power menu when the frontend has one (api.device.openPowerMenu).

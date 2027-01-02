@@ -4511,6 +4511,23 @@ ListView {
         if (!pcMode) return;
         pwrPop.open(0);
     }
+    // (Build 512) Exit to desktop asks Pegasus itself to quit (the call its
+    // own Quit uses). Launching the entry, as before, made Pegasus put its
+    // theme away, run the entry's taskkill / pkill (which couldn't end
+    // Pegasus while it was waiting on it) and bring the theme straight back:
+    // Pegasus "closed" and opened again. Only when the frontend has the call;
+    // otherwise, and for every other Power entry, the entry launches.
+    readonly property bool canQuitPegasus: typeof Internal !== "undefined" && !!Internal
+                                           && !!Internal.system && typeof Internal.system.quit === "function"
+    function runPowerEntry(e) {
+        if (!e) return;
+        if (powerIcon(e.title) === "exit" && canQuitPegasus) {
+            console.log("[power] exit to desktop: quit");
+            Internal.system.quit();
+            return;
+        }
+        launchItem(e.g);
+    }
     function runQuickAction() {
         var a = quickActions[quickIndex];
         if (a && a.act === "launch") {
@@ -4989,7 +5006,7 @@ ListView {
         details: root.powerApps.length === 0
                  ? "Add Power entries to your PC Apps collection to see Sleep, Restart and Shut down here." : ""
         choices: root.powerChoices
-        onPicked: { var e = root.powerApps[index]; if (e) root.launchItem(e.g); }
+        onPicked: root.runPowerEntry(root.powerApps[index])
         onCanceled: {}                                            // focus never left the Power row
     }
 
