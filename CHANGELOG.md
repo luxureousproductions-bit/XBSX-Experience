@@ -6,6 +6,10 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
+## 1.2.1 · released 2027-01-01 · build 512
+
+From 1.2: Windows/Linux get an Xbox-style power menu in the Guide, Exit to desktop that closes Pegasus, and the Apps & App drawer settings page is removed.
+
 ## build 512 · 2027-01-01
 
 - **Fix: Exit to desktop in the Guide's power menu (Windows / Linux) no longer opens Pegasus again.** Root cause: the tile launched the PC Apps entry like a game, so Pegasus put its theme away, ran the entry's `taskkill` / `pkill` (which couldn't end Pegasus while it was waiting on it) and brought the theme straight back when that finished, so it looked as if Pegasus closed and opened again. Now Exit to desktop asks Pegasus itself to quit, with the call its own Quit uses (`Internal.system.quit()`), only when the frontend has it; otherwise the entry launches as before. It's the tile whose title says exit, log out or sign out. Sleep, Restart and Shut down still launch their entries. Android is unchanged. File: Global/AppDrawer.qml.
@@ -24,6 +28,10 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
   - The page, its rows, their More info texts and defaults are gone, and Settings search no longer finds them (settingsindex.js rebuilt). Support for the "PC Apps" collection (Apps and the Guide's Power tile) is unchanged. Nothing changes on Android.
 - **extras/pc-apps:** the README and both metadata headers say Apps instead of App Drawer, and the README no longer names keys.
 - **Version:** buildinfo.js says 1.2, matching theme.cfg.
+
+## 1.2 · released 2027-01-01 · build 509
+
+From 1.1: system badges on/off in My games & apps, Favorites and Steam trophies as game-page buttons, steadier focus, the Xbox-style action pop-up for the remaining old dialogs, and two QML syntax checks in CI.
 
 ## build 509 · 2027-01-01
 
@@ -69,9 +77,9 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 - **Repo cleanup: dev-only notes removed.** docs/ (CONSOLE_AUDIT.md, HUB_PLAN.md, PEGASUS_X.md, STEAM_SIGNIN.md, XBOX_PROFILE.md), ROADMAP.md and TESTING-windows.txt are deleted. None of them was in the theme you download (all were already left out of the ZIP), and no theme code changed.
 
-## 1.1 · draft · build 498
+## 1.1 · released 2026-12-22 · build 498
 
-From 1.0: favorites are a group, smaller and even system badges, a fix for long system names, and updated Pegasus X notes. The heading gets its release date when 1.1 is published.
+From 1.0: favorites are a group, smaller and even system badges, a fix for long system names, and updated Pegasus X notes.
 
 ## build 498
 
