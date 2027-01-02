@@ -1,6 +1,6 @@
-# PC Apps for the App Drawer (Windows / Linux)
+# PC Apps for Apps (Windows / Linux)
 
-On a PC the App Drawer lists a Pegasus collection called **PC Apps**. These
+On a PC, Apps lists a Pegasus collection called **PC Apps**. These
 two files are ready-made versions of it: `windows/` and `linux/`.
 
 1. Copy the folder for your system somewhere Pegasus scans for games (or add
@@ -8,11 +8,11 @@ two files are ready-made versions of it: `windows/` and `linux/`.
 2. Open `metadata.pegasus.txt`. Tools and Power entries are on already; the
    rest are switched off with `#`. Delete the `#` in front of an entry's lines
    to switch it on, and fix the path or command if yours differs.
-3. Restart Pegasus. Press Select / Tab (or click Apps) to open the drawer.
+3. Restart Pegasus and open Apps.
 
 The **genre** of each entry picks its tab: `Game`, `Emulator`, `Launcher`,
-`App`, `Tool`. Entries with `Power` appear behind the drawer's Power tile.
-In the drawer, Start (Menu key) on an entry can move it to another tab.
+`App`, `Tool`. Entries with `Power` appear behind the Guide's Power tile.
+In Apps, More options on an entry can move it to another tab.
 
 Add your own the same way:
 

@@ -638,8 +638,6 @@ id: root
         "More section":                              "Developer",
         "More fallback":                             "Main Genre",
         "Grid Thumbnail":                            "Tall",
-        "PC games in App Drawer":                    "No",
-        "App drawer source":                         "Auto",
         "Hide logo when thumbnail video plays":      "Yes",
         "Resolution":                                "High (1080p)",   // (build 431; was High Quality Mode)
         "Video sharpen":                             "No",
@@ -1066,18 +1064,11 @@ id: root
     // Windows / Linux: the drawer reads your "PC Apps" collection instead
     // (shortName pcapps also counts), and it's kept off the system row the
     // same way.
-    // Settings › System › "App drawer source" (PC only) picks another
-    // collection by name; "Auto", or a collection that's gone, means PC Apps.
-    readonly property string drawerSourceSetting: {
-        var e = settingsEpoch;
-        if (!onDesktop) return "Auto";
-        var v = settingsStore.get("App drawer source", "Auto") || "Auto";
-        if (v === "Auto") return v;
-        var n = api.collections.count;
-        for (var i = 0; i < n; i++)
-            if (api.collections.get(i).name === v) return v;
-        return "Auto";
-    }
+    // (Build 510) The "App drawer source" setting is gone (its Settings page,
+    // Devices & connections › Apps & App drawer, was Windows / Linux only),
+    // fixed at its old default, Auto: Apps reads "PC Apps" (or shortname
+    // pcapps) on a PC. A saved other value is ignored, with no migration.
+    readonly property string drawerSourceSetting: "Auto"
     readonly property string appsCollectionName: !onDesktop ? "Android"
                                                : drawerSourceSetting !== "Auto" ? drawerSourceSetting : "PC Apps"
     function isDrawerCollection(c) {
@@ -1118,16 +1109,15 @@ id: root
         return out;
     }
 
-    // Windows / Linux, optional (Settings › System › "PC games in the App
-    // Drawer", off by default): your PC game collections join the drawer's
-    // Games tab. Pegasus's providers name them "Steam", "GOG" and "Lutris";
-    // Playnite's are named after the platform ("PC (Windows)" and the like).
-    // Shortnames steam / gog / epic / lutris / heroic / pc / windows / linux
-    // count too, for collections of your own.
-    readonly property bool pcGamesInDrawer: {
-        var e = settingsEpoch;
-        return onDesktop && settingsStore.get("PC games in App Drawer", "No") === "Yes";
-    }
+    // (Build 510) "PC games in the App Drawer" is gone with the same page,
+    // fixed at its old default, off: PC games stay in the library, not in
+    // Apps. A saved Yes is ignored, with no migration. isPcGamesCollection
+    // below still tells PC game collections apart (Manage and Remove treat
+    // them as games, not apps). Pegasus's providers name them "Steam", "GOG"
+    // and "Lutris"; Playnite's are named after the platform ("PC (Windows)"
+    // and the like). Shortnames steam / gog / epic / lutris / heroic / pc /
+    // windows / linux count too, for collections of your own.
+    readonly property bool pcGamesInDrawer: false
     readonly property var pcGameCollectionNames: ["steam", "gog", "gog.com", "lutris", "heroic", "epic",
         "epic games", "pc", "pc (windows)", "pc (linux)", "pc (dos)", "windows", "linux"]
     function isPcGamesCollection(c) {

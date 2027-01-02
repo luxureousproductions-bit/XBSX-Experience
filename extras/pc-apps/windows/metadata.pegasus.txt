@@ -1,11 +1,11 @@
-# XBSX-Experience — PC Apps for the App Drawer (Windows)
+# XBSX-Experience — PC Apps for Apps (Windows)
 #
 # Put this folder in one of your Pegasus game folders (or add this folder in
 # Pegasus › Settings › Game directories), then restart Pegasus.
 # Lines starting with # are switched off: delete the # in front of an entry's
 # lines to switch it on, and fix the path if yours is different.
 #
-# The genre picks the drawer tab:
+# The genre picks the Apps tab:
 #   Game · Emulator · Launcher · App · Tool  — and Power for the Power tile.
 #
 # Apps open through `cmd /c start`, so Pegasus comes straight back instead of
@@ -42,7 +42,7 @@ launch: cmd /c start "" ms-settings:
 # genre: Tool
 # launch: cmd /c start "" "C:\Program Files\DS4Windows\DS4Windows.exe"
 
-# ── Power (the Power tile at the foot of the drawer) ───────────────────────
+# ── Power (the Guide's Power tile) ─────────────────────────────────────────
 game: Sleep
 file: pcapps:sleep
 assets.boxFront: icons/sleep.png

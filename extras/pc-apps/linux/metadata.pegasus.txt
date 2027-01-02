@@ -1,11 +1,11 @@
-# XBSX-Experience — PC Apps for the App Drawer (Linux)
+# XBSX-Experience — PC Apps for Apps (Linux)
 #
 # Put this folder in one of your Pegasus game folders (or add this folder in
 # Pegasus › Settings › Game directories), then restart Pegasus.
 # Lines starting with # are switched off: delete the # in front of an entry's
 # lines to switch it on, and change the command if yours is different.
 #
-# The genre picks the drawer tab:
+# The genre picks the Apps tab:
 #   Game · Emulator · Launcher · App · Tool  — and Power for the Power tile.
 #
 # Apps open through `setsid -f`, so Pegasus comes straight back instead of
@@ -37,7 +37,7 @@ launch: setsid -f xdg-open .
 # genre: Tool
 # launch: setsid -f gnome-control-center
 
-# ── Power (the Power tile at the foot of the drawer) ───────────────────────
+# ── Power (the Guide's Power tile) ─────────────────────────────────────────
 game: Sleep
 file: pcapps:sleep
 assets.boxFront: icons/sleep.png

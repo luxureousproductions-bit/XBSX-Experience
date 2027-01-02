@@ -4,7 +4,7 @@
 // (tools/bump_build.py does it: build +1, today's date).
 // The theme's version (build 492): set by hand at each release;
 // tools/bump_build.py leaves it alone.
-var version = "1.1";
+var version = "1.2";
 var branch = "main";
-var build  = 509;
+var build  = 510;
 var date   = "2027-01-01";

@@ -6,6 +6,15 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
+## build 510 · 2027-01-01
+
+- **Devices & connections › Apps & App drawer removed (Windows / Linux only).** Its two rows did nothing useful on a PC, where stock Pegasus has no desktop app scanner. Each is fixed at its old default, as build 442 did for the page's other three rows; a saved other value is ignored from now on, with no migration.
+  - **App drawer source:** always Auto, so Apps reads your "PC Apps" collection (or shortname pcapps). A collection you had picked instead now shows as a normal system.
+  - **PC games in the App Drawer:** always off. PC games stay in the library and the system row, not in Apps' Games tab.
+  - The page, its rows, their More info texts and defaults are gone, and Settings search no longer finds them (settingsindex.js rebuilt). Support for the "PC Apps" collection (Apps and the Guide's Power tile) is unchanged. Nothing changes on Android.
+- **extras/pc-apps:** the README and both metadata headers say Apps instead of App Drawer, and the README no longer names keys.
+- **Version:** buildinfo.js says 1.2, matching theme.cfg.
+
 ## build 509 · 2027-01-01
 
 - **Favorites and Steam trophies on the game page's button bar.** **Steam trophies** (Steam icon) sits next to RetroAchievements for a Steam-matched game and opens its Steam trophies, as the Manage sheet's row does. **Add to favorites / Remove from favorites** (the heart+ icon) sits after Manage; it toggles in place, its label follows, and it keeps the Favorites group in step. Both stay in the Manage sheet too. Each is hidden (and skipped by left and right) when it doesn't apply, as the Manual button is. The bar still fits at 4:3. File: GameDetails/GameView.qml.

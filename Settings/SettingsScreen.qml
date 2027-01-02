@@ -145,7 +145,8 @@ id: root
             setting: "No,Yes"
         }
         // (Build 442) Shown as Guide menu blur; the key stays, so saved values
-        // carry over. (Build 467: here from Devices & connections › Apps & App drawer.)
+        // carry over. (Build 467: here from Devices & connections › Apps & App drawer,
+        // a page removed in build 510.)
         ListElement {
             settingName: "App drawer blur"
             label: "Guide menu blur"
@@ -451,33 +452,11 @@ id: root
         }
     }
 
-    // ── Devices & connections › Apps & App drawer (Windows / Linux only) ──
-    // (Build 467) Guide menu blur moved to General › TV & display options;
-    // on Android the tile and its page are gone (desktopOnly, catsFor).
-    // (Build 442) Added app launch and the two Hide … system tile rows are
-    // gone, fixed at their old defaults (theme.qml): added apps launch
-    // straight away, the Android apps / PC Apps tile stays off the system
-    // row and the Android games tile on it.
-    ListModel {
-    id: appsModel
-        // Windows / Linux only: the rows aren't in the Android list at all, so
-        // nothing about them (navigation, the explanation) exists there.
-        Component.onCompleted: {
-            if (!onDesktop) return;
-            // Which collection the drawer reads: Auto (PC Apps) or any
-            // of yours by name (names with a comma can't be listed).
-            var names = [];
-            for (var c = 0; c < api.collections.count; c++) {
-                var nm = api.collections.get(c).name || "";
-                if (nm !== "" && nm.indexOf(",") < 0) names.push(nm);
-            }
-            names.sort(function(a, b) { return a.toLowerCase() < b.toLowerCase() ? -1 : 1; });
-            // In the order they had: source, then PC games.
-            insert(0, { settingName: "PC games in App Drawer", label: "PC games in the App Drawer",
-                        setting: "No,Yes" });
-            insert(0, { settingName: "App drawer source", label: "App drawer source", setting: ["Auto"].concat(names).join(",") });
-        }
-    }
+    // (Build 510) Devices & connections › Apps & App drawer (Windows / Linux
+    // only) is gone: App drawer source and PC games in the App Drawer are
+    // fixed at their old defaults (theme.qml drawerSourceSetting,
+    // pcGamesInDrawer). Build 442 removed its other three rows; build 467
+    // moved Guide menu blur to General › TV & display options.
 
     // ── Devices & connections › Controller & mouse ──
     ListModel {
@@ -636,8 +615,6 @@ id: root
             { title: "Status bar",            icon: "status_bar",      page: { pageName: "Status bar",            listmodel: statusBarModel,       lead: platform.onPegasusX ? "The clock, Wi-Fi, battery and headset in the top corner, and which pages show them." : "The clock, Wi-Fi and battery in the top corner, and which pages show them." } }
         ] },
         { name: "Devices & connections", panels: [
-            // (Build 467) Windows / Linux only (desktopOnly: catsFor drops it on Android).
-            { title: "Apps & App drawer",     icon: "apps",            desktopOnly: true, page: { pageName: "Apps & App drawer",     listmodel: appsModel,            lead: "The App Drawer's PC games and source." } },
             // (Build 443) The Guide's controller (icon_games.svg), as a full path, at 0.88 (tile icon).
             { title: "Controller & mouse",    icon: "../assets/images/icon_games.svg", iconScale: 0.88, page: { pageName: "Controller & mouse",    listmodel: inputModel,           lead: "Mouse hover and the button prompts." } }
         ] },
@@ -1856,23 +1833,6 @@ id: root
         if (name === "All games menu video audio") {
             return "Audio played from preview videos in the All Games Menu (List & Grid modes)";
         }
-        if (name === "App drawer source") {
-            return "Which collection fills the App Drawer\n"
-                 + "\n"
-                 + "AUTO reads the collection named \u201cPC Apps\u201d (or with the shortname pcapps) \u2014 the starter files in extras/pc-apps make one\n"
-                 + "\n"
-                 + "Pick another collection if yours has a different name. It's always kept off the system row, and its genres pick the drawer tabs the same way";
-        }
-        if (name === "PC games in App Drawer") {
-            return "Adds your PC game collections to the App Drawer's Games tab, so you can launch installed PC games from there too\n"
-                 + "\n"
-                 + "COVERS\n"
-                 + "\u2022 What Pegasus imports from Steam, GOG and Lutris\n"
-                 + "\u2022 Playnite's collections (named after the platform, like \u201cPC (Windows)\u201d)\n"
-                 + "\u2022 Collections of your own with the shortname steam, gog, epic, heroic, lutris, pc, windows or linux\n"
-                 + "\n"
-                 + "Off by default: they're already in your library. Launchers themselves (the Steam app and so on) come from your PC Apps file, not from this";
-        }
         if (name === "Show WiFi Indicator") {
             return "Shows a Wi-Fi symbol in the top corner";
         }
@@ -2138,8 +2098,6 @@ id: root
             || name === "Video thumbnail audio"
             || name === "Discover video audio"
             || name === "All games menu video audio"
-            || name === "PC games in App Drawer"
-            || name === "App drawer source"
             || name === "Show WiFi Indicator"
             || name === "Show Battery Percentage"
             || name === "Show Clock"
@@ -2937,8 +2895,6 @@ id: root
                     var i = settingList.indexOf(String(d));
                     return i >= 0 ? i : 0;
                 }
-                // App drawer source lists your collections, whose order can
-                // change between runs: it finds its value by name, not position.
                 function restoredIndex() {
                     if (settingName === "Play cloud games with") return Math.max(0, settingList.indexOf(cloudPlayWith));
                     // (Build 444) A promo tile (Search results): what it shows, or None.
@@ -2955,10 +2911,6 @@ id: root
                         if (hv === "3D Box") hv = "Box Art";
                         var hi = settingList.indexOf(hv);
                         return hi >= 0 ? hi : Math.max(0, settingList.indexOf("Tall"));
-                    }
-                    if (settingName === "App drawer source") {
-                        var j = settingList.indexOf(String(settingsStore.get(settingName, "Auto")));
-                        return j >= 0 ? j : 0;
                     }
                     return Math.min(
                         settingsStore.has(settingName + 'Index') ? (settingsStore.get(settingName + 'Index') || 0) : defaultIndex(),
