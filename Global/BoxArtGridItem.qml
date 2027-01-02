@@ -47,6 +47,12 @@ id: root
         try { s = decodeURIComponent(s); } catch (e) {}
         return s;
     }
+    // Build 513: a box front whose own folder is "images" is a mix image
+    // (utils.js isImagesPath, inlined: see NOTE above). 2D and the 3D
+    // fallback skip it unless it's the game's only box art.
+    function isImagesPath(path) {
+        return /\/images\/[^\/]+$/i.test(urlKey(path).replace(/\\/g, "/"));
+    }
     function boxArt(data) {
         if (data != null) {
             var list = data.assets.boxFrontList;
@@ -56,17 +62,17 @@ id: root
                     for (var i = 0; i < list.length; i++) {
                         if (is3dPath(list[i])) return list[i];
                     }
-                    // No 3D entry found — fall back to first non-3D entry from the list
-                    for (var k = 0; k < list.length; k++) {
-                        if (!is3dPath(list[k])) return list[k];
-                    }
+                    // No 3D entry found — fall back to the 2D choice below
                 }
-            } else {
-                // "Box Art" (2D): prefer the first boxFront entry that is NOT a 3D path
-                if (list) {
-                    for (var j = 0; j < list.length; j++) {
-                        if (!is3dPath(list[j])) return list[j];
-                    }
+            }
+            // "Box Art" (2D), and 3D's fallback: the first entry that is
+            // neither 3D nor /images/, then an /images/ one.
+            if (list) {
+                for (var j = 0; j < list.length; j++) {
+                    if (list[j] && !is3dPath(list[j]) && !isImagesPath(list[j])) return list[j];
+                }
+                for (var k = 0; k < list.length; k++) {
+                    if (list[k] && !is3dPath(list[k])) return list[k];
                 }
             }
             // Shared fallback

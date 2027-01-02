@@ -193,6 +193,9 @@ id: root
                         for (var bi = 0; bi < b3.length; bi++)
                             if (String(b3[bi]) === String(mediaItem)) return "3D Box";
                     }
+                    // Build 513: an image whose own folder is "images" is a
+                    // mix image (Skraper / ES style), not box art.
+                    if (Utils.isImagesPath(mediaItem)) return "Miximage";
                     if (m.includes("box2dfront") || m.includes("box2d_front")) return "Box Art";
                     if (m.includes("boxfront") || m.includes("box_front")) return "Box Art";
                     if (m.includes("box2dback") || m.includes("box2d_back")) return "Back Box";

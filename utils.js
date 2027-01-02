@@ -483,6 +483,33 @@ function get3dBoxArt(data) {
   return "";
 }
 
+// ── /images/ art is a mix image (build 513) ─────────────────────────────
+// Skraper / ES-style setups keep mix images in an images/ folder; Pegasus
+// hands them over as box front (a gamelist.xml <image>, or metadata's
+// assets.box_front), where they used to win over real covers. An entry
+// whose OWN folder is "images" (any case) counts as a mix image; a library
+// merely stored under some "Images" folder higher up doesn't.
+function isImagesPath(url) {
+  var p = urlKey(url).replace(/\\/g, "/");
+  return /\/images\/[^\/]+$/i.test(p);
+}
+function isMixPath(url) {
+  var p = String(url || "").toLowerCase();
+  return p.includes("miximage") || p.includes("mix_image") || isImagesPath(url);
+}
+// The 2D box front: the first box front that's neither 3D nor a mix image;
+// only when there's no other box art, an /images/ one.
+function box2dFront(data) {
+  if (data == null) return "";
+  var a = data.assets;
+  if (a.boxFront && a.boxFront.includes("/header.jpg")) return steamBoxArt(data);
+  var list = a.boxFrontList && a.boxFrontList.length ? a.boxFrontList : (a.boxFront ? [a.boxFront] : []);
+  var i;
+  for (i = 0; i < list.length; i++) if (list[i] && !is3dFor(data, list[i]) && !isMixPath(list[i])) return list[i];
+  for (i = 0; i < list.length; i++) if (list[i] && !is3dFor(data, list[i]) && isImagesPath(list[i])) return list[i];
+  return "";
+}
+
 function getMiximage(data) {
   if (data != null) {
     // In Pegasus Frontend, steamgrid/miximage images are stored as UI_STEAMGRID,
@@ -500,13 +527,16 @@ function getMiximage(data) {
       if (data.assets.steam) return data.assets.steam;
     }
     // Also scan boxFrontList for paths that look like miximage
-    // (some scrapers file miximage under the box front slot).
+    // (some scrapers file miximage under the box front slot), then for
+    // /images/ entries (build 513).
     if (data.assets.boxFrontList) {
       for (var j = 0; j < data.assets.boxFrontList.length; j++) {
         var bp = data.assets.boxFrontList[j].toLowerCase();
         if (bp.includes("miximage") || bp.includes("mix_image"))
           return data.assets.boxFrontList[j];
       }
+      for (var k = 0; k < data.assets.boxFrontList.length; k++)
+        if (isImagesPath(data.assets.boxFrontList[k])) return data.assets.boxFrontList[k];
     }
   }
   return "";
@@ -522,11 +552,16 @@ function boxArt(data, style) {
     } else if (style === "Miximage") {
       var mix = getMiximage(data);
       if (mix) return mix;
-      // No miximage found — fall through to 2D
+      // No miximage found: 2D, then 3D (build 513)
+      var m2d = box2dFront(data);
+      if (m2d) return m2d;
+      var m3d = get3dBoxArt(data);
+      if (m3d) return m3d;
     }
-    // "2D" (default) or fallback from 3D/Miximage
-    if (data.assets.boxFront && data.assets.boxFront.includes("/header.jpg"))
-      return steamBoxArt(data);
+    // "2D" (default) or fallback from 3D/Miximage. (Build 513: the 2D front
+    // skips /images/ mix images unless they're the only box art.)
+    var b2d = box2dFront(data);
+    if (b2d) return b2d;
     if (data.assets.boxFront)
       return data.assets.boxFront;
     if (data.assets.boxBack)

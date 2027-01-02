@@ -29,7 +29,19 @@ Rectangle {
 id: card
 
     property var game: null
-    property string boxSrc: game ? String(game.assets.boxFront || "") : ""
+    // Build 513: the real cover first; a box front whose own folder is
+    // "images" is a mix image, used only when there's no other.
+    property string boxSrc: game ? frontOf(game) : ""
+    function frontOf(g) {
+        var l = g.assets.boxFrontList, b3 = g.extra ? g.extra.box3d : null;
+        if (typeof b3 === "string") b3 = [b3];
+        var mix = /[\/\\]images[\/\\][^\/\\]+$/i, d3 = /box3d|box_3d|3dbox/i;
+        function is3d(u) { return d3.test(u) || (b3 && b3.indexOf(u) >= 0); }
+        var i;
+        if (l) for (i = 0; i < l.length; i++) if (l[i] && !is3d(String(l[i])) && !mix.test(String(l[i]))) return String(l[i]);
+        if (l) for (i = 0; i < l.length; i++) if (l[i] && !is3d(String(l[i]))) return String(l[i]);
+        return String(g.assets.boxFront || "");
+    }
     property string fanSrc: ""           // the art (fanart, else a screenshot)
     property string logoSrc: ""          // its logo
     property string systemName: ""       // the caption's top line

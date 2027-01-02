@@ -6,6 +6,15 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
+## build 513 · 2027-01-02
+
+- **Fix: mix images from an `images/` folder no longer replace your 2D and 3D box art.** Root cause: Pegasus has no "images" art type, so a Skraper / EmulationStation mix image arrives as box front, from a gamelist.xml `<image>` (Windows / Linux) or a metadata `assets.box_front: images/…` line (any platform, Android included). The theme took box front at face value, so whichever came first won, and its Miximage style only knew steamgrid and file names containing miximage / mix_image. Now a box front whose own folder is `images` (any case) counts as a mix image; a library that is merely stored under some "Images" folder higher up doesn't. The rule is a path test in the theme, so Windows, Linux and Android behave the same, and the Miximage option stays on Android.
+  - **Miximage:** steamgrid first (renamed steamgrid folders work as before), then miximage / mix_image names, then `images/`. With no mix image: 2D, then 3D.
+  - **2D box art:** the first box front that's neither 3D nor `images/`; an `images/` one only when the game has no other 2D box art. **3D:** unchanged, falling back to that same 2D choice.
+  - **Media:** `images/` entries sit under the Miximage toggle instead of 2D box, labeled Miximage.
+  - The same 2D rule is used by Box Art tiles, tiles on Box art art, Home's hero art on Boxfront, and the search / More cards. A setup that keeps real covers in `images/` still shows them as 2D when there's nothing else, but they're labeled and picked as Miximage.
+  - Files: utils.js, Global/BoxArtGridItem.qml, Global/DynamicGridItem.qml, Global/MoreCard.qml, GameDetails/GameView.qml, GameDetails/MediaItem.qml, ShowcaseView/ShowcaseViewMenu.qml.
+
 ## 1.2.1 · released 2027-01-01 · build 512
 
 From 1.2: Windows/Linux get an Xbox-style power menu in the Guide, Exit to desktop that closes Pegasus, and the Apps & App drawer settings page is removed.

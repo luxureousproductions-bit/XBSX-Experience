@@ -121,7 +121,10 @@ id: root
         if (!g) return "";
         var fan  = g.assets.background || "";
         var shot = (g.assets.screenshots && g.assets.screenshots.length) ? g.assets.screenshots[0] : "";
-        var box  = g.assets.boxFront || "";
+        // Build 513: the real cover, skipping /images/ mix images (a Steam
+        // header stays as it was).
+        var raw  = String(g.assets.boxFront || "");
+        var box  = raw.indexOf("/header.jpg") >= 0 ? raw : (Utils.box2dFront(g) || raw);
         var mode = settings.HeroBoxArt;
         if (mode === "Boxfront")   return box  || fan  || shot || "";
         if (mode === "Screenshot") return shot || fan  || box  || "";

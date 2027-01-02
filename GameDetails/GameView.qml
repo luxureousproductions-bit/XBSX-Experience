@@ -599,8 +599,10 @@ id: root
             // left out of the 2D list too.
             if (settings.Carousel2DBox === "Yes" && game.assets.boxFrontList) {
                 var known3d = Utils.box3dList(game).length > 0;
+                // Build 513: /images/ entries are mix images; they go under
+                // the Miximage toggle below instead.
                 game.assets.boxFrontList.forEach(function(url) {
-                    if (url && url !== art3d && !(known3d && Utils.is3dFor(game, url)) && !isLauncher(url)) mediaList.push(url);
+                    if (url && url !== art3d && !(known3d && Utils.is3dFor(game, url)) && !isLauncher(url) && !Utils.isImagesPath(url)) mediaList.push(url);
                 });
             }
             if (settings.CarouselBackBox === "Yes" && game.assets.boxBack)
@@ -613,6 +615,12 @@ id: root
             if (settings.CarouselMiximage === "Yes" && game.assets.steamList) {
                 game.assets.steamList.forEach(function(url) {
                     if (url) mediaList.push(url);
+                });
+            }
+            // Build 513: /images/ box fronts (Skraper / ES mix images).
+            if (settings.CarouselMiximage === "Yes" && game.assets.boxFrontList) {
+                game.assets.boxFrontList.forEach(function(url) {
+                    if (url && url !== art3d && Utils.isImagesPath(url) && mediaList.indexOf(url) < 0) mediaList.push(url);
                 });
             }
             if (game.assets.poster && !isLauncher(game.assets.poster)) mediaList.push(game.assets.poster);

@@ -77,6 +77,22 @@ id: root
     // (HorizontalCollection) is unchanged; GridViewMenu overrides this with the
     // platform-page "Grid art" setting (Fanart / Screenshot / Boxfront).
     property string artMode: settings.ShowcaseArt
+    // Build 513: the 2D box front for "Box art" mode: the first box front
+    // that's neither 3D nor a mix image (own folder "images"), then an
+    // /images/ one, then as before (utils.js box2dFront, inlined: delegates
+    // don't import utils.js).
+    function frontOf(g) {
+        var a = g ? g.assets : null;
+        if (!a) return "";
+        var l = a.boxFrontList, b3 = g.extra ? g.extra.box3d : null;
+        if (typeof b3 === "string") b3 = [b3];
+        var mix = /[\/\\]images[\/\\][^\/\\]+$/i, d3 = /box3d|box_3d|3dbox/i;
+        function is3d(u) { return d3.test(u) || (b3 && b3.indexOf(u) >= 0); }
+        var i;
+        if (l) for (i = 0; i < l.length; i++) if (l[i] && !is3d(String(l[i])) && !mix.test(String(l[i]))) return l[i];
+        if (l) for (i = 0; i < l.length; i++) if (l[i] && !is3d(String(l[i]))) return l[i];
+        return a.boxFront || "";
+    }
     // Whether to draw the game-logo overlay. Defaults true so the showcase
     // (HorizontalCollection) is unchanged; GridViewMenu sets this from the
     // platform-page "Game logo" setting (lets logos be hidden so they don't
@@ -393,7 +409,7 @@ id: root
             // Apps draw AppArt instead; nothing to decode here.
             source: (artGame && !root.isImportedApp) ? (
                       artMode === "Screenshot" ? (artGame.assets.screenshots[0] || artGame.assets.background || "")
-                    : artMode === "Boxfront"   ? (artGame.assets.boxFront || artGame.assets.background || artGame.assets.screenshots[0] || "")
+                    : artMode === "Boxfront"   ? (root.frontOf(artGame) || artGame.assets.background || artGame.assets.screenshots[0] || "")
                     :                            (artGame.assets.background || artGame.assets.screenshots[0] || "")
                   ) : ""
             fillMode: Image.PreserveAspectCrop
