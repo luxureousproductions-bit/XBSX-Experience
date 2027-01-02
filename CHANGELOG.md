@@ -6,6 +6,12 @@ XBSX|Experience is a separate theme from [XboxOSv2](https://github.com/luxureous
 
 ---
 
+## build 511 · 2027-01-01
+
+- **A power menu in the Guide (Windows / Linux).** Profile & system's Power row, which said Coming soon, now opens the console's power screen in the Xbox action pop-up: "What do you want to do?", wide tiles three to a row (an icon on the left, the label beside it; the first one focused), and CLOSE under them. The tiles are your PC Apps collection's Power entries, in the order Sleep, Restart, Shut down, then the rest (the starter files add Exit to desktop); picking one runs it. With no Power entries, the menu says how to add them and shows only CLOSE. The Guide keeps focus throughout, so CLOSE, Back or a tap outside leave you on the Power row. The Power tile at the end of the Guide's bottom bar, and its small pop-out list, are gone. Android is unchanged: the row still says Coming soon on stock Pegasus FE, and opens Android's power menu when the frontend has one (api.device.openPowerMenu).
+- **ActionPopup:** new `columns` (a grid, with up and down between rows) and `wideTiles` (the power screen's tile look). Existing pop-ups are unchanged.
+- **New icons:** `assets/images/fluent/sleep.svg` (moon) and `exit.svg` (door and arrow), drawn like the other Fluent line icons. Restart and Shut down use the existing `arrow_clockwise.svg` and `power.svg`.
+
 ## build 510 · 2027-01-01
 
 - **Devices & connections › Apps & App drawer removed (Windows / Linux only).** Its two rows did nothing useful on a PC, where stock Pegasus has no desktop app scanner. Each is fixed at its old default, as build 442 did for the page's other three rows; a saved other value is ignored from now on, with no migration.

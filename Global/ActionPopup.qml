@@ -34,6 +34,12 @@ id: pop
     // accept() and cancel() (the Guide, whose own key handling stays in charge).
     property bool takeFocus: true
     property bool shown: false
+    // (Build 511) A grid: tiles in rows of `columns` (0 = all in one row, as
+    // before); up and down also move between rows. wideTiles: the console's
+    // power-screen look, an icon on the left with the label beside it.
+    property int columns: 0
+    property bool wideTiles: false
+    readonly property int cols: columns > 0 ? columns : Math.max(1, choices.length)
     readonly property bool live: shown && (takeFocus ? activeFocus : true)
     // pick: a tile's index, or choices.length for CANCEL
     property int pick: 0
@@ -58,11 +64,19 @@ id: pop
     function close() { shown = false; }
     function move(dx, dy) {
         if (!shown) return;
-        if (dy > 0 && !onCancel)       { pick = choices.length; playNav(); }
+        if (dy > 0 && !onCancel) {
+            // the tile below, or (from the last row) the button
+            var below = pick + cols;
+            pick = below < choices.length && Math.floor(below / cols) > Math.floor(pick / cols) ? below : choices.length;
+            if (pick < choices.length) lastTile = pick;
+            playNav();
+        }
         else if (dy < 0 && onCancel && choices.length > 0) { pick = lastTile; playNav(); }
+        else if (dy < 0 && !onCancel && pick - cols >= 0) { pick -= cols; lastTile = pick; playNav(); }
         else if (dx !== 0 && !onCancel) {
             var n = pick + dx;
-            if (n >= 0 && n < choices.length) { pick = n; lastTile = n; playNav(); }
+            // within the row
+            if (n >= 0 && n < choices.length && Math.floor(n / cols) === Math.floor(pick / cols)) { pick = n; lastTile = n; playNav(); }
         }
     }
     function accept() {
@@ -107,34 +121,41 @@ id: pop
             color: menuPal.dim; font.family: bodyFont.name; font.pixelSize: fpx(16)
         }
 
-        // The choices: tiles in a row, under the text.
-        Row {
+        // The choices: tiles in a row (or rows of `columns`), under the text.
+        Grid {
         id: tileRow
             x: titleText.x
             anchors { top: detailText.visible ? detailText.bottom : titleText.bottom; topMargin: vpx(28) }
             spacing: vpx(12)
+            columns: pop.cols
+            // wide tiles share the band's width, `cols` to a row (build 511)
+            readonly property real wideW: Math.floor((titleText.width - spacing * (pop.cols - 1)) / pop.cols)
             Repeater {
                 model: pop.choices.length
                 delegate: Rectangle {
                 id: tile
                     readonly property var c: pop.choices[index] || ({})
                     readonly property bool cur: pop.pick === index && pop.live
-                    width: vpx(168); height: vpx(132)
+                    width: pop.wideTiles ? tileRow.wideW : vpx(168); height: pop.wideTiles ? vpx(72) : vpx(132)
                     radius: vpx(6)
                     color: cur ? menuPal.cardSel : menuPal.card
                     RAFocus { radius: vpx(6); on: tile.cur }
                     RAIcon {
+                    id: tileIcon
                         visible: !!tile.c.icon
-                        size: vpx(34)
-                        x: vpx(16); y: vpx(18)
+                        size: pop.wideTiles ? vpx(28) : vpx(34)
+                        x: pop.wideTiles ? vpx(26) : vpx(16)
+                        y: pop.wideTiles ? Math.round((parent.height - size) / 2) : vpx(18)
                         source: tile.c.icon ? "../assets/images/fluent/" + tile.c.icon + ".svg" : ""
                     }
                     Text {
-                        x: vpx(16); width: parent.width - vpx(32)
-                        anchors { bottom: parent.bottom; bottomMargin: vpx(14) }
+                        x: pop.wideTiles ? vpx(80) : vpx(16); width: parent.width - x - vpx(16)
+                        anchors.bottom: pop.wideTiles ? undefined : parent.bottom
+                        anchors.bottomMargin: pop.wideTiles ? 0 : vpx(14)
+                        anchors.verticalCenter: pop.wideTiles ? parent.verticalCenter : undefined
                         text: tile.c.text || ""
                         wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
-                        color: menuPal.ink; font.family: bodyFont.name; font.pixelSize: fpx(16)
+                        color: menuPal.ink; font.family: bodyFont.name; font.pixelSize: pop.wideTiles ? fpx(18) : fpx(16)
                     }
                     MouseArea {
                         anchors.fill: parent

@@ -206,8 +206,9 @@ id: root
         { act: "achievements", label: "Achievements", icon: "../assets/images/trophy_outline.svg", iconFill: "../assets/images/trophy_fill.svg", scale: 0.92 },
         { act: "search",       label: "Search",       icon: "../assets/images/icon_search.svg",   scale: 0.84 },
         { act: "settings",     label: "Settings",     icon: "../assets/images/settingsicon.svg",  iconFill: "../assets/images/settingsicon_fill.svg", scale: 0.92 }
-    ]).concat((pcMode && powerApps.length > 0)
-             ? [{ act: "power", label: "Power", icon: "../assets/images/icon_power.svg", scale: 0.84 }] : [])
+    ])
+    // (Build 511) The Power tile at the end of this bar is gone: Profile &
+    // system's Power row opens the power menu on Windows / Linux.
 
     // The host owns navigation; the drawer just says which tile was pressed.
     signal navDiscover()
@@ -219,7 +220,6 @@ id: root
     function runAction(i) {
         var a = actions[i];
         if (!a) return;
-        if (a.act === "power") { playAccept(); openPowerMenu(); return; }   // pops out; the drawer stays
         if (a.act === "notifications") { playAccept(); openNotif(); return; }   // build 353: over the Guide
         closeDrawer(false);
         if (a.act === "discover")          navDiscover();
@@ -357,6 +357,7 @@ id: root
         closeCust();
         createOpen = false;
         delPop.close();
+        pwrPop.close();
         groupPickOpen = false;
         quickOpen = false; quickApp = null; quickMode = "item";
         moveOpen = false; movePicked = false;
@@ -373,6 +374,7 @@ id: root
     // close the innermost thing — Create new group, the group list, More
     // options, Move groups, My games & apps, then the drawer.
     function backPress() {
+        if (pwrOpen) { pwrPop.cancel(); return; }                // (build 511; its own sound)
         if (custOpen) { custBack(); return; }
         if (onProfile && profBack()) { playBack(); return; }
         if (onPeople && pplBack()) { playBack(); return; }
@@ -1289,8 +1291,9 @@ id: root
         // API (Pegasus X 2300+, or stock Pegasus with upstream PR #1198,
         // api.device.openPowerMenu) A opens Android's power menu; without
         // it, Coming soon and A does nothing. (Build 397 had hidden it on
-        // stock Pegasus.)
-        { label: "Power", icon: "../assets/images/fluent/power.svg", soon: !pgxPower }
+        // stock Pegasus.) (Build 511) Windows / Linux: A opens the power menu
+        // (pwrPop, below), so it's never Coming soon there.
+        { label: "Power", icon: "../assets/images/fluent/power.svg", soon: !pgxPower && !pcMode }
     ]
     readonly property var cardRows: [
         { label: "My full profile" }, { label: "My account" }, { label: "My subscriptions", soon: true },
@@ -1388,6 +1391,8 @@ id: root
         // off / Restart), or, with its accessibility service off, Android's
         // Accessibility settings. The Guide stays as it is behind it. The
         // API is only ever called when it exists.
+        // (Build 511) Windows / Linux first: the theme's power menu.
+        if (r === 6 && pcMode) { playAccept(); openPowerMenu(); return; }
         if (r === 6 && pgxPower) { playAccept(); api.device.openPowerMenu(); return; }   // (build 461: row 6)
         // Sign out, Power (a frontend without the API): Coming soon.
     }
@@ -4416,8 +4421,7 @@ ListView {
     // Start on a controller; the Menu (context) key on a keyboard.
     function isQuickKey(event) { return event.key === quickMenuKey || event.key === Qt.Key_Menu; }
 
-    // "item" = More options for a recent or a tile; "power" = the Power
-    // tile's list (PC).
+    // "item" = More options for a recent or a tile; "group" = a group's menu.
     property string quickMode: "item"
     readonly property var powerApps: {
         var out = [], idx = appIndex, cats = categoryMap;
@@ -4434,13 +4438,6 @@ ListView {
         return out;
     }
     readonly property var quickActions: {
-        if (quickMode === "power") {
-            var pw = [];
-            for (var pi = 0; pi < powerApps.length; pi++)
-                pw.push({ label: powerApps[pi].title, act: "launch", entry: powerApps[pi],
-                          icon: "../assets/images/icon_power.svg", scale: 0.9 });
-            return pw;
-        }
         // A group's menu (build 347: Menu on a group header): Rename and
         // Delete group on your own groups only, Move groups on any.
         if (quickMode === "group") {
@@ -4491,15 +4488,28 @@ ListView {
         quickApp = null;
         quickMode = "item";
     }
-    // The Power tile (PC): Sleep, Restart, Shut down… from your PC Apps file.
+    // ── The power menu (Windows / Linux; build 511) ───────────────────────
+    // The console's power screen ("What do you want to do?"): wide tiles, 3
+    // to a row, from your PC Apps collection's Power entries (powerApps:
+    // Sleep, Restart, Shut down, then the rest), and CLOSE. With none, a
+    // line says how to add them. The Guide keeps focus and drives it, so
+    // CLOSE or Back leaves you on the Power row. Android never opens it.
+    readonly property bool pwrOpen: pwrPop.shown
+    function powerIcon(t) {
+        t = (t || "").toLowerCase();
+        if (t.indexOf("sleep") >= 0 || t.indexOf("suspend") >= 0) return "sleep";
+        if (t.indexOf("restart") >= 0 || t.indexOf("reboot") >= 0) return "arrow_clockwise";
+        if (t.indexOf("exit") >= 0 || t.indexOf("log out") >= 0 || t.indexOf("sign out") >= 0) return "exit";
+        return "power";
+    }
+    readonly property var powerChoices: {
+        var out = [];
+        for (var i = 0; i < powerApps.length; i++) out.push({ text: powerApps[i].title, icon: powerIcon(powerApps[i].title) });
+        return out;
+    }
     function openPowerMenu() {
-        if (powerApps.length === 0) return;
-        quickMode = "power";
-        quickApp = { title: "Power" };
-        quickIndex = 0;
-        var t = actionBar.mapToItem(root, 0, 0);
-        quickAnchorY = t.y + actionBar.height - vpx(60) * powerApps.length;
-        quickOpen = true;
+        if (!pcMode) return;
+        pwrPop.open(0);
     }
     function runQuickAction() {
         var a = quickActions[quickIndex];
@@ -4968,6 +4978,21 @@ ListView {
         onCanceled: root.closeDelete()
     }
 
+    // ── The power menu (Windows / Linux; build 511) ───────────────────────
+    ActionPopup {
+    id: pwrPop
+        takeFocus: false
+        columns: 3
+        wideTiles: true
+        cancelText: "CLOSE"
+        title: "What do you want to do?"
+        details: root.powerApps.length === 0
+                 ? "Add Power entries to your PC Apps collection to see Sleep, Restart and Shut down here." : ""
+        choices: root.powerChoices
+        onPicked: { var e = root.powerApps[index]; if (e) root.launchItem(e.g); }
+        onCanceled: {}                                            // focus never left the Power row
+    }
+
     // ── Link your account to Discord (build 375) ──────────────────────────
     // The console's dialog (PC17). (Build 508) The Xbox action pop-up: Go to
     // settings (focused first) opens Settings › Account › Discord; CANCEL, B
@@ -5367,7 +5392,7 @@ ListView {
     // activity's empty message) takes them and does nothing. Pop-outs and
     // overlays keep their own keys (false: not taken here).
     function guideTrigger(top) {
-        if (createOpen || delOpen || quickOpen || moveOpen || popOpen) return false;
+        if (createOpen || delOpen || pwrOpen || quickOpen || moveOpen || popOpen) return false;
         if (onPeople && pplPop !== "") return false;              // (the pop-out's own: pplPressed)
         if (onParties && dscOpen) return false;                    // (prtPressed takes them)
         var moved = false;
@@ -5449,6 +5474,7 @@ ListView {
     // nav rows; Down past the last drops into the action bar.
     Keys.onUpPressed: {
         event.accepted = true;
+        if (pwrOpen) { pwrPop.move(0, -1); return; }                   // (build 511) the power menu
         if (custOpen) { custKey("up"); return; }
         if (notifOpen) { if (notifPop.step(-1)) playNav(); return; }
         if (actKey("up")) return;
@@ -5485,6 +5511,7 @@ ListView {
     }
     Keys.onDownPressed: {
         event.accepted = true;
+        if (pwrOpen) { pwrPop.move(0, 1); return; }                   // (build 511) the power menu
         if (custOpen) { custKey("down"); return; }
         if (notifOpen) { if (notifPop.step(1)) playNav(); return; }
         if (actKey("down")) return;
@@ -5522,6 +5549,7 @@ ListView {
     // to a group (in and out). The recents are one column.
     Keys.onLeftPressed: {
         event.accepted = true;
+        if (pwrOpen) { pwrPop.move(-1, 0); return; }                   // (build 511) the power menu
         if (custOpen) { custKey("left"); return; }
         if (notifOpen) return;
         if (actKey("left")) return;
@@ -5544,6 +5572,7 @@ ListView {
     }
     Keys.onRightPressed: {
         event.accepted = true;
+        if (pwrOpen) { pwrPop.move(1, 0); return; }                   // (build 511) the power menu
         if (custOpen) { custKey("right"); return; }
         if (notifOpen) return;
         if (actKey("right")) return;
@@ -5573,6 +5602,13 @@ ListView {
         // Customize the guide (build 365): every key is its own.
         if (custOpen) { custPressed(event); return; }
         if (event.isAutoRepeat) return;
+        // The power menu (build 511): A picks, B closes; it takes every key.
+        if (pwrOpen) {
+            event.accepted = true;
+            if (api.keys.isAccept(event)) pwrPop.accept();
+            else if (api.keys.isCancel(event)) pwrPop.cancel();
+            return;
+        }
 
         // Notifications (build 353): B closes; LB / RB 10 cards, LT / RT
         // the first / last; A (a card) nothing yet. It takes every key.
